@@ -20,7 +20,7 @@ pnpm nx run-many -t test
 pnpm nx run-many -t format:check
 ```
 
-Use `pnpm nx show projects` and `pnpm nx show project <name>` to inspect the available projects and targets.
+Use `npx nx show projects` and `npx nx show project <name>` to inspect the available projects and targets.
 
 
 ## Future Plans
