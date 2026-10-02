@@ -21,3 +21,10 @@ pnpm nx run-many -t format:check
 ```
 
 Use `pnpm nx show projects` and `pnpm nx show project <name>` to inspect the available projects and targets.
+
+
+## Future Plans
+
+This Repository will eventually be built out to include a Gradle built KTOR Api and a Postgressql database. Those are currently postponed until the Websites themselves have sufficient structuring using internal asset libraries for each.
+
+Currently, the plan is that the KTOR API will be hosted on Google Cloud, Postgress for Metadata, and object storage hosted on Cloudflare R2.
