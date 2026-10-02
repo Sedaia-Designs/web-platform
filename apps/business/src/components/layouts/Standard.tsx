@@ -23,18 +23,14 @@ export default function Header({
   const resolvedChildren = resolveChildren(() => children);
 
   return (
-      <header class={`header__container ${className || ""}`}>
+      <header class={`header ${className || ""}`}>
         <div
             class="header__background"
             style={image ? { "background-image": `url(${image})` } : undefined}
         />
 
         <div class={"header__content"}>
-          <h1
-              style={{
-                "margin-bottom": resolvedChildren.toArray().length ? "initial" : 0,
-              }}
-          >
+          <h1 class={resolvedChildren.toArray().length ? "" : "header__title--without-children"}>
             {title}
           </h1>
           <div class={"header__children"}>
@@ -44,21 +40,18 @@ export default function Header({
             </Show>
           </div>
 
-          <div
-              class={"header__social-links"}
-              style={{ "margin-top": description !== undefined ? "1rem" : "0" }}
-          >
-            <Anchor href={"https://youtube.com/c/SakuraSedaia"}>
+          <div class={`header__social-links${description !== undefined ? " header__social-links--after-description" : ""}`}>
+            <Anchor href={"https://youtube.com/c/SakuraSedaia"}  class={"button"}>
               <IconBundle name={"youtube"} />{" "}
-              <span class={"index__header-link-text"}>Youtube</span>
+              <span>Youtube</span>
             </Anchor>
-            <Anchor href={"https://codeberg.org/SakuraSedaia"}>
+            <Anchor href={"https://codeberg.org/SakuraSedaia"}  class={"button"}>
               <IconBundle name={"codeberg"} />{" "}
-              <span class={"index__header-link-text"}>Codeberg</span>
+              <span>Codeberg</span>
             </Anchor>
-            <Anchor href={"https://github.com/SakuraSedaia"}>
+            <Anchor href={"https://github.com/SakuraSedaia"}  class={"button"}>
               <IconBundle name={"github"} />{" "}
-              <span class={"index__header-link-text"}>Github</span>
+              <span>Github</span>
             </Anchor>
           </div>
         </div>

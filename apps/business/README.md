@@ -11,3 +11,5 @@ pnpm nx run @sedaia/business:format:check
 ```
 
 The development server uses http://localhost:3000. The static build is written to `apps/business/dist/client`.
+
+The adapted Tailwind CSS theme and its MIT license are credited in [NOTICE.md](NOTICE.md).
