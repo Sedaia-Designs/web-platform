@@ -4,6 +4,12 @@
   "files": [],
   "references": [
     {
+      "path": "./apps/business"
+    },
+    {
+      "path": "./apps/portfolio"
+    },
+    {
       "path": "./packages/asyncHelpers"
     }
   ],
