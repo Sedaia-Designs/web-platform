@@ -1,6 +1,6 @@
 import { Title } from '@solidjs/meta';
-import Counter from '../components/Counter';
-import Header from "../components/layouts/Standard";
+import Counter from '~/components/Counter';
+import Header from '~/components/layouts/Standard';
 
 export default function Home() {
   return (
