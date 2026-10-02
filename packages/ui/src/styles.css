@@ -7,12 +7,14 @@
 
 .icon {
   display: inline-flex;
+  vertical-align: middle;
+  transform: translateY(-4px); /* Fine tune the icon vertical alignment */
   width: 1em;
   height: 1em;
-  vertical-align: -0.125em;
 }
 
 .icon svg {
+  color: inherit;
   display: block;
   width: 100%;
   height: 100%;
