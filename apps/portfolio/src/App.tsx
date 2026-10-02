@@ -8,7 +8,7 @@ export default function App() {
     <Router>
       {(props) => (
         <>
-          <Title>Solid App</Title>
+          <Title>Sakura Sedaia</Title>
           <nav>
             <a href={paths()}>Home</a>
             <a href={paths.users()}>Users</a>
