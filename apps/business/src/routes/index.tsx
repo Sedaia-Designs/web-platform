@@ -1,5 +1,4 @@
 import { Title } from '@solidjs/meta';
-import Counter from '~/components/Counter';
 import Header from '~/components/layouts/Standard';
 
 export default function Home() {
@@ -18,7 +17,6 @@ export default function Home() {
           class={"index__header"}
           image={"/images/renders/char-env/hylian_sakura_in_rito.avif"}
       />
-      <Counter />
       <p>
         Edit <code>src/routes/index.tsx</code> and save to reload.
       </p>

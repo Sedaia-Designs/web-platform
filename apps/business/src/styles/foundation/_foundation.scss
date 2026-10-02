@@ -12,17 +12,16 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: var(--color-surface-3);
+  background: var(--color-surface-0);
   font-family: var(--font-body), sans-serif;
   font-size: var(--font-size-body);
   line-height: 1.5;
-  color: var(--color-primary-0);
-  box-shadow: inset 0 0 1rem hsl(from var(--color-surface-3) h s l / 0.25);
+  color: var(--color-text-0);
 
-  opacity: 0.8;
+  opacity: 1;
   background-image: radial-gradient(
           circle,
-          var(--color-surface-1) 1.2px,
+          hsl(from var(--color-surface-3) h s l / 25%) 1.2px,
           transparent 1.2px
   );
   $size: 20px;
@@ -36,8 +35,9 @@ a {
   border-bottom: 2px solid transparent;
 
   &:hover {
-    color: var(--color-text-link-hover);
-    border-bottom: 2px solid var(--color-text-link-hover);
+    $color: var(--color-text-link-hover);
+    color: $color;
+    border-color: $color;
   }
 
   &:focus,
@@ -66,17 +66,9 @@ span.code {
 
 .icon {
   display: inline-block;
-  width: var(--font-size-body);
-  height: var(--font-size-body);
-  transform: translateY(-4px); // Fine tune the icon vertical alignment
+  width: 1.2em;
+  height: 1.2em;
   vertical-align: middle;
-  margin-inline: 0.25rem;
-}
-
-.icon svg {
-  color: inherit;
-  width: 130%;
-  height: 130%;
 }
 
 section {
@@ -101,5 +93,57 @@ section {
     margin-inline: 0;
     border-inline: 0;
     border-radius: 0;
+  }
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.375rem;
+  padding: 0.5rem 0.875rem;
+  border: 0.0625rem solid var(--button-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--button-bg);
+  color: var(--color-primary-0);
+  font-family: var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 0 0 hsl(from var(--color-primary-0) h s l / 0.12);
+  transition:
+          background-color 150ms ease,
+          border-color 150ms ease,
+          color 150ms ease,
+          box-shadow 150ms ease,
+          transform 150ms ease;
+
+  .icon {
+    transform: translateY(-2px);
+  }
+
+  &:hover {
+    border-color: var(--color-accent-1);
+    background-color: var(--button-bg-hover);
+    color: var(--color-text-link);
+    box-shadow: 0 0 0.5rem hsl(from var(--color-accent-1) h s l / 0.6);
+  }
+
+  &:active {
+    transform: translateY(0.0625rem);
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid var(--button-focus-ring);
+    outline-offset: 0.125rem;
+  }
+
+  &:is([aria-disabled="true"], :disabled) {
+    opacity: 0.65;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 }
