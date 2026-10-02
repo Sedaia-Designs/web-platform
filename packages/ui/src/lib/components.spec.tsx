@@ -31,6 +31,21 @@ describe('shared components', () => {
     dispose();
   });
 
+  it('styles embossed links and keeps internal destinations in the current tab', () => {
+    const { container, dispose } = mount(() => (
+      <Anchor href="/users" class="route-item" emboss id="users-link">
+        Users
+      </Anchor>
+    ));
+    const link = container.querySelector('a');
+    expect(link?.getAttribute('href')).toBe('/users');
+    expect(link?.className).toBe('route-item button');
+    expect(link?.getAttribute('target')).toBeNull();
+    expect(link?.id).toBe('users-link');
+    expect(link?.hasAttribute('emboss')).toBe(false);
+    dispose();
+  });
+
   it('renders markdown through the packaged parser', () => {
     const { container, dispose } = mount(() => (
       <Markdown content={'# Heading\n- **item**'} />
