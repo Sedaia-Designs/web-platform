@@ -11,6 +11,9 @@
     },
     {
       "path": "./packages/asyncHelpers"
+    },
+    {
+      "path": "./packages/ui"
     }
   ],
   "compilerOptions": {}
