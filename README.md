@@ -2,10 +2,10 @@
 
 This pnpm and Nx workspace contains two SolidJS 2 applications and a shared package:
 
-| Project | Location | Local development |
-| --- | --- | --- |
-| Business | `apps/business` | http://localhost:3000 |
-| Portfolio | `apps/portfolio` | http://localhost:3001 |
+| Project       | Location                | Local development         |
+| ------------- | ----------------------- | ------------------------- |
+| Business      | `apps/business`         | http://localhost:3000     |
+| Portfolio     | `apps/portfolio`        | http://localhost:3001     |
 | Async helpers | `packages/asyncHelpers` | Shared TypeScript package |
 
 The applications use SolidJS 2, Vite, file system routing, Sass, PostCSS with Autoprefixer, ESLint, and Prettier. Each app builds a static site into its `dist/client` directory.
