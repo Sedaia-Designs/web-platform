@@ -1,8 +1,8 @@
 import { Title } from '@solidjs/meta';
 import { query, type RouteDefinition, type RouteProps } from '@solidjs/router';
 import { createMemo } from 'solid-js';
-import users from '../../data/users.json';
-import { paths } from '../../router';
+import users from '~/data/users.json';
+import { paths } from '~/router';
 
 // Async data loading: a query (cached per key) read through a memo — the
 // surrounding <Loading> boundary (in App.tsx) shows its fallback until the

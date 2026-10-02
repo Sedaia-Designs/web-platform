@@ -1,7 +1,7 @@
 import { Title } from '@solidjs/meta';
 import { Loading } from 'solid-js';
-import { paths, Router } from './router';
 import './App.scss';
+import { paths, Router } from '~/router';
 import { RouteContainer, RouteItem } from '@sedaia/ui';
 
 export default function App() {
