@@ -2,17 +2,18 @@ import { Title } from '@solidjs/meta';
 import { Loading } from 'solid-js';
 import { paths, Router } from './router';
 import './App.scss';
+import { RouteContainer, RouteItem } from '@sedaia/ui';
 
 export default function App() {
   return (
     <Router>
       {(props) => (
         <>
-          <Title>Solid App</Title>
-          <nav>
-            <a href={paths()}>Home</a>
-            <a href={paths.users()}>Users</a>
-          </nav>
+          <Title>Sedaia Business</Title>
+          <RouteContainer>
+            <RouteItem name="Home" href={paths()} />
+            <RouteItem name="Users" href={paths.users()} />
+          </RouteContainer>
           <Loading fallback={<main>Loading…</main>}>{props.children}</Loading>
         </>
       )}
