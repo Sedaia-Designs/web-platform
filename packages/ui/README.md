@@ -19,7 +19,8 @@ import { Button, Href, Markdown, Switch } from '@sedaia/ui';
 `packages/ui/assets/vectors` into an application's `public/images/vectors`
 directory, or pass `assetBasePath` to point it at another served directory.
 For example, `<IconBundle name="github" assetBasePath="/icons" />` requests
-`/icons/bi-logos-github.svg#bi-logos-github`.
+`/icons/github.svg#github`. Supported names are available as the exported
+`IconBundleName` type or as `keyof IconNames`.
 
 Components expose class names for each site's own styles. The optional
 `@sedaia/ui/styles.css` positions `ImageModal` over the page and keeps
