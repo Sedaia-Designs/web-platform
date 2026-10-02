@@ -1,18 +1,9 @@
-/**
- * The root URL for the API endpoints.
- * This variable typically serves as the base path for constructing
- * API requests within the application. It ensures consistency for
- * all service calls by providing a common starting point.
- */
-const apiOrigin = import.meta.env.VITE_API_BASE_URL ?? '';
-const apiRoot = `${apiOrigin}/v1/portfolio`;
-
-/** Options for requests sent to the Ktor Web API. */
+/** Options for a JSON API request. */
 interface AsyncFetchProps {
   /**
-   * Route relative to the Ktor API's `/v1/portfolio/` base path.
+   * Request URL, either a same-origin path or a fully qualified URL.
    *
-   * @example `users/1`
+   * @example `/v1/users/1`
    */
   apiRoute: string;
 
@@ -21,11 +12,7 @@ interface AsyncFetchProps {
 }
 
 /**
- * Fetches JSON from the Ktor Web API and returns it as the requested type.
- *
- * Unlike the standard SolidJS template's local `users.json` request, this
- * helper sends requests to the Ktor API. During frontend development, Vite
- * proxies that path to the Ktor server. Production uses `VITE_API_BASE_URL`.
+ * Fetches JSON from an API and returns it as the requested type.
  *
  * @remarks
  * The generic type describes the response to TypeScript but does not validate
@@ -39,7 +26,7 @@ interface AsyncFetchProps {
  * @example
  * ```ts
  * const user = await fetchApi<User>({
- *   apiRoute: 'users/1',
+ *   apiRoute: '/v1/users/1',
  *   errorMessage: 'Unable to load user',
  * });
  * ```
@@ -48,13 +35,9 @@ export async function fetchApi<DataType>({
   apiRoute,
   errorMessage = 'Failed to fetch data',
 }: AsyncFetchProps): Promise<DataType> {
-  const parsedRoute = `${apiRoot}/${apiRoute}`;
-
-  const res = await fetch(parsedRoute);
+  const res = await fetch(apiRoute);
 
   if (!res.ok) throw new Error(`${errorMessage}: ${res.status}`);
 
   return (await res.json()) as DataType;
 }
-
-export const asyncFetch = fetchApi;
