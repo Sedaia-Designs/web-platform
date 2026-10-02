@@ -5,7 +5,7 @@
 
 - For navigating/exploring the workspace, invoke the `nx-workspace` skill first - it has patterns for querying projects, targets, and dependencies
 - When running tasks (for example build, lint, test, e2e, etc.), always prefer running the task through `nx` (i.e. `nx run`, `nx run-many`, `nx affected`) instead of using the underlying tooling directly
-- Prefix nx commands with the workspace's package manager (e.g., `pnpm nx build`, `npm exec nx test`) - avoids using globally installed CLI
+- Run Nx commands with `npx` (for example, `npx nx build` or `npx nx run ui:test`). Do not use `pnpm` to run Nx commands.
 - You have access to the Nx MCP server and its tools, use them to help the user
 - For Nx plugin best practices, check `node_modules/@nx/<plugin>/PLUGIN.md`. Not all plugins have this file - proceed without it if unavailable.
 - NEVER guess CLI flags - always check nx_docs or `--help` first when unsure
@@ -21,3 +21,40 @@
 - The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
 
 <!-- nx configuration end-->
+
+## Git Guidelines
+
+### Staging
+
+- Inspect `git status` and the relevant diffs before staging anything.
+- Stage only files that belong to the requested change; never include unrelated user work or generated files.
+- Prefer explicit file paths over `git add .` or `git add -A`.
+- Review the staged diff with `git diff --staged` before committing.
+- Do not discard, overwrite, reset, or otherwise alter existing user changes to produce a clean working tree.
+
+### Commits
+
+- Create a commit only when the user explicitly requests one.
+- Keep each commit focused on one cohesive change and ensure its staged contents match its description.
+- Use the required format `[Type: module]: Description`.
+- Use a short, meaningful module name identifying the affected area, such as `ktor`, `solidjs`, `gradle`, `docs`, or `git`.
+- The module may be omitted when the change spans the entire repository, has no meaningful single module, or including it would prevent the message from meeting the length limit. The resulting format is `[Type]: Description`.
+- Use an appropriate, consistently capitalized type such as `Add`, `Fix`, `Update`, `Refactor`, `Test`, `Docs`, `Build`, or `Chore`.
+- Write the description in the imperative mood, start it with a capital letter, and do not end it with a period.
+- Limit the complete commit message to 150 characters, including the prefix, spaces, and punctuation.
+- Do not amend, squash, rewrite, or otherwise modify existing commits unless the user explicitly requests it.
+
+Examples:
+
+```text
+[Add: solidjs]: Configure the frontend development proxy
+[Fix: gradle]: Run pnpm installs in a non-interactive environment
+[Docs]: Explain the production build workflow
+```
+
+### Pushing
+
+- Push only when the user explicitly requests it.
+- Before pushing, verify the current branch, configured remote, intended upstream, and commits that will be sent.
+- Use a normal push by default; never force-push unless the user explicitly requests it and the exact target has been verified.
+- Report the destination remote and branch after a successful push, or clearly report any failure without repeatedly retrying unsafe alternatives.
