@@ -1,22 +1,21 @@
+import { Title } from '@solidjs/meta';
+import { Loading } from 'solid-js';
+import { paths, Router } from './router';
 import './App.scss';
-import { asyncHelpers } from '@sedaia/asyncHelpers';
 
-import { Component, createSignal } from 'solid-js';
-import Counter from './Counter';
-
-const App: Component = () => {
-  const [counter, setCounter] = createSignal(0);
-  setInterval(setCounter, 1000, (c: number) => c + 1);
-
+export default function App() {
   return (
-    <>
-      <div>
-        <h1 class="header">{counter()}</h1>
-      </div>
-      <Counter />
-      <p>{asyncHelpers()}</p>
-    </>
+    <Router>
+      {(props) => (
+        <>
+          <Title>Solid App</Title>
+          <nav>
+            <a href={paths()}>Home</a>
+            <a href={paths.users()}>Users</a>
+          </nav>
+          <Loading fallback={<main>Loading…</main>}>{props.children}</Loading>
+        </>
+      )}
+    </Router>
   );
-};
-
-export default App;
+}

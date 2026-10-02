@@ -4,3 +4,8 @@
 /.nx/cache
 /.nx/workspace-data
 .nx/self-healing
+**/node_modules
+**/dist
+**/coverage
+pnpm-lock.yaml
+**/file-routes.d.ts
