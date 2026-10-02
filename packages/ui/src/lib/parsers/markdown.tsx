@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { Href } from '../routing/href.js';
+import { Anchor } from '../routing/anchor.js';
 import {
   type MarkdownToken,
   type MarkdownTokenContent,
@@ -24,7 +24,7 @@ const renderToken = (token: MarkdownToken): JSX.Element => {
     case 'normal':
       return content();
     case 'a':
-      return <Href href={attribute(token, 'href')}>{content()}</Href>;
+      return <Anchor href={attribute(token, 'href')}>{content()}</Anchor>;
     case 'b':
       return <b>{content()}</b>;
     case 'i':

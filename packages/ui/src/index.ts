@@ -11,7 +11,8 @@ export type {
   MarkdownToken,
   MarkdownTokenContent,
 } from './lib/parsers/markdown-parser.js';
-export { Href } from './lib/routing/href.js';
-export type { HrefProps } from './lib/routing/href.js';
+export { Anchor } from './lib/routing/anchor.js';
+export type { HrefProps } from './lib/routing/anchor.js';
+export { RouteContainer, RouteItem } from './lib/routing/navigation.js';
 export { Switch } from './lib/switch.js';
 export type { SwitchProps } from './lib/switch.js';

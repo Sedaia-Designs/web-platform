@@ -8,7 +8,7 @@ export type HrefProps = JSX.AnchorHTMLAttributes<HTMLAnchorElement> & {
 
 const externalUrlPattern = /^(?:https?:)?\/\//i;
 
-export function Href(props: HrefProps) {
+export function Anchor(props: HrefProps) {
   const anchorProps = omit(
     props,
     'external',

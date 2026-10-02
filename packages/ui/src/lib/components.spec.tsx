@@ -1,6 +1,6 @@
 import { render, type JSX } from '@solidjs/web';
 import { describe, expect, it, vi } from 'vitest';
-import { Href } from './routing/href.js';
+import { Anchor } from './routing/anchor.js';
 import { Markdown } from './parsers/markdown.js';
 import { Switch } from './switch.js';
 import { IconBundle } from './media/icon-bundle.js';
@@ -22,7 +22,7 @@ function mount(view: () => JSX.Element) {
 describe('shared components', () => {
   it('adds safe defaults to external links', () => {
     const { container, dispose } = mount(() => (
-      <Href href="https://example.com">Example</Href>
+      <Anchor href="https://example.com">Example</Anchor>
     ));
     const link = container.querySelector('a');
     expect(link?.target).toBe('_blank');

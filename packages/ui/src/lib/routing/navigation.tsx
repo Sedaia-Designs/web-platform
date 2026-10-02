@@ -2,6 +2,7 @@ import {JSX} from "@solidjs/web";
 import {IconBundle} from "../media/icon-bundle.js";
 import type {IconNames} from "../media/icon-bundle.js";
 import {Show} from "solid-js";
+import {Anchor} from "./anchor.js";
 
 type RouteContainerProps = {
   children: JSX.Element
@@ -22,10 +23,10 @@ type RouteItemProps = {
 }
 
 export function RouteItem(props: RouteItemProps) {
-  return <div class={"route-item"}>
+  return <Anchor class={"route-item"} href={props.href}>
     {props.name}
     <Show when={props.icon} keyed>
       {(icon) => <IconBundle name={icon} />}
     </Show>
-  </div>
+  </Anchor>
 }
