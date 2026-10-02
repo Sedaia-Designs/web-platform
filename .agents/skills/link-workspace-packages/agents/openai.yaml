@@ -1,0 +1,4 @@
+interface:
+  display_name: "Link Workspace Packages"
+  short_description: "Connect sibling packages in a monorepo"
+  default_prompt: "Use $link-workspace-packages to link the required sibling packages in this workspace."

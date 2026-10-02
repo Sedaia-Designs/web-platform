@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nx Run Tasks"
+  short_description: "Run build, test, lint, and other Nx tasks"
+  default_prompt: "Use $nx-run-tasks to run the requested Nx task with the workspace package manager."
