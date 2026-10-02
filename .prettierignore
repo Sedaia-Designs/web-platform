@@ -7,5 +7,6 @@
 **/node_modules
 **/dist
 **/coverage
+.agents/skills
 pnpm-lock.yaml
 **/file-routes.d.ts
