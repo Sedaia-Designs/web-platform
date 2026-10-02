@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nx Plugins"
+  short_description: "Find and add plugins to an Nx workspace"
+  default_prompt: "Use $nx-plugins to find and add the appropriate Nx plugin for this workspace."

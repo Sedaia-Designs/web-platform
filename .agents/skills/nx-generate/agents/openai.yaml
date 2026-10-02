@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nx Generate"
+  short_description: "Scaffold projects and code with Nx generators"
+  default_prompt: "Use $nx-generate to scaffold the requested project or code with the appropriate Nx generator."
