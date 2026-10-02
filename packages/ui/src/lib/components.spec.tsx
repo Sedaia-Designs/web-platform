@@ -57,7 +57,7 @@ describe('shared components', () => {
       <IconBundle name="github" assetBasePath="/assets/icons/" />
     ));
     expect(container.querySelector('use')?.getAttribute('href')).toBe(
-      '/assets/icons/bi-logos-github.svg#bi-logos-github',
+      '/assets/icons/github.svg#github',
     );
     dispose();
   });
