@@ -1,0 +1,5 @@
+@mixin glass($blur: 2px, $border-width: 1px, $border-color: hsla(255 100% 100% / 50%)) {
+  border-block: $border-width solid $border-color;
+  background-image: linear-gradient(to top, hsla(255 100% 100% / 10%) 0%, transparent 50%, hsla(255 100% 100% / 10%) 100%);
+  backdrop-filter: blur($blur);
+}
