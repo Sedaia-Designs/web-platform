@@ -1,5 +1,26 @@
 import { Title } from '@solidjs/meta';
 import HeroHeader from "~/components/sections/shared/hero-header";
+import {JSX} from "@solidjs/web";
+import {IconBundle, IconNames} from "@sedaia/ui";
+
+function IndexServiceGrid(props: { children: JSX.Element }) {
+  return (<div class={"index__services-grid"}>
+    {props.children}
+  </div>);
+}
+
+function IndexServiceCard(props: {
+  title: string,
+  icon: IconNames,
+  description: JSX.Element
+}) {
+  return (
+      <div class={"index__services-grid__item"}>
+        <h3><IconBundle name={props.icon} />{props.title}</h3>
+        {props.description}
+      </div>
+  )
+}
 
 export default function Home() {
   return (
@@ -18,16 +39,37 @@ export default function Home() {
               }
           class={"index__header"}
       />
-      <p>
-        Edit <code>src/routes/index.tsx</code> and save to reload.
-      </p>
-      <a
-        href="https://v2.solidjs.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Learn Solid
-      </a>
+      <section id={"indexServices"}>
+        <h2>Services</h2>
+        <p>
+          I can assist with a variety of tasks, ranging from simple asset creation, render making, and website design using my favorite technologies, and will do my best to meet you at your needs.
+        </p>
+        <IndexServiceGrid>
+          <IndexServiceCard
+            title={"Assets"}
+            icon={"rig-renaming"}
+            description={<p>Hello</p>}
+          />
+          <IndexServiceCard
+              title={"Renders"}
+              icon={"blender-bw"}
+              description={
+            <p>
+                I can render your ideas with Minecraft as a base medium
+            </p>
+          }
+          />
+          <IndexServiceCard
+              title={"Frontend Web Components"}
+              icon={"skin-downloader"}
+              description={<p>I can help create smaller, reactive components in whatever framework you need</p>}
+          />
+          <IndexServiceCard
+              title={"Full Frontend Development"}
+              icon={"quick-access"}
+              description={<p>I can perform work creating a bespoke, web frontend for your project</p>} />
+        </IndexServiceGrid>
+      </section>
     </main>
   );
 }
