@@ -2,13 +2,9 @@
 
 .nav-ribbon {
   @include mixins.glass($blur: 5px);
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 99;
   padding: .5rem;
-  margin: .5rem 10%;
+  position: relative;
+  top: 0;
   background-color: hsla(from var(--color-surface-1) h s l / 75%);
   display: flex;
   border-radius: var(--radius-std);
@@ -67,6 +63,7 @@
       margin-inline: .5rem;
       border-bottom: 2px solid transparent;
       height: 2rem;
+      cursor: pointer;
     }
 
     a[data-active] {
@@ -115,6 +112,52 @@
           }
         }
       }
+    }
+  }
+}
+
+section#navigation {
+  z-index: 99;
+  height: 4rem;
+  background-color: transparent;
+  overflow: hidden;
+  position: absolute;
+  border-radius: 2rem;
+  top: .5rem;
+  right: 0;
+  left: 0;
+  margin: 0 10%;
+  padding: 0;
+
+  &[data-expanded] {
+    background-color: var(--color-surface-1);
+    height: 20rem;
+
+    .expanded-router {
+      opacity: 1;
+    }
+  }
+
+  .expanded-router {
+    height: calc(100% - 4rem);
+    overflow: hidden;
+    opacity: 0;
+
+    &__content {
+      display: grid;
+      grid-template-columns: 1fr 4fr;
+      height: 100%;
+
+      ul {
+        background-color: var(--color-surface-2);
+        list-style: none;
+        padding: 2rem 0 2rem 2rem;
+        margin: 0;
+        position: relative;
+        bottom: 0;
+        top: 0;
+      }
+
     }
   }
 }
