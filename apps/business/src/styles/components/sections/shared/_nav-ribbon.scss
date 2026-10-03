@@ -1,0 +1,72 @@
+@use "~/styles/foundation/mixins";
+
+.nav-ribbon {
+  padding: 1rem;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  background-color: hsla(from var(--color-surface-1) h s l / 75%);
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 99;
+  @include mixins.glass($blur: 5px);
+
+  a {
+    display: inline-block;
+    width: fit-content;
+    text-align: center;
+    margin-inline: 1rem;
+    border-bottom: 2px solid transparent;
+    height: 2rem;
+  }
+
+  a[data-active] {
+    $activeColor: var(--color-text-0);
+    color: $activeColor;
+    border-color: $activeColor;
+  }
+
+  .portfolio-link {
+    background-color: hsl(from var(--button-bg) h s l / 50%);
+    color: var(--color-text-0);
+    border-radius: 1.5rem;
+    display: inline-flex;
+    width: 3rem;
+    height: 3rem;
+    text-align: right;
+    justify-content: flex-end;
+    overflow: hidden;
+    @include mixins.glass();
+
+    &__text {
+      min-width: 8rem;
+      flex-basis: 10rem;
+      align-content: center;
+      vertical-align: center;
+      display: block;
+      margin-right: .85rem;
+
+      .icon {
+        margin-left: 1rem;
+        transform: translateY(-2px) scale(120%);
+      }
+    }
+
+    &:hover {
+      width: 8.25rem;
+      background-color: var(--color-accent-2);
+      border-radius: 1.5rem;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 0 0.5rem hsl(from var(--color-accent-1) h s l / 0.6);
+
+      .portfolio-link__text {
+        .icon {
+          margin-left: .5rem;
+        }
+      }
+    }
+  }
+}

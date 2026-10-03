@@ -2,7 +2,7 @@ import {Link, Title} from '@solidjs/meta';
 import { Loading } from 'solid-js';
 import { paths, Router } from '~/router';
 import '~/styles/apps.scss';
-import { RouteContainer, RouteItem } from '@sedaia/ui';
+import {IconBundle, RouteContainer, RouteItem} from '@sedaia/ui';
 
 // noinspection JSUnusedGlobalSymbols -- SolidJS uses this default export as the app entry point.
 export default function App() {
@@ -12,10 +12,15 @@ export default function App() {
         <>
           <Title>Sedaia Business</Title>
           <Link rel={"icon"} href={"images/icon/favicon.ico"} />
-          <RouteContainer>
-            <RouteItem name={"Home"} href={paths()} />
-            <RouteItem name={"Users"} href={paths.users()} />
-            <RouteItem name={"Portfolio"} href={"https://sakura-sedaia.com"} />
+          <RouteContainer class={"nav-ribbon"}>
+            <RouteItem href={paths()}>Home</RouteItem>
+            <RouteItem href={paths.users()}>Users</RouteItem>
+            <RouteItem href={"https://sakura-sedaia.com"} class={"portfolio-link"}>
+              <div class={"portfolio-link__text"}>
+                Portfolio
+                <IconBundle name={"heart-book"} />
+              </div>
+            </RouteItem>
           </RouteContainer>
           <Loading fallback={<main>Loading…</main>}>{props.children}</Loading>
         </>
