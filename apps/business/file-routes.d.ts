@@ -41,12 +41,6 @@ declare module "virtual:file-routes" {
       $$route: FileRouteEagerRef<typeof import("./src/routes/[...404]")>;
     },
     {
-      path: "/";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
-      $$route?: undefined;
-    },
-    {
       path: "/users";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/users")>;
@@ -62,6 +56,36 @@ declare module "virtual:file-routes" {
       path: "/users/";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/users/index")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/projects/web-platform";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/web-platform")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/projects/";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/projects/blender-development";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/projects/sacr";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sacr")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
       $$route?: undefined;
     }
   ];
@@ -109,6 +133,38 @@ declare module "virtual:file-routes" {
           children?: undefined;
         }
       ];
+    },
+    {
+      path: "/projects/";
+      id: "/projects/";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/projects/sacr";
+      id: "/projects/sacr";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sacr")>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/projects/web-platform";
+      id: "/projects/web-platform";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/web-platform")>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/projects/blender-development";
+      id: "/projects/blender-development";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
+      $$route?: undefined;
+      children?: undefined;
     }
   ];
 }
