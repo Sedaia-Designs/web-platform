@@ -3,9 +3,15 @@ import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 import * as path from 'path';
 import solid from '@solidjs/vite-plugin';
+import {fileURLToPath} from "node:url";
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
+  resolve: {
+    alias: {
+      '~': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
   cacheDir: '../../node_modules/.vite/packages/ui',
   plugins: [
     solid(),

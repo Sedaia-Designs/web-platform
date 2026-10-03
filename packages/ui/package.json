@@ -12,7 +12,6 @@
   "exports": {
     "./package.json": "./package.json",
     "./styles.css": "./src/styles.css",
-    "./vectors/*": "./assets/vectors/*",
     ".": {
       "@org/source": "./src/index.ts",
       "types": "./dist/index.d.ts",

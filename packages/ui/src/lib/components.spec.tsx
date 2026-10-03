@@ -67,13 +67,10 @@ describe('shared components', () => {
     dispose();
   });
 
-  it('uses a configurable icon directory', () => {
-    const { container, dispose } = mount(() => (
-      <IconBundle name="github" assetBasePath="/assets/icons/" />
-    ));
-    expect(container.querySelector('use')?.getAttribute('href')).toBe(
-      '/assets/icons/github.svg#github',
-    );
+  it('embeds an icon from the packaged vector assets', () => {
+    const { container, dispose } = mount(() => <IconBundle name="github" />);
+    expect(container.querySelector('svg')?.innerHTML).toContain('<g');
+    expect(container.querySelector('use')).toBeNull();
     dispose();
   });
 
