@@ -12,16 +12,24 @@ export default function App() {
         <>
           <Title>Sedaia Business</Title>
           <Link rel={"icon"} href={"images/icon/favicon.ico"} />
-          <RouteContainer class={"nav-ribbon"}>
-            <RouteItem href={paths()}>Home</RouteItem>
-            <RouteItem href={paths.users()}>Users</RouteItem>
-            <RouteItem href={"https://sakura-sedaia.com"} class={"portfolio-link"}>
-              <div class={"portfolio-link__text"}>
-                Portfolio
-                <IconBundle name={"heart-book"} />
+          <div class={"nav-ribbon"}>
+            <a class={"logo-link"} href={"/"}>
+              <div class={"logo-link__text"}>
+                <img src={"/images/icon/sedaia-logo.svg"} alt={"Logo"} />
               </div>
-            </RouteItem>
-          </RouteContainer>
+            </a>
+            <RouteContainer>
+              <RouteItem href={paths()}>Home</RouteItem>
+              <RouteItem href={paths.users()}>Users</RouteItem>
+              <RouteItem href={"https://sakura-sedaia.com"} class={"portfolio-link"}>
+                <div class={"portfolio-link__text"}>
+                  Portfolio
+                  <IconBundle name={"heart-book"} />
+                </div>
+              </RouteItem>
+            </RouteContainer>
+          </div>
+
           <Loading fallback={<main>Loading…</main>}>{props.children}</Loading>
         </>
       )}
