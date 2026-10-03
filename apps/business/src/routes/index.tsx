@@ -1,21 +1,22 @@
 import { Title } from '@solidjs/meta';
-import Header from '~/components/layouts/Standard';
+import HeroHeader from "~/components/sections/shared/hero-header";
 
 export default function Home() {
   return (
     <main>
-      <Title>Home - Solid App</Title>
-      <Header
+      <Title>Home - Sedaia Designs</Title>
+      <HeroHeader
           title={"Sedaia Designs"}
-          description={
-            <p>
-              Sedaia Designs, more commonly known as Sakura is a freelance
-              software developer and Voxel 3D Artist specialising in Minecraft
-              style 3D art, SolidJS websites, and Blender extension development.
-            </p>
-          }
+          image={"/images/headers/about.avif"}
+          description=
+              {
+                <p>
+                  Sedaia Designs, more commonly known as Sakura is a freelance
+                  software developer and Voxel 3D Artist specialising in Minecraft
+                  style 3D art, SolidJS websites, and Blender extension development.
+                </p>
+              }
           class={"index__header"}
-          image={"/images/renders/char-env/hylian_sakura_in_rito.avif"}
       />
       <p>
         Edit <code>src/routes/index.tsx</code> and save to reload.
