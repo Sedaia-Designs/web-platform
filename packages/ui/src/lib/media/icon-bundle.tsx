@@ -1,5 +1,11 @@
 import { omit, Show } from 'solid-js';
-import type { JSX } from '@solidjs/web';
+import { JSX } from '@solidjs/web';
+
+const iconAssets = import.meta.glob('~/assets/vectors/*.svg', {
+  eager: true,
+  import: 'default',
+  query: '?raw',
+}) as Record<string, string>;
 
 const IconNamesList = {
   discord: 'discord',
@@ -28,6 +34,7 @@ const IconNamesList = {
   'blender-bw': 'blender-bw',
   'python-bw': 'python-bw',
   'bi-external-link': 'external-link',
+  'heart-book': 'heart-book',
 } as const;
 
 export type IconNames = keyof typeof IconNamesList;
@@ -41,23 +48,24 @@ export interface IconBundleProps extends JSX.SvgSVGAttributes<SVGSVGElement> {
 export function IconBundle(props: IconBundleProps) {
   const others = omit(props, 'name', 'class');
   const iconName = () => IconNamesList[props.name];
+  const iconAsset = () =>
+    Object.entries(iconAssets).find(([path]) =>
+      path.endsWith(`/${iconName()}.svg`),
+    )?.[1];
+  const iconContent = () =>
+    iconAsset()?.replace(/^<svg\b[^>]*>|<\/svg>\s*$/g, '');
 
   return (
-    <Show when={iconName()}>
-      {(resolvedIconName) => (
-        <div class={'icon'}>
-          <svg
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            class={props.class}
-            {...others}
-          >
-            <use
-              href={`/images/vectors/${resolvedIconName()}.svg#${resolvedIconName()}`}
-            />
-          </svg>
-        </div>
-      )}
+    <Show when={iconContent()}>
+      <div class={'icon'}>
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          class={props.class}
+          {...others}
+          innerHTML={iconContent()}
+        />
+      </div>
     </Show>
   );
 }
