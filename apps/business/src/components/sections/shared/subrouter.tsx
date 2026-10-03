@@ -22,10 +22,10 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
     return (
         <div class={"expanded-router__content"}>
             <ul>
-                <li><RouteItem href={props.baseRoute}>Index</RouteItem></li>
+                <li><RouteItem href={props.baseRoute} onClick={() => props.onClose()}>Index</RouteItem></li>
                 <For each={Object.entries(props.routes)}>
                     {([key, route]) => <li>
-                        <RouteItem href={props.baseRoute + route.href}>{key}</RouteItem>
+                        <RouteItem href={props.baseRoute + route.href} onClick={() => props.onClose()}>{key}</RouteItem>
                     </li>}
                 </For>
             </ul>
