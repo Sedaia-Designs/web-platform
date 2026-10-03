@@ -3,11 +3,11 @@
 SolidJS 2 application in the Sedaia pnpm and Nx workspace. Run commands from the repository root:
 
 ```sh
-pnpm nx run @sedaia/business:dev
-pnpm nx run @sedaia/business:build
-pnpm nx run @sedaia/business:test
-pnpm nx run @sedaia/business:lint
-pnpm nx run @sedaia/business:format:check
+npx nx run @sedaia/business:dev
+npx nx run @sedaia/business:build
+npx nx run @sedaia/business:test
+npx nx run @sedaia/business:lint
+npx nx run @sedaia/business:format:check
 ```
 
 The development server uses http://localhost:3000. The static build is written to `apps/business/dist/client`.
