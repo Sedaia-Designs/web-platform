@@ -1,5 +1,5 @@
-@mixin glass($blur: 2px, $border-width: 1px, $border-color: hsla(255 100% 100% / 50%)) {
-  border-block: $border-width solid $border-color;
-  background-image: linear-gradient(to top, hsla(255 100% 100% / 10%) 0%, transparent 50%, hsla(255 100% 100% / 10%) 100%);
+@mixin glass($blur: 2px, $outline-width: .5px, $outline-color: hsl(302 93% 78% / 50%), $gloss-color: hsl(302 100% 90% / 0.1)) {
+  background-image: linear-gradient(to top, $gloss-color 0%, transparent 50%, $gloss-color 100%);
   backdrop-filter: blur($blur);
+  box-shadow: 0 calc($outline-width * -1) inset $outline-color, 0 $outline-width inset $outline-color;
 }
