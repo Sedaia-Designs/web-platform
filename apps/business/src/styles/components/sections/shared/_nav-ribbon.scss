@@ -8,10 +8,10 @@
   left: 0;
   z-index: 99;
   padding: .5rem;
-  margin: .5rem;
+  margin: .5rem 10%;
   background-color: hsla(from var(--color-surface-1) h s l / 75%);
   display: flex;
-  border-radius: 2.5rem;
+  border-radius: var(--radius-std);
 
   .logo-link {
     background-color: hsl(from var(--button-bg) h s l / 50%);

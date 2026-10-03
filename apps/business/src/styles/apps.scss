@@ -30,9 +30,10 @@
   --font-size-body: 1.125rem;
   --font-size-heading: 1.75rem;
   --font-size-nav: 1rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+
+  --radius-sm: 1rem;
+  --radius-std: 2.5rem;
+  --radius-lg: 5rem;
 
   --nav-container-bg: hsl(from var(--color-surface-0) h s l / 0.9);
   --nav-container-border: var(--color-surface-2);
