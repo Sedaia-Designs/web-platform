@@ -4,6 +4,7 @@
   @include mixins.glass($blur: 5px);
   padding: .5rem;
   position: relative;
+  z-index: 1;
   top: 0;
   background-color: hsla(from var(--color-surface-1) h s l / 75%);
   display: flex;
@@ -140,7 +141,6 @@ section#navigation {
 
   .expanded-router {
     height: calc(100% - 4rem);
-    overflow: hidden;
     opacity: 0;
 
     &__content {
@@ -156,6 +156,17 @@ section#navigation {
         position: relative;
         bottom: 0;
         top: 0;
+
+        &::before {
+          content: "";
+          position: absolute;
+          top: -4rem;
+          right: 0;
+          left: 0;
+          height: 4rem;
+          background-color: inherit;
+          pointer-events: none;
+        }
       }
 
     }
