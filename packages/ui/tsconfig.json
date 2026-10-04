@@ -1,16 +1,16 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "files": [],
-  "include": [],
-  "paths": {
-    "~/*": ["./src/*"]
-  },
-  "references": [
-    {
-      "path": "./tsconfig.lib.json"
+    "extends": "../../tsconfig.base.json",
+    "files": [],
+    "include": [],
+    "paths": {
+        "~/*": ["./src/*"]
     },
-    {
-      "path": "./tsconfig.spec.json"
-    }
-  ]
+    "references": [
+        {
+            "path": "./tsconfig.lib.json"
+        },
+        {
+            "path": "./tsconfig.spec.json"
+        }
+    ]
 }

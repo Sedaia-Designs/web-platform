@@ -3,13 +3,17 @@ export type { ButtonProps } from './lib/button.js';
 export { ImageModal } from './lib/media/image-modal.js';
 export type { ImageModalProps } from './lib/media/image-modal.js';
 export { IconBundle } from './lib/media/icon-bundle.js';
-export type { IconBundleName, IconBundleProps, IconNames } from './lib/media/icon-bundle.js';
+export type {
+    IconBundleName,
+    IconBundleProps,
+    IconNames,
+} from './lib/media/icon-bundle.js';
 export { Markdown } from './lib/parsers/markdown.js';
 export type { MarkdownProps } from './lib/parsers/markdown.js';
 export { parseMarkdown } from './lib/parsers/markdown-parser.js';
 export type {
-  MarkdownToken,
-  MarkdownTokenContent,
+    MarkdownToken,
+    MarkdownTokenContent,
 } from './lib/parsers/markdown-parser.js';
 export { Anchor } from './lib/routing/anchor.js';
 export type { HrefProps } from './lib/routing/anchor.js';

@@ -1,38 +1,41 @@
 import js from '@eslint/js';
 import tsParser from '@typescript-eslint/parser';
+import prettier from 'eslint-plugin-prettier';
 
 export default [
-  {
-    ignores: [
-      '**/dist/**',
-      '**/node_modules/**',
-      '.nx/**',
-      '.agents/**',
-      '.opencode/**',
-      '**/coverage/**',
-      '**/vite.config.*.timestamp*',
-      '**/vitest.config.*.timestamp*',
-    ],
-  },
-  {
-    ...js.configs.recommended,
-    files: ['**/*.{js,cjs,mjs}'],
-    languageOptions: {
-      globals: {
-        console: 'readonly',
-        process: 'readonly',
-      },
+    {
+        ignores: [
+            '**/dist/**',
+            '**/node_modules/**',
+            '.nx/**',
+            '.agents/**',
+            '.opencode/**',
+            '**/coverage/**',
+            '**/vite.config.*.timestamp*',
+            '**/vitest.config.*.timestamp*',
+        ],
     },
-  },
-  {
-    files: ['**/*.{ts,tsx,mts,cts}'],
-    languageOptions: {
-      parser: tsParser,
-      parserOptions: { sourceType: 'module' },
+    {
+        ...js.configs.recommended,
+        files: ['**/*.{js,cjs,mjs}'],
+        languageOptions: {
+            globals: {
+                console: 'readonly',
+                process: 'readonly',
+            },
+        },
     },
-    rules: {
-      ...js.configs.recommended.rules,
-      'no-undef': 'off',
+    {
+        files: ['**/*.{ts,tsx,mts,cts}'],
+        plugins: { prettier },
+        languageOptions: {
+            parser: tsParser,
+            parserOptions: { sourceType: 'module' },
+        },
+        rules: {
+            ...js.configs.recommended.rules,
+            'no-undef': 'off',
+            'prettier/prettier': 'error',
+        },
     },
-  },
 ];

@@ -1,29 +1,29 @@
 {
-  "compilerOptions": {
-    // General
-    "jsx": "preserve",
-    "jsxImportSource": "@solidjs/web",
-    "target": "ESNext",
+    "compilerOptions": {
+        // General
+        "jsx": "preserve",
+        "jsxImportSource": "@solidjs/web",
+        "target": "ESNext",
 
-    // Modules
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true,
-    "isolatedModules": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "noEmit": true,
-    "paths": {
-      "~/*": ["./src/*"]
+        // Modules
+        "allowSyntheticDefaultImports": true,
+        "esModuleInterop": true,
+        "isolatedModules": true,
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "noEmit": true,
+        "paths": {
+            "~/*": ["./src/*"]
+        },
+
+        // Type Checking & Safety
+        "strict": true,
+        "skipLibCheck": true,
+        "types": ["vite/client"]
     },
-
-    // Type Checking & Safety
-    "strict": true,
-    "skipLibCheck": true,
-    "types": ["vite/client"]
-  },
-  "references": [
-    {
-      "path": "../../packages/ui"
-    }
-  ]
+    "references": [
+        {
+            "path": "../../packages/ui"
+        }
+    ]
 }

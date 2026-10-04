@@ -1,20 +1,20 @@
 {
-  "extends": "./tsconfig.base.json",
-  "compileOnSave": false,
-  "files": [],
-  "references": [
-    {
-      "path": "./apps/business"
-    },
-    {
-      "path": "./apps/portfolio"
-    },
-    {
-      "path": "./packages/asyncHelpers"
-    },
-    {
-      "path": "./packages/ui"
-    }
-  ],
-  "compilerOptions": {}
+    "extends": "./tsconfig.base.json",
+    "compileOnSave": false,
+    "files": [],
+    "references": [
+        {
+            "path": "./apps/business"
+        },
+        {
+            "path": "./apps/portfolio"
+        },
+        {
+            "path": "./packages/asyncHelpers"
+        },
+        {
+            "path": "./packages/ui"
+        }
+    ],
+    "compilerOptions": {}
 }

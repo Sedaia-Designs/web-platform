@@ -8,5 +8,6 @@
 **/dist
 **/coverage
 .agents/skills
+.opencode/skills
 pnpm-lock.yaml
 **/file-routes.d.ts

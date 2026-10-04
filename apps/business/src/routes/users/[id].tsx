@@ -11,30 +11,30 @@ import { paths } from '~/router';
 // template). Avoid fetching your own origin during SSR: behind a proxy the
 // incoming Host header rarely routes back to this server.
 const getUser = query(async (id: string) => {
-  return (
-    users[id as keyof typeof users] ?? {
-      name: 'Unknown',
-      title: 'No such user',
-    }
-  );
+    return (
+        users[id as keyof typeof users] ?? {
+            name: 'Unknown',
+            title: 'No such user',
+        }
+    );
 }, 'user');
 
 // Starts the fetch as soon as navigation begins, before the page renders.
 export const route = {
-  preload: ({ params }) => void getUser(params.id!),
+    preload: ({ params }) => void getUser(params.id!),
 } satisfies RouteDefinition;
 
 export default function User(props: RouteProps<'/users/:id'>) {
-  const user = createMemo(() => getUser(props.params.id));
+    const user = createMemo(() => getUser(props.params.id));
 
-  return (
-    <section>
-      <Title>{`User ${props.params.id} - Solid App`}</Title>
-      <h2>{user().name}</h2>
-      <p>{user().title}</p>
-      <p>
-        <a href={paths.users(Number(props.params.id) + 1)}>Next user</a>
-      </p>
-    </section>
-  );
+    return (
+        <section>
+            <Title>{`User ${props.params.id} - Solid App`}</Title>
+            <h2>{user().name}</h2>
+            <p>{user().title}</p>
+            <p>
+                <a href={paths.users(Number(props.params.id) + 1)}>Next user</a>
+            </p>
+        </section>
+    );
 }

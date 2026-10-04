@@ -3,5 +3,5 @@ export default function BlenderDevelopment() {
         <main>
             <h1>Blender Development</h1>
         </main>
-    )
+    );
 }

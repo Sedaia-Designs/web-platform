@@ -4,18 +4,20 @@ import { paths, Router } from './router';
 import './App.scss';
 
 export default function App() {
-  return (
-    <Router>
-      {(props) => (
-        <>
-          <Title>Sakura Sedaia</Title>
-          <nav>
-            <a href={paths()}>Home</a>
-            <a href={paths.users()}>Users</a>
-          </nav>
-          <Loading fallback={<main>Loading…</main>}>{props.children}</Loading>
-        </>
-      )}
-    </Router>
-  );
+    return (
+        <Router>
+            {(props) => (
+                <>
+                    <Title>Sakura Sedaia</Title>
+                    <nav>
+                        <a href={paths()}>Home</a>
+                        <a href={paths.users()}>Users</a>
+                    </nav>
+                    <Loading fallback={<main>Loading…</main>}>
+                        {props.children}
+                    </Loading>
+                </>
+            )}
+        </Router>
+    );
 }

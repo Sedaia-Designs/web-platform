@@ -3,5 +3,5 @@ export default function WebPlatform() {
         <main>
             <h1>Web Platform</h1>
         </main>
-    )
+    );
 }

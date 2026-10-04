@@ -1,14 +1,14 @@
 /** Options for a JSON API request. */
 interface AsyncFetchProps {
-  /**
-   * Request URL, either a same-origin path or a fully qualified URL.
-   *
-   * @example `/v1/users/1`
-   */
-  apiRoute: string;
+    /**
+     * Request URL, either a same-origin path or a fully qualified URL.
+     *
+     * @example `/v1/users/1`
+     */
+    apiRoute: string;
 
-  /** Message used when an unsuccessful HTTP response is received. */
-  errorMessage?: string;
+    /** Message used when an unsuccessful HTTP response is received. */
+    errorMessage?: string;
 }
 
 /**
@@ -32,12 +32,12 @@ interface AsyncFetchProps {
  * ```
  */
 export async function fetchApi<DataType>({
-  apiRoute,
-  errorMessage = 'Failed to fetch data',
+    apiRoute,
+    errorMessage = 'Failed to fetch data',
 }: AsyncFetchProps): Promise<DataType> {
-  const res = await fetch(apiRoute);
+    const res = await fetch(apiRoute);
 
-  if (!res.ok) throw new Error(`${errorMessage}: ${res.status}`);
+    if (!res.ok) throw new Error(`${errorMessage}: ${res.status}`);
 
-  return (await res.json()) as DataType;
+    return (await res.json()) as DataType;
 }

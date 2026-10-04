@@ -1,43 +1,43 @@
 {
-  "name": "@sedaia/portfolio",
-  "version": "0.0.0",
-  "description": "Sedaia portfolio SolidJS 2 application",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "serve": "vite preview",
-    "test": "vitest run",
-    "lint": "oxlint src",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
-  },
-  "license": "MIT",
-  "devDependencies": {
-    "@solidjs/diagnostics": "^2.0.0-rc.11",
-    "@solidjs/testing-library": "^1.0.0-beta.3",
-    "@solidjs/vite-plugin": "3.0.0-next.42",
-    "@testing-library/jest-dom": "^7.0.0",
-    "eslint-plugin-solid": "~0.18.0",
-    "filesystem-routing": "0.4.0",
-    "jsdom": "^25.0.1",
-    "oxlint": "~1.79.0",
-    "autoprefixer": "^10.5.4",
-    "eslint": "^10.8.1",
-    "postcss": "^8.5.26",
-    "prettier": "^3.9.6",
-    "sass": "^1.83.0",
-    "typescript": "^5.9.2",
-    "vite": "^8.3.1",
-    "vitest": "~4.1.0"
-  },
-  "dependencies": {
-    "@sedaia/ui": "workspace:*",
-    "@solidjs/meta": "^1.0.0-next.2",
-    "@solidjs/router": "2.0.0-next.31",
-    "@solidjs/web": "^2.0.0-rc.11",
-    "solid-js": "^2.0.0-rc.11"
-  }
+    "name": "@sedaia/portfolio",
+    "version": "0.0.0",
+    "description": "Sedaia portfolio SolidJS 2 application",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "serve": "vite preview",
+        "test": "vitest run",
+        "lint": "oxlint src",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "typecheck": "tsc --noEmit"
+    },
+    "license": "MIT",
+    "devDependencies": {
+        "@solidjs/diagnostics": "^2.0.0-rc.11",
+        "@solidjs/testing-library": "^1.0.0-beta.3",
+        "@solidjs/vite-plugin": "3.0.0-next.42",
+        "@testing-library/jest-dom": "^7.0.0",
+        "eslint-plugin-solid": "~0.18.0",
+        "filesystem-routing": "0.4.0",
+        "jsdom": "^25.0.1",
+        "oxlint": "~1.79.0",
+        "autoprefixer": "^10.5.4",
+        "eslint": "^10.8.1",
+        "postcss": "^8.5.26",
+        "prettier": "^3.9.6",
+        "sass": "^1.83.0",
+        "typescript": "^5.9.2",
+        "vite": "^8.3.1",
+        "vitest": "~4.1.0"
+    },
+    "dependencies": {
+        "@sedaia/ui": "workspace:*",
+        "@solidjs/meta": "^1.0.0-next.2",
+        "@solidjs/router": "2.0.0-next.31",
+        "@solidjs/web": "^2.0.0-rc.11",
+        "solid-js": "^2.0.0-rc.11"
+    }
 }
