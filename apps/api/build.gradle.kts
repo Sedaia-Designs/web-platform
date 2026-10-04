@@ -35,9 +35,11 @@ kotlin {
 dependencies {
   implementation(ktorLibs.serialization.kotlinx.json)
   implementation(ktorLibs.server.config.yaml)
+  implementation(ktorLibs.server.callLogging)
   implementation(ktorLibs.server.contentNegotiation)
   implementation(ktorLibs.server.core)
   implementation(ktorLibs.server.netty)
+  implementation(ktorLibs.server.statusPages)
   implementation(libs.logback.classic)
 
   testImplementation(kotlin("test-junit5"))
