@@ -12,6 +12,7 @@ const IconNamesList = {
   github: 'github',
   youtube: 'youtube',
   deviantart: 'deviantart',
+  artstation: 'artstation',
   codeberg: 'codeberg',
   gumroad: 'gumroad',
   git: 'git',
