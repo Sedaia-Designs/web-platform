@@ -23,24 +23,24 @@ export default function StandardHeader({
   const resolvedChildren = resolveChildren(() => children);
 
   return (
-      <header class={`header ${className || ""}`}>
+      <header class={`header-standard ${className || ""}`}>
         <div
-            class="header__background"
+            class="header-standard__background"
             style={image ? { "background-image": `url(${image})` } : undefined}
         />
 
-        <div class={"header__content"}>
+        <div class={"header-standard__content"}>
           <h1 class={resolvedChildren.toArray().length ? "" : "header__title--without-children"}>
             {title}
           </h1>
-          <div class={"header__children"}>
+          <div class={"header-standard__children"}>
             <Show when={description !== undefined}>{description}</Show>
             <Show when={resolvedChildren.toArray().length > 0}>
               {resolvedChildren()}
             </Show>
           </div>
 
-          <div class={`header__social-links${description !== undefined ? " header__social-links--after-description" : ""}`}>
+          <div class={`header-standard__social-links${description !== undefined ? " header__social-links--after-description" : ""}`}>
             <Anchor href={"https://youtube.com/c/SakuraSedaia"}  class={"button"}>
               <IconBundle name={"youtube"} />{" "}
               <span>Youtube</span>
