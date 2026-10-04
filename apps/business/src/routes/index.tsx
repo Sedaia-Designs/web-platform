@@ -1,5 +1,5 @@
 import { Title } from '@solidjs/meta';
-import HeroHeader from "~/components/sections/shared/hero-header";
+import StandardHeader from "~/components/sections/shared/standard-header";
 import {JSX} from "@solidjs/web";
 import {IconBundle, IconNames} from "@sedaia/ui";
 
@@ -26,7 +26,7 @@ export default function Home() {
   return (
     <main>
       <Title>Home - Sedaia Designs</Title>
-      <HeroHeader
+      <StandardHeader
           title={"Sedaia Designs"}
           image={"/images/headers/about.avif"}
           description=

@@ -9,6 +9,7 @@
   background-color: hsla(from var(--color-surface-1) h s l / 75%);
   display: flex;
   border-radius: var(--radius-std);
+  font-size: var(--font-size-nav);
 
   .logo-link {
     background-color: hsl(from var(--button-bg) h s l / 50%);
@@ -57,17 +58,19 @@
     justify-content: flex-end;
     flex-basis: 100%;
 
-    a {
+    .route-item {
+      $height: 2rem;
       display: inline-block;
       width: fit-content;
       text-align: center;
       margin-inline: .5rem;
       border-bottom: 2px solid transparent;
-      height: 2rem;
+      height: $height;
+      line-height: $height;
       cursor: pointer;
     }
 
-    a[data-active] {
+    .route-item[data-active] {
       $activeColor: var(--color-text-0);
       color: $activeColor;
       border-color: $activeColor;
@@ -87,21 +90,21 @@
       @include mixins.glass();
 
       &__text {
-        min-width: 8rem;
+        min-width: 7rem;
         flex-basis: 10rem;
         align-content: center;
         vertical-align: center;
         display: block;
-        margin-right: .85rem;
+        margin-right: .925rem;
 
         .icon {
           margin-left: 1rem;
-          transform: translateY(-2px) scale(120%);
+          transform: translateY(-4px) scale(120%);
         }
       }
 
       &:hover {
-        width: 8.25rem;
+        width: 7.75rem;
         background-color: var(--color-accent-2);
         border-radius: 1.5rem;
         backdrop-filter: blur(5px);
@@ -129,6 +132,7 @@ section#navigation {
   left: 0;
   margin: 0 10%;
   padding: 0;
+  font-size: var(--font-size-nav);
 
   &[data-expanded] {
     background-color: var(--color-surface-1);
@@ -140,13 +144,51 @@ section#navigation {
   }
 
   .expanded-router {
-    height: calc(100% - 4rem);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
     opacity: 0;
+
+    &__track {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      transition: transform 300ms ease-in-out;
+    }
+
+    &__panel {
+      flex: 0 0 100%;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      padding-top: 4rem;
+    }
+
+    &__preview {
+      grid-area: 1 / 1;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 100ms ease-in-out, visibility 0s 200ms;
+
+      &[data-active] {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+      }
+    }
 
     &__content {
       display: grid;
       grid-template-columns: 1fr 4fr;
       height: 100%;
+
+      &__extras {
+        display: grid;
+        align-items: start;
+        min-width: 0;
+        padding: 2rem;
+        overflow: auto;
+      }
 
       ul {
         background-color: var(--color-surface-2);
@@ -170,5 +212,15 @@ section#navigation {
       }
 
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  section#navigation .expanded-router__track {
+    transition: none;
+  }
+
+  section#navigation .expanded-router__preview {
+    transition: none;
   }
 }

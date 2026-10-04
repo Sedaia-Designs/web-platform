@@ -41,6 +41,12 @@ declare module "virtual:file-routes" {
       $$route: FileRouteEagerRef<typeof import("./src/routes/[...404]")>;
     },
     {
+      path: "/contact";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/contact")>;
+      $$route?: undefined;
+    },
+    {
       path: "/";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
@@ -59,9 +65,9 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/projects/sacr";
+      path: "/projects/sakura-character-rig";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sacr")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sakura-character-rig")>;
       $$route?: undefined;
     },
     {
@@ -135,18 +141,18 @@ declare module "virtual:file-routes" {
       ];
     },
     {
-      path: "/projects/";
-      id: "/projects/";
+      path: "/contact";
+      id: "/contact";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/contact")>;
       $$route?: undefined;
       children?: undefined;
     },
     {
-      path: "/projects/sacr";
-      id: "/projects/sacr";
+      path: "/projects/";
+      id: "/projects/";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sacr")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
       $$route?: undefined;
       children?: undefined;
     },
@@ -163,6 +169,14 @@ declare module "virtual:file-routes" {
       id: "/projects/blender-development";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/projects/sakura-character-rig";
+      id: "/projects/sakura-character-rig";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sakura-character-rig")>;
       $$route?: undefined;
       children?: undefined;
     }
