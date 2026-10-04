@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Nx: Dev Business" type="NxRunConfigurationType">
+    <option name="nx-projects" value="@sedaia/business" />
+    <option name="nx-targets" value="dev" />
+    <option name="nx-target-configuration" value="" />
+    <option name="arguments" value="" />
+    <method v="2" />
+  </configuration>
+</component>
