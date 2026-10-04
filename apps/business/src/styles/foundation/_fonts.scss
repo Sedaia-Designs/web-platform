@@ -24,6 +24,23 @@
   src: url("/fonts/google/play-700-normal.ttf") format("truetype");
 }
 
+/* Montserrat */
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/google/montserrat-variable-normal.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Montserrat";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/google/montserrat-variable-italic.ttf") format("truetype");
+}
+
 /* Serif fallback token font */
 @font-face {
   font-family: "Noto Sans";
