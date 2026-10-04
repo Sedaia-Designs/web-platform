@@ -1,0 +1,51 @@
+name: Deploy API
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    id-token: write
+
+concurrency:
+    group: api-production-deploy
+    cancel-in-progress: false
+
+jobs:
+    deploy:
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        environment: production
+        steps:
+            - uses: actions/checkout@v5
+
+            - uses: actions/setup-java@v6
+              with:
+                  distribution: temurin
+                  java-version: '21'
+                  cache: gradle
+                  cache-dependency-path: |
+                      apps/api/**/*.gradle.kts
+                      apps/api/gradle/libs.versions.toml
+                      apps/api/gradle/wrapper/gradle-wrapper.properties
+
+            - name: Test and build API
+              working-directory: apps/api
+              run: ./gradlew --no-daemon test buildFatJar
+
+            - uses: google-github-actions/auth@v3
+              with:
+                  project_id: sedaia-platform-api
+                  workload_identity_provider: projects/323277335032/locations/global/workloadIdentityPools/github-actions/providers/web-platform
+                  service_account: github-api-deployer@sedaia-platform-api.iam.gserviceaccount.com
+
+            - uses: google-github-actions/setup-gcloud@v3
+
+            - name: Deploy to App Engine
+              working-directory: apps/api
+              run: ./gradlew --no-daemon appengineDeploy
+
+            - name: Check deployed endpoint
+              run: |
+                  response=$(curl --fail --silent --show-error --retry 6 --retry-delay 10 https://api.sedaia-designs.org/v1/health)
+                  test "$response" = '{"status":"ok"}'

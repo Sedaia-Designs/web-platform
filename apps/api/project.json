@@ -1,0 +1,40 @@
+{
+  "name": "api",
+  "projectType": "application",
+  "root": "apps/api",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "./gradlew --no-daemon buildFatJar",
+        "cwd": "apps/api"
+      },
+      "outputs": ["{projectRoot}/build/libs/sedaia-api-all.jar"]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "./gradlew --no-daemon test",
+        "cwd": "apps/api"
+      },
+      "outputs": ["{projectRoot}/build/test-results", "{projectRoot}/build/reports/tests"]
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "./gradlew --no-daemon run",
+        "cwd": "apps/api"
+      },
+      "continuous": true,
+      "cache": false
+    },
+    "appengine-stage": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "./gradlew --no-daemon appengineStage",
+        "cwd": "apps/api"
+      },
+      "outputs": ["{projectRoot}/build/staged-app"]
+    }
+  }
+}
