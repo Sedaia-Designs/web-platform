@@ -1,22 +1,24 @@
-import {Link, Title} from '@solidjs/meta';
+import { Link, Title } from '@solidjs/meta';
 import { Loading } from 'solid-js';
 import { Router } from '~/router';
 import '~/styles/apps.scss';
-import Navigation from "~/components/sections/shared/navigation";
+import Navigation from '~/components/sections/shared/navigation';
 
 // noinspection JSUnusedGlobalSymbols -- SolidJS uses this default export as the app entry point.
 export default function App() {
-  return (
-    <Router>
-      {(props) => (
-        <>
-          <Title>Sedaia Business</Title>
-          <Link rel={"icon"} href={"images/icon/favicon.ico"} />
-          <Navigation />
+    return (
+        <Router>
+            {(props) => (
+                <>
+                    <Title>Sedaia Business</Title>
+                    <Link rel={'icon'} href={'images/icon/favicon.ico'} />
+                    <Navigation />
 
-          <Loading fallback={<main>Loading…</main>}>{props.children}</Loading>
-        </>
-      )}
-    </Router>
-  );
+                    <Loading fallback={<main>Loading…</main>}>
+                        {props.children}
+                    </Loading>
+                </>
+            )}
+        </Router>
+    );
 }

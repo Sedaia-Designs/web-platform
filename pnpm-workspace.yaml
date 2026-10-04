@@ -1,13 +1,13 @@
 packages:
-  - 'apps/business'
-  - 'apps/portfolio'
-  - 'packages/*'
+    - 'apps/business'
+    - 'apps/portfolio'
+    - 'packages/*'
 minimumReleaseAgeExclude:
-  - 'solid-js'
-  - '@solidjs/*'
-  - 'filesystem-routing'
+    - 'solid-js'
+    - '@solidjs/*'
+    - 'filesystem-routing'
 allowBuilds:
-  '@parcel/watcher': true
-  '@swc/core': true
-  esbuild: true
-  nx: true
+    '@parcel/watcher': true
+    '@swc/core': true
+    esbuild: true
+    nx: true

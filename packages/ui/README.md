@@ -8,7 +8,7 @@ Shared SolidJS 2 components for the Sedaia applications. The package exports
 import { Button, Href, Markdown, Switch } from '@sedaia/ui';
 
 <Button type="button" onClick={() => alert('Clicked')}>
-  Click me
+    Click me
 </Button>;
 <Href href="https://example.com">Example</Href>;
 <Markdown content="**Bold text**" />;

@@ -3,5 +3,5 @@ export default function Projects() {
         <main>
             <h1>Projects</h1>
         </main>
-    )
+    );
 }
