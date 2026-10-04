@@ -3,7 +3,7 @@ import { render, fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { captureArtifact } from '@solidjs/diagnostics';
 import SubRouter from './subrouter';
-import ProjectsSubRouter from '../projects/projects-subrouter';
+import ProjectsSubRouter from '../../subrouters/projects-subrouter';
 
 vi.mock('~/router', () => ({ paths: { projects: () => '/projects' } }));
 

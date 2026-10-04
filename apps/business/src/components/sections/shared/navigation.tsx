@@ -1,8 +1,8 @@
 import { IconBundle, RouteContainer, RouteItem } from '@sedaia/ui';
 import { paths } from '~/router';
 import { createSignal, For, type Component } from 'solid-js';
-import ProjectsSubRouter from '~/components/sections/projects/projects-subrouter';
-import UsersSubRouter from '~/components/sections/users/users-subrouter';
+import ProjectsSubRouter from '~/components/subrouters/projects-subrouter';
+import UsersSubRouter from '~/components/subrouters/users-subrouter';
 
 interface NavigationRoute {
     name: string;
