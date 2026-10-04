@@ -89,11 +89,7 @@ export default function DownloadAssets(props: DownloadAssetsProps) {
 
   const filePath = createMemo(() => {
     if (!build()) return "";
-    // Ensure path starts with assets/ as per guidelines
-    let path = branch().path;
-    if (!path.startsWith("assets/")) {
-      path = `assets/${path}`;
-    }
+    const path = branch().path.replace(/^\/+|\/+$/g, "");
     return `${path}/${build()?.fileName}`;
   });
 

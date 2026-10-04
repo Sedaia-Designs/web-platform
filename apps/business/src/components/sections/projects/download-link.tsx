@@ -9,7 +9,7 @@ interface LinkProps {
 }
 
 export default function DownloadLink(props: LinkProps) {
-  const downloadPath = createMemo(() => `/lib/${props.path}`);
+  const downloadPath = createMemo(() => `/downloads/${props.path}`);
 
   const fileName = createMemo(() => {
     if (!props.path) return undefined;

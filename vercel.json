@@ -14,6 +14,18 @@
       "outputDirectory": "dist/client"
     }
   },
+  "redirects": [
+    {
+      "source": "/images/:path*",
+      "destination": "https://assets.sedaia-designs.org/images/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/:path*",
+      "destination": "https://assets.sedaia-designs.org/downloads/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

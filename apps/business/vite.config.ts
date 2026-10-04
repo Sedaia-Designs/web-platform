@@ -21,6 +21,16 @@ export default defineConfig({
     ],
     server: {
         port: 3000,
+        proxy: {
+            '/images/': {
+                target: 'https://assets.sedaia-designs.org',
+                changeOrigin: true,
+            },
+            '/downloads/': {
+                target: 'https://assets.sedaia-designs.org',
+                changeOrigin: true,
+            },
+        },
     },
     test: {
         environment: 'jsdom',
