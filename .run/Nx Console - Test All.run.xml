@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Nx: Test All" type="NxRunConfigurationType">
+    <option name="nx-projects" value="@sedaia/business,@sedaia/portfolio,@sedaia/asyncHelpers,ui" />
+    <option name="nx-targets" value="test" />
+    <option name="nx-target-configuration" value="" />
+    <option name="arguments" value="--watch=false" />
+    <method v="2" />
+  </configuration>
+</component>
