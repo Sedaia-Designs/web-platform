@@ -42,7 +42,7 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
                         onMouseEnter={() => setSelectedRoute(null)}
                         onFocus={() => setSelectedRoute(null)}
                     >
-                        Index
+                        {props.baseRoute.replace("/", "")}
                     </RouteItem>
                 </li>
                 <For each={Object.entries(props.routes)}>
