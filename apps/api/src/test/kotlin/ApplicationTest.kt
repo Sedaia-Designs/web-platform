@@ -23,4 +23,14 @@ class ApplicationTest {
         )
         assertEquals("{\"status\":\"ok\"}", response.bodyAsText())
     }
+
+    @Test
+    fun unknownRouteReturnsStructuredNotFound() = testApplication {
+        application { module() }
+
+        val response = client.get("/v1/missing")
+
+        assertEquals(HttpStatusCode.NotFound, response.status)
+        assertEquals("{\"code\":\"not_found\",\"message\":\"API route not found\"}", response.bodyAsText())
+    }
 }

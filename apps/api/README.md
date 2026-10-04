@@ -4,6 +4,15 @@ Ktor API starter for Google App Engine Standard. The health endpoint is `GET /v1
 
 The API began from the [Ktor Maven App Engine sample](https://github.com/ktorio/ktor-samples/tree/main/maven-google-appengine-standard), whose Apache 2.0 license is preserved in [LICENSE](LICENSE). It now uses a Gradle build and an executable Netty JAR.
 
+## Source layout
+
+`Application.kt` assembles the server and mounts versioned routes under `/v1`.
+`routes/APIRoutes.kt` contains the current API endpoints. `lib/ConfigureServerPlugins.kt`
+installs the plugin configuration in `lib/plugins/`: request logging, JSON
+serialization, and structured error responses. `lib/exceptions/` defines the
+error types for future API routes. The API is a standalone service and does not
+serve the site's frontend.
+
 ## Requirements
 
 Java 21 is used to compile and run the API. The Gradle wrapper can provision a Java 21 toolchain on machines with a supported Java runtime. To deploy, configure the Google Cloud CLI and its App Engine Java component for the intended project.
