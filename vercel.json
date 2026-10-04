@@ -1,0 +1,33 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "business": {
+      "root": "apps/business",
+      "framework": "vite",
+      "buildCommand": "npx nx run @sedaia/business:build",
+      "outputDirectory": "dist/client"
+    },
+    "portfolio": {
+      "root": "apps/portfolio",
+      "framework": "vite",
+      "buildCommand": "npx nx run @sedaia/portfolio:build",
+      "outputDirectory": "dist/client"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
+      "destination": { "service": "business" }
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
+      "destination": { "service": "portfolio" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "business" }
+    }
+  ]
+}
