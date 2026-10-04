@@ -23,13 +23,18 @@
   --color-text-link: var(--color-fuchsia-300);
   --color-text-link-hover: var(--color-fuchsia-200);
 
-  --font-heading: "Audiowide";
+  --font-heading: "Montserrat";
+  --font-size-heading: 1.75rem;
+  --font-heading-weight: 700;
+
   --font-body: "Play";
+  --font-size-body: 1.125rem;
+  --font-body-weight: 400;
+
+  --font-size-nav: 1rem;
+
   --font-mono: "Source Code Pro";
 
-  --font-size-body: 1.125rem;
-  --font-size-heading: 1.75rem;
-  --font-size-nav: 1rem;
 
   --radius-sm: 1rem;
   --radius-std: 2rem;
