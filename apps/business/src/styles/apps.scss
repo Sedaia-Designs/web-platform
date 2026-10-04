@@ -3,7 +3,9 @@
 @use "~/styles/foundation/foundation";
 
 @use "~/styles/components/sections/shared/navigation";
-@use "~/styles/components/sections/shared/header";
+@use "~/styles/components/sections/shared/header-standard";
+
+@use "~/styles/components/sections/projects/header-projects";
 
 :root {
   --color-surface-0: var(--color-zinc-950);

@@ -1,6 +1,6 @@
 @use "~/styles/foundation/mixins";
 
-.header {
+.header-standard {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -25,7 +25,7 @@
           black 100%
   );
 
-  .header__background {
+  &__background {
     position: absolute;
     top: 0;
     left: 0;
@@ -37,7 +37,7 @@
     z-index: 1;
   }
 
-  div.header__content {
+  div.header-standard__content {
     position: relative;
     z-index: 2;
     display: inline-block;
@@ -62,7 +62,7 @@
     }
   }
 
-  .header__children {
+  .header-standard__children {
     p {
       padding-top: 0;
       margin-top: 0;
@@ -70,7 +70,7 @@
     }
   }
 
-  .header__social-links {
+  .header-standard__social-links {
     display: flex;
     flex-direction: row;
     justify-content: center;
@@ -78,7 +78,7 @@
     gap: 1rem;
     color: var(--color-accent-0);
 
-    &.header__social-links--after-description {
+    &.header-standard__social-links--after-description {
       margin-top: 1rem;
     }
 
@@ -102,11 +102,11 @@
     background-image: none;
     border-top: 0;
   }
-  .header {
+  .header-standard {
     padding: 5rem 0 0;
     height: fit-content;
 
-    div.header__content {
+    div.header-standard__content {
       width: 100%;
       border-radius: 0;
 
