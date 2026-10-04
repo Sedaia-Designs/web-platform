@@ -103,16 +103,7 @@ export default function DownloadPlugins(props: DownloadPluginProps) {
     const currentBuild = build();
     if (!currentBuild || !currentBuild.fileName) return "";
 
-    let path = branch().path || "";
-    // Ensure path starts with plugins/ (plural) as per guidelines
-    if (path.startsWith("plugin/")) {
-      path = path.replace("plugin/", "plugins/");
-    } else if (path && !path.startsWith("plugins/")) {
-      path = `plugins/${path}`;
-    }
-
-    // Ensure no leading/trailing slashes for join
-    const cleanPath = path.replace(/^\/+|\/+$/g, "");
+    const cleanPath = branch().path.replace(/^\/+|\/+$/g, "");
     const cleanFileName = currentBuild.fileName.replace(/^\/+/, "");
 
     return cleanPath ? `${cleanPath}/${cleanFileName}` : cleanFileName;
