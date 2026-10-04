@@ -1,0 +1,31 @@
+.download-plugins {
+  .download-info {
+    .download-link {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+
+      .link-secondary {
+        border: 0.0625rem solid var(--color-surface-2);
+        background-color: transparent;
+        color: var(--color-text-2);
+
+        &:hover {
+          border-color: var(--color-text-link);
+          background-color: var(--color-text-link);
+          color: var(--color-surface-0);
+        }
+      }
+    }
+  }
+}
+
+#downloads {
+  .column-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    max-width: 56.25rem;
+    margin: 0 auto;
+  }
+}

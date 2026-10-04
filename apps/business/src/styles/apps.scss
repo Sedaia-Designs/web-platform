@@ -6,6 +6,9 @@
 @use '~/styles/components/sections/shared/header-standard';
 
 @use '~/styles/components/sections/projects/header-projects';
+@use '~/styles/components/sections/projects/download-shared';
+@use '~/styles/components/sections/projects/download-assets';
+@use '~/styles/components/sections/projects/download-plugins';
 
 :root {
     --color-surface-0: var(--color-zinc-950);
