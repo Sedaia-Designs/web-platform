@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nx Cloud CI Failure Review"
+  short_description: "Review failed CI pipelines and recurring failure patterns"
+  default_prompt: "Use $nx-cloud-ci-failure-review to review failed Nx Cloud pipelines and identify evidence-based failure patterns."

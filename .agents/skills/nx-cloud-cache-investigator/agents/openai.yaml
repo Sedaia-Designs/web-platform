@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nx Cloud Cache Investigator"
+  short_description: "Investigate cache misses and artifact replay failures"
+  default_prompt: "Use $nx-cloud-cache-investigator to investigate this Nx cache miss or artifact restoration issue."

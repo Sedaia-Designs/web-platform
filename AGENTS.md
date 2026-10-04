@@ -22,6 +22,18 @@
 
 <!-- nx configuration end-->
 
+## Public Assets
+
+- All fonts, images, and other public assets must be stored locally in the project that uses them or served from a CDN on `sedaia-designs.org`, `sakura-sedaia.com`, or their subdomains.
+- Do not load public assets at runtime from any other external domain, including Google Fonts stylesheets and font CDNs. Upstream sources may be used to download assets into the project; preserve their required licenses and attribution locally.
+- When adding or updating fonts, use the `add-project-font` skill and follow the project's existing font storage and stylesheet conventions.
+
+## Project Skills
+
+- Store every project skill in both `.agents/skills/<name>/` and `.opencode/skills/<name>/`, keeping `SKILL.md` and supporting resources synchronized.
+- Every skill in `.agents` must include `agents/openai.yaml` with `interface.display_name`, `interface.short_description`, and `interface.default_prompt`. Follow the existing metadata format and reference the skill as `$<name>` in its default prompt.
+- When adding or updating a skill, update both copies and verify the `.agents` metadata is present.
+
 ## Git Guidelines
 
 ### Staging
