@@ -13,7 +13,7 @@ interface HeaderProps {
   image?: string;
 }
 
-export default function HeroHeader({
+export default function StandardHeader({
                                  children,
                                  title = DEFAULT_NAME,
                                  description,

@@ -12,7 +12,7 @@ export function RouteContainer(props: JSX.HTMLAttributes<HTMLElement>) {
 }
 
 type RouteItemProps = Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & {
-  children: JSX.Element
+  children: JSX.Element,
 }
 
 export function RouteItem(props: RouteItemProps) {
