@@ -54,7 +54,8 @@
 - Use an appropriate, consistently capitalized type such as `Add`, `Fix`, `Update`, `Refactor`, `Test`, `Docs`, `Build`, or `Chore`.
 - Write the description in the imperative mood, start it with a capital letter, and do not end it with a period.
 - Limit the complete commit message to 150 characters, including the prefix, spaces, and punctuation.
-- Do not amend, squash, rewrite, or otherwise modify existing commits unless the user explicitly requests it.
+- Do not amend, squash, rebase, rewrite, or otherwise modify existing commits on a working branch unless the user explicitly requests it.
+- When the user authorizes merging a pull request, use a merge method permitted by the repository rules. A GitHub rebase merge may create new commits on the target branch without rewriting or force-pushing the source branch; this does not require separate rewrite authorization.
 
 Examples:
 
