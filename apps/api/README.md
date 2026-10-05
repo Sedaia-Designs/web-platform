@@ -7,11 +7,25 @@ The API began from the [Ktor Maven App Engine sample](https://github.com/ktorio/
 ## Source layout
 
 `Application.kt` assembles the server and mounts versioned routes under `/v1`.
-`routes/APIRoutes.kt` contains the current API endpoints. `lib/ConfigureServerPlugins.kt`
+`routes/projects/Routes.kt` mounts the project catalogs. Each catalog has its own
+route file, with database access in `lib/projects/` and shared connection setup in
+`lib/ProjectRoutesShared.kt`. `lib/ConfigureServerPlugins.kt`
 installs the plugin configuration in `lib/plugins/`: request logging, JSON
 serialization, and structured error responses. `lib/exceptions/` defines the
-error types for future API routes. The API is a standalone service and does not
+error types for API routes. The API is a standalone service and does not
 serve the site's frontend.
+
+## Public project routes
+
+`GET /v1/project/sakura-character-rig` returns the full SACR catalog. Branch,
+major, and version routes list the available releases and builds. The build route
+redirects to the published archive, and its `/sha` suffix returns the file's
+SHA-256 digest.
+
+`GET /v1/project/blender-development` returns the Blender Development catalog.
+`/{branch}` lists majors, `/{branch}/{major}` lists artifacts, and
+`/{branch}/{major}/{download_artifact}` redirects to the archive. Available
+branches are `beta` and `canary`, with major keys such as `B1` and `C0`.
 
 ## Requirements
 
@@ -28,6 +42,16 @@ npx nx run api:serve
 ```
 
 The local server listens on port 8080 by default and accepts `PORT` to override it. The fat JAR is written to `apps/api/build/libs/sedaia-api-all.jar`.
+
+## Reading a Google Cloud secret
+
+`lib/SecretManager.kt` provides `readSecret(projectId, secretId, versionId)`.
+The project catalog pool uses `DATABASE_URL` when set; otherwise it reads
+`readSecret("sedaia-platform-api", "neon-database-url", "1")` once on first use.
+The helper uses Application Default Credentials: App Engine uses the running
+version's service account, while local execution requires local Google Cloud
+credentials with access to the secret. Grant that identity Secret Manager Secret
+Accessor on the individual secret. The helper does not log the secret.
 
 To stage the App Engine Java 21 application locally:
 
