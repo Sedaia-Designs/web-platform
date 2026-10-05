@@ -28,8 +28,13 @@ class BlenderDevelopmentRoutesTest {
         branch = "canary",
         major = "C0",
     )
+    private val newerArtifact = artifact.copy(
+        version = "0.10.0-SNAPSHOT",
+        fileName = "BlenderPythonDevelopment-0.10.0-SNAPSHOT.zip",
+        path = "downloads/jetbrains/blender-pycharm/canary/C0/BlenderPythonDevelopment-0.10.0-SNAPSHOT.zip",
+    )
     private val catalog = object : BlenderDevelopmentCatalogSource {
-        override fun artifacts(): List<BlenderDevelopmentArtifact> = listOf(artifact)
+        override fun artifacts(): List<BlenderDevelopmentArtifact> = listOf(artifact, newerArtifact)
         override fun downloadUrl(path: String): String = "https://assets.sedaia-designs.org/$path"
     }
 
@@ -43,6 +48,7 @@ class BlenderDevelopmentRoutesTest {
         val base = "/v1/project/blender-development"
         assertContains(client.get(base).bodyAsText(), "Blender Development")
         assertEquals("[\"C0\"]", client.get("$base/canary").bodyAsText())
+        assertContains(client.get("$base/canary/latest").bodyAsText(), "0.10.0-SNAPSHOT")
         assertContains(client.get("$base/canary/C0").bodyAsText(), fileName)
 
         val noRedirectClient = createClient { followRedirects = false }
@@ -50,6 +56,7 @@ class BlenderDevelopmentRoutesTest {
         assertEquals(HttpStatusCode.Found, download.status)
         assertEquals("https://assets.sedaia-designs.org/${artifact.path}", download.headers[HttpHeaders.Location])
         assertEquals(HttpStatusCode.NotFound, client.get("$base/canary/C0/missing.zip").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("$base/beta/latest").status)
         assertEquals(HttpStatusCode.BadRequest, client.get("$base/canary/B1").status)
     }
 }

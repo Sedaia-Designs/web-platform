@@ -41,6 +41,7 @@ class ProjectRoutesTest {
         val base = "/v1/project/sakura-character-rig"
         assertContains(client.get(base).bodyAsText(), "Sakura Character Rig")
         assertEquals("[\"R7.4.1\",\"R6.0.0\"]", client.get("$base/release").bodyAsText())
+        assertContains(client.get("$base/release/latest").bodyAsText(), "\"version\":\"R7.4.1\"")
         assertContains(client.get("$base/release/R7").bodyAsText(), "R7.4.1")
         assertContains(client.get("$base/release/R7/4.1").bodyAsText(), "Lite")
         assertContains(client.get("$base/release/R7/7.4.1").bodyAsText(), "Lite")

@@ -20,12 +20,15 @@ serve the site's frontend.
 `GET /v1/project/sakura-character-rig` returns the full SACR catalog. Branch,
 major, and version routes list the available releases and builds. The build route
 redirects to the published archive, and its `/sha` suffix returns the file's
-SHA-256 digest.
+SHA-256 digest. `/{branch}/latest` returns the first release in the catalog's
+newest-first order.
 
 `GET /v1/project/blender-development` returns the Blender Development catalog.
 `/{branch}` lists majors, `/{branch}/{major}` lists artifacts, and
 `/{branch}/{major}/{download_artifact}` redirects to the archive. Available
 branches are `beta` and `canary`, with major keys such as `B1` and `C0`.
+`/{branch}/latest` returns the artifact with the highest semantic version in
+that branch.
 
 ## Requirements
 
