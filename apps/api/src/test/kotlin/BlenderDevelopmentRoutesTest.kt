@@ -23,6 +23,8 @@ class BlenderDevelopmentRoutesTest {
         path = "downloads/jetbrains/blender-pycharm/canary/C0/$fileName",
         date = null,
         size = "3.18 MB",
+        sizeBytes = 3617149,
+        sha256 = "a".repeat(64),
         notes = null,
         license = "GNU/GPL V3",
         branch = "canary",
@@ -32,6 +34,7 @@ class BlenderDevelopmentRoutesTest {
         version = "0.10.0-SNAPSHOT",
         fileName = "BlenderPythonDevelopment-0.10.0-SNAPSHOT.zip",
         path = "downloads/jetbrains/blender-pycharm/canary/C0/BlenderPythonDevelopment-0.10.0-SNAPSHOT.zip",
+        sizeBytes = 3184574,
     )
     private val catalog = object : BlenderDevelopmentCatalogSource {
         override fun artifacts(): List<BlenderDevelopmentArtifact> = listOf(artifact, newerArtifact)

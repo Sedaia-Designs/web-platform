@@ -1,11 +1,9 @@
 package org.sedaiadesigns.api.lib.projects
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.sedaiadesigns.api.lib.ProjectDatabase
 import org.sedaiadesigns.api.lib.projectDownloadUrl
-
-private const val CDN_DIRECTORY = "downloads/jetbrains/blender-pycharm"
-private val artifactName = Regex("^BlenderPythonDevelopment-(\\d+\\.\\d+\\.\\d+)-(beta\\.\\d+|SNAPSHOT)\\.zip$")
 
 @Serializable
 data class BlenderDevelopmentArtifact(
@@ -14,6 +12,8 @@ data class BlenderDevelopmentArtifact(
     val path: String,
     val date: String?,
     val size: String?,
+    val sizeBytes: Long,
+    val sha256: String,
     val notes: String?,
     val license: String?,
     val branch: String,
@@ -28,48 +28,27 @@ data class BlenderDevelopmentCatalogResponse(
 
 interface BlenderDevelopmentCatalogSource {
     fun artifacts(): List<BlenderDevelopmentArtifact>
+    fun downloadCatalog(): BlenderDevelopmentCatalogResponse =
+        BlenderDevelopmentCatalogResponse(
+            branches = artifacts().groupBy { it.branch }
+                .mapValues { (_, artifacts) -> artifacts.groupBy { it.major } },
+        )
     fun downloadUrl(path: String): String
 }
 
 class BlenderDevelopmentCatalog : BlenderDevelopmentCatalogSource {
-    override fun artifacts(): List<BlenderDevelopmentArtifact> =
+    override fun downloadCatalog(): BlenderDevelopmentCatalogResponse =
         ProjectDatabase.dataSource.connection.use { connection ->
-            connection.prepareStatement(
-                """SELECT published_artifact_path,
-                          build_data ->> 'date', build_data ->> 'size',
-                          build_data ->> 'notes', build_data ->> 'license'
-                   FROM project_blender_development_artifacts
-                   WHERE published_artifact_path IS NOT NULL
-                     AND COALESCE(build_data ->> 'disabled', 'false') <> 'true'
-                   ORDER BY branch_order, version_order""",
-            ).use { statement ->
+            connection.prepareStatement("SELECT data::text FROM blender_development_download_catalog").use { statement ->
                 statement.executeQuery().use { result ->
-                    buildList {
-                        while (result.next()) {
-                            val fileName = result.getString(1).substringAfterLast('/')
-                            val match = artifactName.matchEntire(fileName) ?: continue
-                            val semver = match.groupValues[1]
-                            val suffix = match.groupValues[2]
-                            val branch = if (suffix.startsWith("beta.")) "beta" else "canary"
-                            val major = (if (branch == "beta") "B" else "C") + semver.substringBefore('.')
-                            add(
-                                BlenderDevelopmentArtifact(
-                                    version = "$semver-$suffix",
-                                    fileName = fileName,
-                                    path = "$CDN_DIRECTORY/$branch/$major/$fileName",
-                                    date = result.getString(2),
-                                    size = result.getString(3),
-                                    notes = result.getString(4),
-                                    license = result.getString(5),
-                                    branch = branch,
-                                    major = major,
-                                ),
-                            )
-                        }
-                    }
+                    check(result.next()) { "Blender Development download catalog is empty" }
+                    Json.decodeFromString<BlenderDevelopmentCatalogResponse>(result.getString(1))
                 }
             }
         }
+
+    override fun artifacts(): List<BlenderDevelopmentArtifact> =
+        downloadCatalog().branches.values.flatMap { majors -> majors.values.flatten() }
 
     override fun downloadUrl(path: String): String =
         projectDownloadUrl(path, "BLENDER_DEVELOPMENT_CDN_ORIGIN")
