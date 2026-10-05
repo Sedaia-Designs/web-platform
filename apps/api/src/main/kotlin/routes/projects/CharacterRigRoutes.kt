@@ -66,6 +66,12 @@ fun Route.characterRigRoutes(catalog: SacrCatalogSource = SacrCatalog()) {
             val versions = catalog.downloadCatalog().versions(key)
             call.respond(JsonArray(versions.map { it.jsonObject.getValue("version") }))
         }
+        get("/{branch}/latest") {
+            val key = branch(call.parameters["branch"])
+            val latest = catalog.downloadCatalog().versions(key).firstOrNull()
+                ?: throw ResourceNotFoundException("No releases found for branch")
+            call.respond(latest)
+        }
         get("/{branch}/{major}") {
             val key = branch(call.parameters["branch"])
             val prefix = major(call.parameters["major"], key)
