@@ -28,7 +28,8 @@ newest-first order.
 `/{branch}/{major}/{download_artifact}` redirects to the archive. Available
 branches are `beta` and `canary`, with major keys such as `B1` and `C0`.
 `/{branch}/latest` returns the artifact with the highest semantic version in
-that branch.
+that branch. The response reads `blender_development_download_catalog`, whose
+artifacts include exact `sizeBytes` and `sha256` values.
 
 ## Requirements
 

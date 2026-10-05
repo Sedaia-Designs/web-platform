@@ -14,6 +14,22 @@ The older `project_sacr_artifacts` table contains legacy JSON import data and
 is no longer populated by the project catalog importer. It can be retired once
 consumers have moved to `sacr_download_catalog`.
 
+## Blender Development catalog
+
+Apply `006_blender_development_catalog.sql`, then
+`007_blender_development_catalog_seed.sql`. The seed contains the 12 published
+Blender Development archives: one beta and eleven canary versions. The disabled
+stable placeholder is excluded. The public ZIPs were downloaded to verify their
+exact byte sizes and SHA-256 digests; those values are stored in
+`blender_development_artifacts` alongside the CDN paths. Release dates, notes,
+licenses, and display size labels came from the existing project catalog rows.
+
+`blender_development_download_catalog` returns the public branch/major/artifact
+JSON payload. Each version has one artifact, so there is no separate build table.
+The Ktor API reads this view. The old `project_blender_development_artifacts`
+table remains for the legacy importer and should not be used for public download
+URLs.
+
 `content_documents` stores legacy JSON and Markdown files under their paths relative
 to `sedaia-portfolio-legacy/src/data`, except for the four project catalog files.
 Those have product-specific artifact tables and the other catalog tables in
@@ -21,11 +37,11 @@ Those have product-specific artifact tables and the other catalog tables in
 
 | Legacy file        | Table                     | Row                    |
 |--------------------|---------------------------|------------------------|
-| `addon-index.json` (`BlenderDevelopment`) | `project_blender_development_artifacts` | One downloadable build |
+| `addon-index.json` (`BlenderDevelopment`) | `project_blender_development_artifacts` | Legacy source row |
 | `addon-index.json` (`SakuraRigUtilities`) | `project_sakura_rig_interface_artifacts` | One downloadable build |
 | `code.json`        | `project_code_cards`      | One project card       |
 | `renders.json`     | `project_renders`         | One render             |
-| `sacr-index.json`  | `project_sacr_artifacts`  | One downloadable build |
+| `sacr-index.json`  | `project_sacr_artifacts`  | Legacy source row |
 
 The artifact tables retain source metadata as JSONB alongside typed keys and paths.
 `source_artifact_path` records the old branch path plus filename. Set
@@ -66,24 +82,11 @@ rows absent from the JSON or modify any published path. The four migrated JSON
 documents were removed from `content_documents` after their new rows were verified;
 the generic importer skips them on future runs.
 
-For example, assign a new SACR download path without changing the legacy JSON:
-
-```sql
-UPDATE project_sacr_artifacts
-SET published_artifact_path = 'downloads/blender/sacr/stable/SACR.R7.4.1.zip'
-WHERE rig_key = 'SACR'
-  AND branch_key = 'stable'
-  AND version_key = 'R7.4.1'
-  AND build_key = 'Packaged';
-```
-
 The legacy JSON still contains old download paths such as
-`assets/blender/SACR/Stable`. The Ktor API can read `published_artifact_path`
-and add the CDN origin when serving manifests. It should not publish an old
-`source_artifact_path` as though it were a current download location.
+`assets/blender/SACR/Stable`. Public SACR and Blender Development routes read
+their normalized catalog tables and views instead of those paths.
 
 `api.sedaia-designs.org` is the intended public API host. Do not use a Vercel
 Function on the business site as the published manifest endpoint. The Ktor
-service can query this database at runtime, so changing records will not
-require a site deployment. The endpoint path and response contract are still
-to be defined with the Ktor service.
+service queries this database at runtime, so changing records does not require
+a site deployment. Its project routes are documented in `apps/api/README.md`.

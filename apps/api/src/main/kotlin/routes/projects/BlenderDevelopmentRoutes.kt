@@ -9,7 +9,6 @@ import org.sedaiadesigns.api.lib.exceptions.InvalidRequestException
 import org.sedaiadesigns.api.lib.exceptions.ResourceNotFoundException
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalog
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentArtifact
-import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalogResponse
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalogSource
 
 private val majorPattern = Regex("^[BC][0-9]+$")
@@ -42,9 +41,7 @@ private val newestArtifact = Comparator<BlenderDevelopmentArtifact> { left, righ
 fun Route.blenderDevelopmentRoutes(catalog: BlenderDevelopmentCatalogSource = BlenderDevelopmentCatalog()) {
     route("/blender-development") {
         get {
-            val branches = catalog.artifacts().groupBy { it.branch }
-                .mapValues { (_, artifacts) -> artifacts.groupBy { it.major } }
-            call.respond(BlenderDevelopmentCatalogResponse(branches = branches))
+            call.respond(catalog.downloadCatalog())
         }
         get("/{branch}") {
             val key = branch(call.parameters["branch"])
