@@ -13,7 +13,8 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "typecheck": "tsc --noEmit",
-        "import:legacy-data": "node scripts/import-legacy-data.mjs"
+        "import:legacy-data": "node scripts/import-legacy-data.mjs",
+        "import:project-catalog": "node scripts/import-project-catalog.mjs"
     },
     "license": "MIT",
     "devDependencies": {

@@ -7,32 +7,45 @@ const source = resolve(process.argv[2] ?? '');
 const databaseUrl = process.env.DATABASE_URL;
 
 if (!process.argv[2] || !databaseUrl) {
-  console.error('Usage: DATABASE_URL=... node scripts/import-legacy-data.mjs /absolute/path/to/legacy/src/data');
-  process.exit(1);
+    console.error(
+        'Usage: DATABASE_URL=... node scripts/import-legacy-data.mjs /absolute/path/to/legacy/src/data',
+    );
+    process.exit(1);
 }
 
 async function* files(directory) {
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) yield* files(path);
-    else if (entry.isFile() && /\.(json|md)$/.test(entry.name)) yield path;
-  }
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory()) yield* files(path);
+        else if (entry.isFile() && /\.(json|md)$/.test(entry.name)) yield path;
+    }
 }
 
 const sql = neon(databaseUrl);
-const schema = await readFile(new URL('../../../database/001_content_documents.sql', import.meta.url), 'utf8');
+const schema = await readFile(
+    new URL('../../../database/001_content_documents.sql', import.meta.url),
+    'utf8',
+);
 await sql.query(schema);
+
+const projectCatalogFiles = new Set([
+    'json/projects/addon-index.json',
+    'json/projects/code.json',
+    'json/projects/renders.json',
+    'json/projects/sacr-index.json',
+]);
 
 let imported = 0;
 for await (const path of files(source)) {
-  const key = relative(source, path).split(sep).join('/');
-  const content = await readFile(path, 'utf8');
-  const hash = createHash('sha256').update(content).digest('hex');
-  const type = path.endsWith('.json') ? 'json' : 'markdown';
-  const json = type === 'json' ? JSON.stringify(JSON.parse(content)) : null;
-  const markdown = type === 'markdown' ? content : null;
+    const key = relative(source, path).split(sep).join('/');
+    if (projectCatalogFiles.has(key)) continue;
+    const content = await readFile(path, 'utf8');
+    const hash = createHash('sha256').update(content).digest('hex');
+    const type = path.endsWith('.json') ? 'json' : 'markdown';
+    const json = type === 'json' ? JSON.stringify(JSON.parse(content)) : null;
+    const markdown = type === 'markdown' ? content : null;
 
-  await sql`
+    await sql`
     INSERT INTO content_documents
       (document_key, document_type, json_content, text_content, source_sha256)
     VALUES (${key}, ${type}, ${json}::jsonb, ${markdown}, ${hash})
@@ -44,7 +57,7 @@ for await (const path of files(source)) {
       updated_at = NOW()
     WHERE content_documents.source_sha256 IS DISTINCT FROM EXCLUDED.source_sha256
   `;
-  imported++;
+    imported++;
 }
 
 console.log(`Imported ${imported} JSON and Markdown documents from ${source}`);
