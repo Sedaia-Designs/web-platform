@@ -33,4 +33,18 @@ class ApplicationTest {
         assertEquals(HttpStatusCode.NotFound, response.status)
         assertEquals("{\"code\":\"not_found\",\"message\":\"API route not found\"}", response.bodyAsText())
     }
+
+    @Test
+    fun projectRoutesAreMountedUnderV1() = testApplication {
+        application { module() }
+
+        assertEquals(
+            HttpStatusCode.BadRequest,
+            client.get("/v1/project/sakura-character-rig/unknown").status,
+        )
+        assertEquals(
+            HttpStatusCode.BadRequest,
+            client.get("/v1/project/blender-development/unknown").status,
+        )
+    }
 }
