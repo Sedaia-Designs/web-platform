@@ -35,13 +35,13 @@ to `sedaia-portfolio-legacy/src/data`, except for the four project catalog files
 Those have product-specific artifact tables and the other catalog tables in
 `002_project_catalog.sql`:
 
-| Legacy file        | Table                     | Row                    |
-|--------------------|---------------------------|------------------------|
-| `addon-index.json` (`BlenderDevelopment`) | `project_blender_development_artifacts` | Legacy source row |
+| Legacy file                               | Table                                    | Row                    |
+|-------------------------------------------|------------------------------------------|------------------------|
+| `addon-index.json` (`BlenderDevelopment`) | `project_blender_development_artifacts`  | Legacy source row      |
 | `addon-index.json` (`SakuraRigUtilities`) | `project_sakura_rig_interface_artifacts` | One downloadable build |
-| `code.json`        | `project_code_cards`      | One project card       |
-| `renders.json`     | `project_renders`         | One render             |
-| `sacr-index.json`  | `project_sacr_artifacts`  | Legacy source row |
+| `code.json`                               | `project_code_cards`                     | One project card       |
+| `renders.json`                            | `project_renders`                        | One render             |
+| `sacr-index.json`                         | `project_sacr_artifacts`                 | Legacy source row      |
 
 The artifact tables retain source metadata as JSONB alongside typed keys and paths.
 `source_artifact_path` records the old branch path plus filename. Set
