@@ -1,0 +1,55 @@
+package org.sedaiadesigns.api
+
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
+import io.ktor.server.testing.testApplication
+import org.sedaiadesigns.api.lib.configureServerPlugins
+import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentArtifact
+import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalogSource
+import org.sedaiadesigns.api.routes.projects.blenderDevelopmentRoutes
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+
+class BlenderDevelopmentRoutesTest {
+    private val fileName = "BlenderPythonDevelopment-0.1.0-SNAPSHOT.zip"
+    private val artifact = BlenderDevelopmentArtifact(
+        version = "0.1.0-SNAPSHOT",
+        fileName = fileName,
+        path = "downloads/jetbrains/blender-pycharm/canary/C0/$fileName",
+        date = null,
+        size = "3.18 MB",
+        notes = null,
+        license = "GNU/GPL V3",
+        branch = "canary",
+        major = "C0",
+    )
+    private val catalog = object : BlenderDevelopmentCatalogSource {
+        override fun artifacts(): List<BlenderDevelopmentArtifact> = listOf(artifact)
+        override fun downloadUrl(path: String): String = "https://assets.sedaia-designs.org/$path"
+    }
+
+    @Test
+    fun routesExposeMajorsArtifactsAndDownload() = testApplication {
+        application {
+            configureServerPlugins()
+            routing { route("/v1/project") { blenderDevelopmentRoutes(catalog) } }
+        }
+
+        val base = "/v1/project/blender-development"
+        assertContains(client.get(base).bodyAsText(), "Blender Development")
+        assertEquals("[\"C0\"]", client.get("$base/canary").bodyAsText())
+        assertContains(client.get("$base/canary/C0").bodyAsText(), fileName)
+
+        val noRedirectClient = createClient { followRedirects = false }
+        val download = noRedirectClient.get("$base/canary/C0/$fileName")
+        assertEquals(HttpStatusCode.Found, download.status)
+        assertEquals("https://assets.sedaia-designs.org/${artifact.path}", download.headers[HttpHeaders.Location])
+        assertEquals(HttpStatusCode.NotFound, client.get("$base/canary/C0/missing.zip").status)
+        assertEquals(HttpStatusCode.BadRequest, client.get("$base/canary/B1").status)
+    }
+}
