@@ -24,15 +24,6 @@ export default function ProjectsSubRouter(props: ProjectsSubRouterProps) {
                         </div>
                     ),
                 },
-                'Web Platform': {
-                    href: '/web-platform',
-                    previewPane: (
-                        <div>
-                            <h3>Web Platform</h3>
-                            <p>Explore the Sedaia web platform.</p>
-                        </div>
-                    ),
-                },
             }}
             hoverPreview={
                 <div>
