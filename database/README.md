@@ -40,15 +40,24 @@ Those have product-specific artifact tables and the other catalog tables in
 | `addon-index.json` (`BlenderDevelopment`) | `project_blender_development_artifacts`  | Legacy source row      |
 | `addon-index.json` (`SakuraRigUtilities`) | `project_sakura_rig_interface_artifacts` | One downloadable build |
 | `code.json`                               | `project_code_cards`                     | One project card       |
-| `renders.json`                            | `project_renders`                        | One render             |
+| `renders.json`                            | Retired legacy source                    | Not imported           |
 | `sacr-index.json`                         | `project_sacr_artifacts`                 | Legacy source row      |
 
 The artifact tables retain source metadata as JSONB alongside typed keys and paths.
 `source_artifact_path` records the old branch path plus filename. Set
 `published_artifact_path` to the new path in the Sedaia CDN bucket; the import
-never overwrites it. Project cards and renders follow the same pattern with
-`source_image_path` and `published_image_path`. Null published paths mean that
-the new location has not been assigned yet.
+never overwrites it. Project cards use `source_image_path` and
+`published_image_path`. A null published path means that the new location has
+not been assigned yet.
+
+The current `project_renders` table is defined by `008_render_catalog.sql`.
+Apply that file, then `009_render_catalog_proof.sql` for the proof record from
+`New Render Format/images/creations/2026/sherese-camping-with-friends/metadata.csv`,
+and `010_render_catalog_seed.sql` for the 57 converted legacy renders from
+`/Volumes/SandiskEPSSD/Scripts/combined-render-metadata.csv`.
+The schema replacement removes the old render rows; their metadata has already
+been converted to the CSV format described in `New Render Format/Organization.md`.
+The legacy project importer no longer writes to `project_renders`.
 
 Existing databases with the former shared `project_addon_artifacts` table use
 `003_split_plugin_artifacts.sql` once. Run it in a transaction and inspect both
@@ -77,7 +86,7 @@ node --env-file=.env/neondb apps/business/scripts/import-project-catalog.mjs \
   /Volumes/SandiskEPSSD/CodeProjects/sedaia-portfolio-legacy/src/data/json/projects
 ```
 
-The import creates the five tables and upserts source fields. It does not delete
+The import creates the legacy tables and upserts source fields other than renders. It does not delete
 rows absent from the JSON or modify any published path. The four migrated JSON
 documents were removed from `content_documents` after their new rows were verified;
 the generic importer skips them on future runs.

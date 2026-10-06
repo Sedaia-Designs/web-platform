@@ -105,30 +105,4 @@ for (const card of catalog.cards) {
   `;
 }
 
-for (const image of catalog.images) {
-    await sql`
-    INSERT INTO project_renders
-      (render_key, display_order, name, source_image_path, image_width, image_height,
-       description, tags, link_path, rendered_on, image_fit, source_sha256)
-    VALUES (${image.renderKey}, ${image.displayOrder}, ${image.name}, ${image.filename},
-            ${image.width}, ${image.height}, ${image.description}, ${JSON.stringify(image.tags)}::jsonb,
-            ${image.link}, ${image.date}, ${image.imageFit}, ${image.sourceSha256})
-    ON CONFLICT (render_key) DO UPDATE SET
-      display_order = EXCLUDED.display_order,
-      name = EXCLUDED.name,
-      source_image_path = EXCLUDED.source_image_path,
-      image_width = EXCLUDED.image_width,
-      image_height = EXCLUDED.image_height,
-      description = EXCLUDED.description,
-      tags = EXCLUDED.tags,
-      link_path = EXCLUDED.link_path,
-      rendered_on = EXCLUDED.rendered_on,
-      image_fit = EXCLUDED.image_fit,
-      source_sha256 = EXCLUDED.source_sha256,
-      imported_at = NOW()
-    WHERE project_renders.source_sha256 IS DISTINCT FROM EXCLUDED.source_sha256
-       OR project_renders.display_order IS DISTINCT FROM EXCLUDED.display_order
-  `;
-}
-
 console.log(`Imported project catalog: ${JSON.stringify(counts)}`);
