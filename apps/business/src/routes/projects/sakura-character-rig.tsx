@@ -1,4 +1,5 @@
 import ProjectHeader from '~/components/sections/projects/project-header';
+import {IconBundle} from "@sedaia/ui";
 
 /**
  * Sakura Character Rig public download API (current Ktor implementation).
@@ -49,6 +50,69 @@ export default function SacrPage() {
                 }
                 image={'https://assets.sedaia-designs.org/images/headers/sr-gui.avif'}
             />
+          <article>
+            <section id={"summary"}>
+              <h2>What is SACR?</h2>
+              <p>
+                Sakura's Character Rig, better known as SACR, is a
+                lightweight, advanced, mesh-deform based Minecraft
+                Character Rig that offers great customizability while
+                also being light enough to run on lower end systems. Started as a small project in 2020, SACR has grown into a very capable animation rig, used by <a href={"https://www.youtube.com/@frostlightstudios1081"}>Frostlight
+                Studios</a> and my own projects.
+              </p>
+            </section>
+            <section id={"key-features"}>
+              <h2>Key Features</h2>
+              <div class={"feature-grid"}>
+
+                <div class={"grid-item"}> {
+                  /*
+                  This will get turned into the
+                  {
+                  GridItem
+                    icon: IconNames,
+                    title: JSX.Element | string,
+                    description: JSX.Element | string
+                  }
+                  */}
+                  <h3><IconBundle name={"blender-bw"} /> Blender 5.X compatible</h3>
+                  <p>
+                    Compatible with the latest versions of Blender, and receives updates
+                  </p>
+                </div>
+
+                <div class={"grid-item"}> {
+                  /*
+                  This will get turned into the
+                  {
+                  GridItem
+                    icon: IconNames,
+                    title: JSX.Element | string,
+                    description: JSX.Element | string
+                  }
+                  */}
+                  <h3><IconBundle name={"blender-bw"} /> Blender 5.X compatible</h3>
+                  <p>
+                    Compatible with the latest versions of Blender, and receives updates
+                  </p>
+                </div>
+
+
+              </div>
+            </section>
+            <section id={"render-example"}>
+
+            </section>
+            <section id={"downloads"}>
+
+            </section>
+          </article>
+          <aside>
+            // TODO: Write a scroll tracker here
+            <ul>
+              <li></li>
+            </ul>
+          </aside>
         </main>
     );
 }
