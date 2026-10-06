@@ -36,3 +36,9 @@ The API build writes `apps/api/build/libs/sedaia-api-all.jar`. See [the API READ
 The `database` directory contains SQL schemas for legacy content documents and the project catalog. Import scripts in `apps/business/scripts` load data into Neon Postgres. See [the database README](database/README.md) for the schema and import commands. The API route contracts are described in [the API README](apps/api/README.md).
 
 The business site's local Vite server proxies `/images/` and `/downloads/` to `assets.sedaia-designs.org`.
+
+## Site terms and privacy
+
+The business site publishes [Terms and Conditions](apps/business/src/routes/terms-and-conditions.tsx) at `/terms-and-conditions`. Its render use terms allow noncommercial sharing with credit to Sedaia Designs and a link to the original page when shared online. Commercial reuse and use for AI training or datasets are not authorized by Sedaia Designs. The terms also distinguish the original work of Sedaia Designs from Minecraft assets owned by Mojang and Microsoft, and state that the site is unofficial.
+
+The [web privacy policy](apps/business/src/routes/privacy-policies/web.tsx) lives under `/privacy-policies/web`. It explains how the website uses of Vercel Web Analytics and its Google Cloud API, Neon database, and Cloudflare R2 image delivery. This policy covers the website; plugins and other downloadable programs may have separate, platform-specific policies under the privacy-policies route.
