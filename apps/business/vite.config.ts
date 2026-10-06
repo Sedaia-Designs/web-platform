@@ -23,11 +23,11 @@ export default defineConfig({
         port: 3000,
         proxy: {
             '/images/': {
-                target: 'https://assets.sedaia-designs.org',
+                target: 'https://assets.sedaia-designs.org/',
                 changeOrigin: true,
             },
             '/downloads/': {
-                target: 'https://assets.sedaia-designs.org',
+                target: 'https://assets.sedaia-designs.org/',
                 changeOrigin: true,
             },
         },

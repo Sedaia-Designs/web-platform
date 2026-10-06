@@ -70,7 +70,7 @@ export default function Navigation() {
                 <a class={'logo-link'} href={'/'}>
                     <div class={'logo-link__text'}>
                         <img
-                            src={'/images/icon/sedaia-logo.svg'}
+                            src={'/vectors/sedaia-logo.svg'}
                             alt={'Logo'}
                         />
                     </div>

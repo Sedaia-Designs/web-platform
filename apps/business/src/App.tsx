@@ -11,7 +11,7 @@ export default function App() {
             {(props) => (
                 <>
                     <Title>Sedaia Business</Title>
-                    <Link rel={'icon'} href={'images/icon/favicon.ico'} />
+                    <Link rel={'icon'} href={'/embedded-images/favicon.ico'} />
                     <Navigation />
 
                     <Loading fallback={<main>Loading…</main>}>

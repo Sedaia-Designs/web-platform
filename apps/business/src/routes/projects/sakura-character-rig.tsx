@@ -47,7 +47,7 @@ export default function SacrPage() {
                         character rig for Blender.
                     </p>
                 }
-                image={'/images/headers/sr-gui.avif'}
+                image={'https://assets.sedaia-designs.org/images/headers/sr-gui.avif'}
             />
         </main>
     );
