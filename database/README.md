@@ -1,5 +1,21 @@
 # Content database
 
+## Directory layout
+
+Numbered SQL files stay at the top level because the import scripts load
+`001_content_documents.sql` and `002_project_catalog.sql` by path. The catalog
+schema and seed pairs are `004`/`005` for SACR, `006`/`007` for Blender
+Development, and `008`–`010` for renders. `003` is a one-time conversion for
+existing databases, not a fresh-install migration.
+
+- [`sacr_catalog.csv`](sacr_catalog.csv) is the source for the SACR seed.
+- [`render-catalog/`](render-catalog/) documents the render format
+- [`plans/`](plans/) contains the proposed migration validation and release
+  publishing workflows. These plans are not implemented migrations.
+
+Apply numbered files deliberately according to the sections below; there is
+currently no migration runner or schema version ledger.
+
 ## Sakura Character Rig catalog
 
 The current SACR download catalog is defined by `004_sacr_catalog.sql` and
@@ -7,8 +23,13 @@ populated by `005_sacr_catalog_seed.sql`, generated from `sacr_catalog.csv`.
 Apply the two SQL files in order to the content database. The seed upserts 38
 releases and 89 artifacts, including their active Cloudflare R2 `cdn_path`,
 byte size, and SHA-256 digest. The `sacr_download_catalog` view returns the
-branch/version/build JSON payload. Its `path` values are bucket-relative; an
-API may prepend the configured CDN origin when returning download URLs.
+branch/version/build JSON payload. Its `path` values begin with `blender/`;
+the API prepends the CDN origin and `/downloads/` when returning download URLs.
+For an existing database, apply `011_sacr_catalog_build_key.sql` to add each
+artifact's `buildKey` to that view. The business download component uses this
+key with the API's redirect route; the display label is not always the key.
+Then apply `012_sacr_build_order.sql` to display Pack first, Standard (including
+legacy `default`) second, Lite third, and other builds in their existing order.
 
 The older `project_sacr_artifacts` table contains legacy JSON import data and
 is no longer populated by the project catalog importer. It can be retired once
@@ -25,7 +46,9 @@ exact byte sizes and SHA-256 digests; those values are stored in
 licenses, and display size labels came from the existing project catalog rows.
 
 `blender_development_download_catalog` returns the public branch/major/artifact
-JSON payload. Each version has one artifact, so there is no separate build table.
+JSON payload. Its paths begin with `jetbrains/`, matching SACR's program-prefixed
+format. Apply `013_project_catalog_cdn_paths.sql` to convert existing catalogs
+to this format. Each version has one artifact, so there is no separate build table.
 The Ktor API reads this view. The old `project_blender_development_artifacts`
 table remains for the legacy importer and should not be used for public download
 URLs.
@@ -52,11 +75,11 @@ not been assigned yet.
 
 The current `project_renders` table is defined by `008_render_catalog.sql`.
 Apply that file, then `009_render_catalog_proof.sql` for the proof record from
-`New Render Format/images/creations/2026/sherese-camping-with-friends/metadata.csv`,
+`render-catalog/images/creations/2026/sherese-camping-with-friends/metadata.csv`,
 and `010_render_catalog_seed.sql` for the 57 converted legacy renders from
 `/Volumes/SandiskEPSSD/Scripts/combined-render-metadata.csv`.
 The schema replacement removes the old render rows; their metadata has already
-been converted to the CSV format described in `New Render Format/Organization.md`.
+been converted to the CSV format described in `render-catalog/README.md`.
 The legacy project importer no longer writes to `project_renders`.
 
 Existing databases with the former shared `project_addon_artifacts` table use

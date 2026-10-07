@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS sacr_artifacts (
     PRIMARY KEY (branch_key, version, build_key),
     FOREIGN KEY (branch_key, version) REFERENCES sacr_releases(branch_key, version),
     UNIQUE (branch_key, version, display_order),
+    CONSTRAINT sacr_artifacts_cdn_prefix_check CHECK (cdn_path LIKE 'blender/sakura-character-rig/%'),
     CHECK (file_name = split_part(cdn_path, '/', array_length(string_to_array(cdn_path, '/'), 1)))
 );
 
@@ -58,13 +59,22 @@ SELECT jsonb_build_object(
                 'changelog', r.changelog,
                 'builds', COALESCE((
                     SELECT jsonb_agg(jsonb_build_object(
+                        'buildKey', a.build_key,
                         'label', a.label,
                         'fileName', a.file_name,
                         'path', a.cdn_path,
                         'sizeBytes', a.size_bytes,
                         'sha256', a.sha256,
                         'notes', a.notes
-                    ) ORDER BY a.display_order)
+                    ) ORDER BY
+                        CASE lower(a.build_key)
+                            WHEN 'pack' THEN 0
+                            WHEN 'standard' THEN 1
+                            WHEN 'default' THEN 1
+                            WHEN 'lite' THEN 2
+                            ELSE 3
+                        END,
+                        a.display_order)
                     FROM sacr_artifacts a
                     WHERE a.branch_key = r.branch_key AND a.version = r.version
                 ), '[]'::jsonb)

@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS blender_development_artifacts (
     CHECK (major_key ~ '^[BC][0-9]+$'),
     CHECK ((branch_key = 'beta' AND left(major_key, 1) = 'B') OR
            (branch_key = 'canary' AND left(major_key, 1) = 'C')),
-    CHECK (cdn_path LIKE 'downloads/jetbrains/blender-pycharm/' ||
+    CONSTRAINT blender_development_artifacts_cdn_prefix_check CHECK (cdn_path LIKE 'jetbrains/blender-pycharm/' ||
           branch_key || '/' || major_key || '/%'),
     CHECK (file_name = split_part(cdn_path, '/', array_length(string_to_array(cdn_path, '/'), 1)))
 );

@@ -10,10 +10,16 @@ The API began from the [Ktor Maven App Engine sample](https://github.com/ktorio/
 `routes/projects/Routes.kt` mounts the project catalogs. Each catalog has its own
 route file, with database access in `lib/projects/` and shared connection setup in
 `lib/ProjectRoutesShared.kt`. `lib/ConfigureServerPlugins.kt`
-installs the plugin configuration in `lib/plugins/`: request logging, JSON
+installs CORS and the plugin configuration in `lib/plugins/`: request logging, JSON
 serialization, and structured error responses. `lib/exceptions/` defines the
 error types for API routes. The API is a standalone service and does not
 serve the site's frontend.
+
+The API permits browser requests from the business and portfolio sites at
+`https://sedaia-designs.org` and `https://sakura-sedaia.com`, their `dev`
+subdomains, and the local Vite servers on ports 3000 and 3001. Other origins
+are rejected. Update the allowlist in `lib/ConfigureServerPlugins.kt` when a
+frontend moves to a different origin.
 
 ## Public project routes
 
@@ -22,6 +28,15 @@ major, and version routes list the available releases and builds. The build rout
 redirects to the published archive, and its `/sha` suffix returns the file's
 SHA-256 digest. `/{branch}/latest` returns the first release in the catalog's
 newest-first order.
+Catalog artifact paths start with their program directory (`blender/` for SACR,
+`jetbrains/` for Blender Development). The API adds `/downloads/` when building
+redirect URLs. `SACR_CDN_ORIGIN` and `BLENDER_DEVELOPMENT_CDN_ORIGIN`, when set,
+specify only the CDN origin.
+Each catalog build includes `buildKey` for the redirect route; its display
+`label` may differ from that key. Existing databases need
+`database/011_sacr_catalog_build_key.sql` applied to expose it.
+Apply `database/012_sacr_build_order.sql` to order builds as Pack, Standard,
+Lite, then any others.
 
 `GET /v1/project/blender-development` returns the Blender Development catalog.
 `/{branch}` lists majors, `/{branch}/{major}` lists artifacts, and
