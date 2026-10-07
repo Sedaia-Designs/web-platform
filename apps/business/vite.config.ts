@@ -22,6 +22,10 @@ export default defineConfig({
     server: {
         port: 3000,
         proxy: {
+            '/v1/': {
+                target: 'https://api.sedaia-designs.org',
+                changeOrigin: true,
+            },
             '/images/': {
                 target: 'https://assets.sedaia-designs.org/',
                 changeOrigin: true,

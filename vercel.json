@@ -31,6 +31,10 @@
   ],
   "rewrites": [
     {
+      "source": "/v1/:path*",
+      "destination": "https://api.sedaia-designs.org/v1/:path*"
+    },
+    {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
       "destination": { "service": "business" }
