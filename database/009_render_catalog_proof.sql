@@ -1,5 +1,5 @@
 -- The single production proof record from
--- New Render Format/images/creations/2026/sherese-camping-with-friends/metadata.csv.
+-- render-catalog/images/creations/2026/sherese-camping-with-friends/metadata.csv.
 INSERT INTO project_renders
     (slug, display_name, publish_date, base_path, original_image,
      description, tags, upload_timestamp, content_hash)

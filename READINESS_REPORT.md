@@ -20,7 +20,7 @@ This is a living report. Update the assessment date, evidence, and status of eac
 | Local frontend checks | **Fail, P1** | `ui:typecheck` fails on `packages/ui/tsconfig.json`; business ESLint reports 521 errors. The remaining targets in the full Nx run completed. |
 | Business site | Existing site reachable | `www.sedaia-designs.org` returns 200, but its page text identifies a SolidStart site being phased out. `vercel.json` disables Git deployments for this workspace. |
 | Portfolio site | Starter state, P1 | `www.sakura-sedaia.com` returns 200; this checkout's home route is still the Solid starter with a counter and “Hello Solid!” content. |
-| Release publishing | Planned only | `database/RELEASE_PUBLISHING_PLAN.md` describes the future API/workflow; there are no authenticated release endpoints or publish-attempt tables in current code. |
+| Release publishing | Planned only | `database/plans/release-publishing.md` describes the future API/workflow; there are no authenticated release endpoints or publish-attempt tables in current code. |
 
 ## Findings and next actions
 
@@ -55,7 +55,7 @@ The current business frontend does not fetch the catalog. The API does not insta
 
 ### P1 — Make database changes repeatable
 
-`database/001`–`007` are SQL files without a migration ledger or automated replay check. `003_split_plugin_artifacts.sql` is a one-time legacy conversion that assumes the old shared table exists and drops it after copying. The seed files upsert fixed snapshots. The import scripts can create legacy tables, but are not a general migration runner. The uncommitted `database/MIGRATION_VALIDATION_PLAN.md` identifies the right next step; it is not an implemented control.
+`database/001`–`010` are SQL files without a migration ledger or automated replay check. `003_split_plugin_artifacts.sql` is a one-time legacy conversion that assumes the old shared table exists and drops it after copying. The seed files upsert fixed snapshots. The import scripts can create legacy tables, but are not a general migration runner. The plan in `database/plans/migration-validation.md` identifies the next step; it is not an implemented control.
 
 **Next:** establish a reviewed baseline, validate new migrations on fresh and production-like Neon branches, record migration checksums, and gate production application separately from app deployment. Verify both catalog views and row counts after each migration. Never automatically replay the legacy-only `003` against a fresh database.
 

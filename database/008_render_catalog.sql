@@ -1,5 +1,5 @@
 -- Replace the legacy render import table. Render metadata has already been
--- converted to the format documented in New Render Format/Organization.md.
+-- converted to the format documented in render-catalog/README.md.
 DROP TABLE IF EXISTS project_renders;
 
 CREATE TABLE project_renders (
