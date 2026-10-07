@@ -1,0 +1,34 @@
+{
+    "name": "@sedaia/cdnHelpers",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        "./package.json": "./package.json",
+        ".": {
+            "@org/source": "./src/index.ts",
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "build": "vite build && tsc --build tsconfig.lib.json --force"
+    },
+    "peerDependencies": {
+        "@solidjs/web": "^2.0.0-rc.11",
+        "solid-js": "^2.0.0-rc.11"
+    },
+    "devDependencies": {
+        "@nx/eslint-plugin": "23.2.1",
+        "@solidjs/vite-plugin": "3.0.0-next.42",
+        "@solidjs/web": "^2.0.0-rc.11",
+        "@testing-library/jest-dom": "^7.0.1",
+        "jsdom": "^25.0.1",
+        "solid-js": "^2.0.0-rc.11",
+        "vite": "^8.3.1"
+    }
+}
