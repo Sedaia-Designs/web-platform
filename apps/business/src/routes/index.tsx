@@ -2,6 +2,7 @@ import { Title } from '@solidjs/meta';
 import StandardHeader from '~/components/sections/shared/standard-header';
 import { JSX } from '@solidjs/web';
 import { IconBundle, IconNames } from '@sedaia/ui';
+import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
 function IndexServiceGrid(props: { children: JSX.Element }) {
     return <div class={'index__services-grid'}>{props.children}</div>;
@@ -29,7 +30,7 @@ export default function Home() {
             <Title>Home - Sedaia Designs</Title>
             <StandardHeader
                 title={'Sedaia Designs'}
-                image={'/images/headers/about.avif'}
+                image={resolveCdnPath('/creations/2025/renders/birthday-overlook/preview.webp', true)}
                 description={
                     <p>
                         Sedaia Designs, more commonly known as Sakura is a

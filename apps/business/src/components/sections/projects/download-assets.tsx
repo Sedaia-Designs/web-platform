@@ -1,271 +1,210 @@
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import {
-  createSignal,
-  For,
-  createMemo,
-  Show,
-  onCleanup,
-  createEffect,
-} from "solid-js";
-import DownloadLink from "./download-link";
+    getSacrCatalog,
+    sacrDownloadPath,
+    type SacrBranch,
+    type SacrCatalog,
+} from '../../../../util/sakura-character-rig-api';
 
-interface AssetCompatibility {
-  minVersion: string;
-  maxVersion: string;
-}
+const branches: { key: SacrBranch; label: string }[] = [
+    { key: 'release', label: 'Stable' },
+    { key: 'beta', label: 'Beta' },
+    { key: 'canary', label: 'Canary' },
+];
 
-interface AssetBuild {
-  version?: string;
-  label?: string;
-  fileName?: string;
-  date?: string;
-  changelog?: string;
-  compatibility?: AssetCompatibility;
-  size?: string;
-  notes?: string;
-  disabled?: boolean;
-}
+const formatSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 
-interface AssetVersion {
-  version: string;
-  label?: string;
-  date?: string;
-  fileName?: string;
-  changelog?: string;
-  compatibility?: AssetCompatibility;
-  builds: AssetBuild[];
-}
+const buildPriority = (key: string) => {
+    switch (key.toLowerCase()) {
+        case 'pack': return 0;
+        case 'standard':
+        case 'default': return 1;
+        case 'lite': return 2;
+        default: return 3;
+    }
+};
 
-interface AssetBranch {
-  description: string;
-  path: string;
-  enabled?: boolean;
-  versions: AssetVersion[];
-  namePrefix?: string;
-}
+export default function DownloadAssets() {
+    const [catalog, setCatalog] = createSignal<SacrCatalog>();
+    const [error, setError] = createSignal('');
+    const [loading, setLoading] = createSignal(true);
+    const [selectedBranch, setSelectedBranch] = createSignal<SacrBranch>('release');
+    const [selectedVersion, setSelectedVersion] = createSignal('');
+    const [selectedBuildKey, setSelectedBuildKey] = createSignal('');
 
-interface DownloadAssetsProps {
-  json: string;
-  software: string;
-  repo?: string;
-}
-
-export default function DownloadAssets(props: DownloadAssetsProps) {
-  const branch = createMemo<AssetBranch>(() => JSON.parse(props.json));
-
-  // Group builds by version
-  const versionsMap = createMemo(() => {
-    const map = new Map<string, AssetBuild[]>();
-    const versions = branch().versions || [];
-
-    versions.forEach((v) => {
-      map.set(
-        v.version,
-        v.builds.map((b) => ({
-          ...b,
-          version: v.version,
-          fileName: b.fileName || v.fileName,
-          date: b.date || v.date,
-          changelog: b.changelog || v.changelog,
-          compatibility: b.compatibility || v.compatibility,
-        })),
-      );
+    const branch = createMemo(() => catalog()?.branches[selectedBranch()]);
+    const release = createMemo(() =>
+        branch()?.versions.find((item) => item.version === selectedVersion()) ??
+        branch()?.versions[0],
+    );
+    const builds = createMemo(() =>
+        [...(release()?.builds ?? [])].sort(
+            (left, right) => buildPriority(left.buildKey) - buildPriority(right.buildKey),
+        ),
+    );
+    const build = createMemo(() =>
+        builds().find((item) => item.buildKey === selectedBuildKey()) ?? builds()[0],
+    );
+    const changelog = createMemo(() => {
+        const value = release()?.changelog;
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+        return Object.entries(value)
+            .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+            .map(([title, summary]) => ({ title, summary }));
     });
 
-    return map;
-  });
-
-  const versionList = createMemo(() => Array.from(versionsMap().keys()));
-
-  const [selectedVersion, setSelectedVersion] = createSignal<string>("");
-  const [variationIndex, setVariationIndex] = createSignal(0);
-  const [isOpen, setIsOpen] = createSignal(false);
-
-  const currentVariations = createMemo(
-    () => versionsMap().get(selectedVersion()) || [],
-  );
-  const build = createMemo(
-    () => currentVariations()[variationIndex()] || currentVariations()[0],
-  );
-
-  const filePath = createMemo(() => {
-    if (!build()) return "";
-    const path = branch().path.replace(/^\/+|\/+$/g, "");
-    return `${path}/${build()?.fileName}`;
-  });
-
-  let dropdownRef: HTMLDivElement | undefined;
-  let tabContainerRef: HTMLDivElement | undefined;
-  const [indicatorStyle, setIndicatorStyle] = createSignal({});
-
-  const handleClickOutside = (e: MouseEvent) => {
-    if (dropdownRef && !dropdownRef.contains(e.target as Node)) {
-      setIsOpen(false);
+    let active = true;
+    let inFlight = false;
+    let interval: number | undefined;
+    async function refreshCatalog() {
+        if (inFlight) return;
+        inFlight = true;
+        try {
+            const next = await getSacrCatalog();
+            if (active) {
+                setCatalog(next);
+                setError('');
+            }
+        } catch {
+            if (active) setError('The download catalog could not be loaded. Please try again.');
+        } finally {
+            if (active) setLoading(false);
+            inFlight = false;
+        }
     }
-  };
 
-  const updateIndicator = () => {
-    if (tabContainerRef) {
-      const activeTab = tabContainerRef.querySelector(
-        ".tab.active",
-      ) as HTMLDivElement | null;
-      if (activeTab) {
-        setIndicatorStyle({
-          left: `${activeTab.offsetLeft}px`,
-          width: `${activeTab.offsetWidth}px`,
-          height: `${activeTab.offsetHeight}px`,
-        });
-      }
-    }
-  };
-
-  createEffect(() => true, () => {
-    if (typeof document !== "undefined") {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    if (typeof window !== "undefined") {
-      window.addEventListener("resize", updateIndicator);
-      updateIndicator();
-    }
+    createEffect(() => true, () => {
+        if (typeof window === 'undefined') return;
+        void refreshCatalog();
+        interval = window.setInterval(() => void refreshCatalog(), 60_000);
+    });
     onCleanup(() => {
-      if (typeof document !== "undefined") {
-        document.removeEventListener("mousedown", handleClickOutside);
-      }
-      if (typeof window !== "undefined") {
-        window.removeEventListener("resize", updateIndicator);
-      }
+        active = false;
+        if (interval !== undefined) window.clearInterval(interval);
     });
-  });
 
-  // Update indicator when variation changes
-  createEffect(
-    () => [variationIndex(), selectedVersion()],
-    () => {
-      const frame = requestAnimationFrame(updateIndicator);
-      onCleanup(() => cancelAnimationFrame(frame));
-    },
-  );
-
-  createEffect(() => versionList(), (versions) => {
-    if (versions.length > 0 && !versions.includes(selectedVersion())) {
-      setSelectedVersion(versions[0]);
-      setVariationIndex(0);
-    }
-  });
-
-  return (
-    <div class={"download-assets"}>
-      <div class={"heading"}>
-        <h2>{branch().description}</h2>
-        <hr />
-      </div>
-      <div class={"download-select"}>
-        <div class={"label"}>Version:</div>
-        <div class={"custom-select"} ref={dropdownRef}>
-          <div
-            class={`select-trigger ${isOpen() ? "open" : ""}`}
-            onClick={() => setIsOpen(!isOpen())}
-          >
-            <div>
-              {selectedVersion()}
-              {versionList().indexOf(selectedVersion()) === 0
-                ? " (Latest)"
-                : ""}
+    return (
+        <div class="download-assets">
+            <div class="heading">
+                <h2>Download Sakura Character Rig</h2>
+                <hr />
             </div>
-            <div class={`arrow ${isOpen() ? "open" : ""}`} />
-          </div>
-          <div class={`select-options ${isOpen() ? "show" : ""}`}>
-            <For each={versionList()}>
-              {(version, index) => (
-                <div
-                  class={`select-option ${version === selectedVersion() ? "selected" : ""}`}
-                  onClick={() => {
-                    setSelectedVersion(version);
-                    setVariationIndex(0);
-                    setIsOpen(false);
-                  }}
-                >
-                  {version}
-                  {index() === 0 ? " (Latest)" : ""}
+
+            <Show when={loading() && !catalog()}>
+                <p role="status">Loading releases…</p>
+            </Show>
+            <Show when={error()}>
+                <p role="alert">
+                    {error()} <button type="button" onClick={() => void refreshCatalog()}>Retry</button>
+                </p>
+            </Show>
+
+            <Show when={catalog()}>
+                <div class="branch-select" role="group" aria-label="Release channel">
+                    <For each={branches}>
+                        {({ key, label }) => (
+                            <button
+                                type="button"
+                                class={['branch-tab', { active: selectedBranch() === key }]}
+                                aria-pressed={selectedBranch() === key ? 'true' : 'false'}
+                                onClick={() => {
+                                    setSelectedBranch(key);
+                                    setSelectedVersion('');
+                                    setSelectedBuildKey('');
+                                }}
+                            >
+                                {label}
+                            </button>
+                        )}
+                    </For>
                 </div>
-              )}
-            </For>
-          </div>
-        </div>
-      </div>
-      <Show when={currentVariations().length > 1}>
-        <div class={"build-select"} ref={tabContainerRef}>
-          <div class={"tab-indicator"} style={indicatorStyle()} />
-          <For each={currentVariations()}>
-            {(variation, index) => (
-              <div
-                class={`tab ${index() === variationIndex() ? "active" : ""}`}
-                onClick={() => setVariationIndex(index())}
-              >
-                {variation.label || `Variation ${index() + 1}`}
-              </div>
-            )}
-          </For>
-        </div>
-      </Show>
+                <p>{branch()?.description}</p>
 
-      <div
-        class={`download-info ${currentVariations().length <= 1 ? "no-tabs" : ""}`}
-      >
-        <div class={`download-link ${build()?.disabled ? "disabled" : ""}`}>
-          <DownloadLink path={filePath()} disabled={build()?.disabled}>
-            Download {selectedVersion()} {build()?.label || ""}
-          </DownloadLink>
-        </div>
+                <Show when={release()} fallback={<p>No releases are available in this channel yet.</p>}>
+                    <div class="download-select">
+                        <label for="sacr-version">Version:</label>
+                        <select
+                            id="sacr-version"
+                            value={release()?.version}
+                            onChange={(event) => {
+                                setSelectedVersion(event.currentTarget.value);
+                                setSelectedBuildKey('');
+                            }}
+                        >
+                            <For each={branch()?.versions}>
+                                {(item, index) => (
+                                    <option value={item.version}>
+                                        {item.version}{index() === 0 ? ' (Latest)' : ''}
+                                    </option>
+                                )}
+                            </For>
+                        </select>
+                    </div>
 
-        <table>
-          <thead>
-            <tr>
-              <td>Build Version</td>
-              <td>Release Date</td>
-              <td>File Size</td>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                {build()?.version} {build()?.label ? `(${build().label})` : ""}
-              </td>
-              <td>{build()?.date}</td>
-              <td>{build()?.size}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                    <Show when={builds().length > 1}>
+                        <div class="build-select" role="group" aria-label="Build">
+                            <For each={builds()}>
+                                {(item) => (
+                                    <button
+                                        type="button"
+                                        class={['tab', { active: build()?.buildKey === item.buildKey }]}
+                                        aria-pressed={build()?.buildKey === item.buildKey ? 'true' : 'false'}
+                                        onClick={() => setSelectedBuildKey(item.buildKey)}
+                                    >
+                                        {item.label}
+                                    </button>
+                                )}
+                            </For>
+                        </div>
+                    </Show>
 
-      <Show when={build()?.compatibility}>
-        <div class={"compatibility-footnote"}>
-          <p>
-            Compatible with {props.software} versions:{" "}
-            {build()?.compatibility?.minVersion} to{" "}
-            {build()?.compatibility?.maxVersion}
-          </p>
+                    <div class={['download-info', { 'no-tabs': builds().length === 1 }]}>
+                        <div class="download-link">
+                            <Show when={build()?.buildKey} fallback={<p>This build is not available for download yet.</p>}>
+                                <a href={sacrDownloadPath(selectedBranch(), release()!.version, build()!.buildKey)}>
+                                    Download {release()?.version} {build()?.label}
+                                </a>
+                            </Show>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Build</th>
+                                    <th scope="col">Release date</th>
+                                    <th scope="col">File size</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>{build()?.label ?? '—'}</td>
+                                    <td>{release()?.date ?? 'Not listed'}</td>
+                                    <td>{build() ? formatSize(build()!.sizeBytes) : '—'}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <Show when={release()?.blenderVersion}>
+                        <div class="compatibility-footnote">
+                            <p>Made for Blender {release()?.blenderVersion}</p>
+                        </div>
+                    </Show>
+                    <Show when={build()?.notes || changelog().length > 0}>
+                        <div class="download-notes">
+                            <h2>Changes summary</h2>
+                            <Show when={build()?.notes}><p>{build()?.notes}</p></Show>
+                            <For each={changelog()}>
+                                {({ title, summary }) => (
+                                    <section>
+                                        <h3>{title}</h3>
+                                        <p>{summary}</p>
+                                    </section>
+                                )}
+                            </For>
+                        </div>
+                    </Show>
+                </Show>
+            </Show>
         </div>
-      </Show>
-      <div class={"download-notes"}>
-        <h2>Changes Summary</h2>
-        <p>{build()?.notes}</p>
-        <a
-          href={`/projects/changelog/${
-            build()?.changelog ||
-            build()?.fileName?.split(".")[0] ||
-            `${branch().namePrefix}_${build()?.version}`
-          }`}
-          class={"link"}
-        >
-          View full Changelog
-        </a>
-        <Show when={props.repo}>
-          {" - "}
-          <a href={props.repo} target="_blank" class={"link"}>
-            Repository
-          </a>
-        </Show>
-      </div>
-    </div>
-  );
+    );
 }

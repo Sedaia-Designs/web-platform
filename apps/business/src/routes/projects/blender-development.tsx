@@ -18,11 +18,10 @@
  * canary. Use `artifact.fileName` verbatim for {file}; encode path segments.
  * Fetch the catalog for listing and use the API redirect URL for download
  * links. Do not construct a CDN origin from `path` in browser code.
- * Browser fetches from this site to the API need Ktor CORS configured for
- * this site's origin or a same-origin proxy; no CORS plugin is wired today.
+ * Browser requests use this site's /v1 proxy to reach the API.
  * Invalid branch/major returns 400 { code: "invalid_request", message };
  * missing artifact or empty latest branch returns 404 { code: "not_found",
- * message }. The release-publishing POST API in database/RELEASE_PUBLISHING_PLAN.md
+ * message }. The release-publishing POST API in database/plans/release-publishing.md
  * is planned and requires a repository credential; never call it from here.
  */
 export default function BlenderDevelopment() {

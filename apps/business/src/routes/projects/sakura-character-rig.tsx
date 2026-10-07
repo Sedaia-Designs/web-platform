@@ -1,5 +1,6 @@
 import ProjectHeader from '~/components/sections/projects/project-header';
-import {IconBundle} from "@sedaia/ui";
+import DownloadAssets from '~/components/sections/projects/download-assets';
+import { IconBundle } from '@sedaia/ui';
 
 /**
  * Sakura Character Rig public download API (current Ktor implementation).
@@ -11,12 +12,8 @@ import {IconBundle} from "@sedaia/ui";
  *   { description, versions: Release[] }. Versions are newest-first.
  *   Release fields: version (e.g. "R7.4.1"), date (ISO date or null),
  *   blenderVersion, blenderVersionBasis, changelogRef, changelog, builds.
- *   Build fields: label, fileName, path, sizeBytes, sha256, notes. `path` is
- *   bucket-relative. IMPORTANT: the route's {build} is the database build_key,
- *   but the catalog currently exposes only `label`, not build_key. These can
- *   differ (e.g. key "Pack" has label "Packaged"; key "default" can display
- *   as "Standard"). Add `buildKey` or an API download URL to the catalog
- *   before generating reliable download links from its build objects.
+ *   Build fields: buildKey, label, fileName, path, sizeBytes, sha256, notes.
+ *   `buildKey` is the URL key; `path` is bucket-relative.
  * GET /{branch}                      -> string[] of version keys
  * GET /{branch}/latest               -> first/newest Release object
  * GET /{branch}/{major}              -> Release[] for that major
@@ -30,11 +27,10 @@ import {IconBundle} from "@sedaia/ui";
  * also accepts the major-stripped 4.1 form. Encode {build} as one URL segment.
  * Fetch the catalog for listing; use the API redirect route for download
  * links rather than constructing a CDN URL from `path`.
- * Browser fetches from this site to the API need Ktor CORS configured for
- * this site's origin or a same-origin proxy; no CORS plugin is wired today.
+ * Browser requests use this site's /v1 proxy to reach the API.
  * Invalid branch/major/version syntax returns 400 { code: "invalid_request",
  * message }; missing release/build returns 404 { code: "not_found", message }.
- * The release-publishing POST API in database/RELEASE_PUBLISHING_PLAN.md is
+ * The release-publishing POST API in database/plans/release-publishing.md is
  * planned and requires a repository credential; never call it from here.
  */
 export default function SacrPage() {
@@ -48,7 +44,7 @@ export default function SacrPage() {
                         character rig for Blender.
                     </p>
                 }
-                image={'https://assets.sedaia-designs.org/images/headers/sr-gui.avif'}
+                image={'/images/headers/sr-gui-preview.avif'}
             />
           <article>
             <section id={"summary"}>
@@ -104,7 +100,7 @@ export default function SacrPage() {
 
             </section>
             <section id={"downloads"}>
-
+              <DownloadAssets />
             </section>
           </article>
           <aside>

@@ -53,6 +53,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/privacy-policies/web";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/privacy-policies/web")>;
+      $$route?: undefined;
+    },
+    {
       path: "/projects/blender-development";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
@@ -71,6 +77,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/terms-and-conditions";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/terms-and-conditions")>;
+      $$route?: undefined;
+    },
+    {
       path: "/users";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/users")>;
@@ -86,18 +98,6 @@ declare module "virtual:file-routes" {
       path: "/users/";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/users/index")>;
-      $$route?: undefined;
-    },
-    {
-      path: "/terms-and-conditions";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/terms-and-conditions")>;
-      $$route?: undefined;
-    },
-    {
-      path: "/privacy-policies/web";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/privacy-policies/web")>;
       $$route?: undefined;
     }
   ];
