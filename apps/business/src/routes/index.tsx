@@ -5,7 +5,7 @@ import { IconBundle, IconNames } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
 function IndexServiceGrid(props: { children: JSX.Element }) {
-    return <div class={'index__services-grid'}>{props.children}</div>;
+    return <div class={'grid-container'}>{props.children}</div>;
 }
 
 function IndexServiceCard(props: {
@@ -14,9 +14,9 @@ function IndexServiceCard(props: {
     description: JSX.Element;
 }) {
     return (
-        <div class={'index__services-grid__item'}>
+        <div class={'grid-item'}>
+            <IconBundle name={props.icon} />
             <h3>
-                <IconBundle name={props.icon} />
                 {props.title}
             </h3>
             {props.description}
@@ -51,9 +51,9 @@ export default function Home() {
                 </p>
                 <IndexServiceGrid>
                     <IndexServiceCard
-                        title={'Assets'}
+                        title={'Blender Assets'}
                         icon={'rig-renaming'}
-                        description={<p>Hello</p>}
+                        description={<p>Create beautiful, optimized Voxel assets for Blender, exportable to other softwares</p>}
                     />
                     <IndexServiceCard
                         title={'Renders'}

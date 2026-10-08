@@ -14,7 +14,7 @@ body {
     margin: 0;
     padding: 0;
     min-height: 100%;
-    background: var(--color-surface-0);
+    background: var(--color-surface-1);
     font-family: var(--font-body), sans-serif;
     font-size: var(--font-size-body);
     line-height: 1.5;
@@ -67,14 +67,29 @@ span.code {
 }
 
 section {
-    background-color: var(--color-surface-0);
-    border-radius: 16px;
+    margin-block: 0;
+    margin-inline: 106.5px;
+    //background-color: var(--color-surface-1);
+    //border-radius: 16px;
     padding: 1rem 1rem 1.75rem;
+
+    .grid-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+
+        .grid-item {
+            background-color: hsl(from var(--color-surface-2) h s l / 50%);
+            padding: 1rem;
+            border-radius: 16px;
+            @include mixins.glass($gloss-color: hsl(302 100% 90% / 0.05), $outline-color: hsl(302 93% 78% / 25%));
+        }
+    }
 }
 
 @media (max-width: 1080px) {
     section {
-        margin-inline: 2rem;
+        margin-inline: 10%;
     }
 }
 

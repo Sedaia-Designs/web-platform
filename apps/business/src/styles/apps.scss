@@ -10,6 +10,8 @@
 @use '~/styles/components/sections/projects/download-assets';
 @use '~/styles/components/sections/projects/download-plugins';
 
+@use '~/styles/routes/index';
+
 :root {
     --color-surface-0: var(--color-zinc-950);
     --color-surface-1: var(--color-zinc-900);
