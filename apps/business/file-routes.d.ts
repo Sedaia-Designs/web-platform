@@ -47,12 +47,6 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
-      $$route?: undefined;
-    },
-    {
       path: "/privacy-policies/web";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/privacy-policies/web")>;
@@ -89,15 +83,21 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/users/:id";
+      path: "/";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/users/[id]")>;
-      $$route: FileRouteEagerRef<typeof import("./src/routes/users/[id]")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
+      $$route?: undefined;
     },
     {
-      path: "/users/";
+      path: "/creations/renders";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/users/index")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/creations/renders")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/creations/";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/creations/index")>;
       $$route?: undefined;
     }
   ];
@@ -127,24 +127,7 @@ declare module "virtual:file-routes" {
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/users")>;
       $$route?: undefined;
-      children: readonly [
-        {
-          path: "/";
-          id: "/";
-          page: true;
-          $component: FileRouteLazyRef<typeof import("./src/routes/users/index")>;
-          $$route?: undefined;
-          children?: undefined;
-        },
-        {
-          path: "/:id";
-          id: "/:id";
-          page: true;
-          $component: FileRouteLazyRef<typeof import("./src/routes/users/[id]")>;
-          $$route: FileRouteEagerRef<typeof import("./src/routes/users/[id]")>;
-          children?: undefined;
-        }
-      ];
+      children?: undefined;
     },
     {
       path: "/contact";
@@ -159,6 +142,22 @@ declare module "virtual:file-routes" {
       id: "/projects/";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/creations/";
+      id: "/creations/";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/creations/index")>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/creations/renders";
+      id: "/creations/renders";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/creations/renders")>;
       $$route?: undefined;
       children?: undefined;
     },

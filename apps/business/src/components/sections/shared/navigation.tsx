@@ -2,7 +2,7 @@ import { IconBundle, RouteContainer, RouteItem } from '@sedaia/ui';
 import { paths } from '~/router';
 import { createSignal, For, type Component } from 'solid-js';
 import ProjectsSubRouter from '~/components/subrouters/projects-subrouter';
-import UsersSubRouter from '~/components/subrouters/users-subrouter';
+import CreationsSubRouter from "~/components/subrouters/creations-subrouter";
 
 interface NavigationRoute {
     name: string;
@@ -15,15 +15,15 @@ const routes: Record<string, NavigationRoute> = {
         name: 'Home',
         href: paths(),
     },
-    users: {
-        name: 'Users',
-        href: paths.users(),
-        subrouter: UsersSubRouter,
-    },
     projects: {
         name: 'Projects',
         href: paths.projects(),
         subrouter: ProjectsSubRouter,
+    },
+    creations: {
+        name: "Creations",
+        href: paths.creations(),
+        subrouter: CreationsSubRouter,
     },
     contact: {
         name: 'Contact',
