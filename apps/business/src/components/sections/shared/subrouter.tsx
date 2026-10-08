@@ -31,7 +31,7 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
         setSelectedRoute(key);
         props.onHover?.();
     }
-
+    const routeText = `${props.baseRoute.charAt(1).toUpperCase()}${props.baseRoute.slice(2)}`
     return (
         <div class={'expanded-router__content'}>
             <ul>
@@ -42,7 +42,7 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
                         onMouseEnter={() => setSelectedRoute(null)}
                         onFocus={() => setSelectedRoute(null)}
                     >
-                        {props.baseRoute.replace("/", "")}
+                        {routeText}
                     </RouteItem>
                 </li>
                 <For each={Object.entries(props.routes)}>
