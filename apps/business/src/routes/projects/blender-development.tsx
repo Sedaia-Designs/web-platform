@@ -1,3 +1,6 @@
+import {resolveCdnPath} from "@sedaia/cdnHelpers";
+import ProjectHeader from "~/components/sections/projects/project-header";
+
 /**
  * Blender Development public download API (current Ktor implementation).
  * Base: https://api.sedaia-designs.org/v1/project/blender-development
@@ -27,7 +30,15 @@
 export default function BlenderDevelopment() {
     return (
         <main>
-            <h1>Blender Development</h1>
+            <ProjectHeader
+                title={"Blender Development for Intellij"}
+                description={
+                    <p>
+                        Tools to help Blender Extension Developers in their favorite IDE
+                    </p>
+                }
+                image={resolveCdnPath('/images/headers/blend-dev-prototype-screenshot-preview.avif')}
+            />
         </main>
     );
 }
