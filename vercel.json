@@ -27,6 +27,11 @@
       "source": "/downloads/:path*",
       "destination": "https://assets.sedaia-designs.org/downloads/:path*",
       "permanent": false
+    },
+    {
+      "source": "creations/:path*",
+      "destination": "https://assets.sedaia-designs.org/creations/:path*",
+      "permanent": true
     }
   ],
   "rewrites": [
