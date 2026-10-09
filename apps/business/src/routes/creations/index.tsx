@@ -5,7 +5,7 @@ import {resolveCdnPath} from "@sedaia/cdnHelpers";
 export default function Renders() {
     return (
         <main>
-            <Title>Creationse - Sedaia Designs</Title>
+            <Title>Creations - Sedaia Designs</Title>
             <StandardHeader
                 title={'Sedaia Designs'}
                 image={resolveCdnPath('/creations/2025/renders/birthday-overlook/preview.webp')}
