@@ -47,21 +47,21 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/privacy-policies/web";
+      path: "/creations/renders";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/privacy-policies/web")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/creations/renders")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/privacy-policy/web";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/privacy-policy/web")>;
       $$route?: undefined;
     },
     {
       path: "/projects/blender-development";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
-      $$route?: undefined;
-    },
-    {
-      path: "/projects/";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
       $$route?: undefined;
     },
     {
@@ -83,15 +83,15 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/";
+      path: "/projects/";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
       $$route?: undefined;
     },
     {
-      path: "/creations/renders";
+      path: "/";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/creations/renders")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
       $$route?: undefined;
     },
     {
@@ -162,10 +162,10 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
-      path: "/privacy-policies/web";
-      id: "/privacy-policies/web";
+      path: "/privacy-policy/web";
+      id: "/privacy-policy/web";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/privacy-policies/web")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/privacy-policy/web")>;
       $$route?: undefined;
       children?: undefined;
     },
