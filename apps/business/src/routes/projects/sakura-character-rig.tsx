@@ -1,6 +1,7 @@
 import ProjectHeader from '~/components/sections/projects/project-header';
 import DownloadAssets from '~/components/sections/projects/download-assets';
 import { IconBundle } from '@sedaia/ui';
+import {resolveCdnPath} from "@sedaia/cdnHelpers";
 
 /**
  * Sakura Character Rig public download API (current Ktor implementation).
@@ -44,7 +45,7 @@ export default function SacrPage() {
                         character rig for Blender.
                     </p>
                 }
-                image={'/images/headers/sr-gui-preview.avif'}
+                image={resolveCdnPath('/images/headers/sr-gui-preview.avif')}
             />
           <article>
             <section id={"summary"}>
