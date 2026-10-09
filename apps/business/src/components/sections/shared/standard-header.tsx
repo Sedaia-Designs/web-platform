@@ -1,9 +1,10 @@
 import { children as resolveChildren, Show } from 'solid-js';
 import { JSX } from '@solidjs/web';
 import { Anchor, IconBundle } from '@sedaia/ui';
+import {resolveCdnPath} from "@sedaia/cdnHelpers";
 
 const DEFAULT_NAME = 'Sedaia Designs';
-const DEFAULT_IMAGE = '/images/headers/about.avif';
+const DEFAULT_IMAGE = resolveCdnPath("/images/headers/about-preview.avif");
 
 interface HeaderProps {
     children?: JSX.Element;
