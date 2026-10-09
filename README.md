@@ -14,6 +14,7 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, a Ktor API, and
 The portfolio and business sites use SolidJS 2, Vite, file system routing, Sass, PostCSS, and Vitest. Each builds a static site into its `dist/client` directory. The API uses Kotlin, Ktor, Gradle, and Java 21. It serves health and project download catalog routes under `/v1`.
 
 The Blog and Documentation Wiki's are currently undecided on the technology to be used.
+
 ## Getting started
 
 Install frontend dependencies at the repository root with `pnpm install`. Use the root lockfile for the frontend workspace. Java 21 is required for the API; its Gradle wrapper is included in `apps/api`.
