@@ -51,21 +51,6 @@ export default function Home() {
                 </p>
                 <IndexServiceGrid>
                     <IndexServiceCard
-                        title={'Blender Assets'}
-                        icon={'rig-renaming'}
-                        description={<p>Create beautiful, optimized Voxel assets for Blender, exportable to other softwares</p>}
-                    />
-                    <IndexServiceCard
-                        title={'Renders'}
-                        icon={'blender-bw'}
-                        description={
-                            <p>
-                                I can render your ideas with Minecraft as a base
-                                medium
-                            </p>
-                        }
-                    />
-                    <IndexServiceCard
                         title={'Frontend Web Components'}
                         icon={'skin-downloader'}
                         description={
@@ -82,6 +67,21 @@ export default function Home() {
                             <p>
                                 I can perform work creating a bespoke, web
                                 frontend for your project
+                            </p>
+                        }
+                    />
+                    <IndexServiceCard
+                        title={'Blender Assets'}
+                        icon={'rig-renaming'}
+                        description={<p>Create beautiful, optimized Voxel assets for Blender, exportable to other softwares</p>}
+                    />
+                    <IndexServiceCard
+                        title={'Renders'}
+                        icon={'blender-bw'}
+                        description={
+                            <p>
+                                I can render your ideas with Minecraft as a base
+                                medium
                             </p>
                         }
                     />
