@@ -87,6 +87,33 @@ section {
     }
 }
 
+footer {
+    margin-block: 0;
+    margin-inline: 106.5px;
+    background-color: var(--color-surface-2);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    padding: 1rem 1rem 1.75rem;
+
+    .grid-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 1rem;
+
+        .grid-item {
+
+            ul {
+                list-style-type: none;
+            }
+        }
+    }
+
+    .license {
+        text-align: center;
+    }
+
+}
+
 @media (max-width: 1080px) {
     section {
         margin-inline: 10%;
