@@ -23,7 +23,7 @@ export default defineConfig({
         port: 3000,
         proxy: {
             '/v1/': {
-                target: 'https://api.sedaia-designs.org',
+                target: 'http://localhost:8080',
                 changeOrigin: true,
             },
             '/images/': {
