@@ -59,10 +59,10 @@ export default function StandardHeader({
                         <IconBundle name={'youtube'} /> <span>Youtube</span>
                     </Anchor>
                     <Anchor
-                        href={'https://www.artstation.com/spatialfx'}
+                        href={'https://www.artstation.com/sedaia-designs'}
                         class={'button'}
                     >
-                        <IconBundle name={'deviantart'} /> <span>Codeberg</span>
+                        <IconBundle name={'artstation'} /> <span>Artstation</span>
                     </Anchor>
                     <Anchor
                         href={'https://github.com/SakuraSedaia'}
