@@ -9,7 +9,7 @@ export default function CreationsSubRouter(props: ProjectsSubRouterProps) {
     return (
         <SubRouter
             onClose={() => props.onClose()}
-            baseRoute={paths.projects()}
+            baseRoute={paths.creations()}
             routes={{
                 'Renders': {
                     href: '/renders',
