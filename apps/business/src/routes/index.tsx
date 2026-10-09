@@ -87,6 +87,9 @@ export default function Home() {
                     />
                 </IndexServiceGrid>
             </section>
+            <section id={'indexShowcase'}></section>
+            <section id={'indexBlog'}></section>
+            <section id={'indexContact'}></section>
         </main>
     );
 }
