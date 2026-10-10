@@ -1,10 +1,12 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import solid from '@solidjs/vite-plugin';
 
 export default defineConfig({
+  root: fileURLToPath(new URL('.', import.meta.url)),
   resolve: {
     alias: {
-      '~': new URL('./src', import.meta.url).pathname,
+      '~': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   // Turnkey client mode: no index.html and no mount file — the plugin
