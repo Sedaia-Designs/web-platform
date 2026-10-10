@@ -1,9 +1,32 @@
-import { ContactResponse } from '~/lib/types';
-import { For, Loading } from 'solid-js';
-import { Href } from '~/components/routing/Href.tsx';
-import IconBundle from '~/components/media/icon-bundle.tsx';
+import { For } from 'solid-js';
+import { Anchor, IconBundle } from '@sedaia/ui';
+import type { ContactResponse } from '~/lib/types';
 
-export function Contact(props: { content: ContactResponse[] }) {
+const contacts: ContactResponse[] = [
+  {
+    type: 'email',
+    label: 'Email',
+    icon: 'envelope',
+    value: 'email@sakura-sedaia.com',
+    href: 'mailto:email@sakura-sedaia.com',
+  },
+  {
+    type: 'discord_user',
+    label: 'Discord',
+    icon: 'discord',
+    value: '705154478382252053',
+    href: 'https://discord.com/users/705154478382252053',
+  },
+  {
+    type: 'telegram',
+    label: 'Telegram',
+    icon: 'telegram',
+    value: 'SakuraSedaia',
+    href: 'https://t.me/SakuraSedaia',
+  },
+];
+
+export default function Contact() {
   return (
     <article class={'get-in-touch'}>
       <h2>Contact</h2>
@@ -12,15 +35,13 @@ export function Contact(props: { content: ContactResponse[] }) {
         email, or a message on Discord or Telegram!
       </p>
       <div class="actions">
-        <Loading fallback={<span>Loading...</span>}>
-          <For each={props.content}>
-            {(item) => (
-              <Href href={item.href} class={'button'}>
-                {item.label} <IconBundle name={item.icon ?? ''} />
-              </Href>
-            )}
-          </For>
-        </Loading>
+        <For each={contacts}>
+          {(item) => (
+            <Anchor href={item.href} class={'button'}>
+              {item.label} <IconBundle name={item.icon ?? ''} />
+            </Anchor>
+          )}
+        </For>
       </div>
     </article>
   );

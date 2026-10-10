@@ -1,4 +1,4 @@
-import { Href } from '~/components/routing/Href.tsx';
+import { Anchor } from '@sedaia/ui';
 
 export default function SiteDevWarning() {
   return (
@@ -7,9 +7,9 @@ export default function SiteDevWarning() {
       <p>
         This new portfolio is taking over the domain. The previous Sedaia
         Designs website has moved to{' '}
-        <Href href="https://sedaia-designs.org" target={'_self'}>
+        <Anchor href="https://sedaia-designs.org" target={'_self'}>
           sedaia-designs.org
-        </Href>
+        </Anchor>
         .
       </p>
     </aside>

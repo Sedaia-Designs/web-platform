@@ -1,4 +1,4 @@
-import { Href } from '~/components/routing/Href.tsx';
+import { Anchor } from '@sedaia/ui';
 
 export default function BackgroundArticle() {
   return (
@@ -16,7 +16,7 @@ export default function BackgroundArticle() {
         My love for computers starts from a young age, when I got my first
         personal computer in 2014. It would be then that I began experimenting
         with Computer Generated Graphics using{' '}
-        <Href href="https://blender.org">Blender 3D</Href>, a free and open
+        <Anchor href="https://blender.org">Blender 3D</Anchor>, a free and open
         source 3D Rendering, Video Composition, and Image Processing suite
       </p>
 

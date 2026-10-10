@@ -1,4 +1,4 @@
-import { Href } from '~/components/routing/Href.tsx';
+import { Anchor } from '@sedaia/ui';
 
 export default function TechStacksArticle() {
   return (
@@ -9,23 +9,23 @@ export default function TechStacksArticle() {
           <h3>Web Dev</h3>
           <ul id="web-frameworks">
             <li>
-              <Href href="https://developer.mozilla.org/en-US/docs/Web/">
+              <Anchor href="https://developer.mozilla.org/en-US/docs/Web/">
                 HTML/CSS
-              </Href>
+              </Anchor>
               {' - Document structure and styling.'}
             </li>
             <li>
-              <Href href="https://sass-lang.com/">SCSS</Href>
+              <Anchor href="https://sass-lang.com/">SCSS</Anchor>
               {' - Advanced styling.'}
             </li>
             <li>
-              <Href href="https://www.solidjs.com/">SolidJS</Href>
+              <Anchor href="https://www.solidjs.com/">SolidJS</Anchor>
               {' - Reactive web framework.'}
             </li>
             <li>
-              <Href href="https://www.typescriptlang.org/docs/">
+              <Anchor href="https://www.typescriptlang.org/docs/">
                 TypeScript
-              </Href>
+              </Anchor>
               {' - Interactive logic.'}
             </li>
           </ul>
@@ -34,23 +34,23 @@ export default function TechStacksArticle() {
           <h3>Other</h3>
           <ul id="other-expertise">
             <li>
-              <Href href="https://kotlinlang.org/">Kotlin</Href>
+              <Anchor href="https://kotlinlang.org/">Kotlin</Anchor>
               {
                 ' - General-purpose JVM and multiplatform application development.'
               }
             </li>
             <li>
-              <Href href="https://ktor.io/">Ktor</Href>
+              <Anchor href="https://ktor.io/">Ktor</Anchor>
               {' - Backend APIs and server application development.'}
             </li>
             <li>
-              <Href href="https://docs.blender.org/api/current/index.html">
+              <Anchor href="https://docs.blender.org/api/current/index.html">
                 Blender Python API
-              </Href>
+              </Anchor>
               {' - 3D automation and tool scripting in Python.'}
             </li>
             <li>
-              <Href href="https://www.python.org/">Python 3</Href>
+              <Anchor href="https://www.python.org/">Python 3</Anchor>
               {' - General purpose software development.'}
             </li>
           </ul>

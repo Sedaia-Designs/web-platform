@@ -1,7 +1,7 @@
 import { For } from 'solid-js';
 import RenderCard, { RenderInfoProps } from './parts/render-card';
 
-// TODO: Rewrite this component to retrieve the renders from the API/Database when those are finished.
+// TODO: Rewrite this component to retrieve the renders from the API/Database, use the fetchApi utiity for this.
 const renderCards: RenderInfoProps[] = [
   {
     title: 'Forest Hike (2022)',

@@ -1,17 +1,17 @@
-import { Href } from '~/components/routing/Href.tsx';
+import { Anchor } from "@sedaia/ui";
 
 export default function Navigation() {
   return (
     <div id={'navigation'}>
-      <Href href={'https://www.sakura-sedaia.com'} class={'navigation-logo'}>
+      <Anchor href={'https://www.sakura-sedaia.com'} class={'navigation-logo'}>
         Portfolio
-      </Href>
+      </Anchor>
       <nav class="router right">
         <div class="nav-item">
-          <Href href="https://www.sedaia-designs.org">Sedaia Designs</Href>
+          <Anchor href="https://www.sedaia-designs.org">Sedaia Designs</Anchor>
         </div>
         <div class="nav-item">
-          <Href href="https://gitlab.com/SakuraSedaia">Gitlab</Href>
+          <Anchor href="https://gitlab.com/SakuraSedaia">Gitlab</Anchor>
         </div>
       </nav>
     </div>

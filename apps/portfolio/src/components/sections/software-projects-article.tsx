@@ -1,7 +1,7 @@
 import { ProgrammingResponse } from '~/lib/types.ts';
 import { For, Loading } from 'solid-js';
-import Markdown from '~/components/parsers/markdown.tsx';
-import { Href } from '~/components/routing/Href.tsx';
+import { Markdown } from '@sedaia/ui';
+import { Anchor } from '@sedaia/ui';
 
 export default function SoftwareProjectsArticle(props: {
   content: ProgrammingResponse[];
@@ -9,7 +9,7 @@ export default function SoftwareProjectsArticle(props: {
   function ProjectLink(props: { href?: string; children: Element | string }) {
     return (
       <div class={'project-link'}>
-        <Href href={props.href}>{props.children}</Href>
+        <Anchor href={props.href}>{props.children}</Anchor>
       </div>
     );
   }

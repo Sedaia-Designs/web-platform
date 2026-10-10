@@ -165,7 +165,6 @@ main {
   }
 
   &.collage-loaded::before {
-    background-image: url('/images/render-collage.avif');
     animation: render-collage-scroll 120s infinite linear;
   }
 

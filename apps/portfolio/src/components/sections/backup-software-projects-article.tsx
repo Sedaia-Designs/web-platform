@@ -1,6 +1,5 @@
 import { For } from 'solid-js';
-import Markdown from '~/components/parsers/markdown.tsx';
-import { Href } from '~/components/routing/Href.tsx';
+import { Anchor, Markdown } from '@sedaia/ui';
 import type { ProgrammingResponse } from '~/lib/types.ts';
 
 const projects: ProgrammingResponse[] = [
@@ -35,7 +34,7 @@ The rig is actively maintained across Blender versions, while Sakura Rig Utiliti
 function ProjectLink(props: { href: string; children: string }) {
   return (
     <div class={'project-link'}>
-      <Href href={props.href}>{props.children}</Href>
+      <Anchor href={props.href}>{props.children}</Anchor>
     </div>
   );
 }

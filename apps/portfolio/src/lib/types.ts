@@ -1,27 +1,11 @@
-export type ContactIconType =
-  | 'discord'
-  | 'github'
-  | 'youtube'
-  | 'deviantart'
-  | 'codeberg'
-  | 'gumroad'
-  | 'instagram'
-  | 'pinterest'
-  | 'reddit'
-  | 'twitch'
-  | 'twitter'
-  | 'patreon'
-  | 'telegram'
-  | 'pixiv'
-  | 'envelope'
-  | 'globe';
+import {IconNames} from "@sedaia/ui";
 
 export type ContactType = 'email' | 'discord_user' | 'telegram';
 
 export type ContactResponse = {
   type: ContactType;
   label: string;
-  icon?: ContactIconType;
+  icon: IconNames;
   value: string;
   href: string;
 };

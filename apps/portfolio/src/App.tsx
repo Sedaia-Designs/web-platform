@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup } from 'solid-js';
+import { createSignal } from 'solid-js';
 import './app.scss';
 import BackgroundArticle from './components/sections/background-article';
 import BackupSoftwareProjectsArticle from './components/sections/backup-software-projects-article.tsx';
@@ -8,39 +8,23 @@ import Header from './components/sections/header';
 import Navigation from './components/sections/navigation';
 import CollageButton from './components/collage-button';
 import SiteDevWarning from './components/sections/side-dev-warning';
-import BackupContact from '~/components/sections/backup-get-in-touch';
+import Contact from '~/components/sections/get-in-touch.tsx';
+import { resolveCdnPath } from "@sedaia/cdnHelpers";
 
 // The app root: the central content component — the document shell lives in
 // src/Document.tsx.
 export default function App() {
   const [blur, setBlur] = createSignal(true);
-  const [collageLoaded, setCollageLoaded] = createSignal(false);
   let main: HTMLElement | undefined;
 
-  createEffect(
-    () => main,
-    (element) => {
-      if (!element || !('IntersectionObserver' in window)) {
-        setCollageLoaded(true);
-        return;
-      }
-
-      const observer = new IntersectionObserver(([entry]) => {
-        if (!entry?.isIntersecting) return;
-
-        setCollageLoaded(true);
-        observer.disconnect();
-      });
-
-      observer.observe(element);
-      onCleanup(() => observer.disconnect());
-    },
-  );
 
   return (
     <main
       ref={main}
-      class={{ 'blur-backdrop': blur(), 'collage-loaded': collageLoaded() }}
+      class={{ 'blur-backdrop': blur() }}
+      style={{
+        "background-image": `url(${resolveCdnPath("/images/portfolio/render-collage.avif")})`
+    }}
     >
       <CollageButton
         onClick={() => setBlur((isBlurred) => !isBlurred)}
@@ -55,7 +39,7 @@ export default function App() {
         <TechStacksArticle />
         <BackupSoftwareProjectsArticle />
         <RenderProjectsArticle />
-        <BackupContact />
+        <Contact />
       </div>
     </main>
   );

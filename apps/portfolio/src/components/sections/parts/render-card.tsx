@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import ImageModal from '~/components/media/image-modal';
-import { Href } from '~/components/routing/Href.tsx';
+import { Anchor } from '@sedaia/ui';
 
 export interface RenderInfoProps {
   title: string;
@@ -27,12 +27,12 @@ export default function RenderCard(props: RenderCardProps) {
       <h3>{data().title}</h3>
       <div class="router left">
         <div class="project-link">
-          <Href href="https://www.sedaia-designs.org">Art Portfolio</Href>
+          <Anchor href="https://www.sedaia-designs.org">Art Portfolio</Anchor>
         </div>
         <div class="project-link">
-          <Href href="https://gitlab.com/sedaia-designs/advanced-character-rig">
+          <Anchor href="https://gitlab.com/sedaia-designs/advanced-character-rig">
             SACR Project
-          </Href>
+          </Anchor>
         </div>
       </div>
       <figure class="render-card">
