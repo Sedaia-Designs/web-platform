@@ -15,11 +15,11 @@ export default function ProjectsSubRouter(props: ProjectsSubRouterProps) {
                     href: '/blender-development',
                     previewPane: <BlenderDevPreview />,
                 },
-                'Sakura Character Rig': {
+                'SACR': {
                     href: '/sakura-character-rig',
                     previewPane: (
                         <div>
-                            <h3>Sakura Character Rig</h3>
+                            <h3>Sakura's Character Rig</h3>
                             <p>Explore the Sakura Character Rig project.</p>
                         </div>
                     ),

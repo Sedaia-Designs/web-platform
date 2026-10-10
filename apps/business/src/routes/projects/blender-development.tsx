@@ -1,4 +1,5 @@
 import {resolveCdnPath} from "@sedaia/cdnHelpers";
+import { Title } from "@solidjs/meta";
 import ProjectHeader from "~/components/sections/projects/project-header";
 
 /**
@@ -30,6 +31,7 @@ import ProjectHeader from "~/components/sections/projects/project-header";
 export default function BlenderDevelopment() {
     return (
         <main>
+            <Title>Blender Development - Sedaia Designs</Title>
             <ProjectHeader
                 title={"Blender Development for Intellij"}
                 description={

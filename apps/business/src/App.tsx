@@ -11,7 +11,7 @@ export default function App() {
         <Router>
             {(props) => (
                 <>
-                    <Title>Sedaia Business</Title>
+                    <Title>Sedaia Designs</Title>
                     <Link rel={'icon'} href={'/embedded-images/favicon.ico'} />
                     <Navigation />
 

@@ -13,24 +13,28 @@ export default function CreationsSubRouter(props: ProjectsSubRouterProps) {
             routes={{
                 'Renders': {
                     href: '/renders',
-                    previewPane: <BlenderDevPreview />,
+                    previewPane: <RenderPreview />,
                 },
             }}
-            hoverPreview={
-                <div>
-                    <h3>Projects</h3>
-                    <p>Select a project to see its summary.</p>
-                </div>
-            }
+            hoverPreview={<IndexPreview />}
         />
     );
 }
 
-export function BlenderDevPreview() {
+function IndexPreview() {
     return (
         <div>
-            <h3>Blender Development</h3>
-            <p>Explore Blender development projects.</p>
+            <h3>Creations</h3>
+            <p>Select a project to see its summary.</p>
+        </div>
+    )
+}
+
+export function RenderPreview() {
+    return (
+        <div>
+            <h3>Render Gallery</h3>
+            <p>Explore a gallery of all of my Renders.</p>
         </div>
     );
 }
