@@ -1,0 +1,46 @@
+{
+  "name": "@sedaia-designs/portfolio",
+  "version": "1.0.0",
+  "description": "Sakura Sedaia personal portfolio",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=24.21.0 <25",
+    "pnpm": ">=12.8.1 <13"
+  },
+  "scripts": {
+    "start": "vite",
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "vite preview",
+    "lint": "eslint src",
+    "format": "prettier --ignore-path .prettierignore --write .",
+    "format:check": "prettier --ignore-path .prettierignore --check ."
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@solidjs/diagnostics": "^2.0.0-rc.11",
+    "@solidjs/testing-library": "^1.0.0-beta.3",
+    "@solidjs/vite-plugin": "^3.0.0-next.46",
+    "@testing-library/jest-dom": "^7.0.0",
+    "autoprefixer": "^10.5.4",
+    "eslint": "^10.8.1",
+    "eslint-plugin-solid": "~0.18.0",
+    "filesystem-routing": "0.4.0",
+    "jsdom": "^25.0.1",
+    "oxlint": "~1.79.0",
+    "postcss": "^8.5.26",
+    "prettier": "^3.9.6",
+    "sass": "^1.83.0",
+    "typescript": "^5.9.2",
+    "vite": "^8.1.5"
+  },
+  "dependencies": {
+    "@solidjs/meta": "^1.0.0-next.2",
+    "@solidjs/router": "^2.0.0-next.31",
+    "@solidjs/web": "^2.0.0-rc.11",
+    "solid-js": "^2.0.0-rc.11"
+  }
+}

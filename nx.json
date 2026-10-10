@@ -78,7 +78,8 @@
                 "testTargetName": "test",
                 "ciTargetName": "test-ci",
                 "testMode": "watch"
-            }
+            },
+            "exclude": ["apps/portfolio/vite.config.ts"]
         }
     ],
     "neverConnectToCloud": true,
