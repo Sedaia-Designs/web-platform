@@ -59,15 +59,33 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
+      $$route?: undefined;
+    },
+    {
       path: "/privacy-policy/web";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/privacy-policy/web")>;
       $$route?: undefined;
     },
     {
+      path: "/projects/blender-development";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
+      $$route?: undefined;
+    },
+    {
       path: "/projects/";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/projects/sakura-character-rig";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sakura-character-rig")>;
       $$route?: undefined;
     },
     {
@@ -80,24 +98,6 @@ declare module "virtual:file-routes" {
       path: "/users";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/users")>;
-      $$route?: undefined;
-    },
-    {
-      path: "/projects/sakura-character-rig";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sakura-character-rig")>;
-      $$route?: undefined;
-    },
-    {
-      path: "/projects/blender-development";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
-      $$route?: undefined;
-    },
-    {
-      path: "/";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
       $$route?: undefined;
     }
   ];
