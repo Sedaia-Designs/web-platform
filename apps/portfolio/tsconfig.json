@@ -23,5 +23,16 @@
     "paths": {
       "~/*": ["./src/*"]
     }
-  }
+  },
+  "references": [
+    {
+      "path": "../../packages/ui"
+    },
+    {
+      "path": "../../packages/asyncHelpers"
+    },
+    {
+      "path": "../../packages/cdnHelpers"
+    }
+  ]
 }

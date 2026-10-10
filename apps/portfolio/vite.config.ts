@@ -17,10 +17,22 @@ export default defineConfig({
     solid({ start: true }), // add `ssr: true` for streaming SSR
   ],
   server: {
-    port: 3000,
+    port: 3001,
     proxy: {
-      '/v1': {
+      '/v1/': {
         target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/images/': {
+        target: 'https://assets.sedaia-designs.org/',
+        changeOrigin: true,
+      },
+      '/downloads/': {
+        target: 'https://assets.sedaia-designs.org/',
+        changeOrigin: true,
+      },
+      '/creations/': {
+        target: 'https://assets.sedaia-designs.org/',
         changeOrigin: true,
       },
     },

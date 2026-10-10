@@ -317,6 +317,15 @@ importers:
 
   apps/portfolio:
     dependencies:
+      '@sedaia/asyncHelpers':
+        specifier: workspace:*
+        version: link:../../packages/asyncHelpers
+      '@sedaia/cdnHelpers':
+        specifier: workspace:*
+        version: link:../../packages/cdnHelpers
+      '@sedaia/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@solidjs/meta':
         specifier: ^1.0.0-next.2
         version: 1.0.0-next.2(@solidjs/web@2.0.0-rc.11(solid-js@2.0.0-rc.11))(solid-js@2.0.0-rc.11)
