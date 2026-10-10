@@ -8,7 +8,7 @@ export default function Renders() {
             <Title>Renders - Sedaia Designs</Title>
             <StandardHeader
                 title={'Sedaia Designs'}
-                image={resolveCdnPath('/creations/2025/renders/birthday-overlook/preview.webp', true)}
+                image={resolveCdnPath('/creations/2025/renders/birthday-overlook/preview.webp')}
                 description={
                     <p>
                         Sedaia Designs, more commonly known as Sakura is a
