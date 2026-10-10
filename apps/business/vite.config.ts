@@ -27,15 +27,15 @@ export default defineConfig({
                 changeOrigin: true,
             },
             '/images/': {
-                target: 'https://assets.sedaia-designs.org/',
+                target: 'https://assets.sedaia-designs.org',
                 changeOrigin: true,
             },
             '/downloads/': {
-                target: 'https://assets.sedaia-designs.org/',
+                target: 'https://assets.sedaia-designs.org',
                 changeOrigin: true,
             },
             '/creations/': {
-                target: 'https://assets.sedaia-designs.org/',
+                target: 'https://assets.sedaia-designs.org',
                 changeOrigin: true,
             },
         },
