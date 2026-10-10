@@ -1,7 +1,8 @@
 import ProjectHeader from '~/components/sections/projects/project-header';
 import DownloadAssets from '~/components/sections/projects/download-assets';
-import { IconBundle } from '@sedaia/ui';
+import {Grid, GridItem, GridItemWithIcon, IconBundle} from '@sedaia/ui';
 import {resolveCdnPath} from "@sedaia/cdnHelpers";
+import {Title} from "@solidjs/meta";
 
 /**
  * Sakura Character Rig public download API (current Ktor implementation).
@@ -37,6 +38,7 @@ import {resolveCdnPath} from "@sedaia/cdnHelpers";
 export default function SacrPage() {
     return (
         <main>
+            <Title>SACR - Sedaia Designs</Title>
             <ProjectHeader
                 title={"Sakura's Character Rig"}
                 description={
@@ -47,69 +49,39 @@ export default function SacrPage() {
                 }
                 image={resolveCdnPath('/images/headers/sr-gui-preview.avif')}
             />
-          <article>
-            <section id={"summary"}>
-              <h2>What is SACR?</h2>
-              <p>
-                Sakura's Character Rig, better known as SACR, is a
-                lightweight, advanced, mesh-deform based Minecraft
-                Character Rig that offers great customizability while
-                also being light enough to run on lower end systems. Started as a small project in 2020, SACR has grown into a very capable animation rig, used by <a href={"https://www.youtube.com/@frostlightstudios1081"}>Frostlight
-                Studios</a> and my own projects.
-              </p>
-            </section>
-            <section id={"key-features"}>
-              <h2>Key Features</h2>
-              <div class={"feature-grid"}>
+            <article>
+                <section id={"summary"}>
+                    <h2>What is SACR?</h2>
+                    <p>
+                        Sakura's Character Rig, better known as SACR, is a
+                        lightweight, advanced, mesh-deform based Minecraft
+                        Character Rig that offers great customizability while
+                        also being light enough to run on lower end systems. Started as a small project in 2020, SACR
+                        has grown into a very capable animation rig, used by <a
+                        href={"https://www.youtube.com/@frostlightstudios1081"}>Frostlight
+                        Studios</a> and my own projects.
+                    </p>
+                </section>
+                <section id={"key-features"}>
+                    <h2>Key Features</h2>
+                    <Grid class={"feature-grid"}>
+                        <GridItem
+                            title={"Blender 5.X Compatible"}
+                            description={"Compatible with the latest versions of Blender, and receives updates"}
+                        />
+                        <GridItem
+                            title={"Lightweight"}
+                            description={"Easy to run on lighter end hardware"}
+                        />
+                    </Grid>
+                </section>
+                <section id={"render-example"}>
 
-                <div class={"grid-item"}> {
-                  /*
-                  This will get turned into the
-                  {
-                  GridItem
-                    icon: IconNames,
-                    title: JSX.Element | string,
-                    description: JSX.Element | string
-                  }
-                  */}
-                  <h3><IconBundle name={"blender-bw"} /> Blender 5.X compatible</h3>
-                  <p>
-                    Compatible with the latest versions of Blender, and receives updates
-                  </p>
-                </div>
-
-                <div class={"grid-item"}> {
-                  /*
-                  This will get turned into the
-                  {
-                  GridItem
-                    icon: IconNames,
-                    title: JSX.Element | string,
-                    description: JSX.Element | string
-                  }
-                  */}
-                  <h3><IconBundle name={"blender-bw"} /> Blender 5.X compatible</h3>
-                  <p>
-                    Compatible with the latest versions of Blender, and receives updates
-                  </p>
-                </div>
-
-
-              </div>
-            </section>
-            <section id={"render-example"}>
-
-            </section>
-            <section id={"downloads"}>
-              <DownloadAssets />
-            </section>
-          </article>
-          <aside>
-            // TODO: Write a scroll tracker here
-            <ul>
-              <li></li>
-            </ul>
-          </aside>
+                </section>
+                <section id={"downloads"}>
+                    <DownloadAssets/>
+                </section>
+            </article>
         </main>
     );
 }

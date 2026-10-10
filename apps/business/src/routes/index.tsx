@@ -1,33 +1,11 @@
 import { Title } from '@solidjs/meta';
 import StandardHeader from '~/components/sections/shared/standard-header';
-import { JSX } from '@solidjs/web';
-import { IconBundle, IconNames } from '@sedaia/ui';
+import { Grid, GridItemWithIcon } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
-
-function IndexServiceGrid(props: { children: JSX.Element }) {
-    return <div class={'grid-container'}>{props.children}</div>;
-}
-
-function IndexServiceCard(props: {
-    title: string;
-    icon: IconNames;
-    description: JSX.Element;
-}) {
-    return (
-        <div class={'grid-item'}>
-            <IconBundle name={props.icon} />
-            <h3>
-                {props.title}
-            </h3>
-            {props.description}
-        </div>
-    );
-}
 
 export default function Home() {
     return (
         <main>
-            <Title>Home - Sedaia Designs</Title>
             <StandardHeader
                 title={'Sedaia Designs'}
                 image={resolveCdnPath('/creations/2025/renders/birthday-overlook/preview.webp')}
@@ -49,8 +27,8 @@ export default function Home() {
                     favorite technologies, and will do my best to meet you at
                     your needs.
                 </p>
-                <IndexServiceGrid>
-                    <IndexServiceCard
+                <Grid>
+                    <GridItemWithIcon
                         title={'Frontend Web Components'}
                         icon={'skin-downloader'}
                         description={
@@ -60,7 +38,7 @@ export default function Home() {
                             </p>
                         }
                     />
-                    <IndexServiceCard
+                    <GridItemWithIcon
                         title={'Full Frontend Development'}
                         icon={'quick-access'}
                         description={
@@ -70,12 +48,12 @@ export default function Home() {
                             </p>
                         }
                     />
-                    <IndexServiceCard
+                    <GridItemWithIcon
                         title={'Blender Assets'}
                         icon={'rig-renaming'}
                         description={<p>Create beautiful, optimized Voxel assets for Blender, exportable to other softwares</p>}
                     />
-                    <IndexServiceCard
+                    <GridItemWithIcon
                         title={'Renders'}
                         icon={'blender-bw'}
                         description={
@@ -85,7 +63,7 @@ export default function Home() {
                             </p>
                         }
                     />
-                </IndexServiceGrid>
+                </Grid>
             </section>
             <section id={'indexShowcase'}></section>
             <section id={'indexBlog'}></section>
