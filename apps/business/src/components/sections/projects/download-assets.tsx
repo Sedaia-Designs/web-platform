@@ -5,6 +5,7 @@ import {
     type SacrBranch,
     type SacrCatalog,
 } from '../../../../util/sakura-character-rig-api';
+import VersionSelector from "~/components/ui/downloads/version-selecter";
 
 const branches: { key: SacrBranch; label: string }[] = [
     { key: 'release', label: 'Stable' },
@@ -100,47 +101,23 @@ export default function DownloadAssets() {
             </Show>
 
             <Show when={catalog()}>
-                <div class="branch-select" role="group" aria-label="Release channel">
-                    <For each={branches}>
-                        {({ key, label }) => (
-                            <button
-                                type="button"
-                                class={['branch-tab', { active: selectedBranch() === key }]}
-                                aria-pressed={selectedBranch() === key ? 'true' : 'false'}
-                                onClick={() => {
-                                    setSelectedBranch(key);
-                                    setSelectedVersion('');
-                                    setSelectedBuildKey('');
-                                }}
-                            >
-                                {label}
-                            </button>
-                        )}
-                    </For>
-                </div>
-                <p>{branch()?.description}</p>
+                <VersionSelector
+                    branches={branches}
+                    selectedBranch={selectedBranch()}
+                    version={release()?.version}
+                    versions={branch()?.versions}
+                    onBranchChange={(key) => {
+                        setSelectedBranch(key);
+                        setSelectedVersion('');
+                        setSelectedBuildKey('');
+                    }}
+                    onVersionChange={(version) => {
+                        setSelectedVersion(version);
+                        setSelectedBuildKey('');
+                    }}
+                />
 
                 <Show when={release()} fallback={<p>No releases are available in this channel yet.</p>}>
-                    <div class="download-select">
-                        <label for="sacr-version">Version:</label>
-                        <select
-                            id="sacr-version"
-                            value={release()?.version}
-                            onChange={(event) => {
-                                setSelectedVersion(event.currentTarget.value);
-                                setSelectedBuildKey('');
-                            }}
-                        >
-                            <For each={branch()?.versions}>
-                                {(item, index) => (
-                                    <option value={item.version}>
-                                        {item.version}{index() === 0 ? ' (Latest)' : ''}
-                                    </option>
-                                )}
-                            </For>
-                        </select>
-                    </div>
-
                     <Show when={builds().length > 1}>
                         <div class="build-select" role="group" aria-label="Build">
                             <For each={builds()}>
@@ -161,7 +138,7 @@ export default function DownloadAssets() {
                     <div class={['download-info', { 'no-tabs': builds().length === 1 }]}>
                         <div class="download-link">
                             <Show when={build()?.buildKey} fallback={<p>This build is not available for download yet.</p>}>
-                                <a href={sacrDownloadPath(selectedBranch(), release()!.version, build()!.buildKey)}>
+                                <a href={sacrDownloadPath(selectedBranch(), release()!.version, build()!.buildKey)} class={"button"}>
                                     Download {release()?.version} {build()?.label}
                                 </a>
                             </Show>
@@ -172,6 +149,10 @@ export default function DownloadAssets() {
                                     <th scope="col">Build</th>
                                     <th scope="col">Release date</th>
                                     <th scope="col">File size</th>
+
+                                    <Show when={release()?.blenderVersion}>
+                                            <th>Blender Min</th>
+                                    </Show>
                                 </tr>
                             </thead>
                             <tbody>
@@ -179,16 +160,15 @@ export default function DownloadAssets() {
                                     <td>{build()?.label ?? '—'}</td>
                                     <td>{release()?.date ?? 'Not listed'}</td>
                                     <td>{build() ? formatSize(build()!.sizeBytes) : '—'}</td>
+
+                                    <Show when={release()?.blenderVersion}>
+                                            <td>{release()?.blenderVersion}</td>
+                                    </Show>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
 
-                    <Show when={release()?.blenderVersion}>
-                        <div class="compatibility-footnote">
-                            <p>Made for Blender {release()?.blenderVersion}</p>
-                        </div>
-                    </Show>
                     <Show when={build()?.notes || changelog().length > 0}>
                         <div class="download-notes">
                             <h2>Changes summary</h2>

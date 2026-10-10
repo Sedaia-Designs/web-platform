@@ -34,7 +34,10 @@ test('uses the artifact key, not its display label, for the API download redirec
                         ],
                     }],
                 },
-                beta: { description: 'Beta releases', versions: [] },
+                beta: { description: 'Beta releases', versions: [{
+                    version: 'B1.0.0', date: null, blenderVersion: null, changelog: null,
+                    builds: [{ buildKey: 'default', label: 'Standard', sizeBytes: 1000000 }],
+                }] },
                 canary: { description: 'Canary releases', versions: [] },
             },
         }),
@@ -69,5 +72,12 @@ test('uses the artifact key, not its display label, for the API download redirec
     expect(within(view.getByRole('group', { name: 'Build' })).getAllByRole('button').map(
         (button) => button.textContent,
     )).toEqual(['Standard', 'Lite']);
+
+    fireEvent.change(view.getByRole('combobox', { name: 'Release channel:' }), {
+        target: { value: 'beta' },
+    });
+    expect(await waitFor(() => view.getByRole('link', { name: /Download B1\.0\.0 Standard/ }))).toHaveAttribute(
+        'href', '/v1/project/sakura-character-rig/beta/B1/1.0.0/default',
+    );
     view.unmount();
 });

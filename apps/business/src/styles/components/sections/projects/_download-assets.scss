@@ -1,3 +1,5 @@
+@use '~/styles/foundation/mixins';
+
 .download-assets {
   .branch-select {
     display: flex;
@@ -31,16 +33,39 @@
   }
 
   .download-select {
-    gap: 1rem;
+    flex-direction: row;
+    align-items: flex-end;
+
+    .select-field {
+      flex: 1 1 0;
+      flex-direction: column;
+    }
 
     select {
-      min-width: 12rem;
       padding: 0.5rem;
+      display: inline-block;
       border: 0.0625rem solid var(--color-surface-2);
-      border-radius: 0.25rem;
       background-color: var(--color-surface-1);
       color: var(--color-text-0);
       font: inherit;
+
+      &#asset-branch {
+        padding-left: 1rem;
+        background-color: var(--color-surface-2);
+        border-top-left-radius: var(--radius-std);
+        border-bottom-left-radius: var(--radius-std);
+
+        @include mixins.glass()
+      }
+
+      &#asset-version {
+        padding-right: 1rem;
+        background-color: var(--color-surface-2);
+        border-top-right-radius: var(--radius-std);
+        border-bottom-right-radius: var(--radius-std);
+
+        @include mixins.glass()
+      }
     }
   }
 
@@ -48,15 +73,6 @@
     .tab {
       border: 0.0625rem solid var(--color-surface-1);
     }
-  }
-
-  .download-info table thead th {
-    padding: 0.75rem 0.5rem;
-    border-bottom: 0.0625rem solid var(--color-surface-2);
-    color: var(--color-text-2);
-    font-size: 0.875rem;
-    text-align: left;
-    text-transform: uppercase;
   }
 
   .download-notes p {
