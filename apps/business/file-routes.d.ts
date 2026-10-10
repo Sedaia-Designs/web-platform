@@ -47,15 +47,15 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/creations/renders";
+      path: "/creations/";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/creations/renders")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/creations/index")>;
       $$route?: undefined;
     },
     {
-      path: "/";
+      path: "/creations/renders";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/creations/renders")>;
       $$route?: undefined;
     },
     {
@@ -65,21 +65,9 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/projects/blender-development";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
-      $$route?: undefined;
-    },
-    {
       path: "/projects/";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/projects/index")>;
-      $$route?: undefined;
-    },
-    {
-      path: "/projects/sakura-character-rig";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sakura-character-rig")>;
       $$route?: undefined;
     },
     {
@@ -95,9 +83,21 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/creations/";
+      path: "/projects/sakura-character-rig";
       page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/creations/index")>;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/sakura-character-rig")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/projects/blender-development";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/projects/blender-development")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
       $$route?: undefined;
     }
   ];
