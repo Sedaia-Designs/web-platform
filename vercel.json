@@ -29,7 +29,7 @@
       "permanent": false
     },
     {
-      "source": "creations/:path*",
+      "source": "/creations/:path*",
       "destination": "https://assets.sedaia-designs.org/creations/:path*",
       "permanent": true
     }
