@@ -94,6 +94,7 @@ footer {
     border-top-left-radius: 16px;
     border-top-right-radius: 16px;
     padding: 1rem 1rem 1.75rem;
+    @include mixins.glass($gloss-color: hsl(302 100% 90% / 0.05), $outline-color: hsl(302 93% 78% / 25%));
 
     .grid-container {
         display: grid;
