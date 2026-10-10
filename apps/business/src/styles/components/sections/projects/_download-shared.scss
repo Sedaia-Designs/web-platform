@@ -266,6 +266,30 @@
   }
 }
 
+.download-loading-bar {
+  display: inline-block;
+  width: 8rem;
+  height: .5rem;
+  max-width: 100%;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--color-surface-2) 25%, var(--color-accent-1) 50%, var(--color-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: download-loading-shimmer 1.5s ease-in-out infinite;
+  vertical-align: middle;
+
+  &--heading { width: 16rem; height: 1rem; }
+  &--button { width: 12rem; height: 1rem; }
+  &--notes { width: 20rem; }
+}
+
+@keyframes download-loading-shimmer {
+  to { background-position-x: -200%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-loading-bar { animation: none; }
+}
+
 @media (max-width: 640px) {
   .download-assets,
   .download-plugins {

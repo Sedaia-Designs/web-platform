@@ -5,8 +5,11 @@ import {
   Show,
   onCleanup,
   createEffect,
+  Errored,
+  Loading,
 } from "solid-js";
 import DownloadLink from "./download-link";
+import AssetDownloadLoading from "~/components/sections/projects/loading/asset-download-loading";
 
 interface PluginCompatibility {
   minVersion: string;
@@ -55,6 +58,16 @@ interface DownloadPluginProps {
 }
 
 export default function DownloadPlugins(props: DownloadPluginProps) {
+  return (
+    <Errored fallback={<p role="alert">The plugin releases could not be loaded.</p>}>
+      <Loading fallback={<AssetDownloadLoading />}>
+        <DownloadPluginsContent {...props} />
+      </Loading>
+    </Errored>
+  );
+}
+
+function DownloadPluginsContent(props: DownloadPluginProps) {
   const branch = createMemo<PluginBranch>(() => JSON.parse(props.json));
 
   // Group builds by version
