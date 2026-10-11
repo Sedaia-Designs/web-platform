@@ -18,9 +18,9 @@ import {
 import VersionSelector from '~/components/ui/downloads/version-selecter';
 
 const branches: { key: SacrBranch; label: string }[] = [
-    { key: 'release', label: 'Stable' },
-    { key: 'beta', label: 'Beta' },
-    { key: 'canary', label: 'Canary' },
+    {key: 'release', label: 'Stable'},
+    {key: 'beta', label: 'Beta'},
+    {key: 'canary', label: 'Canary'},
 ];
 
 const formatSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
@@ -78,7 +78,7 @@ export default function DownloadAssets() {
                 (entry): entry is [string, string] =>
                     typeof entry[1] === 'string',
             )
-            .map(([title, summary]) => ({ title, summary }));
+            .map(([title, summary]) => ({title, summary}));
     });
 
     let interval: number | undefined;
@@ -100,7 +100,7 @@ export default function DownloadAssets() {
         <div class="download-assets">
             <div class="heading">
                 <h2>Download Sakura Character Rig</h2>
-                <hr />
+                <hr/>
             </div>
 
             <Errored
@@ -120,7 +120,7 @@ export default function DownloadAssets() {
                     </p>
                 )}
             >
-                <Loading fallback={<AssetDownloadLoading />}>
+                <Loading fallback={<AssetDownloadLoading/>}>
                     <Show when={catalog()}>
                         <VersionSelector
                             branches={branches}
@@ -188,7 +188,7 @@ export default function DownloadAssets() {
                             <div
                                 class={[
                                     'download-info',
-                                    { 'no-tabs': builds().length === 1 },
+                                    {'no-tabs': builds().length === 1},
                                 ]}
                             >
                                 <div class="download-link">
@@ -216,41 +216,41 @@ export default function DownloadAssets() {
                                 </div>
                                 <table>
                                     <thead>
-                                        <tr>
-                                            <th scope="col">Build</th>
-                                            <th scope="col">Release date</th>
-                                            <th scope="col">File size</th>
+                                    <tr>
+                                        <th scope="col">Build</th>
+                                        <th scope="col">Release date</th>
+                                        <th scope="col">File size</th>
 
-                                            <Show
-                                                when={release()?.blenderVersion}
-                                            >
-                                                <th>Blender Min</th>
-                                            </Show>
-                                        </tr>
+                                        <Show
+                                            when={release()?.blenderVersion}
+                                        >
+                                            <th>Blender Min</th>
+                                        </Show>
+                                    </tr>
                                     </thead>
                                     <tbody>
-                                        <tr>
-                                            <td>{build()?.label ?? '—'}</td>
-                                            <td>
-                                                {release()?.date ??
-                                                    'Not listed'}
-                                            </td>
-                                            <td>
-                                                {build()
-                                                    ? formatSize(
-                                                          build()!.sizeBytes,
-                                                      )
-                                                    : '—'}
-                                            </td>
+                                    <tr>
+                                        <td>{build()?.label ?? '—'}</td>
+                                        <td>
+                                            {release()?.date ??
+                                                'Not listed'}
+                                        </td>
+                                        <td>
+                                            {build()
+                                                ? formatSize(
+                                                    build()!.sizeBytes,
+                                                )
+                                                : '—'}
+                                        </td>
 
-                                            <Show
-                                                when={release()?.blenderVersion}
-                                            >
-                                                <td>
-                                                    {release()?.blenderVersion}
-                                                </td>
-                                            </Show>
-                                        </tr>
+                                        <Show
+                                            when={release()?.blenderVersion}
+                                        >
+                                            <td>
+                                                {release()?.blenderVersion}
+                                            </td>
+                                        </Show>
+                                    </tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -264,7 +264,7 @@ export default function DownloadAssets() {
                                         <p>{build()?.notes}</p>
                                     </Show>
                                     <For each={changelog()}>
-                                        {({ title, summary }) => (
+                                        {({title, summary}) => (
                                             <section>
                                                 <h3>{title}</h3>
                                                 <p>{summary}</p>
