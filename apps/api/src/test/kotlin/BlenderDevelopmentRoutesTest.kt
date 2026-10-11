@@ -58,22 +58,25 @@ class BlenderDevelopmentRoutesTest {
 
         val base = "/v1/project/blender-development"
         assertContains(client.get(base).bodyAsText(), "Blender Development")
-        assertEquals("[\"C0\"]", client.get("$base/canary").bodyAsText())
+        assertEquals("[\"0.1.0-SNAPSHOT\",\"0.10.0-SNAPSHOT\"]", client.get("$base/canary").bodyAsText())
         assertContains(client.get("$base/canary/latest").bodyAsText(), "0.10.0-SNAPSHOT")
         assertContains(client.get("$base/canary/C0").bodyAsText(), fileName)
+        assertContains(client.get("$base/canary/C0/0.1.0-SNAPSHOT").bodyAsText(), fileName)
 
         val noRedirectClient = createClient { followRedirects = false }
-        val download = noRedirectClient.get("$base/canary/C0/$fileName")
+        val download = noRedirectClient.get("$base/canary/C0/0.1.0-SNAPSHOT/$fileName")
         assertEquals(HttpStatusCode.Found, download.status)
         assertEquals("https://assets.sedaia-designs.org/downloads/${artifact.path}", download.headers[HttpHeaders.Location])
         assertContains(client.get("$base/beta/latest").bodyAsText(), "1.0.0-beta.3")
-        val betaDownload = noRedirectClient.get("$base/beta/B1/${latestBeta.fileName}")
+        val betaDownload = noRedirectClient.get("$base/beta/B1/1.0.0-beta.3/${latestBeta.fileName}")
         assertEquals(HttpStatusCode.Found, betaDownload.status)
         assertEquals(
             "https://assets.sedaia-designs.org/downloads/jetbrains/blender-pycharm/beta/B1/BlenderPythonDevelopment-1.0.0-beta.3.zip",
             betaDownload.headers[HttpHeaders.Location],
         )
-        assertEquals(HttpStatusCode.NotFound, client.get("$base/canary/C0/missing.zip").status)
+        assertEquals(latestBeta.sha256, client.get("$base/beta/B1/1.0.0-beta.3/${latestBeta.fileName}/sha").bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, client.get("$base/canary/C0/0.1.0-SNAPSHOT/missing.zip").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("$base/canary/C0/0.2.0-SNAPSHOT").status)
         assertEquals(HttpStatusCode.BadRequest, client.get("$base/canary/B1").status)
     }
 }

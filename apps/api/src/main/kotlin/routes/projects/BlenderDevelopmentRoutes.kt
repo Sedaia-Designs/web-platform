@@ -1,7 +1,9 @@
 package org.sedaiadesigns.api.routes.projects
 
+import io.ktor.http.ContentType
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondRedirect
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
@@ -26,6 +28,14 @@ private fun major(value: String?, branch: String): String {
     return key
 }
 
+private fun version(value: String?, major: String): String {
+    val input = value ?: throw InvalidRequestException("Version is required")
+    if (!Regex("^[0-9]+\\.[0-9]+\\.[0-9]+-(beta\\.[0-9]+|SNAPSHOT)$").matches(input) ||
+        input.substringBefore('.') != major.drop(1)
+    ) throw InvalidRequestException("Invalid version")
+    return input
+}
+
 private fun BlenderDevelopmentArtifact.versionOrder(): List<Int> {
     val numbers = version.substringBefore('-').split('.').map(String::toInt)
     val prerelease = version.substringAfter("beta.", "0").toIntOrNull() ?: 0
@@ -45,7 +55,7 @@ fun Route.blenderDevelopmentRoutes(catalog: BlenderDevelopmentCatalogSource = Bl
         }
         get("/{branch}") {
             val key = branch(call.parameters["branch"])
-            call.respond(catalog.artifacts().filter { it.branch == key }.map { it.major }.distinct())
+            call.respond(catalog.artifacts().filter { it.branch == key }.map { it.version }.distinct())
         }
         get("/{branch}/latest") {
             val key = branch(call.parameters["branch"])
@@ -58,15 +68,34 @@ fun Route.blenderDevelopmentRoutes(catalog: BlenderDevelopmentCatalogSource = Bl
             val major = major(call.parameters["major"], key)
             call.respond(catalog.artifacts().filter { it.branch == key && it.major == major })
         }
-        get("/{branch}/{major}/{download_artifact}") {
+        get("/{branch}/{major}/{semver}") {
             val key = branch(call.parameters["branch"])
             val major = major(call.parameters["major"], key)
-            val fileName = call.parameters["download_artifact"]
-                ?: throw InvalidRequestException("Download artifact is required")
+            val version = version(call.parameters["semver"], major)
             val artifact = catalog.artifacts().firstOrNull {
-                it.branch == key && it.major == major && it.fileName == fileName
+                it.branch == key && it.major == major && it.version == version
+            } ?: throw ResourceNotFoundException("Version not found")
+            call.respond(artifact)
+        }
+        get("/{branch}/{major}/{semver}/{fileName}") {
+            val key = branch(call.parameters["branch"])
+            val major = major(call.parameters["major"], key)
+            val version = version(call.parameters["semver"], major)
+            val fileName = call.parameters["fileName"] ?: throw InvalidRequestException("File name is required")
+            val artifact = catalog.artifacts().firstOrNull {
+                it.branch == key && it.major == major && it.version == version && it.fileName == fileName
             } ?: throw ResourceNotFoundException("Download artifact not found")
             call.respondRedirect(catalog.downloadUrl(artifact.path))
+        }
+        get("/{branch}/{major}/{semver}/{fileName}/sha") {
+            val key = branch(call.parameters["branch"])
+            val major = major(call.parameters["major"], key)
+            val version = version(call.parameters["semver"], major)
+            val fileName = call.parameters["fileName"] ?: throw InvalidRequestException("File name is required")
+            val artifact = catalog.artifacts().firstOrNull {
+                it.branch == key && it.major == major && it.version == version && it.fileName == fileName
+            } ?: throw ResourceNotFoundException("Download artifact not found")
+            call.respondText(artifact.sha256, ContentType.Text.Plain)
         }
     }
 }
