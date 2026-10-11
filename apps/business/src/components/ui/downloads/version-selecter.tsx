@@ -8,7 +8,9 @@ interface VersionSelectorProps<Branch extends string> {
     onVersionChange: (version: string) => void;
 }
 
-export default function VersionSelector<Branch extends string>(props: VersionSelectorProps<Branch>) {
+export default function VersionSelector<Branch extends string>(
+    props: VersionSelectorProps<Branch>,
+) {
     return (
         <div class="download-select">
             <div class="select-field">

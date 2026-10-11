@@ -1,6 +1,12 @@
 import ProjectHeader from '~/components/sections/projects/project-header';
 import DownloadAssets from '~/components/sections/projects/download-assets';
-import {Anchor, Grid, GridItem, GridItemWithIcon, IconBundle} from '@sedaia/ui';
+import {
+    Anchor,
+    Grid,
+    GridItem,
+    GridItemWithIcon,
+    IconBundle,
+} from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import { Title } from '@solidjs/meta';
 

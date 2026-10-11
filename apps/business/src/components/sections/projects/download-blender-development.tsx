@@ -1,4 +1,12 @@
-import { createEffect, createMemo, createSignal, Errored, Loading, onCleanup, Show } from 'solid-js';
+import {
+    createEffect,
+    createMemo,
+    createSignal,
+    Errored,
+    Loading,
+    onCleanup,
+    Show,
+} from 'solid-js';
 import AssetDownloadLoading from './loading/asset-download-loading';
 import VersionSelector from '~/components/ui/downloads/version-selecter';
 import {
@@ -15,27 +23,42 @@ const branches: { key: BlenderDevelopmentBranch; label: string }[] = [
 
 export default function DownloadBlenderDevelopment() {
     const [refresh, setRefresh] = createSignal(0);
-    const catalog = createMemo(async (): Promise<BlenderDevelopmentCatalog | undefined> => {
-        refresh();
-        if (typeof window === 'undefined') return undefined;
-        return getBlenderDevelopmentCatalog();
-    });
-    const [selectedBranch, setSelectedBranch] = createSignal<BlenderDevelopmentBranch>('beta');
+    const catalog = createMemo(
+        async (): Promise<BlenderDevelopmentCatalog | undefined> => {
+            refresh();
+            if (typeof window === 'undefined') return undefined;
+            return getBlenderDevelopmentCatalog();
+        },
+    );
+    const [selectedBranch, setSelectedBranch] =
+        createSignal<BlenderDevelopmentBranch>('beta');
     const [selectedVersion, setSelectedVersion] = createSignal('');
     const versions = createMemo(() =>
         Object.values(catalog()?.branches[selectedBranch()] ?? {})
             .flat()
-            .sort((left, right) => right.version.localeCompare(left.version, undefined, { numeric: true })),
+            .sort((left, right) =>
+                right.version.localeCompare(left.version, undefined, {
+                    numeric: true,
+                }),
+            ),
     );
-    const artifact = createMemo(() =>
-        versions().find((item) => item.version === selectedVersion()) ?? versions()[0],
+    const artifact = createMemo(
+        () =>
+            versions().find((item) => item.version === selectedVersion()) ??
+            versions()[0],
     );
 
     let interval: number | undefined;
-    createEffect(() => true, () => {
-        if (typeof window === 'undefined') return;
-        interval = window.setInterval(() => setRefresh((value) => value + 1), 360_000);
-    });
+    createEffect(
+        () => true,
+        () => {
+            if (typeof window === 'undefined') return;
+            interval = window.setInterval(
+                () => setRefresh((value) => value + 1),
+                360_000,
+            );
+        },
+    );
     onCleanup(() => {
         if (interval !== undefined) window.clearInterval(interval);
     });
@@ -46,14 +69,23 @@ export default function DownloadBlenderDevelopment() {
                 <h2>Download Blender Development</h2>
                 <hr />
             </div>
-            <Errored fallback={(_error, reset) => (
-                <p role="alert">
-                    The download catalog could not be loaded. Please try again.{' '}
-                    <button type="button" onClick={() => { reset(); setRefresh((value) => value + 1); }}>
-                        Retry
-                    </button>
-                </p>
-            )}>
+            <Errored
+                fallback={(_error, reset) => (
+                    <p role="alert">
+                        The download catalog could not be loaded. Please try
+                        again.{' '}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                reset();
+                                setRefresh((value) => value + 1);
+                            }}
+                        >
+                            Retry
+                        </button>
+                    </p>
+                )}
+            >
                 <Loading fallback={<AssetDownloadLoading />}>
                     <Show when={catalog()}>
                         <VersionSelector
@@ -61,29 +93,69 @@ export default function DownloadBlenderDevelopment() {
                             selectedBranch={selectedBranch()}
                             version={artifact()?.version}
                             versions={versions()}
-                            onBranchChange={(branch) => { setSelectedBranch(branch); setSelectedVersion(''); }}
+                            onBranchChange={(branch) => {
+                                setSelectedBranch(branch);
+                                setSelectedVersion('');
+                            }}
                             onVersionChange={setSelectedVersion}
                         />
-                        <Show when={artifact()} fallback={<p>No releases are available in this channel yet.</p>}>
+                        <Show
+                            when={artifact()}
+                            fallback={
+                                <p>
+                                    No releases are available in this channel
+                                    yet.
+                                </p>
+                            }
+                        >
                             {(download) => (
                                 <>
                                     <div class="download-info no-tabs">
                                         <div class="download-link">
-                                            <a class="button" rel="external" href={blenderDevelopmentDownloadPath(download())}>
+                                            <a
+                                                class="button"
+                                                rel="external"
+                                                href={blenderDevelopmentDownloadPath(
+                                                    download(),
+                                                )}
+                                            >
                                                 Download {download().version}
                                             </a>
                                         </div>
                                         <table>
-                                            <thead><tr><th scope="col">File</th><th scope="col">Release date</th><th scope="col">File size</th></tr></thead>
-                                            <tbody><tr>
-                                                <td>{download().fileName}</td>
-                                                <td>{download().date ?? 'Not listed'}</td>
-                                                <td>{download().size ?? `${(download().sizeBytes / 1024 / 1024).toFixed(1)} MiB`}</td>
-                                            </tr></tbody>
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">File</th>
+                                                    <th scope="col">
+                                                        Release date
+                                                    </th>
+                                                    <th scope="col">
+                                                        File size
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>
+                                                        {download().fileName}
+                                                    </td>
+                                                    <td>
+                                                        {download().date ??
+                                                            'Not listed'}
+                                                    </td>
+                                                    <td>
+                                                        {download().size ??
+                                                            `${(download().sizeBytes / 1024 / 1024).toFixed(1)} MiB`}
+                                                    </td>
+                                                </tr>
+                                            </tbody>
                                         </table>
                                     </div>
                                     <Show when={download().notes}>
-                                        <div class="download-notes"><h2>Changes summary</h2><p>{download().notes}</p></div>
+                                        <div class="download-notes">
+                                            <h2>Changes summary</h2>
+                                            <p>{download().notes}</p>
+                                        </div>
                                     </Show>
                                 </>
                             )}
