@@ -207,6 +207,7 @@ export default function DownloadAssets() {
                                                 release()!.version,
                                                 build()!.buildKey,
                                             )}
+                                            rel="external"
                                             class={'button'}
                                         >
                                             Download {release()?.version}{' '}

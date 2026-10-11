@@ -69,7 +69,7 @@ export default function DownloadBlenderDevelopment() {
                                 <>
                                     <div class="download-info no-tabs">
                                         <div class="download-link">
-                                            <a class="button" href={blenderDevelopmentDownloadPath(download())}>
+                                            <a class="button" rel="external" href={blenderDevelopmentDownloadPath(download())}>
                                                 Download {download().version}
                                             </a>
                                         </div>

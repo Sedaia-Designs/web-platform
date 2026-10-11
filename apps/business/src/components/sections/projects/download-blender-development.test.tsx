@@ -35,6 +35,7 @@ test('selects Blender releases and links through the exact file name route', asy
     const view = render(() => <DownloadBlenderDevelopment />);
     expect(await waitFor(() => view.getByRole('link', { name: /Download 1.0.0-beta.3/ })))
         .toHaveAttribute('href', '/v1/project/blender-development/beta/B1/1.0.0-beta.3/BlenderPythonDevelopment-1.0.0-beta.3.zip');
+    expect(view.getByRole('link', { name: /Download 1.0.0-beta.3/ })).toHaveAttribute('rel', 'external');
 
     fireEvent.change(view.getByRole('combobox', { name: 'Release channel:' }), {
         target: { value: 'canary' },

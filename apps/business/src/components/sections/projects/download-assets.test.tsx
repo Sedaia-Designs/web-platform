@@ -94,6 +94,7 @@ test('uses the artifact key, not its display label, for the API download redirec
         'href',
         '/v1/project/sakura-character-rig/release/R7/7.4.1/Pack',
     );
+    expect(download).toHaveAttribute('rel', 'external');
     expect(
         within(view.getByRole('group', { name: 'Build' }))
             .getAllByRole('button')
