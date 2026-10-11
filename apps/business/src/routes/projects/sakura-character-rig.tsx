@@ -1,6 +1,6 @@
 import ProjectHeader from '~/components/sections/projects/project-header';
 import DownloadAssets from '~/components/sections/projects/download-assets';
-import { Grid, GridItem, GridItemWithIcon, IconBundle } from '@sedaia/ui';
+import {Anchor, Grid, GridItem, GridItemWithIcon, IconBundle} from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import { Title } from '@solidjs/meta';
 
@@ -59,13 +59,13 @@ export default function SacrPage() {
                         also being light enough to run on lower end systems.
                         Started as a small project in 2020, SACR has grown into
                         a very capable animation rig, used by{' '}
-                        <a
+                        <Anchor
                             href={
                                 'https://www.youtube.com/@frostlightstudios1081'
                             }
                         >
                             Frostlight Studios
-                        </a>{' '}
+                        </Anchor>{' '}
                         and my own projects.
                     </p>
                 </section>
