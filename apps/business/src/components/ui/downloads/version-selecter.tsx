@@ -1,19 +1,14 @@
 import { For } from 'solid-js';
-import type {
-    SacrBranch,
-    SacrRelease,
-} from '../../../../util/sakura-character-rig-api';
-
-interface VersionSelectorProps {
-    branches: { key: SacrBranch; label: string }[];
-    selectedBranch: SacrBranch;
+interface VersionSelectorProps<Branch extends string> {
+    branches: { key: Branch; label: string }[];
+    selectedBranch: Branch;
     version: string | undefined;
-    versions: SacrRelease[] | undefined;
-    onBranchChange: (branch: SacrBranch) => void;
+    versions: { version: string }[] | undefined;
+    onBranchChange: (branch: Branch) => void;
     onVersionChange: (version: string) => void;
 }
 
-export default function VersionSelector(props: VersionSelectorProps) {
+export default function VersionSelector<Branch extends string>(props: VersionSelectorProps<Branch>) {
     return (
         <div class="download-select">
             <div class="select-field">
@@ -23,7 +18,7 @@ export default function VersionSelector(props: VersionSelectorProps) {
                     value={props.selectedBranch}
                     onChange={(event) =>
                         props.onBranchChange(
-                            event.currentTarget.value as SacrBranch,
+                            event.currentTarget.value as Branch,
                         )
                     }
                 >
