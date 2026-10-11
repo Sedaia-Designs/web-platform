@@ -8,7 +8,9 @@ export default function Home() {
         <main>
             <StandardHeader
                 title={'Sedaia Designs'}
-                image={resolveCdnPath('/creations/2025/renders/birthday-overlook/preview.webp')}
+                image={resolveCdnPath(
+                    '/creations/2025/renders/birthday-overlook/preview.webp',
+                )}
                 description={
                     <p>
                         Sedaia Designs, more commonly known as Sakura is a
@@ -51,7 +53,12 @@ export default function Home() {
                     <GridItemWithIcon
                         title={'Blender Assets'}
                         icon={'rig-renaming'}
-                        description={<p>Create beautiful, optimized Voxel assets for Blender, exportable to other softwares</p>}
+                        description={
+                            <p>
+                                Create beautiful, optimized Voxel assets for
+                                Blender, exportable to other softwares
+                            </p>
+                        }
                     />
                     <GridItemWithIcon
                         title={'Renders'}

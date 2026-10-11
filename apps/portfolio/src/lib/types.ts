@@ -1,4 +1,4 @@
-import {IconNames} from "@sedaia/ui";
+import { IconNames } from '@sedaia/ui';
 
 export type ContactType = 'email' | 'discord_user' | 'telegram';
 

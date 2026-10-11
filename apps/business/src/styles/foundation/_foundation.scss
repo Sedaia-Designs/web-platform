@@ -79,7 +79,10 @@ section {
             background-color: hsl(from var(--color-surface-2) h s l / 50%);
             padding: 1rem;
             border-radius: 16px;
-            @include mixins.glass($gloss-color: hsl(302 100% 90% / 0.05), $outline-color: hsl(302 93% 78% / 25%));
+            @include mixins.glass(
+                $gloss-color: hsl(302 100% 90% / 0.05),
+                $outline-color: hsl(302 93% 78% / 25%)
+            );
         }
     }
 }
@@ -91,7 +94,10 @@ footer {
     border-top-left-radius: 16px;
     border-top-right-radius: 16px;
     padding: 1rem 1rem 1.75rem;
-    @include mixins.glass($gloss-color: hsl(302 100% 90% / 0.05), $outline-color: hsl(302 93% 78% / 25%));
+    @include mixins.glass(
+        $gloss-color: hsl(302 100% 90% / 0.05),
+        $outline-color: hsl(302 93% 78% / 25%)
+    );
 
     .grid-container {
         display: grid;
@@ -99,7 +105,6 @@ footer {
         gap: 1rem;
 
         .grid-item {
-
             ul {
                 list-style-type: none;
             }
@@ -109,7 +114,6 @@ footer {
     .license {
         text-align: center;
     }
-
 }
 
 @media (max-width: 1080px) {
@@ -144,11 +148,12 @@ footer {
     text-decoration: none;
     cursor: pointer;
     box-shadow: 0 0 0 hsl(from var(--color-primary-0) h s l / 0.12);
-    transition: background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease,
+        box-shadow 150ms ease,
+        transform 150ms ease;
     @include mixins.glass();
 
     &:hover {

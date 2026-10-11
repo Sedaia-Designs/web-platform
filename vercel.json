@@ -1,57 +1,57 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {
-    "deploymentEnabled": false
-  },
-  "services": {
-    "business": {
-      "root": "apps/business",
-      "framework": "vite",
-      "buildCommand": "npx nx run @sedaia/business:build",
-      "outputDirectory": "dist/client"
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "git": {
+        "deploymentEnabled": false
     },
-    "portfolio": {
-      "root": "apps/portfolio",
-      "framework": "vite",
-      "buildCommand": "npx nx run @sedaia/portfolio:build",
-      "outputDirectory": "dist/client"
-    }
-  },
-  "redirects": [
-    {
-      "source": "/images/:path*",
-      "destination": "https://assets.sedaia-designs.org/images/:path*",
-      "permanent": false
+    "services": {
+        "business": {
+            "root": "apps/business",
+            "framework": "vite",
+            "buildCommand": "npx nx run @sedaia/business:build",
+            "outputDirectory": "dist/client"
+        },
+        "portfolio": {
+            "root": "apps/portfolio",
+            "framework": "vite",
+            "buildCommand": "npx nx run @sedaia/portfolio:build",
+            "outputDirectory": "dist/client"
+        }
     },
-    {
-      "source": "/downloads/:path*",
-      "destination": "https://assets.sedaia-designs.org/downloads/:path*",
-      "permanent": false
-    },
-    {
-      "source": "/creations/:path*",
-      "destination": "https://assets.sedaia-designs.org/creations/:path*",
-      "permanent": true
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/v1/:path*",
-      "destination": "https://api.sedaia-designs.org/v1/:path*"
-    },
-    {
-      "source": "/(.*)",
-      "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
-      "destination": { "service": "business" }
-    },
-    {
-      "source": "/(.*)",
-      "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-      "destination": { "service": "portfolio" }
-    },
-    {
-      "source": "/(.*)",
-      "destination": { "service": "business" }
-    }
-  ]
+    "redirects": [
+        {
+            "source": "/images/:path*",
+            "destination": "https://assets.sedaia-designs.org/images/:path*",
+            "permanent": false
+        },
+        {
+            "source": "/downloads/:path*",
+            "destination": "https://assets.sedaia-designs.org/downloads/:path*",
+            "permanent": false
+        },
+        {
+            "source": "/creations/:path*",
+            "destination": "https://assets.sedaia-designs.org/creations/:path*",
+            "permanent": true
+        }
+    ],
+    "rewrites": [
+        {
+            "source": "/v1/:path*",
+            "destination": "https://api.sedaia-designs.org/v1/:path*"
+        },
+        {
+            "source": "/(.*)",
+            "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
+            "destination": { "service": "business" }
+        },
+        {
+            "source": "/(.*)",
+            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
+            "destination": { "service": "portfolio" }
+        },
+        {
+            "source": "/(.*)",
+            "destination": { "service": "business" }
+        }
+    ]
 }

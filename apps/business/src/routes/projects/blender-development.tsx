@@ -1,6 +1,6 @@
-import {resolveCdnPath} from "@sedaia/cdnHelpers";
-import { Title } from "@solidjs/meta";
-import ProjectHeader from "~/components/sections/projects/project-header";
+import { resolveCdnPath } from '@sedaia/cdnHelpers';
+import { Title } from '@solidjs/meta';
+import ProjectHeader from '~/components/sections/projects/project-header';
 
 /**
  * Blender Development public download API (current Ktor implementation).
@@ -33,13 +33,16 @@ export default function BlenderDevelopment() {
         <main>
             <Title>Blender Development - Sedaia Designs</Title>
             <ProjectHeader
-                title={"Blender Development for Intellij"}
+                title={'Blender Development for Intellij'}
                 description={
                     <p>
-                        Tools to help Blender Extension Developers in their favorite IDE
+                        Tools to help Blender Extension Developers in their
+                        favorite IDE
                     </p>
                 }
-                image={resolveCdnPath('/images/headers/blend-dev-prototype-screenshot-preview.avif')}
+                image={resolveCdnPath(
+                    '/images/headers/blend-dev-prototype-screenshot-preview.avif',
+                )}
             />
         </main>
     );

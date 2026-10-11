@@ -9,18 +9,18 @@ This is a living report. Update the assessment date, evidence, and status of eac
 
 ## Current state
 
-| Area | Status | Evidence |
-| --- | --- | --- |
-| Public API health | Working | `GET /v1/health` returned 200 and JSON. |
-| SACR public catalog | Working | `GET /v1/project/sakura-character-rig` returned 200; Neon has 38 releases and 89 artifacts. |
-| Blender Development public catalog | **Broken, P0** | Root and `canary/latest` returned 500. App Engine logs show the deployed code queries a table absent from production. |
-| Production database | Catalog data present | Neon has 12 Blender artifacts and both public catalog views. Schema migration execution and validation are still manual. |
-| API source build/tests | Pass locally | Fresh `npx nx run api:build --skipNxCache` and `api:test --skipNxCache` passed. Route tests use fake catalog sources, so they do not catch a missing production table or a mismatched view. |
-| Workspace CI | **Not functioning, P0** | Latest CI run, and the preceding sampled runs, ended `startup_failure` with zero jobs. The cause was not exposed by the run API. |
-| Local frontend checks | **Fail, P1** | `ui:typecheck` fails on `packages/ui/tsconfig.json`; business ESLint reports 521 errors. The remaining targets in the full Nx run completed. |
-| Business site | Existing site reachable | `www.sedaia-designs.org` returns 200, but its page text identifies a SolidStart site being phased out. `vercel.json` disables Git deployments for this workspace. |
-| Portfolio site | Starter state, P1 | `www.sakura-sedaia.com` returns 200; this checkout's home route is still the Solid starter with a counter and “Hello Solid!” content. |
-| Release publishing | Planned only | `database/plans/release-publishing.md` describes the future API/workflow; there are no authenticated release endpoints or publish-attempt tables in current code. |
+| Area                               | Status                  | Evidence                                                                                                                                                                                    |
+| ---------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public API health                  | Working                 | `GET /v1/health` returned 200 and JSON.                                                                                                                                                     |
+| SACR public catalog                | Working                 | `GET /v1/project/sakura-character-rig` returned 200; Neon has 38 releases and 89 artifacts.                                                                                                 |
+| Blender Development public catalog | **Broken, P0**          | Root and `canary/latest` returned 500. App Engine logs show the deployed code queries a table absent from production.                                                                       |
+| Production database                | Catalog data present    | Neon has 12 Blender artifacts and both public catalog views. Schema migration execution and validation are still manual.                                                                    |
+| API source build/tests             | Pass locally            | Fresh `npx nx run api:build --skipNxCache` and `api:test --skipNxCache` passed. Route tests use fake catalog sources, so they do not catch a missing production table or a mismatched view. |
+| Workspace CI                       | **Not functioning, P0** | Latest CI run, and the preceding sampled runs, ended `startup_failure` with zero jobs. The cause was not exposed by the run API.                                                            |
+| Local frontend checks              | **Fail, P1**            | `ui:typecheck` fails on `packages/ui/tsconfig.json`; business ESLint reports 521 errors. The remaining targets in the full Nx run completed.                                                |
+| Business site                      | Existing site reachable | `www.sedaia-designs.org` returns 200, but its page text identifies a SolidStart site being phased out. `vercel.json` disables Git deployments for this workspace.                           |
+| Portfolio site                     | Starter state, P1       | `www.sakura-sedaia.com` returns 200; this checkout's home route is still the Solid starter with a counter and “Hello Solid!” content.                                                       |
+| Release publishing                 | Planned only            | `database/plans/release-publishing.md` describes the future API/workflow; there are no authenticated release endpoints or publish-attempt tables in current code.                           |
 
 ## Findings and next actions
 
@@ -77,15 +77,15 @@ The current business frontend does not fetch the catalog. The API does not insta
 
 ## Verification record and limits
 
-| Check | Result |
-| --- | --- |
-| `npx nx show projects --json` | Five projects: business, portfolio, API, UI, async helpers. |
-| `npx nx run-many -t build typecheck test eslint:lint` | Failed on API build/test due local Gradle cache sandbox access, business ESLint, and UI typecheck. All other selected targets passed. |
-| `npx nx run api:build --skipNxCache` and `api:test --skipNxCache` with cache access | Passed; Gradle test task was up-to-date on the fresh Nx run. |
-| `pnpm audit --prod --json` / full audit | 0 production advisories / 17 total advisories. |
-| Public HTTP checks | API health 200, SACR catalog 200, Blender catalog and latest 500; both website roots 200. |
-| Neon read-only counts | SACR 38 releases/89 artifacts, Blender 12 artifacts, one row from each catalog view. |
-| App Engine and GitHub read-only checks | Serving version and SQL exception confirmed; last successful API deploy SHA precedes normalized catalog merge; latest CI run has zero jobs. |
+| Check                                                                               | Result                                                                                                                                      |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx nx show projects --json`                                                       | Five projects: business, portfolio, API, UI, async helpers.                                                                                 |
+| `npx nx run-many -t build typecheck test eslint:lint`                               | Failed on API build/test due local Gradle cache sandbox access, business ESLint, and UI typecheck. All other selected targets passed.       |
+| `npx nx run api:build --skipNxCache` and `api:test --skipNxCache` with cache access | Passed; Gradle test task was up-to-date on the fresh Nx run.                                                                                |
+| `pnpm audit --prod --json` / full audit                                             | 0 production advisories / 17 total advisories.                                                                                              |
+| Public HTTP checks                                                                  | API health 200, SACR catalog 200, Blender catalog and latest 500; both website roots 200.                                                   |
+| Neon read-only counts                                                               | SACR 38 releases/89 artifacts, Blender 12 artifacts, one row from each catalog view.                                                        |
+| App Engine and GitHub read-only checks                                              | Serving version and SQL exception confirmed; last successful API deploy SHA precedes normalized catalog merge; latest CI run has zero jobs. |
 
 This audit did **not** deploy or change production, run load or accessibility testing, validate every CDN object, inspect Vercel project settings outside the repo, or prove the source API against a live Neon connection. Local findings include uncommitted work and may differ from `main` or the deployed sites. Recheck the P0 endpoints and CI after fixes rather than treating this report as a release approval.
 

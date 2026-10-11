@@ -25,13 +25,15 @@ interface SubRouterProps extends JSX.HTMLAttributes<HTMLDivElement> {
  * @return {JSX.Element} A JSX element containing the sub-router structure with route links and nested content.
  */
 export default function SubRouter(props: SubRouterProps): JSX.Element {
-    const [selectedRoute, setSelectedRoute] = createSignal<string | undefined>(undefined);
+    const [selectedRoute, setSelectedRoute] = createSignal<string | undefined>(
+        undefined,
+    );
 
     function selectRoute(key: string) {
         setSelectedRoute(key);
         props.onHover?.();
     }
-    const routeText = `${props.baseRoute.charAt(1).toUpperCase()}${props.baseRoute.slice(2)}`
+    const routeText = `${props.baseRoute.charAt(1).toUpperCase()}${props.baseRoute.slice(2)}`;
     return (
         <div class={'expanded-router__content'}>
             <ul>
@@ -40,7 +42,7 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
                         href={props.baseRoute}
                         onMouseEnter={() => setSelectedRoute(undefined)}
                         onFocus={() => setSelectedRoute(undefined)}
-                        class={selectedRoute() === undefined ? "preview" : ""}
+                        class={selectedRoute() === undefined ? 'preview' : ''}
                     >
                         {routeText}
                     </RouteItem>
@@ -52,7 +54,7 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
                                 href={props.baseRoute + route.href}
                                 onMouseEnter={() => selectRoute(key)}
                                 onFocus={() => selectRoute(key)}
-                                class={(selectedRoute() === key) ? "preview" : ""}
+                                class={selectedRoute() === key ? 'preview' : ''}
                             >
                                 {key}
                             </RouteItem>
@@ -64,7 +66,9 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
                 <div
                     class={'expanded-router__preview'}
                     data-active={selectedRoute() === undefined}
-                    aria-hidden={selectedRoute() !== undefined ? 'true' : 'false'}
+                    aria-hidden={
+                        selectedRoute() !== undefined ? 'true' : 'false'
+                    }
                     inert={selectedRoute() !== undefined}
                 >
                     {props.hoverPreview ?? props.children}

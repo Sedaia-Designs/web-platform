@@ -1,10 +1,12 @@
-import {resolveCdnPath} from "@sedaia/cdnHelpers";
+import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
 export default function Header() {
   return (
     <header>
       <img
-        src={resolveCdnPath("/images/camera/iowa_motor_speedway_garage_selfie.avif")}
+        src={resolveCdnPath(
+          '/images/camera/iowa_motor_speedway_garage_selfie.avif',
+        )}
         alt="Selfie of my at the IndyCar Race at Iowa Motor Speedway in June 2025"
         width="300px"
         class="about-image"

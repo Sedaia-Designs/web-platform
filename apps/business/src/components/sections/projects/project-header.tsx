@@ -22,10 +22,10 @@ export default function ProjectHeader({
     const resolvedChildren = resolveChildren(() => children);
 
     return (
-        <header class={`header-projects ${className || ''}`}
-                style={
-                    image ? { 'background-image': `url(${image})` } : undefined
-                }>
+        <header
+            class={`header-projects ${className || ''}`}
+            style={image ? { 'background-image': `url(${image})` } : undefined}
+        >
             <div class="header-projects__viewport">
                 <div class={'header-projects__content'}>
                     <h1

@@ -11,7 +11,7 @@ export default function CreationsSubRouter(props: ProjectsSubRouterProps) {
             onClose={() => props.onClose()}
             baseRoute={paths.creations()}
             routes={{
-                'Renders': {
+                Renders: {
                     href: '/renders',
                     previewPane: <RenderPreview />,
                 },
@@ -27,7 +27,7 @@ function IndexPreview() {
             <h3>Creations</h3>
             <p>Select a project to see its summary.</p>
         </div>
-    )
+    );
 }
 
 export function RenderPreview() {

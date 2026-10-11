@@ -9,7 +9,7 @@ import Navigation from './components/sections/navigation';
 import CollageButton from './components/collage-button';
 import SiteDevWarning from './components/sections/side-dev-warning';
 import Contact from '~/components/sections/get-in-touch.tsx';
-import { resolveCdnPath } from "@sedaia/cdnHelpers";
+import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
 // The app root: the central content component — the document shell lives in
 // src/Document.tsx.
@@ -17,14 +17,13 @@ export default function App() {
   const [blur, setBlur] = createSignal(true);
   let main: HTMLElement | undefined;
 
-
   return (
     <main
       ref={main}
       class={{ 'blur-backdrop': blur() }}
       style={{
-        "background-image": `url(${resolveCdnPath("/images/portfolio/render-collage.avif")})`
-    }}
+        'background-image': `url(${resolveCdnPath('/images/portfolio/render-collage.avif')})`,
+      }}
     >
       <CollageButton
         onClick={() => setBlur((isBlurred) => !isBlurred)}

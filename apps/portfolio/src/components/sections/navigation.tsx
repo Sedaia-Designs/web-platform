@@ -1,4 +1,4 @@
-import { Anchor } from "@sedaia/ui";
+import { Anchor } from '@sedaia/ui';
 
 export default function Navigation() {
   return (

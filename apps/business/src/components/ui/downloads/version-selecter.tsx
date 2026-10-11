@@ -1,5 +1,8 @@
 import { For } from 'solid-js';
-import type { SacrBranch, SacrRelease } from '../../../../util/sakura-character-rig-api';
+import type {
+    SacrBranch,
+    SacrRelease,
+} from '../../../../util/sakura-character-rig-api';
 
 interface VersionSelectorProps {
     branches: { key: SacrBranch; label: string }[];
@@ -18,10 +21,16 @@ export default function VersionSelector(props: VersionSelectorProps) {
                     id="asset-branch"
                     aria-label="Release channel:"
                     value={props.selectedBranch}
-                    onChange={(event) => props.onBranchChange(event.currentTarget.value as SacrBranch)}
+                    onChange={(event) =>
+                        props.onBranchChange(
+                            event.currentTarget.value as SacrBranch,
+                        )
+                    }
                 >
                     <For each={props.branches}>
-                        {({ key, label }) => <option value={key}>{label}</option>}
+                        {({ key, label }) => (
+                            <option value={key}>{label}</option>
+                        )}
                     </For>
                 </select>
                 <select
@@ -29,12 +38,15 @@ export default function VersionSelector(props: VersionSelectorProps) {
                     aria-label="Version:"
                     value={props.version}
                     disabled={!props.versions?.length}
-                    onChange={(event) => props.onVersionChange(event.currentTarget.value)}
+                    onChange={(event) =>
+                        props.onVersionChange(event.currentTarget.value)
+                    }
                 >
                     <For each={props.versions}>
                         {(item, index) => (
                             <option value={item.version}>
-                                {item.version}{index() === 0 ? ' (Latest)' : ''}
+                                {item.version}
+                                {index() === 0 ? ' (Latest)' : ''}
                             </option>
                         )}
                     </For>

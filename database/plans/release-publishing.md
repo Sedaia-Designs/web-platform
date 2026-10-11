@@ -57,7 +57,7 @@ the API's result in its run summary and fails when publishing fails.
 ## Response contract
 
 | Situation                         | HTTP status | Response status           | Workflow action                  |
-|-----------------------------------|-------------|---------------------------|----------------------------------|
+| --------------------------------- | ----------- | ------------------------- | -------------------------------- |
 | New attempt accepted              | `201`       | `uploading`               | Upload files and finalize        |
 | Same idempotency key retried      | `200`       | Current state             | Resume or report result          |
 | Verification still running        | `202`       | `verifying`               | Poll status URL                  |

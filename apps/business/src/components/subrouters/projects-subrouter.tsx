@@ -15,7 +15,7 @@ export default function ProjectsSubRouter(props: ProjectsSubRouterProps) {
                     href: '/blender-development',
                     previewPane: <BlenderDevPreview />,
                 },
-                'SACR': {
+                SACR: {
                     href: '/sakura-character-rig',
                     previewPane: (
                         <div>

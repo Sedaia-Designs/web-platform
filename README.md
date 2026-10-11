@@ -3,7 +3,7 @@
 This pnpm and Nx workspace contains the Sedaia Designs websites, a Ktor API, and shared frontend packages:
 
 | Project                                | Location                | Purpose                                      | Local development     |
-|----------------------------------------|-------------------------|----------------------------------------------|-----------------------|
+| -------------------------------------- | ----------------------- | -------------------------------------------- | --------------------- |
 | Business (`@sedaia/business`)          | `apps/business`         | Sedaia Designs website                       | http://localhost:3000 |
 | Portfolio (`@sedaia/portfolio`)        | `apps/portfolio`        | Portfolio website                            | http://localhost:3001 |
 | API (`api`)                            | `apps/api`              | GCloud Ktor service                          | http://localhost:8080 |

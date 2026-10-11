@@ -11,5 +11,5 @@ export function resolveCdnPath(src: string | undefined): string {
         ? src.slice(CDN_BASE_URL.length)
         : src;
 
-    return (path ?? '');
+    return path ?? '';
 }

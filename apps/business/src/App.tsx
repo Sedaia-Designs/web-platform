@@ -3,7 +3,7 @@ import { Loading } from 'solid-js';
 import { Router } from '~/router';
 import '~/styles/apps.scss';
 import Navigation from '~/components/sections/shared/navigation';
-import Footer from "~/components/sections/shared/footer";
+import Footer from '~/components/sections/shared/footer';
 
 // noinspection JSUnusedGlobalSymbols -- SolidJS uses this default export as the app entry point.
 export default function App() {

@@ -1,8 +1,8 @@
 import ProjectHeader from '~/components/sections/projects/project-header';
 import DownloadAssets from '~/components/sections/projects/download-assets';
-import {Grid, GridItem, GridItemWithIcon, IconBundle} from '@sedaia/ui';
-import {resolveCdnPath} from "@sedaia/cdnHelpers";
-import {Title} from "@solidjs/meta";
+import { Grid, GridItem, GridItemWithIcon, IconBundle } from '@sedaia/ui';
+import { resolveCdnPath } from '@sedaia/cdnHelpers';
+import { Title } from '@solidjs/meta';
 
 /**
  * Sakura Character Rig public download API (current Ktor implementation).
@@ -50,36 +50,43 @@ export default function SacrPage() {
                 image={resolveCdnPath('/images/headers/sr-gui-preview.avif')}
             />
             <article>
-                <section id={"summary"}>
+                <section id={'summary'}>
                     <h2>What is SACR?</h2>
                     <p>
                         Sakura's Character Rig, better known as SACR, is a
                         lightweight, advanced, mesh-deform based Minecraft
                         Character Rig that offers great customizability while
-                        also being light enough to run on lower end systems. Started as a small project in 2020, SACR
-                        has grown into a very capable animation rig, used by <a
-                        href={"https://www.youtube.com/@frostlightstudios1081"}>Frostlight
-                        Studios</a> and my own projects.
+                        also being light enough to run on lower end systems.
+                        Started as a small project in 2020, SACR has grown into
+                        a very capable animation rig, used by{' '}
+                        <a
+                            href={
+                                'https://www.youtube.com/@frostlightstudios1081'
+                            }
+                        >
+                            Frostlight Studios
+                        </a>{' '}
+                        and my own projects.
                     </p>
                 </section>
-                <section id={"key-features"}>
+                <section id={'key-features'}>
                     <h2>Key Features</h2>
-                    <Grid class={"feature-grid"}>
+                    <Grid class={'feature-grid'}>
                         <GridItem
-                            title={"Blender 5.X Compatible"}
-                            description={"Compatible with the latest versions of Blender, and receives updates"}
+                            title={'Blender 5.X Compatible'}
+                            description={
+                                'Compatible with the latest versions of Blender, and receives updates'
+                            }
                         />
                         <GridItem
-                            title={"Lightweight"}
-                            description={"Easy to run on lighter end hardware"}
+                            title={'Lightweight'}
+                            description={'Easy to run on lighter end hardware'}
                         />
                     </Grid>
                 </section>
-                <section id={"render-example"}>
-
-                </section>
-                <section id={"downloads"}>
-                    <DownloadAssets/>
+                <section id={'render-example'}></section>
+                <section id={'downloads'}>
+                    <DownloadAssets />
                 </section>
             </article>
         </main>

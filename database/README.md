@@ -59,7 +59,7 @@ Those have product-specific artifact tables and the other catalog tables in
 `002_project_catalog.sql`:
 
 | Legacy file                               | Table                                    | Row                    |
-|-------------------------------------------|------------------------------------------|------------------------|
+| ----------------------------------------- | ---------------------------------------- | ---------------------- |
 | `addon-index.json` (`BlenderDevelopment`) | `project_blender_development_artifacts`  | Legacy source row      |
 | `addon-index.json` (`SakuraRigUtilities`) | `project_sakura_rig_interface_artifacts` | One downloadable build |
 | `code.json`                               | `project_code_cards`                     | One project card       |

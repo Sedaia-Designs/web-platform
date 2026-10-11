@@ -20,12 +20,12 @@ layout. Kotlin types indicate the intended application representation.
   `https://assets.sedaia-designs.org/images/creations`, which the website
   prepends when constructing a CDN URL. For example:
 
-  ```text
-  Base path: /2026/renders/hylian-sakura-in-rito/
-  Original:  hylian-sakura-in-rito.avif
-  Preview:   preview.webp
-  Thumbnail: thumbnail.webp
-  ```
+    ```text
+    Base path: /2026/renders/hylian-sakura-in-rito/
+    Original:  hylian-sakura-in-rito.avif
+    Preview:   preview.webp
+    Thumbnail: thumbnail.webp
+    ```
 
 - The full base path identifies a render. The year directory distinguishes matching
   slugs from different years; a slug alone is not globally unique. If two
@@ -45,17 +45,17 @@ original filename separately; the two generated filenames are fixed.
 
 ## Fields
 
-| Field            | Kotlin type      | Meaning                                                                                                                                                                                                                                                                                                       |
-|------------------|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Slug             | `String`         | Extensionless, lowercase, hyphen-separated render name, such as `hylian-sakura-in-rito`.                                                                                                                                                                                                                      |
-| Display Name     | `String`         | Human-readable title; also used as the image alt text.                                                                                                                                                                                                                                                        |
+| Field            | Kotlin type      | Meaning                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Slug             | `String`         | Extensionless, lowercase, hyphen-separated render name, such as `hylian-sakura-in-rito`.                                                                                                                                                                                                                                                                 |
+| Display Name     | `String`         | Human-readable title; also used as the image alt text.                                                                                                                                                                                                                                                                                                   |
 | Publish Date     | `LocalDate`      | `YYYY-MM-DD`. The year determines the year directory. Keep the day for sorting, although the UI does not show it. If a day is unknown, assign day numbers in processing order within the known year and month, then persist the assigned dates. Existing renders are expected to have publish dates. Sort by slug as a tie-breaker when dates are equal. |
-| Base Path        | `String`         | CDN path beginning and ending with `/`, such as `/2026/renders/hylian-sakura-in-rito/`.                                                                                                                                                                                                                       |
-| Original Image   | `String`         | Renamed original filename, including its original extension, such as `hylian-sakura-in-rito.avif`.                                                                                                                                                                                                            |
-| Description      | `String`         | Multiline Markdown rendered by the website parser. See the description rules below.                                                                                                                                                                                                                           |
-| Tags             | `List<String>`   | Render tags, normalized to lowercase.                                                                                                                                                                                                                                                                                                  |
-| Upload Timestamp | `OffsetDateTime` | Backend sorting and record-keeping timestamp at minute precision. Input uses a fixed UTC−05:00 offset year-round, for example `2026-10-06T14:30-05:00`. The database may normalize the offset; it is not displayed in the UI.                                                                           |
-| Content Hash     | `String`         | Lowercase hexadecimal SHA-256 hash of the original image's bytes.                                                                                                                                                                                                                                             |
+| Base Path        | `String`         | CDN path beginning and ending with `/`, such as `/2026/renders/hylian-sakura-in-rito/`.                                                                                                                                                                                                                                                                  |
+| Original Image   | `String`         | Renamed original filename, including its original extension, such as `hylian-sakura-in-rito.avif`.                                                                                                                                                                                                                                                       |
+| Description      | `String`         | Multiline Markdown rendered by the website parser. See the description rules below.                                                                                                                                                                                                                                                                      |
+| Tags             | `List<String>`   | Render tags, normalized to lowercase.                                                                                                                                                                                                                                                                                                                    |
+| Upload Timestamp | `OffsetDateTime` | Backend sorting and record-keeping timestamp at minute precision. Input uses a fixed UTC−05:00 offset year-round, for example `2026-10-06T14:30-05:00`. The database may normalize the offset; it is not displayed in the UI.                                                                                                                            |
+| Content Hash     | `String`         | Lowercase hexadecimal SHA-256 hash of the original image's bytes.                                                                                                                                                                                                                                                                                        |
 
 ## Description rules
 

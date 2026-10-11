@@ -48,7 +48,8 @@ for (const row of catalog.addons) {
         throw new Error(`Unknown add-on catalog key: ${row.productKey}`);
     }
     const branchKey = row.branchKey === 'dev' ? 'development' : row.branchKey;
-    await sql.query(`
+    await sql.query(
+        `
     INSERT INTO ${table}
       (addon_key, branch_key, version_key, build_key, addon_order, branch_order,
        version_order, build_order, addon_data, branch_data, version_data, build_data,
@@ -72,11 +73,24 @@ for (const row of catalog.addons) {
        OR ${table}.branch_order IS DISTINCT FROM EXCLUDED.branch_order
        OR ${table}.version_order IS DISTINCT FROM EXCLUDED.version_order
        OR ${table}.build_order IS DISTINCT FROM EXCLUDED.build_order
-  `, [row.productKey, branchKey, row.versionKey, row.buildKey,
-        row.productOrder, row.branchOrder, row.versionOrder, row.buildOrder,
-        JSON.stringify(row.productData), JSON.stringify(row.branchData),
-        JSON.stringify(row.versionData), JSON.stringify(row.buildData),
-        row.sourceArtifactPath, row.sourceSha256]);
+  `,
+        [
+            row.productKey,
+            branchKey,
+            row.versionKey,
+            row.buildKey,
+            row.productOrder,
+            row.branchOrder,
+            row.versionOrder,
+            row.buildOrder,
+            JSON.stringify(row.productData),
+            JSON.stringify(row.branchData),
+            JSON.stringify(row.versionData),
+            JSON.stringify(row.buildData),
+            row.sourceArtifactPath,
+            row.sourceSha256,
+        ],
+    );
 }
 
 for (const card of catalog.cards) {

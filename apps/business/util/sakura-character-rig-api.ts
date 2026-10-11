@@ -1,7 +1,6 @@
 import { fetchApi } from '@sedaia/asyncHelpers';
 
-const SAKURA_CHARACTER_RIG_API_URL =
-    '/v1/project/sakura-character-rig';
+const SAKURA_CHARACTER_RIG_API_URL = '/v1/project/sakura-character-rig';
 
 export type SacrBranch = 'release' | 'beta' | 'canary';
 
@@ -38,9 +37,13 @@ export interface SacrCatalog {
 
 /** Retrieves the complete Sakura Character Rig release catalog. */
 export async function getSacrCatalog(): Promise<SacrCatalog> {
-    const response = await fetch(SAKURA_CHARACTER_RIG_API_URL, { cache: 'no-store' });
+    const response = await fetch(SAKURA_CHARACTER_RIG_API_URL, {
+        cache: 'no-store',
+    });
     if (!response.ok) {
-        throw new Error(`Unable to load the Sakura Character Rig catalog: ${response.status}`);
+        throw new Error(
+            `Unable to load the Sakura Character Rig catalog: ${response.status}`,
+        );
     }
     return (await response.json()) as SacrCatalog;
 }
@@ -62,7 +65,11 @@ export function getLatestSacrRelease(branch: SacrBranch): Promise<SacrRelease> {
 }
 
 /** The API redirects this URL to the current CDN location of the build. */
-export function sacrDownloadPath(branch: SacrBranch, version: string, buildKey: string): string {
+export function sacrDownloadPath(
+    branch: SacrBranch,
+    version: string,
+    buildKey: string,
+): string {
     const major = version.split('.')[0];
     const semver = version.slice(1);
     return `${SAKURA_CHARACTER_RIG_API_URL}/${branch}/${encodeURIComponent(major)}/${encodeURIComponent(semver)}/${encodeURIComponent(buildKey)}`;
