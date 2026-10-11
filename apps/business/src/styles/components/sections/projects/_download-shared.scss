@@ -125,29 +125,20 @@
         margin-top: 1.5rem;
         padding: 0;
 
-        .tab-indicator {
-            position: absolute;
-            top: 0;
-            left: 0;
-            z-index: 0;
-            border-top-right-radius: 0.75rem;
-            border-top-left-radius: 0.75rem;
-            background-color: var(--color-text-link);
-            transition: all 0.2s ease;
-        }
-
         .tab {
             position: relative;
             z-index: 1;
             display: inline-block;
             min-width: 5rem;
             padding: 0.5rem 1.25rem;
-            border-top-right-radius: 0.75rem;
-            border-top-left-radius: 0.75rem;
+            border-top-right-radius: 16px;
+            border-top-left-radius: 16px;
+            border: 0.0625rem solid var(--color-surface-2);
             border-bottom: none;
             text-align: center;
             cursor: pointer;
             transition: all 0.2s ease;
+            background-color: red;
 
             &:hover:not(.active) {
                 background-color: hsl(from var(--color-accent-1) h s l / 0.1);
@@ -164,7 +155,7 @@
         margin-bottom: 1.5rem;
         padding: 1.5rem;
         border: 0.0625rem solid var(--color-surface-2);
-        border-radius: 0 0.75rem 0.75rem 0.75rem;
+        border-radius: 0 16px 16px 16px;
         background-color: var(--color-surface-1);
 
         &.no-tabs {
@@ -234,9 +225,7 @@
 
     .download-notes {
         margin-top: 1.5rem;
-        background-color: var(--color-surface-2);
         padding: 1rem;
-        border-radius: var(--radius-std);
 
         section {
             margin-inline: 0;
