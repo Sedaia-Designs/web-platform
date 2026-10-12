@@ -1,6 +1,6 @@
 import { fetchApi } from '@sedaia/asyncHelpers';
 
-const API_URL = '/v1/project/blender-development';
+const API_URL = '/v1/product/blender-development';
 
 export type BlenderDevelopmentBranch = 'beta' | 'canary';
 
