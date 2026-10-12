@@ -7,8 +7,8 @@ import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import org.sedaiadesigns.api.lib.configureServerPlugins
 import org.sedaiadesigns.api.response.HealthResponse
-import org.sedaiadesigns.api.routes.portfolio.portfolioRoutes
-import org.sedaiadesigns.api.routes.projects.projectRoutes
+import org.sedaiadesigns.api.routes.portfolio.creationRoutes
+import org.sedaiadesigns.api.routes.products.productRoutes
 
 fun Application.module() {
     configureServerPlugins()
@@ -19,8 +19,8 @@ fun Application.module() {
                 call.respond(HealthResponse("ok"))
             }
 
-            projectRoutes()
-            portfolioRoutes()
+            productRoutes()
+            creationRoutes()
         }
     }
 }

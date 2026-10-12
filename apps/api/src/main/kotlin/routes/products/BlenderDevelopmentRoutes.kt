@@ -1,4 +1,4 @@
-package org.sedaiadesigns.api.routes.projects
+package org.sedaiadesigns.api.routes.products
 
 import io.ktor.http.ContentType
 import io.ktor.server.response.respond

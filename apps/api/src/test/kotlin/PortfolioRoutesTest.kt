@@ -8,7 +8,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import org.sedaiadesigns.api.lib.configureServerPlugins
 import org.sedaiadesigns.api.lib.projects.RenderCatalogSource
-import org.sedaiadesigns.api.routes.portfolio.portfolioRoutes
+import org.sedaiadesigns.api.routes.portfolio.creationRoutes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -18,7 +18,7 @@ class PortfolioRoutesTest {
         val renders = """[{"slug":"sakura","imagePath":"/2020/renders/sakura/sakura.avif"}]"""
         application {
             configureServerPlugins()
-            routing { route("/v1") { portfolioRoutes(object : RenderCatalogSource {
+            routing { route("/v1") { creationRoutes(object : RenderCatalogSource {
                 override fun renders(): String = renders
             }) } }
         }

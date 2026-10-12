@@ -16,8 +16,8 @@ import org.sedaiadesigns.api.lib.projects.RenderCatalogSource
  *
  * @param catalog source of the render catalog; defaults to the database-backed source.
  */
-fun Route.portfolioRoutes(catalog: RenderCatalogSource = RenderCatalog()) {
-    route("/portfolio") {
+fun Route.creationRoutes(catalog: RenderCatalogSource = RenderCatalog()) {
+    route("/creations") {
         get("/renders") {
             // The catalog source supplies JSON text, so return it with the JSON content type.
             call.respondText(catalog.renders(), ContentType.Application.Json)
