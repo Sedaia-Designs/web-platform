@@ -3,6 +3,9 @@ import StandardHeader from '~/components/sections/shared/standard-header';
 import { Grid, GridItemWithIcon } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
+import GetInTouch from "~/components/sections/index/get-in-touch";
+import SoftwareShowcase from "~/components/sections/index/software-showcase";
+
 export default function Home() {
     return (
         <main>
@@ -73,8 +76,9 @@ export default function Home() {
                 </Grid>
             </section>
             <section id={'indexShowcase'}></section>
-            <section id={'indexBlog'}></section>
-            <section id={'indexContact'}></section>
+            <section id={'indexRenderShowcase'} class={"showcase"}></section>
+            <section id={'indexBlog'}>{/* TODO: Write the Index Blog section when the blog site has been officially published. */}</section>
+            <GetInTouch />
         </main>
     );
 }
