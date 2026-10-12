@@ -1,3 +1,5 @@
+import { fetchApi } from '@sedaia/asyncHelpers';
+
 const API_URL = '/v1/project/blender-development';
 
 export type BlenderDevelopmentBranch = 'beta' | 'canary';
@@ -26,13 +28,12 @@ export interface BlenderDevelopmentCatalog {
     >;
 }
 
-export async function getBlenderDevelopmentCatalog(): Promise<BlenderDevelopmentCatalog> {
-    const response = await fetch(API_URL, { cache: 'no-store' });
-    if (!response.ok)
-        throw new Error(
-            `Unable to load Blender Development catalog: ${response.status}`,
-        );
-    return (await response.json()) as BlenderDevelopmentCatalog;
+export function getBlenderDevelopmentCatalog(): Promise<BlenderDevelopmentCatalog> {
+    return fetchApi<BlenderDevelopmentCatalog>({
+        apiRoute: API_URL,
+        errorMessage: 'Unable to load Blender Development catalog',
+        requestInit: { cache: 'no-store' },
+    });
 }
 
 export function blenderDevelopmentDownloadPath(

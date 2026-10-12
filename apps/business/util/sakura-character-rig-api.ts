@@ -36,16 +36,12 @@ export interface SacrCatalog {
 }
 
 /** Retrieves the complete Sakura Character Rig release catalog. */
-export async function getSacrCatalog(): Promise<SacrCatalog> {
-    const response = await fetch(SAKURA_CHARACTER_RIG_API_URL, {
-        cache: 'no-store',
+export function getSacrCatalog(): Promise<SacrCatalog> {
+    return fetchApi<SacrCatalog>({
+        apiRoute: SAKURA_CHARACTER_RIG_API_URL,
+        errorMessage: 'Unable to load the Sakura Character Rig catalog',
+        requestInit: { cache: 'no-store' },
     });
-    if (!response.ok) {
-        throw new Error(
-            `Unable to load the Sakura Character Rig catalog: ${response.status}`,
-        );
-    }
-    return (await response.json()) as SacrCatalog;
 }
 
 /** Retrieves the version keys available for one release branch. */
