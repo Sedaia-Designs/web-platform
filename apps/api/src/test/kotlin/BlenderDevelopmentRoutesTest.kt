@@ -11,7 +11,7 @@ import org.sedaiadesigns.api.lib.configureServerPlugins
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentArtifact
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalog
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalogSource
-import org.sedaiadesigns.api.routes.projects.blenderDevelopmentRoutes
+import org.sedaiadesigns.api.routes.products.blenderDevelopmentRoutes
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals

@@ -76,11 +76,11 @@ class ApplicationTest {
 
         assertEquals(
             HttpStatusCode.BadRequest,
-            client.get("/v1/project/sakura-character-rig/unknown").status,
+            client.get("/v1/products/sakura-character-rig/unknown").status,
         )
         assertEquals(
             HttpStatusCode.BadRequest,
-            client.get("/v1/project/blender-development/unknown").status,
+            client.get("/v1/products/blender-development/unknown").status,
         )
     }
 }

@@ -13,7 +13,7 @@ import org.sedaiadesigns.api.lib.configureServerPlugins
 import org.sedaiadesigns.api.lib.projects.SacrArtifact
 import org.sedaiadesigns.api.lib.projects.SacrCatalog
 import org.sedaiadesigns.api.lib.projects.SacrCatalogSource
-import org.sedaiadesigns.api.routes.projects.characterRigRoutes
+import org.sedaiadesigns.api.routes.products.characterRigRoutes
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
