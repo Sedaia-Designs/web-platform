@@ -19,12 +19,12 @@ export default function Footer() {
                     <ul>
                         <h2>Projects</h2>
                         <li>
-                            <Anchor href={'/projects/blender-development'}>
+                            <Anchor href={'/products/blender-development'}>
                                 Blender Development
                             </Anchor>
                         </li>
                         <li>
-                            <Anchor href={'/projects/sakura-character-rig'}>
+                            <Anchor href={'/products/sakura-character-rig'}>
                                 Sakura Character Rig
                             </Anchor>
                         </li>
