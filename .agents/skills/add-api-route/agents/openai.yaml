@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add API Route"
+  short_description: "Add a Ktor v1 route and typed frontend handler"
+  default_prompt: "Use $add-api-route to add a Ktor v1 endpoint and its typed Business or Portfolio API handler."
