@@ -1,0 +1,23 @@
+@use '~/styles/foundation/mixins';
+
+section.showcase-contain {
+    div.showcase {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 1rem;
+
+        &__item {
+            --radius: var(--radius-std);
+            background-size: cover;
+            border-radius: var(--radius);
+
+            &__content {
+                padding: 1rem;
+                border-radius: var(--radius);
+                background-color: hsla(0 0% 0% / 50%);
+
+                @include mixins.glass($blur: 1px);
+            }
+        }
+    }
+}

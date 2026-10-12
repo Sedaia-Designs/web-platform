@@ -75,7 +75,7 @@ export default function Home() {
                     />
                 </Grid>
             </section>
-            <section id={'indexShowcase'}></section>
+            <SoftwareShowcase />
             <section id={'indexRenderShowcase'} class={"showcase"}></section>
             <section id={'indexBlog'}>{/* TODO: Write the Index Blog section when the blog site has been officially published. */}</section>
             <GetInTouch />
