@@ -21,4 +21,4 @@ export { RouteContainer, RouteItem } from './lib/routing/navigation.js';
 export { Switch } from './lib/switch.js';
 export type { SwitchProps } from './lib/switch.js';
 export { Grid, GridItemWithIcon, GridItem } from './lib/layout/grid.js';
-export { Month, renderDateString } from "./lib/date.js";
+export { Month, renderDateString } from './lib/date.js';

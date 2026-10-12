@@ -38,9 +38,14 @@ describe('fetchApi', () => {
         });
         vi.stubGlobal('fetch', fetchMock);
 
-        await fetchApi({ apiRoute: '/v1/catalog', requestInit: { cache: 'no-store' } });
+        await fetchApi({
+            apiRoute: '/v1/catalog',
+            requestInit: { cache: 'no-store' },
+        });
 
-        expect(fetchMock).toHaveBeenCalledWith('/v1/catalog', { cache: 'no-store' });
+        expect(fetchMock).toHaveBeenCalledWith('/v1/catalog', {
+            cache: 'no-store',
+        });
     });
 
     it('reports unsuccessful HTTP responses', async () => {

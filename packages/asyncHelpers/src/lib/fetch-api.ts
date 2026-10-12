@@ -39,7 +39,9 @@ export async function fetchApi<DataType>({
     errorMessage = 'Failed to fetch data',
     requestInit,
 }: AsyncFetchProps): Promise<DataType> {
-    const res = await (requestInit ? fetch(apiRoute, requestInit) : fetch(apiRoute));
+    const res = await (requestInit
+        ? fetch(apiRoute, requestInit)
+        : fetch(apiRoute));
 
     if (!res.ok) throw new Error(`${errorMessage}: ${res.status}`);
 
