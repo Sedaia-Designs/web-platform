@@ -133,6 +133,7 @@ footer {
     }
 }
 
+button,
 .button {
     display: inline-flex;
     align-items: center;
@@ -154,6 +155,8 @@ footer {
         color 150ms ease,
         box-shadow 150ms ease,
         transform 150ms ease;
+    border: 0;
+
     @include mixins.glass();
 
     &:hover {

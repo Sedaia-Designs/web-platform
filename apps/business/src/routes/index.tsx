@@ -5,6 +5,7 @@ import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
 import GetInTouch from "~/components/sections/index/get-in-touch";
 import SoftwareShowcase from "~/components/sections/index/software-showcase";
+import RenderShowcase from "~/components/sections/index/render-showcase";
 
 export default function Home() {
     return (
@@ -76,7 +77,7 @@ export default function Home() {
                 </Grid>
             </section>
             <SoftwareShowcase />
-            <section id={'indexRenderShowcase'} class={"showcase"}></section>
+            <RenderShowcase />
             <section id={'indexBlog'}>{/* TODO: Write the Index Blog section when the blog site has been officially published. */}</section>
             <GetInTouch />
         </main>

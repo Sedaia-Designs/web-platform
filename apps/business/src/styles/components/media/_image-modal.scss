@@ -1,0 +1,28 @@
+.image-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    .image-modal-content {
+        $radius: 1.75rem;
+        max-width: 60rem;
+        width: 90%;
+        border-radius: $radius;
+
+        button {
+            $size: 2.5rem;
+            width: $size;
+            height: $size;
+            font-size: $radius;
+        }
+
+        .image-modal-image {
+            text-align: center;
+            width: 100%;
+            img {
+                display: inline-block;
+                border-radius: 1rem;
+            }
+        }
+    }
+}

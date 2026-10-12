@@ -23,8 +23,25 @@ class PortfolioRoutesTest {
             }) } }
         }
 
-        val response = client.get("/v1/portfolio/renders")
+        val response = client.get("/v1/creations/renders")
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(renders, response.bodyAsText())
+    }
+
+    @Test
+    fun latestRendersAreLimitedAndSortedByPublishDate() = testApplication {
+        val renders = """[{"slug":"old","publishDate":"2020-01-01"},{"slug":"new","publishDate":"2024-01-01"},{"slug":"middle","publishDate":"2022-01-01"}]"""
+        application {
+            configureServerPlugins()
+            routing { route("/v1") { creationRoutes(object : RenderCatalogSource {
+                override fun renders(): String = renders
+            }) } }
+        }
+
+        val response = client.get("/v1/creations/renders/latest/2")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("""[{"slug":"new","publishDate":"2024-01-01"},{"slug":"middle","publishDate":"2022-01-01"}]""", response.bodyAsText())
+        assertEquals(HttpStatusCode.BadRequest, client.get("/v1/creations/renders/latest/-1").status)
+        assertEquals(HttpStatusCode.BadRequest, client.get("/v1/creations/renders/latest/nope").status)
     }
 }
