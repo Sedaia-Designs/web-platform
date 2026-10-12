@@ -6,7 +6,8 @@ import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import type { RenderCatalogEntry } from '../../../../util/render-api';
 
 export default function RenderShowcase() {
-    const [selectedRender, setSelectedRender] = createSignal<RenderCatalogEntry | null>(null);
+    const [selectedRender, setSelectedRender] =
+        createSignal<RenderCatalogEntry | null>(null);
     const renders = createMemo(async () => {
         if (typeof window === 'undefined') return undefined;
         return getLatestRenders(3);
@@ -17,7 +18,9 @@ export default function RenderShowcase() {
             <h2>Render Examples</h2>
             <p>These are some of my Render Projects that I've made</p>
             <div class="showcase">
-                <Errored fallback={<p role="alert">Renders could not be loaded.</p>}>
+                <Errored
+                    fallback={<p role="alert">Renders could not be loaded.</p>}
+                >
                     <Loading fallback={<p>Loading renders…</p>}>
                         <For each={renders() ?? []}>
                             {(render) => (
@@ -36,7 +39,11 @@ export default function RenderShowcase() {
             <ImageModal
                 show={selectedRender() !== null}
                 onClose={() => setSelectedRender(null)}
-                src={selectedRender() ? `/creations${resolveCdnPath(selectedRender()!.imagePath)}` : undefined}
+                src={
+                    selectedRender()
+                        ? `/creations${resolveCdnPath(selectedRender()!.imagePath)}`
+                        : undefined
+                }
                 alt={selectedRender()?.displayName}
                 title={selectedRender()?.displayName}
                 description={selectedRender()?.description}

@@ -20,7 +20,7 @@ export default function ShowcaseItem(props: ShowcaseItemProps) {
         >
             <div class={'showcase__item__content'}>
                 <h3>{props.title}</h3>
-                <div class={"showcase__item__content__description"}>
+                <div class={'showcase__item__content__description'}>
                     <p>{props.description}</p>
                     <Switch>
                         <Match when={typeof props.action === 'string'}>
@@ -29,7 +29,11 @@ export default function ShowcaseItem(props: ShowcaseItemProps) {
                             </Anchor>
                         </Match>
                         <Match when={typeof props.action === 'function'}>
-                            <button type="button" class="button" onClick={() => (props.action as () => void)()}>
+                            <button
+                                type="button"
+                                class="button"
+                                onClick={() => (props.action as () => void)()}
+                            >
                                 {props.actionLabel ?? 'View Image'}
                             </button>
                         </Match>

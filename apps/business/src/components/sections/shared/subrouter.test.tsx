@@ -5,7 +5,7 @@ import { captureArtifact } from '@solidjs/diagnostics';
 import SubRouter from './subrouter';
 import ProductsSubrouter from '../../subrouters/products-subrouter';
 
-vi.mock('~/router', () => ({ paths: { projects: () => '/projects' } }));
+vi.mock('~/router', () => ({ paths: { products: () => '/products' } }));
 
 function BlenderPreview() {
     return (

@@ -126,7 +126,10 @@ function DownloadPluginsContent(props: DownloadPluginProps) {
         return cleanPath ? `${cleanPath}/${cleanFileName}` : cleanFileName;
     });
 
+    // Solid assigns these through JSX refs.
+    // eslint-disable-next-line no-unassigned-vars
     let dropdownRef: HTMLDivElement | undefined;
+    // eslint-disable-next-line no-unassigned-vars
     let tabContainerRef: HTMLDivElement | undefined;
     const [indicatorStyle, setIndicatorStyle] = createSignal({});
 
@@ -270,7 +273,7 @@ function DownloadPluginsContent(props: DownloadPluginProps) {
                             target="_blank"
                             class={'link-secondary'}
                         >
-                            Download Source
+                            Download source code
                         </a>
                     </Show>
                 </div>
@@ -304,13 +307,13 @@ function DownloadPluginsContent(props: DownloadPluginProps) {
             </Show>
 
             <div class={'download-notes'}>
-                <h2>Changes Summary</h2>
+                <h2>Change summary</h2>
                 <p>{build()?.notes}</p>
                 <a
                     href={`/projects/changelog/${build()?.changelog || build()?.fileName?.split('.')[0] || `${branch().namePrefix}_${build()?.version}`}`}
                     class={'link'}
                 >
-                    View full Changelog
+                    View full changelog
                 </a>
                 <Show when={props.repo}>
                     {' - '}

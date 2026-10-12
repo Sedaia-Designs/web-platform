@@ -1,7 +1,7 @@
 import StandardHeader from '~/components/sections/shared/standard-header';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import { Title } from '@solidjs/meta';
-import PlaceholderSection from "~/components/sections/shared/placeholder";
+import PlaceholderSection from '~/components/sections/shared/placeholder';
 
 export default function Products() {
     return (

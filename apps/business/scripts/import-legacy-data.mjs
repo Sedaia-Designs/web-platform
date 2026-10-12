@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
+import { URL } from 'node:url';
 import { neon } from '@neondatabase/serverless';
 
 const source = resolve(process.argv[2] ?? '');

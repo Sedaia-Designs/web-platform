@@ -3,13 +3,14 @@ import StandardHeader from '~/components/sections/shared/standard-header';
 import { Grid, GridItemWithIcon } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
-import GetInTouch from "~/components/sections/index/get-in-touch";
-import SoftwareShowcase from "~/components/sections/index/software-showcase";
-import RenderShowcase from "~/components/sections/index/render-showcase";
+import GetInTouch from '~/components/sections/index/get-in-touch';
+import SoftwareShowcase from '~/components/sections/index/software-showcase';
+import RenderShowcase from '~/components/sections/index/render-showcase';
 
 export default function Home() {
     return (
         <main>
+            <Title>Sedaia Designs</Title>
             <StandardHeader
                 title={'Sedaia Designs'}
                 image={resolveCdnPath(
@@ -78,7 +79,9 @@ export default function Home() {
             </section>
             <SoftwareShowcase />
             <RenderShowcase />
-            <section id={'indexBlog'}>{/* TODO: Write the Index Blog section when the blog site has been officially published. */}</section>
+            <section id={'indexBlog'}>
+                {/* TODO: Write the Index Blog section when the blog site has been officially published. */}
+            </section>
             <GetInTouch />
         </main>
     );

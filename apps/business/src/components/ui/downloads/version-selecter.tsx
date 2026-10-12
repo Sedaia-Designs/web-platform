@@ -5,7 +5,10 @@ interface VersionSelectorProps<Branch extends string> {
     selectedBranch: Branch;
     version: string | undefined;
     versions: { version: string }[] | undefined;
+    // Callback parameter names document the values passed by the selects.
+    // eslint-disable-next-line no-unused-vars
     onBranchChange: (branch: Branch) => void;
+    // eslint-disable-next-line no-unused-vars
     onVersionChange: (version: string) => void;
 }
 
