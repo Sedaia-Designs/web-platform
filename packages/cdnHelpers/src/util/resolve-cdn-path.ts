@@ -1,15 +1,17 @@
 export const CDN_BASE_URL = 'https://assets.sedaia-designs.org';
 
 /**
- * Resolves a given CDN path by removing any leading base URL. Paths should always start with a forward slash "/"
+ * Removes the CDN base URL and ensures a nonempty path starts with a slash.
  *
  * @param {string | undefined} src - The source path to resolve. It may include the base URL or not.
- * @return {string} The resolved CDN path without the base URL, or with the base URL if `includeBase` is true.
+ * @return {string} A root-relative path, or an empty string when src is missing.
  */
 export function resolveCdnPath(src: string | undefined): string {
-    const path = src?.startsWith(CDN_BASE_URL)
+    if (!src) return '';
+
+    const path = src.startsWith(`${CDN_BASE_URL}/`)
         ? src.slice(CDN_BASE_URL.length)
         : src;
 
-    return path ?? '';
+    return path.startsWith('/') ? path : `/${path}`;
 }
