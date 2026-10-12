@@ -1,5 +1,5 @@
-export { Button } from './lib/button.js';
-export type { ButtonProps } from './lib/button.js';
+export { Button } from './lib/actions/button.js';
+export type { ButtonProps } from './lib/actions/button.js';
 export { ImageModal } from './lib/media/image-modal.js';
 export type { ImageModalProps } from './lib/media/image-modal.js';
 export { IconBundle } from './lib/media/icon-bundle.js';
