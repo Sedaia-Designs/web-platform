@@ -52,7 +52,7 @@ test('selects Blender releases and links through the exact file name route', asy
         ),
     ).toHaveAttribute(
         'href',
-        '/v1/project/blender-development/beta/B1/1.0.0-beta.3/BlenderPythonDevelopment-1.0.0-beta.3.zip',
+        '/v1/products/blender-development/beta/B1/1.0.0-beta.3/BlenderPythonDevelopment-1.0.0-beta.3.zip',
     );
     expect(
         view.getByRole('link', { name: /Download 1.0.0-beta.3/ }),
@@ -67,7 +67,7 @@ test('selects Blender releases and links through the exact file name route', asy
         ),
     ).toHaveAttribute(
         'href',
-        '/v1/project/blender-development/canary/C0/0.1.0-SNAPSHOT/BlenderPythonDevelopment-0.1.0-SNAPSHOT.zip',
+        '/v1/products/blender-development/canary/C0/0.1.0-SNAPSHOT/BlenderPythonDevelopment-0.1.0-SNAPSHOT.zip',
     );
     view.unmount();
 });

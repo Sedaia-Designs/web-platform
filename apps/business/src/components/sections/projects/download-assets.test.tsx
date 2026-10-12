@@ -87,12 +87,12 @@ test('uses the artifact key, not its display label, for the API download redirec
     const download = await waitFor(() =>
         view.getByRole('link', { name: /Download R7\.4\.1 Packaged/ }),
     );
-    expect(fetch).toHaveBeenCalledWith('/v1/project/sakura-character-rig', {
+    expect(fetch).toHaveBeenCalledWith('/v1/products/sakura-character-rig', {
         cache: 'no-store',
     });
     expect(download).toHaveAttribute(
         'href',
-        '/v1/project/sakura-character-rig/release/R7/7.4.1/Pack',
+        '/v1/products/sakura-character-rig/release/R7/7.4.1/Pack',
     );
     expect(download).toHaveAttribute('rel', 'external');
     expect(
@@ -107,7 +107,7 @@ test('uses the artifact key, not its display label, for the API download redirec
     );
     expect(standard).toHaveAttribute(
         'href',
-        '/v1/project/sakura-character-rig/release/R7/7.4.1/default',
+        '/v1/products/sakura-character-rig/release/R7/7.4.1/default',
     );
 
     fireEvent.change(view.getByRole('combobox', { name: 'Version:' }), {
@@ -118,7 +118,7 @@ test('uses the artifact key, not its display label, for the API download redirec
     );
     expect(olderStandard).toHaveAttribute(
         'href',
-        '/v1/project/sakura-character-rig/release/R7/7.1.1/default',
+        '/v1/products/sakura-character-rig/release/R7/7.1.1/default',
     );
     expect(
         within(view.getByRole('group', { name: 'Build' }))
@@ -135,7 +135,7 @@ test('uses the artifact key, not its display label, for the API download redirec
         ),
     ).toHaveAttribute(
         'href',
-        '/v1/project/sakura-character-rig/beta/B1/1.0.0/default',
+        '/v1/products/sakura-character-rig/beta/B1/1.0.0/default',
     );
     view.unmount();
 });

@@ -1,18 +1,12 @@
 import ProjectHeader from '~/components/sections/projects/project-header';
 import DownloadAssets from '~/components/sections/projects/download-assets';
-import {
-    Anchor,
-    Grid,
-    GridItem,
-    GridItemWithIcon,
-    IconBundle,
-} from '@sedaia/ui';
+import { Anchor, Grid, GridItem } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import { Title } from '@solidjs/meta';
 
 /**
  * Sakura Character Rig public download API (current Ktor implementation).
- * Base: https://api.sedaia-designs.org/v1/project/sakura-character-rig
+ * Base: https://api.sedaia-designs.org/v1/products/sakura-character-rig
  * Asset Base: https://assets.sedaia-designs.org/downloads/blender/sakura-character-rig
  *
  * GET /                              -> { name, software: "Blender", branches }

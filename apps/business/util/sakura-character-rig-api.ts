@@ -1,6 +1,6 @@
 import { fetchApi } from '@sedaia/asyncHelpers';
 
-const SAKURA_CHARACTER_RIG_API_URL = '/v1/product/sakura-character-rig';
+const SAKURA_CHARACTER_RIG_API_URL = '/v1/products/sakura-character-rig';
 
 export type SacrBranch = 'release' | 'beta' | 'canary';
 

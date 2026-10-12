@@ -5,7 +5,7 @@ import DownloadBlenderDevelopment from '~/components/sections/projects/download-
 
 /**
  * Blender Development public download API (current Ktor implementation).
- * Base: https://api.sedaia-designs.org/v1/project/blender-development
+ * Base: https://api.sedaia-designs.org/v1/products/blender-development
  *
  * GET /                         -> { name: "Blender Development", branches }
  *   branches.beta.B1 and branches.canary.C0 are arrays of artifacts. Derive
