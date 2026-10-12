@@ -5,11 +5,11 @@ interface ProjectsSubRouterProps {
     onClose: () => void;
 }
 
-export default function ProjectsSubRouter(props: ProjectsSubRouterProps) {
+export default function ProductsSubrouter(props: ProjectsSubRouterProps) {
     return (
         <SubRouter
             onClose={() => props.onClose()}
-            baseRoute={paths.projects()}
+            baseRoute={paths.products()}
             routes={{
                 'Blender Dev': {
                     href: '/blender-development',

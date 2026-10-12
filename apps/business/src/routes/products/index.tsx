@@ -1,12 +1,12 @@
-import ProjectHeader from '~/components/sections/projects/project-header';
 import StandardHeader from '~/components/sections/shared/standard-header';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import { Title } from '@solidjs/meta';
+import PlaceholderSection from "~/components/sections/shared/placeholder";
 
-export default function Projects() {
+export default function Products() {
     return (
         <main>
-            <Title>Projects - Sedaia Designs</Title>
+            <Title>Products - Sedaia Designs</Title>
             <StandardHeader
                 title={'Sedaia Designs'}
                 image={resolveCdnPath(
@@ -14,6 +14,7 @@ export default function Projects() {
                 )}
                 class={'index__header'}
             />
+            <PlaceholderSection releaseDate={new Date(2026, 10, 30)} />
         </main>
     );
 }

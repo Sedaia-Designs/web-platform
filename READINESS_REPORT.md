@@ -47,7 +47,7 @@ The full `npx nx run-many -t build typecheck test eslint:lint` run failed on fou
 
 ### P1 — Complete and deploy the intended frontend experience
 
-In this checkout, `apps/business/src/routes/projects/blender-development.tsx` renders only a heading; the SACR page renders a header without catalog/download UI; `projects/index.tsx` is a heading; `contact.tsx` is a header. The business home contains an `Assets` card with “Hello”. `apps/portfolio/src/routes/index.tsx` and the users pages still contain starter/demo content. The 404 pages direct users to Solid documentation. These routes need product content and a basic route-level browser smoke test before a new-site launch.
+In this checkout, `apps/business/src/routes/products` renders only a heading; the SACR page renders a header without catalog/download UI; `projects/index.tsx` is a heading; `contact.tsx` is a header. The business home contains an `Assets` card with “Hello”. `apps/portfolio/src/routes/index.tsx` and the users pages still contain starter/demo content. The 404 pages direct users to Solid documentation. These routes need product content and a basic route-level browser smoke test before a new-site launch.
 
 The current business frontend does not fetch the catalog. The API does not install Ktor CORS, and a response to an `Origin: https://www.sedaia-designs.org` request had no `Access-Control-Allow-Origin` header. Use a same-origin proxy or configure a narrow CORS origin before browser fetches. SACR's catalog exposes `label` but not the `build_key` used by the redirect route; `Pack`/`Packaged` and `default`/`Standard` show why the frontend cannot reliably derive download links. Add `buildKey` or an explicit download URL to the public payload.
 
