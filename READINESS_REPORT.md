@@ -1,9 +1,33 @@
 # Production readiness report
 
-**Assessment:** 2026-10-04 (America/Chicago; 2026-10-05 UTC)<br>
+**Assessment:** 2026-10-12 12:57 CDT (America/Chicago; source reassessment)<br>
 **Repository:** `Sedaia-Designs/web-platform`<br>
-**Inspected checkout:** `automate-db-migration-validation` at `107e44b`, with uncommitted user work<br>
-**Verdict:** **Not ready for a coordinated production rollout.** The currently deployed API has a failing Blender Development catalog, CI does not start, and the new frontend projects are incomplete. Existing production sites remain reachable, but that is not evidence that this checkout is deployed.
+**Inspected checkout:** `business-buildout` at `2243e21`, with uncommitted work<br>
+**Verdict:** **Not ready for a coordinated production rollout.** The local Nx build, typecheck, test, and lint gate is green, but public pages and the release process remain incomplete. Production API, CI, and deployed sites were not rechecked on 2026-10-12; the production observations below date from 2026-10-04 and must not be treated as current status.
+
+## 2026-10-12 source reassessment
+
+| Area                     | Current evidence and status                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace                | `npx nx show projects --json` lists six projects, adding `@sedaia/cdnHelpers` since the previous report. Nx used main-process plugins after sandbox socket permission errors.                                                                                                                                                                                                                                        |
+| Quality gates            | **Pass locally.** The user reports all 21 targets green with `NX_DAEMON=false NX_ISOLATE_PLUGINS=false npx nx run-many -t build typecheck test eslint:lint --skipNxCache`. An earlier run observed by this audit also passed all 21 targets, using Nx cache for 20. The first sandboxed attempt could not start API build/test because Gradle was denied its cache lock. |
+| Business downloads       | **Path aligned in source; browser verification pending, P1.** Both product pages mount catalog download components and `vercel.json` proxies `/v1`. The frontend helpers now request `/v1/products/...`, matching the Ktor route mount. SQL migrations `011` and `012` add SACR `buildKey` and build ordering. Unit tests cover the generated paths, but the proxied browser download flow has not been checked. |
+| Business home and routes | **Incomplete, P1.** The home page now mounts render and software showcases. The user confirmed the render paths produced through `showcase-item.tsx` render correctly in the browser. The software showcase still uses three “Project 1/2/3” placeholder cards. Products and creations indexes show launch placeholders; the 404 page retains Solid starter copy. Contact now has methods and content.               |
+| Portfolio                | **No longer a starter in source.** `apps/portfolio/src/App.tsx` composes portfolio sections rather than a counter. Its deployment to the intended domain was not checked.                                                                                                                                                                                                                                            |
+| Database and deployment  | **P1.** Numbered SQL now extends through `014`, but `database/README.md` still says there is no migration ledger or runner. `vercel.json` defines two services and a proxy, while `git.deploymentEnabled` remains false. Promotion and rollback have not been verified.                                                                                                                                              |
+| Production API and CI    | **Current state unverified.** Recheck the former P0 findings below against serving App Engine version, public endpoints, recent GitHub runs, and required checks.                                                                                                                                                                                                                                                    |
+
+**Immediate next actions:** verify catalog selection and download redirects through the proxy in a browser. Replace software and route placeholders, verify 404 behavior, and establish migration validation and a repeatable promotion path. Recheck the formerly failing production Blender endpoints and CI before assigning their current severity.
+
+### Quality-gate verification
+
+The 2026-10-12 12:48 CDT rerun returned exit code 0: every selected target passed, with Nx cache used for 20 of 21 targets. The user subsequently ran the same full suite with `--skipNxCache` and reported all 21 targets green; the audit did not capture that run's log. After aligning frontend download paths to `/v1/products/...`, an observed uncached business build, typecheck, test, and lint run passed all seven selected and dependency targets. The corrected CDN path contract retains a leading slash; business download and subrouter tests pass. `ApplicationTest.projectRoutesAreMountedUnderV1` now requests the mounted `/v1/products/...` paths. The earlier failures in this report are resolved as local gate failures. Gradle may still have used its own incremental task cache in the user run. A CI run remains a separate release check.
+
+### Scope of this update
+
+This reassessment reviewed source and ran local Nx tasks. The first run was limited by sandbox access to the Gradle wrapper cache; the allowed rerun completed successfully, using cached results for API build/test. The uncached Nx result and render image browser result were supplied by the user. This update did not deploy, query production services or Neon, inspect recent GitHub Actions or Vercel settings, rerun a dependency audit, or independently perform a browser check. The remainder of this report preserves the 2026-10-04 audit as historical evidence and follow-up guidance; its “current” wording refers to that earlier audit.
+
+## Historical audit — 2026-10-04
 
 This is a living report. Update the assessment date, evidence, and status of each finding after changes or deployments. `P0` means a current production failure or release gate failure; `P1` blocks the intended product rollout; `P2` is important hardening or quality work.
 
