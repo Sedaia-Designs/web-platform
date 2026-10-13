@@ -80,8 +80,8 @@ npx nx run api:appengine-stage
 
 Deployment is a separate operation from `apps/api` with `./gradlew appengineDeploy` after selecting the Google Cloud project. The App Engine descriptor is `src/main/appengine/app.yaml`.
 
-## Manual GitHub Actions
+## GitHub Actions releases
 
-The **Check API** workflow calls `https://api.sedaia-designs.org/v1/health` and requires an OK JSON response. The **Deploy API** workflow runs the Gradle tests and fat-JAR build, deploys to App Engine, then checks the same endpoint. Both workflows run only when started manually from the GitHub Actions tab. Run **Deploy API** from `main` after the change is pushed there.
+The **Deploy API** workflow runs automatically when API code, its build inputs, or the workflow changes on `main`. It can also be started manually from `main`. It runs the API Nx test and build targets without cache, deploys to App Engine, then checks health, both catalog roots, latest routes, redirects, and checksums. Frontend-only pushes do not deploy the API. **Check API** remains a manual health probe.
 
-The deploy workflow authenticates through the `web-platform` GitHub OIDC provider in Google Cloud project `sedaia-platform-api`. The provider accepts only manual runs of `.github/workflows/api-deploy.yml` on `Sedaia-Designs/web-platform`'s `main` branch. It impersonates `github-api-deployer@sedaia-platform-api.iam.gserviceaccount.com`; no service-account key is stored in GitHub.
+The deploy workflow authenticates through the `web-platform` GitHub OIDC provider in Google Cloud project `sedaia-platform-api`. Update the provider condition to accept both `push` and `workflow_dispatch` for `.github/workflows/api-deploy.yml` on `Sedaia-Designs/web-platform`'s `main` branch, while retaining its repository and workflow restrictions. It impersonates `github-api-deployer@sedaia-platform-api.iam.gserviceaccount.com`; no service-account key is stored in GitHub. Configure the GitHub `production` environment for `main`, and require the CI `main` check in branch protection before enabling automatic releases. A failed post-deploy smoke check fails the workflow and requires inspection of the serving App Engine version; it does not automatically roll back traffic.
