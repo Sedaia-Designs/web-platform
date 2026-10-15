@@ -1,10 +1,11 @@
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import { Anchor } from '@sedaia/ui';
-import { Switch, Match } from 'solid-js';
+import { Switch, Match, Show } from 'solid-js';
+import { JSX } from '@solidjs/web';
 
 interface ShowcaseItemProps {
     title: string;
-    description: string;
+    description: string | JSX.Element;
     imagePath: string;
     action?: string | (() => void) | null;
     actionLabel?: string;
@@ -21,7 +22,12 @@ export default function ShowcaseItem(props: ShowcaseItemProps) {
             <div class={'showcase__item__content'}>
                 <h3>{props.title}</h3>
                 <div class={'showcase__item__content__description'}>
-                    <p>{props.description}</p>
+                    <Show
+                        when={typeof props.description == 'string'}
+                        fallback={props.description}
+                    >
+                        <p>{props.description}</p>
+                    </Show>
                     <Switch>
                         <Match when={typeof props.action === 'string'}>
                             <Anchor href={props.action as string} emboss={true}>

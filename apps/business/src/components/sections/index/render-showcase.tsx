@@ -1,6 +1,7 @@
 import { createMemo, createSignal, Errored, For, Loading } from 'solid-js';
 import { ImageModal } from '@sedaia/ui';
 import ShowcaseItem from '~/components/sections/index/showcase-item';
+import ShowcaseItemLoading from '~/components/sections/index/loading/showcase-item-loading';
 import { getLatestRenders } from '../../../../util/render-api';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import type { RenderCatalogEntry } from '../../../../util/render-api';
@@ -21,7 +22,15 @@ export default function RenderShowcase() {
                 <Errored
                     fallback={<p role="alert">Renders could not be loaded.</p>}
                 >
-                    <Loading fallback={<p>Loading renders…</p>}>
+                    <Loading
+                        fallback={
+                            <>
+                                <ShowcaseItemLoading />
+                                <ShowcaseItemLoading />
+                                <ShowcaseItemLoading />
+                            </>
+                        }
+                    >
                         <For each={renders() ?? []}>
                             {(render) => (
                                 <ShowcaseItem

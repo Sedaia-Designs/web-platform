@@ -2,25 +2,30 @@
 
 section.showcase-contain {
     div.showcase {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
         gap: 1rem;
+        width: fit-content;
 
         &__item {
             --radius: var(--radius-std);
             background-size: cover;
             border-radius: var(--radius);
+            min-width: 25rem;
+            flex-basis: 25rem;
 
             &__content {
                 border-radius: var(--radius);
                 background-color: hsla(0 0% 0% / 50%);
-                height: 20rem;
+                height: 25rem;
                 overflow: hidden;
 
                 h3 {
                     background-color: hsla(0 0% 0% / 50%);
                     color: var(--color-accent-0);
                     padding: 1rem;
+                    margin-bottom: 0;
                 }
 
                 &__description {
@@ -33,7 +38,61 @@ section.showcase-contain {
 
                 @include mixins.glass($blur: 1px);
             }
+
+            &--loading {
+                background-color: var(--color-surface-2);
+            }
         }
+    }
+}
+
+.showcase-loading-bar {
+    display: block;
+    max-width: 100%;
+    border-radius: 1rem;
+    background: linear-gradient(
+        90deg,
+        var(--color-surface-2) 25%,
+        var(--color-accent-1) 50%,
+        var(--color-surface-2) 75%
+    );
+    background-size: 200% 100%;
+    animation: showcase-loading-shimmer 1.5s ease-in-out infinite;
+
+    &--heading {
+        width: 12rem;
+        height: 1rem;
+    }
+
+    &--description,
+    &--description-short {
+        height: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+
+    &--description {
+        width: 90%;
+    }
+
+    &--description-short {
+        width: 65%;
+    }
+
+    &--button {
+        width: 8rem;
+        height: 2.5rem;
+    }
+}
+
+@keyframes showcase-loading-shimmer {
+    to {
+        background-position-x: -200%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .showcase-loading-bar {
+        animation: none;
     }
 }
 
