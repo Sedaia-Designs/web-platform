@@ -1,9 +1,9 @@
-# Production database release decision
+# Production database release record
 
 **Prepared:** 2026-10-16 UTC. **Target:** Neon project
 `royal-thunder-75739462`, branch `main` (`br-long-bonus-b710ckdd`), database
-`neondb`. This record proposes operations; it does not authorize or record a
-production write.
+`neondb`. The user approved the operation, and the release log below records
+the production writes and verification.
 
 ## Reviewed state and change
 
@@ -46,7 +46,7 @@ the rows.
    described here. The operations below are manual and must not run from a
    frontend or API deployment.
 
-## Approved operation, when authorized
+## Approved operation performed
 
 With `DATABASE_URL` set only in the operator's process to the verified
 unpooled production `main` endpoint:
@@ -65,7 +65,51 @@ Stop on a mismatch; do not adjust the ledger or bypass the nonempty-table guard.
 If production application fails, retain the verified dump and investigate
 before retrying. Restore to production only under a separate recovery decision.
 
-## Current decision
+## Approval and outcome
 
-Production baseline and `015` application: **pending explicit approval**.
-No production migration or deployment has occurred for this release record.
+The user explicitly approved the production baseline and `015` application on
+2026-10-15 local time. Both operations completed on 2026-10-16 UTC. No API or
+frontend deployment was part of this database release.
+
+### Release log
+
+- 2026-10-16 03:24 UTC — Confirmed the checked-out `baseline.sql` and `015`
+  SHA-256 values above. A read-only transaction connected to the reviewed
+  unpooled production `main` host and PostgreSQL 18.6 `neondb`. There was no
+  ledger, shared legacy table, or retired project table. Counts were 38 SACR
+  releases, 89 SACR artifacts, 12 Blender artifacts, 58 renders, 10 rig
+  artifacts, and 20 content documents. The three view shapes were object,
+  object, and array. View MD5 digests were
+  `9782623152ed1777dc33af9c52d85324`,
+  `4318edf7383f915654167fcd0bc6a4a2`, and
+  `016174a32061683ad143e0c4a51e408b`. The read-only transaction was
+  rolled back. No production write had occurred at this checkpoint.
+- 2026-10-16 03:25 UTC — Created the fresh release backup
+  `sedaia-content-db-main-20261016T032434Z.dump` (63,797 bytes, SHA-256
+  `c5ff334be28ec8a24e06b5a89d6b679129b84a5fd5e56b892000742d79e8e9c0`).
+  The Mac and Proton copies have identical SHA-256 values. File Provider
+  reported uploaded, not uploading, not paused, and no unresolved conflict.
+  The backup job pruned one older Mac archive after confirming its Proton copy;
+  the five-copy local retention rule remains in effect. A network-isolated
+  PostgreSQL 18 container restored this exact archive with
+  `--no-owner --no-acl --exit-on-error --single-transaction`. Restored counts
+  were 38, 89, 12, 58, 10, and 20; all three view digests matched the
+  03:24 UTC production read-only values. The disposable container was removed.
+- 2026-10-16 03:25 UTC — The production `existing-current` precheck found no
+  applied entries and exactly the expected `001`, `002`, `004`–`015` pending
+  sequence. The approved `baseline --through 14 --reviewed 14` completed and
+  recorded 13 historical identities, excluding legacy-only `003`, without
+  replaying their SQL. `015` has not yet been applied at this checkpoint.
+- 2026-10-16 03:26 UTC — Post-baseline `check` showed the expected 13 applied
+  identities and only `015` pending. The approved `015` applied successfully
+  in one transaction. The runner then passed all 15 catalog assertions:
+  counts 38/89/12/58, required view shapes and fields, branch keys, render
+  length 58, and zero duplicate SACR or Blender CDN paths. Final independent
+  ledger and catalog verification follows.
+- 2026-10-16 03:26 UTC — `npx nx run database:validate-migrations -- --path
+  existing-current` passed against production. A final `check` found 14
+  applied entries and no pending migrations. An independent read-only query
+  matched every ledger name and checksum to the checked historical manifest,
+  confirmed no shared or retired project table exists, and found the three
+  view digests unchanged from the pre-release inventory. The transaction was
+  rolled back. The production database release is complete.

@@ -139,6 +139,12 @@ The same day, a synthetic `existing-legacy` fixture passed; see
 It is not a substitute for a production-like copy.
 The 2026-10-15 existing-current rehearsal on an isolated Neon child branch
 passed; see [`test-run/production-like-rehearsal.md`](test-run/production-like-rehearsal.md).
+On 2026-10-16 UTC, the user approved the production `main` baseline through
+`014` and `015` application. A fresh restore-tested backup with a verified
+Proton copy preceded the write. The final production ledger has 14 entries,
+excludes `003`, and has no pending migrations; catalog checks and view digests
+matched the pre-release inventory. See the
+[`production release record`](test-run/production-release-decision.md).
 For later releases, rehearse the existing path again on an isolated copy or
 branch of the current schema and data. `validate-migrations` checks both API catalog views and the
 render view, the expected 38 SACR releases, 89 SACR artifacts, 12 Blender
