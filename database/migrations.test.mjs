@@ -55,7 +55,9 @@ test('failure keeps history unchanged and retry includes SQL with its ledger ins
         await loadMigrations(new URL('./', import.meta.url)),
         'fresh',
     );
-    const history = selected.slice(0, 2).map(({ name, checksum }) => ({ name, checksum }));
+    const history = selected
+        .slice(0, 2)
+        .map(({ name, checksum }) => ({ name, checksum }));
     const before = [...history];
     const item = selected[2];
     const batches = [];
@@ -127,7 +129,10 @@ test('compacted history rejects changed archived SQL and baseline', async () => 
             baselinePath,
             `${await readFile(baselinePath, 'utf8')}\n-- changed`,
         );
-        await assert.rejects(loadMigrations(url), /Changed checksum for baseline/);
+        await assert.rejects(
+            loadMigrations(url),
+            /Changed checksum for baseline/,
+        );
     } finally {
         await rm(dir, { recursive: true, force: true });
     }

@@ -43,7 +43,9 @@ const legacyTables = await sql.query(`
         AND to_regclass('public.project_code_cards') IS NOT NULL AS exists
 `);
 if (!legacyTables[0].exists)
-    throw new Error('Legacy project tables are absent; this importer is retired for current databases');
+    throw new Error(
+        'Legacy project tables are absent; this importer is retired for current databases',
+    );
 
 for (const row of catalog.addons) {
     const table = {

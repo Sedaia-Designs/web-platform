@@ -3,7 +3,7 @@ import DownloadAssets from '~/components/sections/projects/download-assets';
 import { Anchor, Grid, GridItem } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import { Title } from '@solidjs/meta';
-import BugReporting from "~/components/sections/projects/bug-reporting";
+import BugReporting from '~/components/sections/projects/bug-reporting';
 
 /**
  * Sakura Character Rig public download API (current Ktor implementation).
@@ -90,8 +90,12 @@ export default function SacrPage() {
                     <DownloadAssets />
                 </section>
 
-
-                <BugReporting issuesLink={"https://github.com/Sedaia-Designs/Advanced-Character-Rig/issues"} projectName={"Advanced Character Rig"}/>
+                <BugReporting
+                    issuesLink={
+                        'https://github.com/Sedaia-Designs/Advanced-Character-Rig/issues'
+                    }
+                    projectName={'Advanced Character Rig'}
+                />
             </article>
         </main>
     );

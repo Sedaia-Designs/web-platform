@@ -20,10 +20,7 @@ const option = (key) => {
 };
 const path = option('--path');
 const directory = new URL('./', import.meta.url);
-const selected = selectPath(
-    await loadMigrations(directory),
-    path,
-);
+const selected = selectPath(await loadMigrations(directory), path);
 if (!['check', 'apply', 'baseline', 'verify-catalog'].includes(command))
     throw new Error('Use check, apply, baseline, or verify-catalog');
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
@@ -114,9 +111,15 @@ try {
             if (existing)
                 throw new Error('Fresh path requires an empty database');
             const manifest = JSON.parse(
-                await readFile(new URL('historical-migrations.json', directory), 'utf8'),
+                await readFile(
+                    new URL('historical-migrations.json', directory),
+                    'utf8',
+                ),
             );
-            const baseline = await readFile(new URL('baseline.sql', directory), 'utf8');
+            const baseline = await readFile(
+                new URL('baseline.sql', directory),
+                'utf8',
+            );
             if (
                 createHash('sha256').update(baseline).digest('hex') !==
                 manifest.baselineChecksum
@@ -137,7 +140,9 @@ try {
             history.push(
                 ...historical.map(({ name, checksum }) => ({ name, checksum })),
             );
-            console.log(`Applied baseline.sql through 015 (${historical.length} ledger entries)`);
+            console.log(
+                `Applied baseline.sql through 015 (${historical.length} ledger entries)`,
+            );
             pending = validateHistory(selected, history);
         }
         for (const item of pending) {

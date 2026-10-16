@@ -17,7 +17,10 @@ async function loadCompactedMigrations(directory, files) {
     );
     if (invalid) throw new Error(`Invalid migration filename ${invalid}`);
     const manifest = JSON.parse(
-        await readFile(new URL('historical-migrations.json', directory), 'utf8'),
+        await readFile(
+            new URL('historical-migrations.json', directory),
+            'utf8',
+        ),
     );
     if (!/^[0-9a-f]{64}$/.test(manifest.baselineChecksum))
         throw new Error('Invalid baseline checksum in historical manifest');
@@ -27,7 +30,10 @@ async function loadCompactedMigrations(directory, files) {
         manifest.baselineChecksum
     )
         throw new Error('Changed checksum for baseline.sql');
-    if (!Array.isArray(manifest.migrations) || manifest.migrations.length !== 15)
+    if (
+        !Array.isArray(manifest.migrations) ||
+        manifest.migrations.length !== 15
+    )
         throw new Error('Historical manifest must contain migrations 001–015');
     const migrations = [];
     for (const [index, entry] of manifest.migrations.entries()) {
@@ -37,7 +43,9 @@ async function loadCompactedMigrations(directory, files) {
             Number(match[1]) !== index + 1 ||
             !/^[0-9a-f]{64}$/.test(entry.checksum ?? '')
         )
-            throw new Error(`Invalid historical migration at position ${index + 1}`);
+            throw new Error(
+                `Invalid historical migration at position ${index + 1}`,
+            );
         const onDisk = files.includes(entry.name)
             ? await readFile(new URL(entry.name, directory), 'utf8')
             : null;
@@ -47,7 +55,9 @@ async function loadCompactedMigrations(directory, files) {
             throw new Error(`Changed historical source for ${entry.name}`);
         const source = entry.source ?? onDisk;
         if (source == null && index >= 2)
-            throw new Error(`Missing executable historical migration ${entry.name}`);
+            throw new Error(
+                `Missing executable historical migration ${entry.name}`,
+            );
         if (
             source != null &&
             createHash('sha256').update(source).digest('hex') !== entry.checksum
@@ -62,10 +72,14 @@ async function loadCompactedMigrations(directory, files) {
     }
     const unexpected = files.find((name) => {
         const match = migrationName.exec(name);
-        return match && Number(match[1]) <= 15 &&
-            name !== manifest.migrations[Number(match[1]) - 1].name;
+        return (
+            match &&
+            Number(match[1]) <= 15 &&
+            name !== manifest.migrations[Number(match[1]) - 1].name
+        );
     });
-    if (unexpected) throw new Error(`Unexpected historical migration ${unexpected}`);
+    if (unexpected)
+        throw new Error(`Unexpected historical migration ${unexpected}`);
     const future = await loadNumberedMigrations(
         directory,
         files.filter((name) => {

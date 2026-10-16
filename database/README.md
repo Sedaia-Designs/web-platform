@@ -28,12 +28,12 @@ The database contents are the accepted state. This plan changes repository
 artifacts and the fresh-install process, not existing catalog rows. Remove each
 artifact only after its own retirement condition is met.
 
-| Files | Current role | Retirement condition |
-| --- | --- | --- |
-| `sacr_catalog.csv` | Source used to generate immutable `005` | Retired on 2026-10-15 after confirming no active generator or import consumer. The tracked source remains recoverable from Git history. |
-| `render-catalog/images/creations/2026/sherese-camping-with-friends/` | Source image, generated variants, and metadata for the `009` proof row | Retain for now. The three documented CDN object URLs returned HTTP 404 on 2026-10-15. Confirm publication and an independent retained copy of the original image and metadata before removing local files. |
-| `001`–`014` individual SQL, including seed files `005`, `007`, `009`, `010` | Former fresh replay and existing upgrade source | Retired after building and testing `baseline.sql` and `historical-migrations.json`. The manifest retains the original checksums and executable SQL for `003`–`014`. |
-| `test-run/` | Rehearsal evidence and the legacy conversion fixture | Retain through the production baseline decision. Consolidate or archive only after the release record contains the required evidence. |
+| Files                                                                       | Current role                                                           | Retirement condition                                                                                                                                                                                       |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sacr_catalog.csv`                                                          | Source used to generate immutable `005`                                | Retired on 2026-10-15 after confirming no active generator or import consumer. The tracked source remains recoverable from Git history.                                                                    |
+| `render-catalog/images/creations/2026/sherese-camping-with-friends/`        | Source image, generated variants, and metadata for the `009` proof row | Retain for now. The three documented CDN object URLs returned HTTP 404 on 2026-10-15. Confirm publication and an independent retained copy of the original image and metadata before removing local files. |
+| `001`–`014` individual SQL, including seed files `005`, `007`, `009`, `010` | Former fresh replay and existing upgrade source                        | Retired after building and testing `baseline.sql` and `historical-migrations.json`. The manifest retains the original checksums and executable SQL for `003`–`014`.                                        |
+| `test-run/`                                                                 | Rehearsal evidence and the legacy conversion fixture                   | Retain through the production baseline decision. Consolidate or archive only after the release record contains the required evidence.                                                                      |
 
 The compact baseline was generated from a disposable PostgreSQL 16 fresh
 rehearsal, not from production data. A restore into a second disposable
@@ -235,12 +235,12 @@ database and is dropped by `015` only if empty.
 to `sedaia-portfolio-legacy/src/data`, except for the four project catalog files.
 `002_project_catalog.sql` historically created these project import tables:
 
-| Legacy file                               | Table                                    | Row                    |
-| ----------------------------------------- | ---------------------------------------- | ---------------------- |
+| Legacy file                               | Table                                    | Row                       |
+| ----------------------------------------- | ---------------------------------------- | ------------------------- |
 | `addon-index.json` (`BlenderDevelopment`) | `project_blender_development_artifacts`  | Retired by `015` if empty |
-| `addon-index.json` (`SakuraRigUtilities`) | `project_sakura_rig_interface_artifacts` | One downloadable build |
+| `addon-index.json` (`SakuraRigUtilities`) | `project_sakura_rig_interface_artifacts` | One downloadable build    |
 | `code.json`                               | `project_code_cards`                     | Retired by `015` if empty |
-| `renders.json`                            | Retired legacy source                    | Not imported           |
+| `renders.json`                            | Retired legacy source                    | Not imported              |
 | `sacr-index.json`                         | `project_sacr_artifacts`                 | Retired by `015` if empty |
 
 The remaining rig interface artifact table retains source metadata as JSONB

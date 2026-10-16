@@ -107,7 +107,7 @@ frontend deployment was part of this database release.
   length 58, and zero duplicate SACR or Blender CDN paths. Final independent
   ledger and catalog verification follows.
 - 2026-10-16 03:26 UTC — `npx nx run database:validate-migrations -- --path
-  existing-current` passed against production. A final `check` found 14
+existing-current` passed against production. A final `check` found 14
   applied entries and no pending migrations. An independent read-only query
   matched every ledger name and checksum to the checked historical manifest,
   confirmed no shared or retired project table exists, and found the three
