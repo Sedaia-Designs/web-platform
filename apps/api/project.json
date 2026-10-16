@@ -13,6 +13,7 @@
         },
         "test": {
             "executor": "nx:run-commands",
+            "dependsOn": ["build"],
             "options": {
                 "command": "./gradlew --no-daemon test",
                 "cwd": "apps/api"
