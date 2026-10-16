@@ -33,10 +33,10 @@ Catalog artifact paths start with their program directory (`blender/` for SACR,
 redirect URLs. `SACR_CDN_ORIGIN` and `BLENDER_DEVELOPMENT_CDN_ORIGIN`, when set,
 specify only the CDN origin.
 Each catalog build includes `buildKey` for the redirect route; its display
-`label` may differ from that key. Existing databases need
-`database/011_sacr_catalog_build_key.sql` applied to expose it.
-Apply `database/012_sacr_build_order.sql` to order builds as Pack, Standard,
-Lite, then any others.
+`label` may differ from that key. Historical migrations `011` and `012`
+provide the build key and Pack, Standard, Lite ordering. Their checksums and
+upgrade SQL are retained in `database/historical-migrations.json`; use the
+release procedure in `database/README.md` for existing databases.
 
 `GET /v1/project/blender-development` returns the Blender Development catalog.
 `/{branch}` lists majors, `/{branch}/{major}` lists artifacts, and
