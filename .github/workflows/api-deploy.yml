@@ -14,21 +14,72 @@ on:
 
 permissions:
     contents: read
-    id-token: write
 
 concurrency:
     group: api-production-deploy
     cancel-in-progress: false
 
 jobs:
-    deploy:
+    verify-ci:
         if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
+        timeout-minutes: 25
+        permissions:
+            actions: read
+            contents: read
+        steps:
+            - name: Wait for successful CI on this commit
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  for attempt in $(seq 1 80); do
+                      run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=100" |
+                          jq -r --arg sha "$GITHUB_SHA" '
+                              [.workflow_runs[] | select(.head_sha == $sha and .head_branch == "main" and .event == "push")]
+                              | sort_by(.run_number, .run_attempt) | last
+                              | if . == null then empty else [.id, .status, .conclusion] | @tsv end
+                          ')
+
+                      if [ -n "$run" ]; then
+                          IFS=$'\t' read -r run_id status conclusion <<< "$run"
+                          if [ "$status" = completed ]; then
+                              if [ "$conclusion" = success ]; then
+                                  echo "CI run $run_id passed for $GITHUB_SHA"
+                                  exit 0
+                              fi
+                              echo "CI run $run_id concluded $conclusion; deployment stopped" >&2
+                              exit 1
+                          fi
+                      fi
+
+                      echo "Waiting for CI on $GITHUB_SHA (attempt $attempt/80)"
+                      sleep 15
+                  done
+
+                  echo "No successful CI run completed for $GITHUB_SHA within 20 minutes" >&2
+                  exit 1
+
+    deploy:
+        needs: verify-ci
+        runs-on: ubuntu-latest
         environment: production
+        permissions:
+            contents: read
+            id-token: write
         steps:
             - uses: actions/checkout@v5
               with:
                   persist-credentials: false
+
+            - name: Confirm main still points to this commit
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  current_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+                  test "$current_sha" = "$GITHUB_SHA" || {
+                      echo "main moved to $current_sha; deployment of $GITHUB_SHA stopped" >&2
+                      exit 1
+                  }
 
             - uses: pnpm/action-setup@v6
               with:
@@ -61,13 +112,48 @@ jobs:
 
             - uses: google-github-actions/setup-gcloud@v3
 
+            - name: Capture current serving traffic
+              id: previous_traffic
+              run: |
+                  gcloud app services describe default --format=json > "$RUNNER_TEMP/api-service-before-deploy.json"
+                  python3 - <<'PY'
+                  import json
+                  import os
+
+                  with open(os.path.join(os.environ['RUNNER_TEMP'], 'api-service-before-deploy.json')) as file:
+                      split = json.load(file).get('split', {})
+                  allocations = split.get('allocations', {})
+                  if not allocations:
+                      raise SystemExit('No serving App Engine version found; deployment cannot be rolled back')
+                  splits = ','.join(f'{version}={weight}' for version, weight in sorted(allocations.items()))
+                  split_by = split.get('shardBy', 'IP').lower()
+                  if split_by not in {'ip', 'cookie', 'random'}:
+                      raise SystemExit(f'Unsupported App Engine traffic split method: {split_by}')
+                  with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                      print(f'splits={splits}', file=output)
+                      print(f'split_by={split_by}', file=output)
+                  print(f'Captured prior traffic allocation: {splits} ({split_by})')
+                  PY
+
             - name: Deploy to App Engine
               id: deploy
               working-directory: apps/api
               run: ./gradlew --no-daemon appengineDeploy
 
             - name: Check deployed endpoint
+              id: smoke
               run: python3 apps/api/scripts/smoke.py https://api.sedaia-designs.org
+
+            - name: Restore previous traffic after failed deploy or smoke check
+              if: failure() && steps.previous_traffic.outcome == 'success' && (steps.deploy.outcome == 'failure' || steps.smoke.outcome == 'failure')
+              env:
+                  PREVIOUS_SPLITS: ${{ steps.previous_traffic.outputs.splits }}
+                  PREVIOUS_SPLIT_BY: ${{ steps.previous_traffic.outputs.split_by }}
+              run: |
+                  gcloud app services set-traffic default \
+                      --splits="$PREVIOUS_SPLITS" \
+                      --split-by="$PREVIOUS_SPLIT_BY" \
+                      --quiet
 
             - name: Record serving App Engine version
               if: always() && steps.deploy.outcome == 'success'
