@@ -1,6 +1,4 @@
-import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { URL } from 'node:url';
 import { loadProjectCatalog } from './project-catalog-data.mjs';
 
 const dryRun = process.argv.includes('--dry-run');
@@ -29,16 +27,23 @@ if (!databaseUrl) {
 
 const { neon } = await import('@neondatabase/serverless');
 const sql = neon(databaseUrl);
-const schema = await readFile(
-    new URL('../../../database/002_project_catalog.sql', import.meta.url),
-    'utf8',
-);
-for (const statement of schema
-    .split(';')
-    .map((part) => part.trim())
-    .filter(Boolean)) {
-    await sql.query(statement);
+const currentCatalog = await sql.query(`
+    SELECT to_regclass('public.sacr_download_catalog') IS NOT NULL
+        OR to_regclass('public.blender_development_download_catalog') IS NOT NULL
+        AS exists
+`);
+if (currentCatalog[0].exists) {
+    throw new Error(
+        'The legacy project catalog importer cannot run against a current catalog database',
+    );
 }
+const legacyTables = await sql.query(`
+    SELECT to_regclass('public.project_blender_development_artifacts') IS NOT NULL
+        AND to_regclass('public.project_sakura_rig_interface_artifacts') IS NOT NULL
+        AND to_regclass('public.project_code_cards') IS NOT NULL AS exists
+`);
+if (!legacyTables[0].exists)
+    throw new Error('Legacy project tables are absent; this importer is retired for current databases');
 
 for (const row of catalog.addons) {
     const table = {
