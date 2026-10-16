@@ -53,6 +53,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/creations/renders";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/creations/renders")>;
+      $$route?: undefined;
+    },
+    {
       path: "/";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
@@ -71,12 +77,6 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/products/sakura-character-rig";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/products/sakura-character-rig")>;
-      $$route?: undefined;
-    },
-    {
       path: "/terms-and-conditions";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/terms-and-conditions")>;
@@ -89,15 +89,15 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/creations/renders";
-      page: true;
-      $component: FileRouteLazyRef<typeof import("./src/routes/creations/renders")>;
-      $$route?: undefined;
-    },
-    {
       path: "/products/blender-development";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/products/blender-development")>;
+      $$route?: undefined;
+    },
+    {
+      path: "/products/sakura-character-rig";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/products/sakura-character-rig")>;
       $$route?: undefined;
     }
   ];

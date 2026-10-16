@@ -3,6 +3,7 @@ import { Title } from '@solidjs/meta';
 import ProjectHeader from '~/components/sections/projects/project-header';
 import DownloadBlenderDevelopment from '~/components/sections/projects/download-blender-development';
 import { Grid, GridItem } from '@sedaia/ui';
+import BugReporting from "~/components/sections/projects/bug-reporting";
 
 /**
  * Blender Development public download API (current Ktor implementation).
@@ -178,6 +179,8 @@ export default function BlenderDevelopment() {
                 <section id="downloads">
                     <DownloadBlenderDevelopment />
                 </section>
+                
+                <BugReporting issuesLink={"https://github.com/Sedaia-Designs/blender_pycharm/issues"} projectName={"Blender Development"}/>
             </article>
         </main>
     );
