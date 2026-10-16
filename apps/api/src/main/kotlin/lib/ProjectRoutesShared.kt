@@ -27,4 +27,4 @@ internal object ProjectDatabase {
 }
 
 internal fun projectDownloadUrl(path: String, originVariable: String): String =
-    "${System.getenv(originVariable)?.trimEnd('/') ?: "https://assets.sedaia-designs.org"}/$path"
+    "${System.getenv(originVariable)?.trimEnd('/') ?: "https://assets.sedaia-designs.org"}/downloads/${path.trimStart('/')}"

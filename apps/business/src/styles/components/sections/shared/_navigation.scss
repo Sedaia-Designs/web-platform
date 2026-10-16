@@ -34,7 +34,6 @@
             margin-left: 0.4rem;
 
             img {
-                margin: 0 0.5rem 0 0;
                 display: inline-block;
                 width: 2rem;
                 height: 2rem;
@@ -131,10 +130,11 @@ section#navigation {
     margin: 0 10%;
     padding: 0;
     font-size: var(--font-size-nav);
+    max-width: initial;
 
     &[data-expanded] {
         background-color: var(--color-surface-1);
-        height: 20rem;
+        height: 30rem;
 
         .expanded-router {
             opacity: 1;
@@ -145,6 +145,7 @@ section#navigation {
         position: absolute;
         inset: 0;
         overflow: hidden;
+        scroll-behavior: unset;
         opacity: 0;
 
         &__track {
@@ -208,6 +209,15 @@ section#navigation {
                     height: 4rem;
                     background-color: inherit;
                     pointer-events: none;
+                }
+
+                li a {
+                    border-left: 2px solid transparent;
+                    padding-left: 0;
+                }
+                li a.preview {
+                    border-left: 2px solid;
+                    padding-left: 0.3rem;
                 }
             }
         }

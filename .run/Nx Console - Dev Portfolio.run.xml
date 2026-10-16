@@ -1,7 +1,7 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Nx: Dev Portfolio" type="NxRunConfigurationType">
     <option name="nx-projects" value="@sedaia/portfolio" />
-    <option name="nx-targets" value="dev" />
+    <option name="nx-targets" value="dev,watch-deps" />
     <option name="nx-target-configuration" value="" />
     <option name="arguments" value="" />
     <method v="2" />

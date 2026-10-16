@@ -33,7 +33,9 @@ export function ImageModal(props: ImageModalProps) {
                         >
                             &times;
                         </button>
-                        <img src={props.src} alt={props.alt} />
+                        <div class={'image-modal-image'}>
+                            <img src={props.src} alt={props.alt} />
+                        </div>
                         <Show when={props.title || props.description}>
                             <div class={'image-modal-content__info'}>
                                 {props.title && <h3>{props.title}</h3>}

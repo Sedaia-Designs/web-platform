@@ -13,3 +13,7 @@ npx nx run @sedaia/business:format:check
 The development server uses http://localhost:3000. The static build is written to `apps/business/dist/client`.
 
 The adapted Tailwind CSS theme and its MIT license are credited in [NOTICE.md](NOTICE.md).
+
+# Creations vs Products
+
+Creations are finished projects, such as websites, renders, and art. Products are assets, plugins, and apps that I maintain and update regularly, such as SACR and Blender development builds.

@@ -1,23 +1,45 @@
-import { Title } from '@solidjs/meta';
-import { Loading } from 'solid-js';
-import { paths, Router } from './router';
-import './App.scss';
+import { createSignal } from 'solid-js';
+import './app.scss';
+import BackgroundArticle from './components/sections/background-article';
+import BackupSoftwareProjectsArticle from './components/sections/backup-software-projects-article.tsx';
+import RenderProjectsArticle from './components/sections/render-projects-article';
+import TechStacksArticle from './components/sections/tech-stacks-article';
+import Header from './components/sections/header';
+import Navigation from './components/sections/navigation';
+import CollageButton from './components/collage-button';
+import SiteDevWarning from './components/sections/side-dev-warning';
+import Contact from '~/components/sections/get-in-touch.tsx';
+import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
+// The app root: the central content component — the document shell lives in
+// src/Document.tsx.
 export default function App() {
-    return (
-        <Router>
-            {(props) => (
-                <>
-                    <Title>Sakura Sedaia</Title>
-                    <nav>
-                        <a href={paths()}>Home</a>
-                        <a href={paths.users()}>Users</a>
-                    </nav>
-                    <Loading fallback={<main>Loading…</main>}>
-                        {props.children}
-                    </Loading>
-                </>
-            )}
-        </Router>
-    );
+  const [blur, setBlur] = createSignal(true);
+  let main: HTMLElement | undefined;
+
+  return (
+    <main
+      ref={main}
+      class={{ 'blur-backdrop': blur() }}
+      style={{
+        'background-image': `url(${resolveCdnPath('/images/portfolio/render-collage.avif')})`,
+      }}
+    >
+      <CollageButton
+        onClick={() => setBlur((isBlurred) => !isBlurred)}
+        b={blur()}
+      />
+
+      <div class="container" id="portfolio-content" inert={!blur()}>
+        <SiteDevWarning />
+        <Navigation />
+        <Header />
+        <BackgroundArticle />
+        <TechStacksArticle />
+        <BackupSoftwareProjectsArticle />
+        <RenderProjectsArticle />
+        <Contact />
+      </div>
+    </main>
+  );
 }

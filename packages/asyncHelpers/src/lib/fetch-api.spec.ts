@@ -31,6 +31,23 @@ describe('fetchApi', () => {
         );
     });
 
+    it('passes request options through to fetch', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({}),
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        await fetchApi({
+            apiRoute: '/v1/catalog',
+            requestInit: { cache: 'no-store' },
+        });
+
+        expect(fetchMock).toHaveBeenCalledWith('/v1/catalog', {
+            cache: 'no-store',
+        });
+    });
+
     it('reports unsuccessful HTTP responses', async () => {
         vi.stubGlobal(
             'fetch',

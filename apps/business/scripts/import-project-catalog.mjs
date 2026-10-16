@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { loadProjectCatalog } from './project-catalog-data.mjs';
 
@@ -28,16 +27,25 @@ if (!databaseUrl) {
 
 const { neon } = await import('@neondatabase/serverless');
 const sql = neon(databaseUrl);
-const schema = await readFile(
-    new URL('../../../database/002_project_catalog.sql', import.meta.url),
-    'utf8',
-);
-for (const statement of schema
-    .split(';')
-    .map((part) => part.trim())
-    .filter(Boolean)) {
-    await sql.query(statement);
+const currentCatalog = await sql.query(`
+    SELECT to_regclass('public.sacr_download_catalog') IS NOT NULL
+        OR to_regclass('public.blender_development_download_catalog') IS NOT NULL
+        AS exists
+`);
+if (currentCatalog[0].exists) {
+    throw new Error(
+        'The legacy project catalog importer cannot run against a current catalog database',
+    );
 }
+const legacyTables = await sql.query(`
+    SELECT to_regclass('public.project_blender_development_artifacts') IS NOT NULL
+        AND to_regclass('public.project_sakura_rig_interface_artifacts') IS NOT NULL
+        AND to_regclass('public.project_code_cards') IS NOT NULL AS exists
+`);
+if (!legacyTables[0].exists)
+    throw new Error(
+        'Legacy project tables are absent; this importer is retired for current databases',
+    );
 
 for (const row of catalog.addons) {
     const table = {
@@ -48,7 +56,8 @@ for (const row of catalog.addons) {
         throw new Error(`Unknown add-on catalog key: ${row.productKey}`);
     }
     const branchKey = row.branchKey === 'dev' ? 'development' : row.branchKey;
-    await sql.query(`
+    await sql.query(
+        `
     INSERT INTO ${table}
       (addon_key, branch_key, version_key, build_key, addon_order, branch_order,
        version_order, build_order, addon_data, branch_data, version_data, build_data,
@@ -72,11 +81,24 @@ for (const row of catalog.addons) {
        OR ${table}.branch_order IS DISTINCT FROM EXCLUDED.branch_order
        OR ${table}.version_order IS DISTINCT FROM EXCLUDED.version_order
        OR ${table}.build_order IS DISTINCT FROM EXCLUDED.build_order
-  `, [row.productKey, branchKey, row.versionKey, row.buildKey,
-        row.productOrder, row.branchOrder, row.versionOrder, row.buildOrder,
-        JSON.stringify(row.productData), JSON.stringify(row.branchData),
-        JSON.stringify(row.versionData), JSON.stringify(row.buildData),
-        row.sourceArtifactPath, row.sourceSha256]);
+  `,
+        [
+            row.productKey,
+            branchKey,
+            row.versionKey,
+            row.buildKey,
+            row.productOrder,
+            row.branchOrder,
+            row.versionOrder,
+            row.buildOrder,
+            JSON.stringify(row.productData),
+            JSON.stringify(row.branchData),
+            JSON.stringify(row.versionData),
+            JSON.stringify(row.buildData),
+            row.sourceArtifactPath,
+            row.sourceSha256,
+        ],
+    );
 }
 
 for (const card of catalog.cards) {
@@ -102,32 +124,6 @@ for (const card of catalog.cards) {
       imported_at = NOW()
     WHERE project_code_cards.source_sha256 IS DISTINCT FROM EXCLUDED.source_sha256
        OR project_code_cards.display_order IS DISTINCT FROM EXCLUDED.display_order
-  `;
-}
-
-for (const image of catalog.images) {
-    await sql`
-    INSERT INTO project_renders
-      (render_key, display_order, name, source_image_path, image_width, image_height,
-       description, tags, link_path, rendered_on, image_fit, source_sha256)
-    VALUES (${image.renderKey}, ${image.displayOrder}, ${image.name}, ${image.filename},
-            ${image.width}, ${image.height}, ${image.description}, ${JSON.stringify(image.tags)}::jsonb,
-            ${image.link}, ${image.date}, ${image.imageFit}, ${image.sourceSha256})
-    ON CONFLICT (render_key) DO UPDATE SET
-      display_order = EXCLUDED.display_order,
-      name = EXCLUDED.name,
-      source_image_path = EXCLUDED.source_image_path,
-      image_width = EXCLUDED.image_width,
-      image_height = EXCLUDED.image_height,
-      description = EXCLUDED.description,
-      tags = EXCLUDED.tags,
-      link_path = EXCLUDED.link_path,
-      rendered_on = EXCLUDED.rendered_on,
-      image_fit = EXCLUDED.image_fit,
-      source_sha256 = EXCLUDED.source_sha256,
-      imported_at = NOW()
-    WHERE project_renders.source_sha256 IS DISTINCT FROM EXCLUDED.source_sha256
-       OR project_renders.display_order IS DISTINCT FROM EXCLUDED.display_order
   `;
 }
 

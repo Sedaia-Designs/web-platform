@@ -22,11 +22,11 @@ async function* files(directory) {
 }
 
 const sql = neon(databaseUrl);
-const schema = await readFile(
-    new URL('../../../database/001_content_documents.sql', import.meta.url),
-    'utf8',
+const contentTable = await sql.query(
+    "SELECT to_regclass('public.content_documents') IS NOT NULL AS exists",
 );
-await sql.query(schema);
+if (!contentTable[0].exists)
+    throw new Error('Run database migrations before importing legacy content');
 
 const projectCatalogFiles = new Set([
     'json/projects/addon-index.json',

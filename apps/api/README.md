@@ -10,10 +10,16 @@ The API began from the [Ktor Maven App Engine sample](https://github.com/ktorio/
 `routes/projects/Routes.kt` mounts the project catalogs. Each catalog has its own
 route file, with database access in `lib/projects/` and shared connection setup in
 `lib/ProjectRoutesShared.kt`. `lib/ConfigureServerPlugins.kt`
-installs the plugin configuration in `lib/plugins/`: request logging, JSON
+installs CORS and the plugin configuration in `lib/plugins/`: request logging, JSON
 serialization, and structured error responses. `lib/exceptions/` defines the
 error types for API routes. The API is a standalone service and does not
 serve the site's frontend.
+
+The API permits browser requests from the business and portfolio sites at
+`https://sedaia-designs.org` and `https://sakura-sedaia.com`, their `dev`
+subdomains, and the local Vite servers on ports 3000 and 3001. Other origins
+are rejected. Update the allowlist in `lib/ConfigureServerPlugins.kt` when a
+frontend moves to a different origin.
 
 ## Public project routes
 
@@ -22,6 +28,15 @@ major, and version routes list the available releases and builds. The build rout
 redirects to the published archive, and its `/sha` suffix returns the file's
 SHA-256 digest. `/{branch}/latest` returns the first release in the catalog's
 newest-first order.
+Catalog artifact paths start with their program directory (`blender/` for SACR,
+`jetbrains/` for Blender Development). The API adds `/downloads/` when building
+redirect URLs. `SACR_CDN_ORIGIN` and `BLENDER_DEVELOPMENT_CDN_ORIGIN`, when set,
+specify only the CDN origin.
+Each catalog build includes `buildKey` for the redirect route; its display
+`label` may differ from that key. Historical migrations `011` and `012`
+provide the build key and Pack, Standard, Lite ordering. Their checksums and
+upgrade SQL are retained in `database/historical-migrations.json`; use the
+release procedure in `database/README.md` for existing databases.
 
 `GET /v1/project/blender-development` returns the Blender Development catalog.
 `/{branch}` lists majors, `/{branch}/{major}` lists artifacts, and
@@ -65,8 +80,8 @@ npx nx run api:appengine-stage
 
 Deployment is a separate operation from `apps/api` with `./gradlew appengineDeploy` after selecting the Google Cloud project. The App Engine descriptor is `src/main/appengine/app.yaml`.
 
-## Manual GitHub Actions
+## GitHub Actions releases
 
-The **Check API** workflow calls `https://api.sedaia-designs.org/v1/health` and requires an OK JSON response. The **Deploy API** workflow runs the Gradle tests and fat-JAR build, deploys to App Engine, then checks the same endpoint. Both workflows run only when started manually from the GitHub Actions tab. Run **Deploy API** from `main` after the change is pushed there.
+The **Deploy API** workflow runs automatically when API code, its build inputs, or the workflow changes on `main`. It can also be started manually from `main`. Before requesting the production environment, it waits up to 20 minutes for a successful **CI** push run on the exact commit and stops if CI fails or does not complete. It also checks that `main` still points to that commit before deployment. It then runs the API Nx test and build targets without cache, deploys to App Engine, and checks health, both catalog roots, latest routes, redirects, and checksums. Frontend-only pushes do not deploy the API. **Check API** remains a manual health probe.
 
-The deploy workflow authenticates through the `web-platform` GitHub OIDC provider in Google Cloud project `sedaia-platform-api`. The provider accepts only manual runs of `.github/workflows/api-deploy.yml` on `Sedaia-Designs/web-platform`'s `main` branch. It impersonates `github-api-deployer@sedaia-platform-api.iam.gserviceaccount.com`; no service-account key is stored in GitHub.
+The deploy workflow authenticates through the `web-platform` GitHub OIDC provider in Google Cloud project `sedaia-platform-api`. Its provider condition must accept both `push` and `workflow_dispatch` for `.github/workflows/api-deploy.yml` on `Sedaia-Designs/web-platform`'s `main` branch, while retaining its repository and workflow restrictions. It impersonates `github-api-deployer@sedaia-platform-api.iam.gserviceaccount.com`; no service-account key is stored in GitHub. As verified on 2026-10-15, the `Protect main` ruleset requires the CI `main` check, the GitHub `Production` environment permits only the `main` branch, and the organization Actions allowlist permits `pnpm/action-setup@v6`. CI and deployment use that action to install pnpm 12.8.1. Before deployment, the workflow records the serving App Engine traffic split. If deployment or the smoke check fails, it restores that split and leaves the workflow failed. Inspect the deployment and rollback logs after a failure; if traffic restoration itself fails, restore the recorded split with `gcloud app services set-traffic default --splits=VERSION=1` (or the recorded multi-version split) and verify the serving version.

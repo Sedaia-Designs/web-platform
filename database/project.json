@@ -1,0 +1,23 @@
+{
+    "name": "database",
+    "projectType": "application",
+    "root": "database",
+    "targets": {
+        "test": {
+            "executor": "nx:run-commands",
+            "options": { "command": "node --test database/migrations.test.mjs" }
+        },
+        "check-migrations": {
+            "executor": "nx:run-commands",
+            "options": { "command": "node database/migrate.mjs check" },
+            "cache": false
+        },
+        "validate-migrations": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "node database/migrate.mjs verify-catalog"
+            },
+            "cache": false
+        }
+    }
+}

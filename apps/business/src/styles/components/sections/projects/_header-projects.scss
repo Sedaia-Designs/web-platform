@@ -13,6 +13,8 @@
         overflow: hidden;
         contain: paint;
         padding-top: 5rem;
+        backdrop-filter: blur(3px);
+        background-color: hsla(from var(--color-surface-0) h s l / 50%);
     }
 
     &__content {
