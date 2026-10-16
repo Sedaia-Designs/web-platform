@@ -1,6 +1,7 @@
 name: Deploy API
 
 on:
+    # The Google workload identity provider accepts this workflow on main for both events.
     workflow_dispatch:
     push:
         branches:
