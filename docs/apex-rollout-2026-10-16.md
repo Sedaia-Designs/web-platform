@@ -13,7 +13,7 @@
 | --- | --- |
 | PR #8 required CI and Vercel checks | Passed before merge |
 | Main push CI for `916c1df` | Passed |
-| Automatic API workflow on push | Stopped at Google WIF authentication before deployment; no traffic changed |
+| Initial automatic API workflow on push | Stopped at Google WIF authentication before deployment; no traffic changed; resolved in the follow-up below |
 | Manual API workflow [run 38851196284](https://github.com/Sedaia-Designs/web-platform/actions/runs/38851196284) on `916c1df` | Passed API build, tests, Google authentication, App Engine deployment, and public API smoke checks |
 | Independent API smoke against `api.sedaia-designs.org` | Passed health, product catalogs, latest routes, redirects, and checksums |
 | Same complete API smoke through both production `www` hosts | Passed |
@@ -34,6 +34,8 @@ The render gallery is intentionally incomplete at this release. The user accepte
 
 Vercel's [project-domain move endpoint](https://vercel.com/docs/rest-api/projects/move-a-project-domain) moved each `www` domain and automatically moved its linked apex redirect. To restore a previous site, move that `www` domain from `web-platform` back to its former project ID, then verify the `www` deployment and apex 308 redirect. Restore the API's prior traffic split separately if its catalog or download routes fail. Do not roll back the already-applied database migrations automatically.
 
-## Follow-up issue
+## Automatic API deployment follow-up
 
-The API workflow is configured to run on both `push` and `workflow_dispatch`, but Google WIF provider `github-actions/providers/web-platform` currently requires `assertion.event_name=='workflow_dispatch'`. This made the push-triggered deployment fail with `unauthorized_client` even though main CI passed. The manual workflow completed successfully. Align the provider condition and workflow trigger, then exercise the push path before relying on automatic API releases.
+The initial push-triggered deployment failed with `unauthorized_client` because Google WIF provider `github-actions/providers/web-platform` allowed only `workflow_dispatch`. The provider condition now accepts `push` or `workflow_dispatch` only for repository `Sedaia-Designs/web-platform`, ref `refs/heads/main`, and workflow `.github/workflows/api-deploy.yml@refs/heads/main`.
+
+PR [#10](https://github.com/Sedaia-Designs/web-platform/pull/10) passed required CI and Vercel checks and was rebase-merged to `main` at `92a4916ea481fb04741179156e0202918f88e91a`. A CI run exposed concurrent Gradle build and test tasks writing the same Kotlin cache; the API Nx test target now depends on its build, and the next CI run passed. The resulting [automatic API push run 38853509316](https://github.com/Sedaia-Designs/web-platform/actions/runs/38853509316) waited for successful main CI on that exact commit, passed Google authentication, deployed App Engine, and passed its endpoint smoke check. Independent public API smoke passed health, catalogs, latest routes, redirects, and checksums. App Engine `default` serves version `20261016t050538` at 100% traffic. Automatic API deployment is operational for the exercised main push path. Rollback automation has not been exercised.
