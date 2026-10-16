@@ -8,13 +8,15 @@
             "root": "apps/business",
             "framework": "vite",
             "buildCommand": "npx nx run @sedaia/business:build",
-            "outputDirectory": "dist/client"
+            "outputDirectory": "dist/client",
+            "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
         },
         "portfolio": {
             "root": "apps/portfolio",
             "framework": "vite",
             "buildCommand": "npx nx run @sedaia/portfolio:build",
-            "outputDirectory": "dist/client"
+            "outputDirectory": "dist/client",
+            "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
         }
     },
     "redirects": [
@@ -29,8 +31,8 @@
             "permanent": false
         },
         {
-            "source": "/creations/:path*",
-            "destination": "https://assets.sedaia-designs.org/creations/:path*",
+            "source": "/creations/:year([0-9]{4})/:path*",
+            "destination": "https://assets.sedaia-designs.org/creations/:year/:path*",
             "permanent": true
         }
     ],

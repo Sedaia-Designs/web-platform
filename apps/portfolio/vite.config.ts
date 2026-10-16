@@ -31,7 +31,7 @@ export default defineConfig({
         target: 'https://assets.sedaia-designs.org/',
         changeOrigin: true,
       },
-      '/creations/': {
+      '^/creations/[0-9]{4}/': {
         target: 'https://assets.sedaia-designs.org/',
         changeOrigin: true,
       },
