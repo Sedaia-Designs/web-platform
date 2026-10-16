@@ -1,5 +1,7 @@
 # Production readiness report
 
+**2026-10-16 deployment test update:** The two dev aliases now serve a Vercel preview with dev-only rewrites to an isolated App Engine API version. API smoke checks passed directly and through both dev hosts; headless Firefox rendered a business product page and the portfolio homepage. App Engine production traffic remains entirely on the previous version. See [the dev deployment test record](docs/dev-deployment-test-2026-10-16.md) for versions, results, and open checks. This update does not change the original assessment snapshot below.
+
 **Assessment:** 2026-10-15 18:56 CDT (America/Chicago)
 
 **Repository checkout:** `business-buildout` at `d0724d4`
