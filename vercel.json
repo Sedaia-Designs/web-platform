@@ -41,6 +41,16 @@
         },
         {
             "source": "/(.*)",
+            "has": [{ "type": "host", "value": "sakura-sedaia.com" }],
+            "destination": { "service": "portfolio" }
+        },
+        {
+            "source": "/(.*)",
+            "has": [{ "type": "host", "value": "www.sakura-sedaia.com" }],
+            "destination": { "service": "portfolio" }
+        },
+        {
+            "source": "/(.*)",
             "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
             "destination": { "service": "business" }
         },
