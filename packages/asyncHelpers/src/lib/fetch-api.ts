@@ -9,6 +9,9 @@ interface AsyncFetchProps {
 
     /** Message used when an unsuccessful HTTP response is received. */
     errorMessage?: string;
+
+    /** Options passed to fetch, such as a cache policy. */
+    requestInit?: RequestInit;
 }
 
 /**
@@ -34,8 +37,11 @@ interface AsyncFetchProps {
 export async function fetchApi<DataType>({
     apiRoute,
     errorMessage = 'Failed to fetch data',
+    requestInit,
 }: AsyncFetchProps): Promise<DataType> {
-    const res = await fetch(apiRoute);
+    const res = await (requestInit
+        ? fetch(apiRoute, requestInit)
+        : fetch(apiRoute));
 
     if (!res.ok) throw new Error(`${errorMessage}: ${res.status}`);
 

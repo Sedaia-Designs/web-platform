@@ -2,8 +2,10 @@
     "extends": "../../tsconfig.base.json",
     "files": [],
     "include": [],
-    "paths": {
-        "~/*": ["./src/*"]
+    "compilerOptions": {
+        "paths": {
+            "~/*": ["./src/*"]
+        }
     },
     "references": [
         {

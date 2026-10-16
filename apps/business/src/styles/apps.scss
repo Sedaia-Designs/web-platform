@@ -2,13 +2,19 @@
 @use '~/styles/foundation/fonts';
 @use '~/styles/foundation/foundation';
 
+@use '~/styles/components/media/image-modal';
+
 @use '~/styles/components/sections/shared/navigation';
 @use '~/styles/components/sections/shared/header-standard';
+@use '~/styles/components/sections/shared/placeholder-section';
 
 @use '~/styles/components/sections/projects/header-projects';
 @use '~/styles/components/sections/projects/download-shared';
 @use '~/styles/components/sections/projects/download-assets';
 @use '~/styles/components/sections/projects/download-plugins';
+
+@use '~/styles/routes/index';
+@use '~/styles/components/sections/index/showcase';
 
 :root {
     --color-surface-0: var(--color-zinc-950);

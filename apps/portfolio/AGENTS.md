@@ -1,23 +1,84 @@
-# Agent Guide
+# Sedaia Portfolio guidelines
 
-This is a SolidJS 2.x project. Solid is not React: components run once (there is no re-render), reactivity is fine-grained through signals, and effects/memos have Solid-specific semantics. Do not port React patterns.
+## Project
 
-## Versioned skills (in node_modules — read on demand)
+This project is the static professional portfolio. It uses SolidJS 2,
+TypeScript, Vite, and Sass without SolidStart, a router, or server runtime.
+`vite build` emits the deployable static site in `dist/client`.
 
-The installed packages ship agent skills that match their exact installed versions:
+Dynamic public content may be fetched from the independent
+`sedaia-central-api` project. Do not connect this frontend directly to
+`sedaia-main-db`, add server-only behavior, or introduce SolidStart unless the
+deployment architecture is intentionally reconsidered across the workspace.
 
-- `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md` — repair guide mapping every dev-mode diagnostic code (e.g. `REACTIVE_WRITE_IN_OWNED_SCOPE`, `STRICT_READ_UNTRACKED`) to its prescribed fix. Read it whenever a Solid diagnostic code appears in test output or the browser console.
-- `node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md` — how to capture reactive evidence (which scopes re-ran and why, wasted recomputes, cost tables) and assert budgets, in tests and against live pages.
+Do not edit generated output such as `dist/`, `.vite/`, or dependency folders.
 
-## Reactive diagnostics — capture evidence instead of guessing
+## Operations
 
-Use these whenever you are debugging reactivity (something doesn't update, updates too often, or is slow) or verifying a change didn't regress update granularity:
+- Perform agent operations through standard shell interactions and repository
+  file-editing tools.
+- Do not take control of the user's screen, mouse, keyboard, browser, IDE, or
+  other graphical applications. If a task cannot be completed through the
+  shell, explain what the user must do manually.
 
-- **In tests:** `captureArtifact()` from `@solidjs/diagnostics` wraps a scenario and returns a serializable artifact of diagnostics + rerun attribution; matchers from `@solidjs/diagnostics/vitest` (`toHaveNoDiagnostics`, `toStayWithinRerunBudget`, `toHaveNoWaste`, …) assert on it. No browser needed.
-- **Against the running dev server** (`diagnostics: true` in vite.config.ts; dev-only, no-op in builds). Requires an open page connected to the dev server (e.g. via a browser tool):
-    - `GET /__solid/diagnostics` — status and connected client count
-    - `POST /__solid/diagnostics` with JSON `{"method":"begin"}` then `{"method":"end"}` — capture a session into an artifact
-    - `{"method":"whyDidRun","params":{"name":"<scope name>"}}` — recorded re-runs of one named scope in the open session
-    - `{"method":"costs"}` — running cost tables for the open session
+## Conventions
 
-Name your signals/memos/effects (the `{ name: "..." }` option) — attribution reports scopes by name.
+- Use `.tsx` for JSX and `.ts` otherwise; keep useful strict types.
+- Follow SolidJS 2 patterns, not React patterns. Use `class` for JSX classes;
+  never use React's `className`. Use Solid primitives, accessors, and
+  fine-grained reactivity.
+- Keep `src/App.tsx` focused on page composition; put reusable UI in
+  `src/components` and nonvisual behavior in `src/lib`.
+- Use semantic HTML and accessible loading, error, empty, navigation, and form
+  states.
+- Guard browser-only globals when code can run while the document shell is
+  generated.
+- Use `.scss` or `.module.scss` for authored styles. Prefer semantic tokens and
+  `hsl()` or `oklch()` colors over hexadecimal, RGB, or named literals.
+
+## Commands
+
+Use pnpm and the checked-in lockfile:
+
+```sh
+pnpm install
+pnpm dev
+pnpm build
+pnpm serve
+```
+
+Run focused tests when present, then `pnpm build` and `git diff --check` for
+behavior or configuration changes as applicable.
+
+## Git guidelines
+
+- Inspect `git status` and relevant diffs before staging. Stage only requested
+  files with explicit paths, and review `git diff --staged` before committing.
+- Preserve unrelated and pre-existing work; do not discard, overwrite, reset,
+  or otherwise alter it to create a clean worktree.
+- Commit only when explicitly requested. Keep commits cohesive and use
+  `[Type: module]: Description`, or `[Type]: Description` for repository-wide
+  changes. Use an imperative description without a trailing period and keep the
+  complete subject at or below 150 characters.
+- Do not amend or rewrite commits unless explicitly requested.
+- Push only when explicitly requested. Verify the branch, remote, upstream, and
+  outgoing commits first; never force-push without explicit authorization and
+  an exact verified target.
+- Do not tag, release, deploy, publish, or modify remote services without
+  explicit authorization for that stage.
+
+## Repository skills
+
+- Use `.agents/skills/code-style` for SolidJS, TypeScript/TSX, Sass, Vite, or
+  frontend configuration work.
+- Use `.agents/skills/ui-accessibility` for components, interactions, layouts,
+  and accessibility reviews.
+- Use `.agents/skills/integrate-brand-icons` when adding or normalizing SVG
+  brand marks.
+- Use `.agents/skills/git-commit` for staging, commit-message preparation, or
+  commits.
+- Use `.agents/skills/edit-changelog` for changelog entries and release notes.
+- Use `.agents/skills/cross-repository-release` for releases coordinated with
+  other Sedaia repositories.
+- Use `.agents/skills/cross-site-content-migration` when adapting public content
+  among Sedaia applications or properties.

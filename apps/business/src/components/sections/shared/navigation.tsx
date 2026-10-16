@@ -1,8 +1,8 @@
 import { IconBundle, RouteContainer, RouteItem } from '@sedaia/ui';
 import { paths } from '~/router';
 import { createSignal, For, type Component } from 'solid-js';
-import ProjectsSubRouter from '~/components/subrouters/projects-subrouter';
-import UsersSubRouter from '~/components/subrouters/users-subrouter';
+import ProductsSubrouter from '~/components/subrouters/products-subrouter';
+import CreationsSubRouter from '~/components/subrouters/creations-subrouter';
 
 interface NavigationRoute {
     name: string;
@@ -15,15 +15,15 @@ const routes: Record<string, NavigationRoute> = {
         name: 'Home',
         href: paths(),
     },
-    users: {
-        name: 'Users',
-        href: paths.users(),
-        subrouter: UsersSubRouter,
-    },
     projects: {
-        name: 'Projects',
-        href: paths.projects(),
-        subrouter: ProjectsSubRouter,
+        name: 'Products',
+        href: paths.products(),
+        subrouter: ProductsSubrouter,
+    },
+    creations: {
+        name: 'Creations',
+        href: paths.creations(),
+        subrouter: CreationsSubRouter,
     },
     contact: {
         name: 'Contact',
@@ -69,10 +69,7 @@ export default function Navigation() {
             <div class={'nav-ribbon'}>
                 <a class={'logo-link'} href={'/'}>
                     <div class={'logo-link__text'}>
-                        <img
-                            src={'/images/icon/sedaia-logo.svg'}
-                            alt={'Logo'}
-                        />
+                        <img src={'/vectors/sedaia-logo.svg'} alt={'Logo'} />
                     </div>
                 </a>
                 <RouteContainer>

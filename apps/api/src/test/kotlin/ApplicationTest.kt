@@ -1,6 +1,8 @@
 package org.sedaiadesigns.api
 
 import io.ktor.client.request.get
+import io.ktor.client.request.options
+import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -10,6 +12,40 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ApplicationTest {
+    @Test
+    fun corsAllowsBothFrontendOriginsAndLocalDevelopment() = testApplication {
+        application { module() }
+
+        for (origin in listOf(
+            "https://sedaia-designs.org",
+            "https://dev.sedaia-designs.org",
+            "https://sakura-sedaia.com",
+            "https://dev.sakura-sedaia.com",
+            "http://localhost:3000",
+            "http://localhost:3001",
+        )) {
+            val response = client.get("/v1/health") { header(HttpHeaders.Origin, origin) }
+            assertEquals(origin, response.headers[HttpHeaders.AccessControlAllowOrigin])
+
+            val preflight = client.options("/v1/health") {
+                header(HttpHeaders.Origin, origin)
+                header(HttpHeaders.AccessControlRequestMethod, "GET")
+            }
+            assertEquals(HttpStatusCode.OK, preflight.status)
+            assertEquals(origin, preflight.headers[HttpHeaders.AccessControlAllowOrigin])
+        }
+    }
+
+    @Test
+    fun corsRejectsUnlistedOrigins() = testApplication {
+        application { module() }
+
+        val response = client.get("/v1/health") {
+            header(HttpHeaders.Origin, "https://other.example")
+        }
+        assertEquals(null, response.headers[HttpHeaders.AccessControlAllowOrigin])
+    }
+
     @Test
     fun healthEndpointReturnsJson() = testApplication {
         application { module() }
@@ -40,11 +76,11 @@ class ApplicationTest {
 
         assertEquals(
             HttpStatusCode.BadRequest,
-            client.get("/v1/project/sakura-character-rig/unknown").status,
+            client.get("/v1/products/sakura-character-rig/unknown").status,
         )
         assertEquals(
             HttpStatusCode.BadRequest,
-            client.get("/v1/project/blender-development/unknown").status,
+            client.get("/v1/products/blender-development/unknown").status,
         )
     }
 }

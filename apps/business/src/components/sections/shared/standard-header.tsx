@@ -1,9 +1,7 @@
 import { children as resolveChildren, Show } from 'solid-js';
 import { JSX } from '@solidjs/web';
 import { Anchor, IconBundle } from '@sedaia/ui';
-
-const DEFAULT_NAME = 'Sedaia Designs';
-const DEFAULT_IMAGE = '/images/headers/about.avif';
+import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
 interface HeaderProps {
     children?: JSX.Element;
@@ -15,9 +13,9 @@ interface HeaderProps {
 
 export default function StandardHeader({
     children,
-    title = DEFAULT_NAME,
+    title = 'Sedaia Designs',
     description,
-    image = DEFAULT_IMAGE,
+    image = resolveCdnPath('/images/headers/about-preview.avif'),
     class: className,
 }: HeaderProps) {
     const resolvedChildren = resolveChildren(() => children);
@@ -58,10 +56,11 @@ export default function StandardHeader({
                         <IconBundle name={'youtube'} /> <span>Youtube</span>
                     </Anchor>
                     <Anchor
-                        href={'https://www.artstation.com/spatialfx'}
+                        href={'https://www.artstation.com/sedaia-designs'}
                         class={'button'}
                     >
-                        <IconBundle name={'deviantart'} /> <span>Codeberg</span>
+                        <IconBundle name={'artstation'} />{' '}
+                        <span>Artstation</span>
                     </Anchor>
                     <Anchor
                         href={'https://github.com/SakuraSedaia'}

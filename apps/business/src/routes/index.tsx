@@ -1,35 +1,21 @@
 import { Title } from '@solidjs/meta';
 import StandardHeader from '~/components/sections/shared/standard-header';
-import { JSX } from '@solidjs/web';
-import { IconBundle, IconNames } from '@sedaia/ui';
+import { Grid, GridItemWithIcon } from '@sedaia/ui';
+import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
-function IndexServiceGrid(props: { children: JSX.Element }) {
-    return <div class={'index__services-grid'}>{props.children}</div>;
-}
-
-function IndexServiceCard(props: {
-    title: string;
-    icon: IconNames;
-    description: JSX.Element;
-}) {
-    return (
-        <div class={'index__services-grid__item'}>
-            <h3>
-                <IconBundle name={props.icon} />
-                {props.title}
-            </h3>
-            {props.description}
-        </div>
-    );
-}
+import GetInTouch from '~/components/sections/index/get-in-touch';
+import SoftwareShowcase from '~/components/sections/index/software-showcase';
+import RenderShowcase from '~/components/sections/index/render-showcase';
 
 export default function Home() {
     return (
         <main>
-            <Title>Home - Sedaia Designs</Title>
+            <Title>Sedaia Designs</Title>
             <StandardHeader
                 title={'Sedaia Designs'}
-                image={'/images/headers/about.avif'}
+                image={resolveCdnPath(
+                    '/creations/2025/renders/birthday-overlook/preview.webp',
+                )}
                 description={
                     <p>
                         Sedaia Designs, more commonly known as Sakura is a
@@ -48,23 +34,8 @@ export default function Home() {
                     favorite technologies, and will do my best to meet you at
                     your needs.
                 </p>
-                <IndexServiceGrid>
-                    <IndexServiceCard
-                        title={'Assets'}
-                        icon={'rig-renaming'}
-                        description={<p>Hello</p>}
-                    />
-                    <IndexServiceCard
-                        title={'Renders'}
-                        icon={'blender-bw'}
-                        description={
-                            <p>
-                                I can render your ideas with Minecraft as a base
-                                medium
-                            </p>
-                        }
-                    />
-                    <IndexServiceCard
+                <Grid>
+                    <GridItemWithIcon
                         title={'Frontend Web Components'}
                         icon={'skin-downloader'}
                         description={
@@ -74,7 +45,7 @@ export default function Home() {
                             </p>
                         }
                     />
-                    <IndexServiceCard
+                    <GridItemWithIcon
                         title={'Full Frontend Development'}
                         icon={'quick-access'}
                         description={
@@ -84,8 +55,34 @@ export default function Home() {
                             </p>
                         }
                     />
-                </IndexServiceGrid>
+                    <GridItemWithIcon
+                        title={'Blender Assets'}
+                        icon={'rig-renaming'}
+                        description={
+                            <p>
+                                Create beautiful, optimized Voxel assets for
+                                Blender, exportable to other softwares
+                            </p>
+                        }
+                    />
+                    <GridItemWithIcon
+                        title={'Renders'}
+                        icon={'blender-bw'}
+                        description={
+                            <p>
+                                I can render your ideas with Minecraft as a base
+                                medium
+                            </p>
+                        }
+                    />
+                </Grid>
             </section>
+            <SoftwareShowcase />
+            <RenderShowcase />
+            <section id={'indexBlog'}>
+                {/* TODO: Write the Index Blog section when the blog site has been officially published. */}
+            </section>
+            <GetInTouch />
         </main>
     );
 }

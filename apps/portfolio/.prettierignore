@@ -1,1 +1,4 @@
-file-routes.d.ts
+dist/
+node_modules/
+.agents/
+pnpm-lock.yaml

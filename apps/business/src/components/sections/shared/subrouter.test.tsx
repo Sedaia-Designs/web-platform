@@ -3,9 +3,9 @@ import { render, fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { captureArtifact } from '@solidjs/diagnostics';
 import SubRouter from './subrouter';
-import ProjectsSubRouter from '../../subrouters/projects-subrouter';
+import ProductsSubrouter from '../../subrouters/products-subrouter';
 
-vi.mock('~/router', () => ({ paths: { projects: () => '/projects' } }));
+vi.mock('~/router', () => ({ paths: { products: () => '/products' } }));
 
 function BlenderPreview() {
     return (
@@ -75,7 +75,7 @@ test('renders component previews on hover and when revisiting a route', async ()
 test('renders the Projects Blender preview when its route is hovered', async () => {
     const { artifact } = await captureArtifact(
         () => {
-            const view = render(() => <ProjectsSubRouter onClose={() => {}} />);
+            const view = render(() => <ProductsSubrouter onClose={() => {}} />);
             expect(
                 view.getByText('Select a project to see its summary.'),
             ).toBeInTheDocument();

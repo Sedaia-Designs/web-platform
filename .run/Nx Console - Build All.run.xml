@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Nx: Build All" type="NxRunConfigurationType">
-    <option name="nx-projects" value="@sedaia/business,@sedaia/portfolio,@sedaia/asyncHelpers,ui" />
+    <option name="nx-projects" value="@sedaia/business,@sedaia/portfolio,@sedaia/asyncHelpers,@sedaia/cdnHelpers,ui" />
     <option name="nx-targets" value="build" />
     <option name="nx-target-configuration" value="" />
     <option name="arguments" value="" />

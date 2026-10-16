@@ -1,32 +1,45 @@
 import { fileURLToPath } from 'node:url';
-import { fileRoutes } from 'filesystem-routing/vite';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 import solid from '@solidjs/vite-plugin';
 
 export default defineConfig({
-    root: fileURLToPath(new URL('.', import.meta.url)),
-    // Turnkey client mode: no index.html and no mount file — the plugin generates
-    // the entries around src/App.tsx (wrapped in src/Document.tsx) and `vite build`
-    // prerenders the shell into a purely static dist/client.
-    plugins: [
-        // `extensions` makes @solidjs/vite-plugin also compile the `?pick=` route
-        // modules the fileRoutes plugin emits (their ids end in a query string).
-        solid({ start: true, extensions: ['.jsx', '.tsx'], diagnostics: true }), // add `ssr: true` for streaming SSR
-        fileRoutes({ types: true }),
-    ],
-    server: {
-        port: 3001,
+  root: fileURLToPath(new URL('.', import.meta.url)),
+  resolve: {
+    alias: {
+      '~': fileURLToPath(new URL('./src', import.meta.url)),
     },
-    test: {
-        environment: 'jsdom',
-        globals: false,
-        setupFiles: ['./vitest-setup.ts'],
-        // if you have few tests, try commenting this
-        // out to improve performance:
-        isolate: false,
+  },
+  // Turnkey client mode: no index.html and no mount file — the plugin
+  // generates the entries around src/App.tsx, wrapped in src/Document.tsx
+  // (or a built-in shell). `vite build` prerenders the shell into
+  // dist/client/index.html and emits a purely static dist/client.
+  plugins: [
+    solid({ start: true }), // add `ssr: true` for streaming SSR
+  ],
+  server: {
+    port: 3001,
+    proxy: {
+      '/v1/': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/images/': {
+        target: 'https://assets.sedaia-designs.org/',
+        changeOrigin: true,
+      },
+      '/downloads/': {
+        target: 'https://assets.sedaia-designs.org/',
+        changeOrigin: true,
+      },
+      '^/creations/[0-9]{4}/': {
+        target: 'https://assets.sedaia-designs.org/',
+        changeOrigin: true,
+      },
     },
-    build: {
-        target: 'esnext',
-        assetsInlineLimit: 0,
-    },
+  },
+  build: {
+    target: 'esnext',
+    // Keep images as asset files instead of inlining them into the JS bundle.
+    assetsInlineLimit: 0,
+  },
 });

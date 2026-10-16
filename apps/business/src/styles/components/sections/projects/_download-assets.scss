@@ -1,7 +1,86 @@
+@use '~/styles/foundation/mixins';
+
 .download-assets {
-  .build-select {
-    .tab {
-      border: 0.0625rem solid var(--color-surface-1);
+    .branch-select {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
     }
-  }
+
+    .branch-tab,
+    .build-select .tab {
+        font: inherit;
+        background-color: var(--color-surface-1);
+        color: var(--color-text-0);
+
+        &:focus-visible {
+            outline: 0.125rem solid var(--color-text-link);
+            outline-offset: 0.125rem;
+        }
+
+        &.active {
+            background-color: var(--color-text-link);
+            color: var(--color-surface-0);
+        }
+    }
+
+    .branch-tab {
+        padding: 0.5rem 1rem;
+        border: 0.0625rem solid var(--color-surface-2);
+        border-radius: 0.5rem;
+        cursor: pointer;
+    }
+
+    .download-select {
+        flex-direction: row;
+        align-items: flex-end;
+
+        .select-field {
+            flex: 1 1 0;
+            flex-direction: column;
+        }
+
+        select {
+            padding: 0.5rem;
+            display: inline-block;
+            border: 0.0625rem solid var(--color-surface-2);
+            background-color: var(--color-surface-1);
+            color: var(--color-text-0);
+            font: inherit;
+            @include mixins.glass();
+
+            &#asset-branch {
+                padding-left: 1rem;
+                background-color: var(--color-surface-2);
+                border-top-left-radius: var(--radius-std);
+                border-bottom-left-radius: var(--radius-std);
+
+                &:hover {
+                    background-color: hsl(
+                        from var(--color-accent-1) h s l / 50%
+                    );
+                    cursor: pointer;
+                }
+            }
+
+            &#asset-version {
+                padding-right: 1rem;
+                background-color: var(--color-surface-2);
+                border-top-right-radius: var(--radius-std);
+                border-bottom-right-radius: var(--radius-std);
+
+                &:hover {
+                    background-color: hsl(
+                        from var(--color-accent-1) h s l / 50%
+                    );
+                    cursor: pointer;
+                }
+            }
+        }
+    }
+
+    .download-notes p {
+        white-space: pre-line;
+    }
 }
