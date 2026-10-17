@@ -9,6 +9,7 @@ import {
 } from 'solid-js';
 import AssetDownloadLoading from './loading/asset-download-loading';
 import VersionSelector from '~/components/ui/downloads/version-selecter';
+import { readReleaseSelection, writeReleaseSelection } from './version-url';
 import {
     blenderDevelopmentDownloadPath,
     getBlenderDevelopmentCatalog,
@@ -22,6 +23,10 @@ const branches: { key: BlenderDevelopmentBranch; label: string }[] = [
 ];
 
 export default function DownloadBlenderDevelopment() {
+    const initial = readReleaseSelection<BlenderDevelopmentBranch>(
+        ['beta', 'canary'],
+        'beta',
+    );
     const [refresh, setRefresh] = createSignal(0);
     const catalog = createMemo(
         async (): Promise<BlenderDevelopmentCatalog | undefined> => {
@@ -31,8 +36,8 @@ export default function DownloadBlenderDevelopment() {
         },
     );
     const [selectedBranch, setSelectedBranch] =
-        createSignal<BlenderDevelopmentBranch>('beta');
-    const [selectedVersion, setSelectedVersion] = createSignal('');
+        createSignal<BlenderDevelopmentBranch>(initial.branch);
+    const [selectedVersion, setSelectedVersion] = createSignal(initial.version);
     const versions = createMemo(() =>
         Object.values(catalog()?.branches[selectedBranch()] ?? {})
             .flat()
@@ -57,6 +62,18 @@ export default function DownloadBlenderDevelopment() {
                 () => setRefresh((value) => value + 1),
                 360_000,
             );
+            const restore = () => {
+                const selection =
+                    readReleaseSelection<BlenderDevelopmentBranch>(
+                        ['beta', 'canary'],
+                        'beta',
+                    );
+                setSelectedBranch(selection.branch);
+                setSelectedVersion(selection.version);
+            };
+            restore();
+            window.addEventListener('popstate', restore);
+            onCleanup(() => window.removeEventListener('popstate', restore));
         },
     );
     onCleanup(() => {
@@ -96,8 +113,29 @@ export default function DownloadBlenderDevelopment() {
                             onBranchChange={(branch) => {
                                 setSelectedBranch(branch);
                                 setSelectedVersion('');
+                                const first = Object.values(
+                                    catalog()?.branches[branch] ?? {},
+                                )
+                                    .flat()
+                                    .sort((left, right) =>
+                                        right.version.localeCompare(
+                                            left.version,
+                                            undefined,
+                                            { numeric: true },
+                                        ),
+                                    )[0];
+                                writeReleaseSelection(
+                                    branch,
+                                    first?.version ?? '',
+                                );
                             }}
-                            onVersionChange={setSelectedVersion}
+                            onVersionChange={(version) => {
+                                setSelectedVersion(version);
+                                writeReleaseSelection(
+                                    selectedBranch(),
+                                    version,
+                                );
+                            }}
                         />
                         <Show
                             when={artifact()}

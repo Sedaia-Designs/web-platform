@@ -16,6 +16,7 @@ import {
     type SacrCatalog,
 } from '../../../../util/sakura-character-rig-api';
 import VersionSelector from '~/components/ui/downloads/version-selecter';
+import { readReleaseSelection, writeReleaseSelection } from './version-url';
 
 const branches: { key: SacrBranch; label: string }[] = [
     { key: 'release', label: 'Stable' },
@@ -40,15 +41,20 @@ const buildPriority = (key: string) => {
 };
 
 export default function DownloadAssets() {
+    const initial = readReleaseSelection<SacrBranch>(
+        ['release', 'beta', 'canary'],
+        'release',
+    );
     const [refresh, setRefresh] = createSignal(0);
     const catalog = createMemo(async (): Promise<SacrCatalog | undefined> => {
         refresh();
         if (typeof window === 'undefined') return undefined;
         return getSacrCatalog();
     });
-    const [selectedBranch, setSelectedBranch] =
-        createSignal<SacrBranch>('release');
-    const [selectedVersion, setSelectedVersion] = createSignal('');
+    const [selectedBranch, setSelectedBranch] = createSignal<SacrBranch>(
+        initial.branch,
+    );
+    const [selectedVersion, setSelectedVersion] = createSignal(initial.version);
     const [selectedBuildKey, setSelectedBuildKey] = createSignal('');
 
     const branch = createMemo(() => catalog()?.branches[selectedBranch()]);
@@ -90,6 +96,18 @@ export default function DownloadAssets() {
                 () => setRefresh((value) => value + 1),
                 360_000,
             );
+            const restore = () => {
+                const selection = readReleaseSelection<SacrBranch>(
+                    ['release', 'beta', 'canary'],
+                    'release',
+                );
+                setSelectedBranch(selection.branch);
+                setSelectedVersion(selection.version);
+                setSelectedBuildKey('');
+            };
+            restore();
+            window.addEventListener('popstate', restore);
+            onCleanup(() => window.removeEventListener('popstate', restore));
         },
     );
     onCleanup(() => {
@@ -131,10 +149,19 @@ export default function DownloadAssets() {
                                 setSelectedBranch(key);
                                 setSelectedVersion('');
                                 setSelectedBuildKey('');
+                                writeReleaseSelection(
+                                    key,
+                                    catalog()?.branches[key]?.versions[0]
+                                        ?.version ?? '',
+                                );
                             }}
                             onVersionChange={(version) => {
                                 setSelectedVersion(version);
                                 setSelectedBuildKey('');
+                                writeReleaseSelection(
+                                    selectedBranch(),
+                                    version,
+                                );
                             }}
                         />
 
