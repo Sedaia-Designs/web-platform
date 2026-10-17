@@ -1,5 +1,44 @@
 import SubRouter from '~/components/sections/shared/subrouter';
 import { socialLinks } from '~/components/sections/shared/social-links';
+import { TextOnlyPreview } from './previews/SubroutePreview';
+
+function DocumentationPreview() {
+    return (
+        <TextOnlyPreview title="Documentation">
+            <p>
+                Read setup guides, product references, and release notes for
+                Blender Development and Sakura Character Rig.
+            </p>
+        </TextOnlyPreview>
+    );
+}
+
+function SocialPreview(props: { label: string; description: string }) {
+    return (
+        <TextOnlyPreview title={props.label}>
+            <p>{props.description}</p>
+        </TextOnlyPreview>
+    );
+}
+
+function IndexPreview() {
+    return (
+        <TextOnlyPreview
+            title="Explore Sedaia Designs"
+            aside={
+                <p>
+                    Find product documentation, creative work, videos, and
+                    source code.
+                </p>
+            }
+        >
+            <p>
+                Visit related Sedaia Designs sites for product guides, artwork,
+                videos, and source code.
+            </p>
+        </TextOnlyPreview>
+    );
+}
 
 export default function OtherSitesSubrouter(props: { onClose: () => void }) {
     return (
@@ -10,16 +49,7 @@ export default function OtherSitesSubrouter(props: { onClose: () => void }) {
             routes={{
                 Documentation: {
                     href: 'https://docs.sedaia-designs.org',
-                    previewPane: (
-                        <div>
-                            <h3>Documentation</h3>
-                            <p>
-                                Read setup guides, product references, and
-                                release notes for Blender Development and Sakura
-                                Character Rig.
-                            </p>
-                        </div>
-                    ),
+                    previewPane: <DocumentationPreview />,
                 },
                 ...Object.fromEntries(
                     socialLinks.map((social) => [
@@ -27,32 +57,16 @@ export default function OtherSitesSubrouter(props: { onClose: () => void }) {
                         {
                             href: social.href,
                             previewPane: (
-                                <div>
-                                    <h3>{social.label}</h3>
-                                    <p>{social.description}</p>
-                                </div>
+                                <SocialPreview
+                                    label={social.label}
+                                    description={social.description}
+                                />
                             ),
                         },
                     ]),
                 ),
             }}
-            hoverPreview={
-                <div class="subrouter-feature">
-                    <div>
-                        <h3>Explore Sedaia Designs</h3>
-                        <p>
-                            Visit related Sedaia Designs sites for product
-                            guides, artwork, videos, and source code.
-                        </p>
-                    </div>
-                    <div class="subrouter-feature__images subrouter-feature__images--logo">
-                        <img
-                            src="https://docs.sedaia-designs.org/favicon.svg"
-                            alt="Sedaia Designs documentation logo"
-                        />
-                    </div>
-                </div>
-            }
+            hoverPreview={<IndexPreview />}
         />
     );
 }
