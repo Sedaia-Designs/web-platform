@@ -1,6 +1,10 @@
 import SubRouter from '~/components/sections/shared/subrouter';
 import { paths } from '~/router';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
+import {
+    ImageHeaderPreview,
+    TextOnlyPreview,
+} from './previews/SubroutePreview';
 
 interface ProjectsSubRouterProps {
     onClose: () => void;
@@ -18,50 +22,72 @@ export default function ProductsSubrouter(props: ProjectsSubRouterProps) {
                 },
                 SACR: {
                     href: '/sakura-character-rig',
-                    previewPane: (
-                        <div>
-                            <h3>Sakura's Character Rig</h3>
-                            <p>Explore the Sakura Character Rig project.</p>
-                        </div>
-                    ),
+                    previewPane: <CharacterRigRoutePreview />,
                 },
             }}
-            hoverPreview={
-                <div class="subrouter-feature">
-                    <div>
-                        <h3>Products</h3>
-                        <p>
-                            Download tools and assets for Blender development
-                            and Minecraft animation. Explore the PyCharm plugin
-                            or Sakura's Character Rig to find features and
-                            releases.
-                        </p>
-                    </div>
-                    <div class="subrouter-feature__images">
-                        <img
-                            src={resolveCdnPath(
-                                '/images/graphics/blend-dev-prototype.avif',
-                            )}
-                            alt="Blender Development plugin preview"
-                        />
-                        <img
-                            src={resolveCdnPath(
-                                '/images/graphics/character-rig-7.4.avif',
-                            )}
-                            alt="Sakura Character Rig interface preview"
-                        />
-                    </div>
-                </div>
-            }
+            hoverPreview={<IndexPreview />}
         />
+    );
+}
+
+function IndexPreview() {
+    return (
+        <TextOnlyPreview
+            title="Products"
+            aside={
+                <p>
+                    Find development tools, animation assets, features, and
+                    releases.
+                </p>
+            }
+        >
+            <p>
+                Download tools and assets for Blender development and Minecraft
+                animation. Explore the PyCharm plugin or Sakura's Character Rig
+                to find features and releases.
+            </p>
+        </TextOnlyPreview>
     );
 }
 
 export function BlenderDevPreview() {
     return (
-        <div>
-            <h3>Blender Development</h3>
+        <ImageHeaderPreview
+            title="Blender Development"
+            headerImage={{
+                src: resolveCdnPath(
+                    '/images/graphics/blend-dev-prototype.avif',
+                ),
+                alt: 'Blender Development graphic',
+            }}
+            image={{
+                src: resolveCdnPath(
+                    '/images/headers/blend-dev-prototype-screenshot-preview.avif',
+                ),
+                alt: 'Blender Development interface preview',
+            }}
+        >
             <p>Explore Blender development projects.</p>
-        </div>
+        </ImageHeaderPreview>
+    );
+}
+
+export function CharacterRigRoutePreview() {
+    return (
+        <ImageHeaderPreview
+            title="Sakura's Character Rig"
+            headerImage={{
+                src: resolveCdnPath(
+                    '/images/graphics/character-rig-7-thumbnail.avif',
+                ),
+                alt: 'Sakura Character Rig graphic',
+            }}
+            image={{
+                src: resolveCdnPath('/images/headers/sr-gui-preview.avif'),
+                alt: 'Sakura Character Rig interface preview',
+            }}
+        >
+            <p>Explore the Sakura Character Rig project.</p>
+        </ImageHeaderPreview>
     );
 }
