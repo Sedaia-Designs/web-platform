@@ -9,28 +9,28 @@
 
 ## Verification
 
-| Gate | Result |
-| --- | --- |
-| PR #8 required CI and Vercel checks | Passed before merge |
-| Main push CI for `916c1df` | Passed |
-| Initial automatic API workflow on push | Stopped at Google WIF authentication before deployment; no traffic changed; resolved in the follow-up below |
-| Manual API workflow [run 38851196284](https://github.com/Sedaia-Designs/web-platform/actions/runs/38851196284) on `916c1df` | Passed API build, tests, Google authentication, App Engine deployment, and public API smoke checks |
-| Independent API smoke against `api.sedaia-designs.org` | Passed health, product catalogs, latest routes, redirects, and checksums |
-| Same complete API smoke through both production `www` hosts | Passed |
-| Business priority routes | SACR and Blender Development returned HTTP 200 and rendered in isolated headless Firefox sessions |
-| Portfolio homepage | Returned HTTP 200 and rendered in isolated headless Firefox |
-| First public creation asset route | HTTP 308 to the expected `assets.sedaia-designs.org` object |
-| Post-cutover observation | Both priority pages and the portfolio homepage remained HTTP 200; API traffic remained 100% on the new version |
+| Gate                                                                                                                        | Result                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| PR #8 required CI and Vercel checks                                                                                         | Passed before merge                                                                                            |
+| Main push CI for `916c1df`                                                                                                  | Passed                                                                                                         |
+| Initial automatic API workflow on push                                                                                      | Stopped at Google WIF authentication before deployment; no traffic changed; resolved in the follow-up below    |
+| Manual API workflow [run 38851196284](https://github.com/Sedaia-Designs/web-platform/actions/runs/38851196284) on `916c1df` | Passed API build, tests, Google authentication, App Engine deployment, and public API smoke checks             |
+| Independent API smoke against `api.sedaia-designs.org`                                                                      | Passed health, product catalogs, latest routes, redirects, and checksums                                       |
+| Same complete API smoke through both production `www` hosts                                                                 | Passed                                                                                                         |
+| Business priority routes                                                                                                    | SACR and Blender Development returned HTTP 200 and rendered in isolated headless Firefox sessions              |
+| Portfolio homepage                                                                                                          | Returned HTTP 200 and rendered in isolated headless Firefox                                                    |
+| First public creation asset route                                                                                           | HTTP 308 to the expected `assets.sedaia-designs.org` object                                                    |
+| Post-cutover observation                                                                                                    | Both priority pages and the portfolio homepage remained HTTP 200; API traffic remained 100% on the new version |
 
 The render gallery is intentionally incomplete at this release. The user accepted that remaining frontend work; the 58-entry renders API and sampled CDN image objects were validated during dev testing. No interactive download click, form submission, accessibility audit, load test, or rollback exercise was performed.
 
 ## Rollback targets
 
-| Component | Previous target |
-| --- | --- |
-| Business `www` and linked apex redirect | Vercel project `sakura-portfolio-legacy` (`prj_mavZVRiVaSP8LgEOR9GGEH019vv0`), deployment `dpl_2FVankLUaGmAtPsVU5f2tq2vz5N8` |
+| Component                                | Previous target                                                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Business `www` and linked apex redirect  | Vercel project `sakura-portfolio-legacy` (`prj_mavZVRiVaSP8LgEOR9GGEH019vv0`), deployment `dpl_2FVankLUaGmAtPsVU5f2tq2vz5N8` |
 | Portfolio `www` and linked apex redirect | Vercel project `sakura-portfolio-static` (`prj_V2XmpxsSyfaIH4VgIModWfTxUwJn`), deployment `dpl_ESgny4PYT1xfj8eAocwZbq32kcDX` |
-| API serving traffic | App Engine `default` version `20261005t014017` |
+| API serving traffic                      | App Engine `default` version `20261005t014017`                                                                               |
 
 Vercel's [project-domain move endpoint](https://vercel.com/docs/rest-api/projects/move-a-project-domain) moved each `www` domain and automatically moved its linked apex redirect. To restore a previous site, move that `www` domain from `web-platform` back to its former project ID, then verify the `www` deployment and apex 308 redirect. Restore the API's prior traffic split separately if its catalog or download routes fail. Do not roll back the already-applied database migrations automatically.
 

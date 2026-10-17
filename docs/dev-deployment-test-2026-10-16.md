@@ -10,17 +10,17 @@
 
 ## Results
 
-| Check | Result |
-| --- | --- |
-| Nx `api:appengine-stage` | Passed; staged `app.yaml` and `sedaia-api-all.jar` |
-| App Engine isolated version smoke | Passed: health, product catalogs, latest versions, download redirects, checksums |
-| Both dev host API smoke runs | Passed with the same checks through Vercel |
-| Both dev host `/v1/health` | HTTP 200 JSON, `{"status":"ok"}` |
-| Business product API through dev host | HTTP 200 JSON |
-| Headless Firefox business product page | Rendered the Sakura Character Rig page, including its image and content |
-| Headless Firefox portfolio homepage | Rendered the portfolio page, including its profile image and content |
-| Renders catalog | 58 entries returned through `dev.sedaia-designs.org/v1/creations/renders` |
-| First five catalog render CDN objects | GET range requests returned HTTP 206; CDN HEAD requests returned 403, so GET is the valid availability check |
+| Check                                  | Result                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Nx `api:appengine-stage`               | Passed; staged `app.yaml` and `sedaia-api-all.jar`                                                           |
+| App Engine isolated version smoke      | Passed: health, product catalogs, latest versions, download redirects, checksums                             |
+| Both dev host API smoke runs           | Passed with the same checks through Vercel                                                                   |
+| Both dev host `/v1/health`             | HTTP 200 JSON, `{"status":"ok"}`                                                                             |
+| Business product API through dev host  | HTTP 200 JSON                                                                                                |
+| Headless Firefox business product page | Rendered the Sakura Character Rig page, including its image and content                                      |
+| Headless Firefox portfolio homepage    | Rendered the portfolio page, including its profile image and content                                         |
+| Renders catalog                        | 58 entries returned through `dev.sedaia-designs.org/v1/creations/renders`                                    |
+| First five catalog render CDN objects  | GET range requests returned HTTP 206; CDN HEAD requests returned 403, so GET is the valid availability check |
 
 The headless browser checks used disposable profiles and did not attach to the user's signed-in Firefox session. The first renders-page screenshot was taken while its client-side data request still displayed `Loading...`; it does not establish whether the gallery finishes rendering. No form submission, download interaction, accessibility audit, load test, or rollback exercise was performed.
 
