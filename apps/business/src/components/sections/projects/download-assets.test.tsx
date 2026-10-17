@@ -5,6 +5,7 @@ import DownloadAssets from './download-assets';
 afterEach(() => vi.unstubAllGlobals());
 
 test('uses the artifact key, not its display label, for the API download redirect', async () => {
+    window.history.replaceState(null, '', '/products/sakura-character-rig');
     vi.stubGlobal(
         'fetch',
         vi.fn().mockResolvedValue({
@@ -120,6 +121,7 @@ test('uses the artifact key, not its display label, for the API download redirec
         'href',
         '/v1/products/sakura-character-rig/release/R7/7.1.1/default',
     );
+    expect(window.location.search).toBe('?branch=release&version=R7.1.1');
     expect(
         within(view.getByRole('group', { name: 'Build' }))
             .getAllByRole('button')
@@ -137,5 +139,31 @@ test('uses the artifact key, not its display label, for the API download redirec
         'href',
         '/v1/products/sakura-character-rig/beta/B1/1.0.0/default',
     );
+    expect(window.location.search).toBe('?branch=beta&version=B1.0.0');
+    window.history.replaceState(
+        null,
+        '',
+        '/products/sakura-character-rig?branch=release&version=R7.1.1',
+    );
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(
+        await waitFor(() =>
+            view.getByRole('link', { name: /Download R7\.1\.1 Standard/ }),
+        ),
+    ).toBeTruthy();
     view.unmount();
+    window.history.replaceState(
+        null,
+        '',
+        '/products/sakura-character-rig?branch=release&version=R7.1.1',
+    );
+    const deepLink = render(() => <DownloadAssets />);
+    expect(
+        await waitFor(() =>
+            deepLink.getByRole('link', { name: /Download R7\.1\.1 Standard/ }),
+        ),
+    ).toBeTruthy();
+    expect(window.location.search).toBe('?branch=release&version=R7.1.1');
+    deepLink.unmount();
+    window.history.replaceState(null, '', '/');
 });
