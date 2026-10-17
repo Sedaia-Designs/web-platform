@@ -2,12 +2,17 @@ import { RouteItem } from '@sedaia/ui';
 import { createSignal, For } from 'solid-js';
 import { JSX } from '@solidjs/web';
 
-interface RouteProps extends JSX.AnchorHTMLAttributes<HTMLAnchorElement> {
+interface RouteProps extends Omit<
+    JSX.AnchorHTMLAttributes<HTMLAnchorElement>,
+    'href'
+> {
+    href: string;
     previewPane: JSX.Element;
 }
 
 interface SubRouterProps extends JSX.HTMLAttributes<HTMLDivElement> {
     baseRoute: string;
+    baseLabel?: string;
     routes: Record<string, RouteProps>;
     hoverPreview?: JSX.Element;
     onClose: () => void;
@@ -33,7 +38,9 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
         setSelectedRoute(key);
         props.onHover?.();
     }
-    const routeText = `${props.baseRoute.charAt(1).toUpperCase()}${props.baseRoute.slice(2)}`;
+    const routeText =
+        props.baseLabel ??
+        `${props.baseRoute.charAt(1).toUpperCase()}${props.baseRoute.slice(2)}`;
     return (
         <div class={'expanded-router__content'}>
             <ul>
@@ -51,7 +58,11 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
                     {([key, route]) => (
                         <li>
                             <RouteItem
-                                href={props.baseRoute + route.href}
+                                href={
+                                    /^https?:\/\//.test(route.href)
+                                        ? route.href
+                                        : props.baseRoute + route.href
+                                }
                                 onMouseEnter={() => selectRoute(key)}
                                 onFocus={() => selectRoute(key)}
                                 class={selectedRoute() === key ? 'preview' : ''}

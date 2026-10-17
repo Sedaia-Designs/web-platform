@@ -59,6 +59,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/explore";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/explore")>;
+      $$route?: undefined;
+    },
+    {
       path: "/";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/index")>;
@@ -134,6 +140,14 @@ declare module "virtual:file-routes" {
       id: "/contact";
       page: true;
       $component: FileRouteLazyRef<typeof import("./src/routes/contact")>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/explore";
+      id: "/explore";
+      page: true;
+      $component: FileRouteLazyRef<typeof import("./src/routes/explore")>;
       $$route?: undefined;
       children?: undefined;
     },
