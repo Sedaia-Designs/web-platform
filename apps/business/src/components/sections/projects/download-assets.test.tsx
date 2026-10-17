@@ -1,10 +1,26 @@
 import { fireEvent, render, waitFor, within } from '@solidjs/testing-library';
 import { afterEach, expect, test, vi } from 'vitest';
 import DownloadAssets from './download-assets';
+import { createRouter } from '@solidjs/router';
+
+const TestRouter = createRouter({
+    routes: [
+        {
+            path: '/products',
+            component: () => (
+                <a href="/products/sakura-character-rig?branch=release&version=R7.1.1#downloads">
+                    Rig update
+                </a>
+            ),
+        },
+        { path: '/products/sakura-character-rig', component: DownloadAssets },
+    ],
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
 test('uses the artifact key, not its display label, for the API download redirect', async () => {
+    vi.stubGlobal('scrollTo', vi.fn());
     window.history.replaceState(null, '', '/products/sakura-character-rig');
     vi.stubGlobal(
         'fetch',
@@ -84,7 +100,7 @@ test('uses the artifact key, not its display label, for the API download redirec
         }),
     );
 
-    const view = render(() => <DownloadAssets />);
+    const view = render(() => <TestRouter />);
     const download = await waitFor(() =>
         view.getByRole('link', { name: /Download R7\.4\.1 Packaged/ }),
     );
@@ -157,7 +173,7 @@ test('uses the artifact key, not its display label, for the API download redirec
         '',
         '/products/sakura-character-rig?branch=release&version=R7.1.1',
     );
-    const deepLink = render(() => <DownloadAssets />);
+    const deepLink = render(() => <TestRouter />);
     expect(
         await waitFor(() =>
             deepLink.getByRole('link', { name: /Download R7\.1\.1 Standard/ }),
@@ -165,5 +181,14 @@ test('uses the artifact key, not its display label, for the API download redirec
     ).toBeTruthy();
     expect(window.location.search).toBe('?branch=release&version=R7.1.1');
     deepLink.unmount();
+    window.history.replaceState(null, '', '/products');
+    const fromFeed = render(() => <TestRouter />);
+    fireEvent.click(fromFeed.getByRole('link', { name: 'Rig update' }));
+    expect(
+        await waitFor(() =>
+            fromFeed.getByRole('link', { name: /Download R7\.1\.1 Standard/ }),
+        ),
+    ).toBeTruthy();
+    fromFeed.unmount();
     window.history.replaceState(null, '', '/');
 });
