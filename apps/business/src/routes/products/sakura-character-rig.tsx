@@ -86,6 +86,35 @@ export default function SacrPage() {
                     </Grid>
                 </section>
                 <section id={'render-example'}></section>
+                <section id={'getting-started'}>
+                    <h2>Getting Started</h2>
+                    <p>
+                        Choose a release and build in the download section
+                        below. The SACR 7.4.1 guide is still awaiting verified
+                        Blender compatibility, installation, and first-use
+                        instructions.
+                    </p>
+                </section>
+                <section id={'documentation'}>
+                    <h2>Documentation</h2>
+                    <p>
+                        Read the{' '}
+                        <a
+                            class={'link'}
+                            href="https://docs.sedaia-designs.org/sacr/versions/7-4-1/getting-started/"
+                        >
+                            getting started guide
+                        </a>{' '}
+                        or browse the{' '}
+                        <a
+                            class={'link'}
+                            href="https://docs.sedaia-designs.org/sacr/"
+                        >
+                            Sakura Character Rig documentation
+                        </a>
+                        .
+                    </p>
+                </section>
                 <section id={'downloads'}>
                     <DownloadAssets />
                 </section>
