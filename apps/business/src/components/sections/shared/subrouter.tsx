@@ -68,6 +68,9 @@ export default function SubRouter(props: SubRouterProps): JSX.Element {
                                 class={selectedRoute() === key ? 'preview' : ''}
                             >
                                 {key}
+                                {/^https?:\/\//.test(route.href) && (
+                                    <span aria-hidden="true"> ↗</span>
+                                )}
                             </RouteItem>
                         </li>
                     )}
