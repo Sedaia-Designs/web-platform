@@ -3,10 +3,14 @@
 section.showcase-contain {
     div.showcase {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-behavior: auto;
+        overflow-y: clip;
         justify-content: flex-start;
         gap: 1rem;
-        width: fit-content;
+        width: 100%;
+        scrollbar-gutter: stable;
 
         &__item {
             --radius: var(--radius-std);
@@ -21,15 +25,22 @@ section.showcase-contain {
                 height: 25rem;
                 overflow: hidden;
 
-                h3 {
+                &__heading {
                     background-color: hsla(0 0% 0% / 50%);
-                    color: var(--color-accent-0);
                     padding: 1rem;
-                    margin-bottom: 0;
+
+                    h3 {
+                        color: var(--color-accent-0);
+                        font-size: 1.4rem;
+                    }
+
+                    .button {
+                        width: 100%;
+                    }
                 }
 
                 &__description {
-                    padding: 0 1rem 1rem;
+                    padding: 1rem;
 
                     p {
                         margin-top: 0;

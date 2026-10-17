@@ -31,10 +31,22 @@ export default function SoftwareShowcase() {
                 />
 
                 <ShowcaseItem
-                    title="Project 2"
-                    description="Project 2 Description"
-                    imagePath="/images/headers/frostlight-studios-org-preview-preview.avif"
-                    action="/creations"
+                    title="Sakura's Character Rig"
+                    description={
+                        <>
+                            <p>
+                                SACR is an advanced, customizable, and
+                                lightweight Minecraft character rig for Blender.
+                            </p>
+                            <ul>
+                                <li>Mesh-deform based animation rig</li>
+                                <li>Compatible with Blender 5.X</li>
+                                <li>Runs on lower end systems</li>
+                            </ul>
+                        </>
+                    }
+                    imagePath="/images/headers/sr-gui-preview.avif"
+                    action="/products/sakura-character-rig"
                     actionLabel="View Project"
                 />
             </div>

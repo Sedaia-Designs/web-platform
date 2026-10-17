@@ -20,14 +20,8 @@ export default function ShowcaseItem(props: ShowcaseItemProps) {
             }}
         >
             <div class={'showcase__item__content'}>
-                <h3>{props.title}</h3>
-                <div class={'showcase__item__content__description'}>
-                    <Show
-                        when={typeof props.description == 'string'}
-                        fallback={props.description}
-                    >
-                        <p>{props.description}</p>
-                    </Show>
+                <div class={'showcase__item__content__heading'}>
+                    <h3>{props.title}</h3>
                     <Switch>
                         <Match when={typeof props.action === 'string'}>
                             <Anchor href={props.action as string} emboss={true}>
@@ -44,6 +38,14 @@ export default function ShowcaseItem(props: ShowcaseItemProps) {
                             </button>
                         </Match>
                     </Switch>
+                </div>
+                <div class={'showcase__item__content__description'}>
+                    <Show
+                        when={typeof props.description == 'string'}
+                        fallback={props.description}
+                    >
+                        <p>{props.description}</p>
+                    </Show>
                 </div>
             </div>
         </div>
