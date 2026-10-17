@@ -1,15 +1,14 @@
 import {
-    createEffect,
     createMemo,
     createSignal,
     Errored,
     Loading,
-    onCleanup,
+    onSettled,
     Show,
 } from 'solid-js';
+import { useSearchParams } from '@solidjs/router';
 import AssetDownloadLoading from './loading/asset-download-loading';
 import VersionSelector from '~/components/ui/downloads/version-selecter';
-import { readReleaseSelection, writeReleaseSelection } from './version-url';
 import {
     blenderDevelopmentDownloadPath,
     getBlenderDevelopmentCatalog,
@@ -23,10 +22,10 @@ const branches: { key: BlenderDevelopmentBranch; label: string }[] = [
 ];
 
 export default function DownloadBlenderDevelopment() {
-    const initial = readReleaseSelection<BlenderDevelopmentBranch>(
-        ['beta', 'canary'],
-        'beta',
-    );
+    const [searchParams, setSearchParams] = useSearchParams<{
+        branch: string;
+        version: string;
+    }>();
     const [refresh, setRefresh] = createSignal(0);
     const catalog = createMemo(
         async (): Promise<BlenderDevelopmentCatalog | undefined> => {
@@ -35,9 +34,9 @@ export default function DownloadBlenderDevelopment() {
             return getBlenderDevelopmentCatalog();
         },
     );
-    const [selectedBranch, setSelectedBranch] =
-        createSignal<BlenderDevelopmentBranch>(initial.branch);
-    const [selectedVersion, setSelectedVersion] = createSignal(initial.version);
+    const selectedBranch = (): BlenderDevelopmentBranch =>
+        searchParams.branch === 'canary' ? 'canary' : 'beta';
+    const selectedVersion = () => searchParams.version ?? '';
     const versions = createMemo(() =>
         Object.values(catalog()?.branches[selectedBranch()] ?? {})
             .flat()
@@ -53,31 +52,14 @@ export default function DownloadBlenderDevelopment() {
             versions()[0],
     );
 
-    let interval: number | undefined;
-    createEffect(
-        () => true,
-        () => {
-            if (typeof window === 'undefined') return;
-            interval = window.setInterval(
-                () => setRefresh((value) => value + 1),
-                360_000,
-            );
-            const restore = () => {
-                const selection =
-                    readReleaseSelection<BlenderDevelopmentBranch>(
-                        ['beta', 'canary'],
-                        'beta',
-                    );
-                setSelectedBranch(selection.branch);
-                setSelectedVersion(selection.version);
-            };
-            restore();
-            window.addEventListener('popstate', restore);
-            onCleanup(() => window.removeEventListener('popstate', restore));
-        },
-    );
-    onCleanup(() => {
-        if (interval !== undefined) window.clearInterval(interval);
+    onSettled(() => {
+        const interval = window.setInterval(
+            () => setRefresh((value) => value + 1),
+            360_000,
+        );
+        return () => {
+            window.clearInterval(interval);
+        };
     });
 
     return (
@@ -111,8 +93,6 @@ export default function DownloadBlenderDevelopment() {
                             version={artifact()?.version}
                             versions={versions()}
                             onBranchChange={(branch) => {
-                                setSelectedBranch(branch);
-                                setSelectedVersion('');
                                 const first = Object.values(
                                     catalog()?.branches[branch] ?? {},
                                 )
@@ -124,17 +104,16 @@ export default function DownloadBlenderDevelopment() {
                                             { numeric: true },
                                         ),
                                     )[0];
-                                writeReleaseSelection(
+                                setSearchParams({
                                     branch,
-                                    first?.version ?? '',
-                                );
+                                    version: first?.version,
+                                });
                             }}
                             onVersionChange={(version) => {
-                                setSelectedVersion(version);
-                                writeReleaseSelection(
-                                    selectedBranch(),
+                                setSearchParams({
+                                    branch: selectedBranch(),
                                     version,
-                                );
+                                });
                             }}
                         />
                         <Show
