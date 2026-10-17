@@ -1,5 +1,5 @@
 import { createMemo, createSignal, Errored, For, Loading } from 'solid-js';
-import { ImageModal } from '@sedaia/ui';
+import { Anchor, Button, ImageModal } from '@sedaia/ui';
 import ShowcaseItem from '~/components/sections/index/showcase-item';
 import ShowcaseItemLoading from '~/components/sections/index/loading/showcase-item-loading';
 import { getLatestRenders } from '../../../../util/render-api';
@@ -50,12 +50,22 @@ export default function RenderShowcase() {
                 onClose={() => setSelectedRender(null)}
                 src={
                     selectedRender()
-                        ? `/creations${resolveCdnPath(selectedRender()!.imagePath)}`
+                        ? `/creations${resolveCdnPath(selectedRender()!.basePath)}preview.webp`
                         : undefined
                 }
                 alt={selectedRender()?.displayName}
                 title={selectedRender()?.displayName}
-                description={selectedRender()?.description}
+                description={
+                    <>
+                        <p>{selectedRender()?.description}</p>
+                        <Anchor
+                            href={`/creations${resolveCdnPath(selectedRender()!.imagePath)}`}
+                            emboss={true}
+                        >
+                            Download {selectedRender()!.displayName}
+                        </Anchor>
+                    </>
+                }
             />
         </section>
     );
