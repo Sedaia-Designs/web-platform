@@ -95,86 +95,54 @@ export default function BlenderDevelopment() {
                 </section>
                 <section id={'instructions'}>
                     <div class={'heading'}>
-                        <h2>Operating Instructions</h2>
+                        <h2>Getting Started</h2>
                     </div>
-                    <div class={'standard-container'}>
-                        <div class={'instruction-blocks'}>
-                            <div class={'instruction-card'}>
-                                <h3>Configuration and Setup</h3>
-                                <p>
-                                    Prerequisites and installation steps for
-                                    PyCharm.
-                                </p>
-                                <ol class={'styled-list'}>
-                                    <li>
-                                        Ensure <strong>uv</strong> is installed
-                                        (the plugin can handle this
-                                        automatically).
-                                    </li>
-                                    <li>
-                                        Download the latest ZIP from the{' '}
-                                        <a
-                                            href="https://codeberg.org/SakuraSedaia/blender_pycharm/releases"
-                                            target="_blank"
-                                            class={'link'}
-                                        >
-                                            releases page
-                                        </a>
-                                        .
-                                    </li>
-                                    <li>
-                                        In PyCharm:{' '}
-                                        <strong>
-                                            Settings &gt; Plugins &gt; Install
-                                            from Disk...
-                                        </strong>
-                                        .
-                                    </li>
-                                    <li>
-                                        Create a <strong>Blender</strong> Run
-                                        Configuration.
-                                    </li>
-                                    <li>
-                                        Enable{' '}
-                                        <strong>
-                                            Auto-reload extension on save
-                                        </strong>{' '}
-                                        in Tools settings.
-                                    </li>
-                                </ol>
-                            </div>
-
-                            <div class={'instruction-card'}>
-                                <h3>Management & Usage</h3>
-                                <p>
-                                    How to manage Blender versions and use
-                                    reloading.
-                                </p>
-                                <ul class={'styled-list'}>
-                                    <li>
-                                        <strong>Blender Management:</strong> Use
-                                        the tool window on the right sidebar to
-                                        download and manage versions.
-                                    </li>
-                                    <li>
-                                        <strong>Automatic Reload:</strong>{' '}
-                                        Triggered on <code>Ctrl+S</code> once
-                                        enabled.
-                                    </li>
-                                    <li>
-                                        <strong>Manual Reload:</strong> Use{' '}
-                                        <code>Ctrl+Alt+R</code> or the Blender
-                                        menu.
-                                    </li>
-                                    <li>
-                                        <strong>Custom Splash:</strong> Add{' '}
-                                        <code>splash.png</code> to your project
-                                        root.
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
+                    <ol class={'styled-list'}>
+                        <li>
+                            Install PyCharm 2026.1 or newer. Download the plugin
+                            archive below, then use{' '}
+                            <strong>
+                                Settings → Plugins → Install Plugin from Disk
+                            </strong>{' '}
+                            in PyCharm.
+                        </li>
+                        <li>
+                            Create a new <strong>Blender Project</strong> and
+                            choose an Add-on or Extension. Configure the Python
+                            environment and Blender SDK in the wizard.
+                        </li>
+                        <li>
+                            Select a Blender installation in{' '}
+                            <strong>Project Blender Manager</strong>, then use{' '}
+                            <strong>Launch Blender</strong> to develop and
+                            debug. Enable <strong>Reload on Save</strong> for
+                            quick updates.
+                        </li>
+                        <li>
+                            Use <strong>Build or Validate Extension</strong> to
+                            check or package an extension before sharing it.
+                        </li>
+                    </ol>
+                </section>
+                <section id={'documentation'}>
+                    <h2>Documentation</h2>
+                    <p>
+                        Follow the{' '}
+                        <a
+                            class={'link'}
+                            href="https://docs.sedaia-designs.org/blender-dev/versions/1-0-0-beta-4/getting-started/"
+                        >
+                            getting started guide
+                        </a>{' '}
+                        or browse the{' '}
+                        <a
+                            class={'link'}
+                            href="https://docs.sedaia-designs.org/blender-dev/"
+                        >
+                            Blender Development documentation
+                        </a>
+                        .
+                    </p>
                 </section>
                 <section id="downloads">
                     <DownloadBlenderDevelopment />
