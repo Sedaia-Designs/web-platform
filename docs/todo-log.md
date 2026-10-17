@@ -2,14 +2,14 @@
 
 Track each task with a **Status**: `To do`, `In progress`, `Blocked`, or `Done`. Update the status as work moves forward; use the notes below to record the outcome or what remains.
 
-| Task | Status | Priority | Area |
-| --- | --- | --- | --- |
-| [Complete the Render Gallery](#complete-the-render-gallery) | To do | High | Business |
-| [Improve Styling Consistency](#improve-styling-consistency) | To do | High | Business |
-| [Complete Products and Creations landing pages](#complete-products-and-creations-landing-pages) | To do | Medium | Business |
-| [Complete all Sub router summaries](#complete-all-sub-router-summaries) | To do | High | Business |
-| [Space the buttons in the Contact section](#space-the-buttons-in-the-contact-section) | Done | High | Business |
-| [Add scroll controls to the Showcase sections](#add-scroll-controls-to-the-showcase-sections) | To do | High | Business |
+| Task                                                                                            | Status | Priority | Area     |
+|-------------------------------------------------------------------------------------------------|--------|----------|----------|
+| [Complete the Render Gallery](#complete-the-render-gallery)                                     | To do  | High     | Business |
+| [Improve Styling Consistency](#improve-styling-consistency)                                     | To do  | High     | Business |
+| [Complete Products and Creations landing pages](#complete-products-and-creations-landing-pages) | To do  | Medium   | Business |
+| [Complete all Sub router summaries](#complete-all-sub-router-summaries)                         | To do  | High     | Business |
+| [Space the buttons in the Contact section](#space-the-buttons-in-the-contact-section)           | Done   | High     | Business |
+| [Add scroll controls to the Showcase sections](#add-scroll-controls-to-the-showcase-sections)   | To do  | High     | Business |
 
 ## Task notes
 
