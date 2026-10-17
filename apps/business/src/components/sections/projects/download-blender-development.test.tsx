@@ -5,6 +5,7 @@ import DownloadBlenderDevelopment from './download-blender-development';
 afterEach(() => vi.unstubAllGlobals());
 
 test('selects Blender releases and links through the exact file name route', async () => {
+    window.history.replaceState(null, '', '/products/blender-development');
     vi.stubGlobal(
         'fetch',
         vi.fn().mockResolvedValue({
@@ -69,5 +70,35 @@ test('selects Blender releases and links through the exact file name route', asy
         'href',
         '/v1/products/blender-development/canary/C0/0.1.0-SNAPSHOT/BlenderPythonDevelopment-0.1.0-SNAPSHOT.zip',
     );
+    expect(window.location.search).toBe(
+        '?branch=canary&version=0.1.0-SNAPSHOT',
+    );
+    window.history.replaceState(
+        null,
+        '',
+        '/products/blender-development?branch=beta&version=1.0.0-beta.3',
+    );
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(
+        await waitFor(() =>
+            view.getByRole('link', { name: /Download 1\.0\.0-beta\.3/ }),
+        ),
+    ).toBeTruthy();
     view.unmount();
+    window.history.replaceState(
+        null,
+        '',
+        '/products/blender-development?branch=canary&version=0.1.0-SNAPSHOT',
+    );
+    const deepLink = render(() => <DownloadBlenderDevelopment />);
+    expect(
+        await waitFor(() =>
+            deepLink.getByRole('link', { name: /Download 0\.1\.0-SNAPSHOT/ }),
+        ),
+    ).toBeTruthy();
+    expect(window.location.search).toBe(
+        '?branch=canary&version=0.1.0-SNAPSHOT',
+    );
+    deepLink.unmount();
+    window.history.replaceState(null, '', '/');
 });
