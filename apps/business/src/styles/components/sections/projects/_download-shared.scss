@@ -1,7 +1,6 @@
 .download-assets,
 .download-plugins {
-    max-width: 56.25rem;
-    margin: 0 auto;
+    margin: 0 auto 0 0;
 
     .heading {
         margin-bottom: 1.5rem;
@@ -131,14 +130,22 @@
             display: inline-block;
             min-width: 5rem;
             padding: 0.5rem 1.25rem;
-            border-top-right-radius: 16px;
-            border-top-left-radius: 16px;
+            border-radius: 0;
             border: 0.0625rem solid var(--color-surface-2);
             border-bottom: none;
             text-align: center;
             cursor: pointer;
             transition: all 0.2s ease;
             background-color: red;
+            border-bottom: 0;
+            box-shadow: none;
+
+            &:first-child {
+                border-top-left-radius: 16px;
+            }
+            &:last-child {
+                border-top-right-radius: 16px;
+            }
 
             &:hover:not(.active) {
                 background-color: hsl(from var(--color-accent-1) h s l / 0.1);
@@ -191,8 +198,45 @@
 
         table {
             width: 100%;
+            max-width: 48rem;
+            table-layout: fixed;
             border-collapse: collapse;
             text-align: center;
+
+            th:first-child,
+            td:first-child {
+                width: 50%;
+                overflow-wrap: anywhere;
+            }
+
+            th:nth-child(2),
+            td:nth-child(2) {
+                width: 28%;
+            }
+
+            th:nth-child(3),
+            td:nth-child(3) {
+                width: 22%;
+            }
+
+            &:has(th:nth-child(4)) {
+                th:first-child,
+                td:first-child {
+                    width: 40%;
+                }
+
+                th:nth-child(2),
+                td:nth-child(2) {
+                    width: 24%;
+                }
+
+                th:nth-child(3),
+                td:nth-child(3),
+                th:nth-child(4),
+                td:nth-child(4) {
+                    width: 18%;
+                }
+            }
 
             thead th {
                 padding: 0.25rem 0.5rem;
