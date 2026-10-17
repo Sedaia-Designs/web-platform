@@ -1,12 +1,14 @@
 import { Anchor } from '@sedaia/ui';
+import { For } from 'solid-js';
+import { socialLinks } from './social-links';
 
 export default function Footer() {
     return (
         <footer>
             <div class={'grid-container'}>
                 <div class={'grid-item'}>
+                    <h2>Site</h2>
                     <ul>
-                        <h2>Standard</h2>
                         <li>
                             <Anchor href={'/'}>Home</Anchor>
                         </li>
@@ -16,8 +18,11 @@ export default function Footer() {
                     </ul>
                 </div>
                 <div class={'grid-item'}>
+                    <h2>Products</h2>
                     <ul>
-                        <h2>Projects</h2>
+                        <li>
+                            <Anchor href={'/products'}>All products</Anchor>
+                        </li>
                         <li>
                             <Anchor href={'/products/blender-development'}>
                                 Blender Development
@@ -32,11 +37,41 @@ export default function Footer() {
                 </div>
 
                 <div class={'grid-item'}>
+                    <h2>Creations</h2>
                     <ul>
-                        <h2>Creations</h2>
+                        <li>
+                            <Anchor href={'/creations'}>All creations</Anchor>
+                        </li>
                         <li>
                             <Anchor href={'/creations/renders'}>Renders</Anchor>
                         </li>
+                    </ul>
+                </div>
+                <div class={'grid-item'}>
+                    <h2>Explore</h2>
+                    <ul>
+                        <li>
+                            <Anchor href={'/explore'}>Explore</Anchor>
+                        </li>
+                        <li>
+                            <Anchor href={'https://docs.sedaia-designs.org'}>
+                                Documentation
+                            </Anchor>
+                        </li>
+                    </ul>
+                </div>
+                <div class={'grid-item'}>
+                    <h2>Social</h2>
+                    <ul>
+                        <For each={socialLinks}>
+                            {(social) => (
+                                <li>
+                                    <Anchor href={social.href}>
+                                        {social.label}
+                                    </Anchor>
+                                </li>
+                            )}
+                        </For>
                     </ul>
                 </div>
             </div>
