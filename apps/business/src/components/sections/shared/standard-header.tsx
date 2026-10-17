@@ -1,7 +1,8 @@
-import { children as resolveChildren, Show } from 'solid-js';
+import { children as resolveChildren, For, Show } from 'solid-js';
 import { JSX } from '@solidjs/web';
 import { Anchor, IconBundle } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
+import { socialLinks } from './social-links';
 
 interface HeaderProps {
     children?: JSX.Element;
@@ -49,25 +50,14 @@ export default function StandardHeader({
                 <div
                     class={`header-standard__social-links${description !== undefined ? ' header__social-links--after-description' : ''}`}
                 >
-                    <Anchor
-                        href={'https://youtube.com/c/SakuraSedaia'}
-                        class={'button'}
-                    >
-                        <IconBundle name={'youtube'} /> <span>Youtube</span>
-                    </Anchor>
-                    <Anchor
-                        href={'https://www.artstation.com/sedaia-designs'}
-                        class={'button'}
-                    >
-                        <IconBundle name={'artstation'} />{' '}
-                        <span>Artstation</span>
-                    </Anchor>
-                    <Anchor
-                        href={'https://github.com/SakuraSedaia'}
-                        class={'button'}
-                    >
-                        <IconBundle name={'github'} /> <span>Github</span>
-                    </Anchor>
+                    <For each={socialLinks}>
+                        {(social) => (
+                            <Anchor href={social.href} class={'button'}>
+                                <IconBundle name={social.icon} />{' '}
+                                <span>{social.label}</span>
+                            </Anchor>
+                        )}
+                    </For>
                 </div>
             </div>
         </header>
