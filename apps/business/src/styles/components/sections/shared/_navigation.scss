@@ -207,11 +207,13 @@ section#navigation {
             }
 
             &__header {
-                grid-area: 1 / 1;
+                grid-area: 1 / 2;
                 overflow: hidden;
                 padding: 0.25rem 0.5rem;
                 font-size: 2rem;
                 line-height: 1.2;
+                justify-content: flex-end;
+                text-align: right;
 
                 &--image {
                     height: 6rem;
@@ -227,7 +229,7 @@ section#navigation {
             }
 
             &__content {
-                grid-area: 2 / 1;
+                grid-area: 2 / 2;
 
                 p {
                     margin: 0;
@@ -237,13 +239,13 @@ section#navigation {
             &__content,
             &__aside {
                 align-items: flex-start;
-                justify-content: flex-start;
-                text-align: left;
+                justify-content: flex-end;
+                text-align: right;
             }
 
             &__aside,
             &__image {
-                grid-area: 1 / 2 / 3 / 3;
+                grid-area: 1 / 1 / 3 / 2;
             }
 
             &__aside p {
