@@ -4,7 +4,7 @@ import { TextOnlyPreview } from './previews/SubroutePreview';
 
 function DocumentationPreview() {
     return (
-        <TextOnlyPreview title="Documentation">
+        <TextOnlyPreview title="Documentation ↗">
             <p>
                 Read setup guides, product references, and release notes for
                 Blender Development and Sakura Character Rig.

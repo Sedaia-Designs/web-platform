@@ -86,6 +86,9 @@ export default function Navigation() {
                                 onMouseEnter={() => updateSubrouter(route)}
                             >
                                 {route.name}
+                                {/^https?:\/\//.test(route.href) && (
+                                    <span aria-hidden="true"> ↗</span>
+                                )}
                             </RouteItem>
                         )}
                     </For>
