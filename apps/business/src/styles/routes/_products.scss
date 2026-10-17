@@ -1,0 +1,108 @@
+.products-page {
+    &__section {
+        max-width: 1300px;
+        padding-block: 2.5rem;
+    }
+
+    &__heading {
+        margin-bottom: 1.5rem;
+
+        h2 {
+            margin-bottom: 0.25rem;
+        }
+        p {
+            margin: 0;
+            color: var(--color-text-3);
+        }
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+
+    &__card {
+        display: block;
+        overflow: hidden;
+        border: 1px solid var(--color-surface-3);
+        border-radius: 1rem;
+        background: var(--color-surface-2);
+        color: var(--color-text-0);
+        text-decoration: none;
+
+        img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+        &:hover,
+        &:focus-visible {
+            border-color: var(--color-accent-1);
+            transform: translateY(-2px);
+        }
+    }
+
+    &__card-content {
+        padding: 1.5rem;
+    }
+    &__eyebrow {
+        color: var(--color-accent-0);
+        font-size: 0.875rem;
+    }
+    &__card h3 {
+        margin: 0.5rem 0;
+    }
+    &__card p {
+        margin: 0 0 1.5rem;
+        color: var(--color-text-2);
+    }
+    &__card-link {
+        color: var(--color-text-link);
+        font-weight: 700;
+    }
+
+    &__updates {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+
+        li + li {
+            border-top: 1px solid var(--color-surface-3);
+        }
+        a {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem;
+            color: var(--color-text-0);
+            text-decoration: none;
+            border-radius: 0.5rem;
+            &:hover,
+            &:focus-visible {
+                background: var(--color-surface-2);
+            }
+        }
+        time {
+            color: var(--color-text-3);
+            white-space: nowrap;
+        }
+    }
+
+    &__update-detail {
+        display: block;
+        color: var(--color-text-3);
+        text-transform: capitalize;
+    }
+}
+
+@media (max-width: 720px) {
+    .products-page__grid {
+        grid-template-columns: 1fr;
+    }
+    .products-page__updates a {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+}
