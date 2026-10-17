@@ -3,6 +3,7 @@ import { paths } from '~/router';
 import { createSignal, For, type Component } from 'solid-js';
 import ProductsSubrouter from '~/components/subrouters/products-subrouter';
 import CreationsSubRouter from '~/components/subrouters/creations-subrouter';
+import OtherSitesSubrouter from '~/components/subrouters/other-sites-subrouter';
 
 interface NavigationRoute {
     name: string;
@@ -24,6 +25,11 @@ const routes: Record<string, NavigationRoute> = {
         name: 'Creations',
         href: paths.creations(),
         subrouter: CreationsSubRouter,
+    },
+    otherSites: {
+        name: 'Explore',
+        href: '/explore',
+        subrouter: OtherSitesSubrouter,
     },
     contact: {
         name: 'Contact',

@@ -4,6 +4,8 @@ import { flush } from 'solid-js';
 import { captureArtifact } from '@solidjs/diagnostics';
 import SubRouter from './subrouter';
 import ProductsSubrouter from '../../subrouters/products-subrouter';
+import OtherSitesSubrouter from '../../subrouters/other-sites-subrouter';
+import { socialLinks } from './social-links';
 
 vi.mock('~/router', () => ({ paths: { products: () => '/products' } }));
 
@@ -77,7 +79,12 @@ test('renders the Projects Blender preview when its route is hovered', async () 
         () => {
             const view = render(() => <ProductsSubrouter onClose={() => {}} />);
             expect(
-                view.getByText('Select a project to see its summary.'),
+                view.getByText(/Download tools and assets/),
+            ).toBeInTheDocument();
+            expect(
+                view.getByRole('img', {
+                    name: 'Blender Development plugin preview',
+                }),
             ).toBeInTheDocument();
             fireEvent.mouseEnter(view.getByText('Blender Dev'));
             flush();
@@ -90,4 +97,29 @@ test('renders the Projects Blender preview when its route is hovered', async () 
         { scenario: 'projects-blender-preview' },
     );
     expect(artifact.diagnostics).toEqual([]);
+});
+
+test('renders Explore and links to the documentation site', () => {
+    const view = render(() => <OtherSitesSubrouter onClose={() => {}} />);
+
+    expect(view.getByRole('link', { name: 'Explore' })).toHaveAttribute(
+        'href',
+        '/explore',
+    );
+    expect(view.getByRole('link', { name: 'Documentation' })).toHaveAttribute(
+        'href',
+        'https://docs.sedaia-designs.org',
+    );
+    expect(view.getByText('Explore Sedaia Designs')).toBeInTheDocument();
+    for (const social of socialLinks) {
+        expect(view.getByRole('link', { name: social.label })).toHaveAttribute(
+            'href',
+            social.href,
+        );
+    }
+    expect(
+        view.getByRole('img', { name: 'Sedaia Designs documentation logo' }),
+    ).toBeInTheDocument();
+
+    view.unmount();
 });
