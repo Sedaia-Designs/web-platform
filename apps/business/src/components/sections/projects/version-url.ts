@@ -12,10 +12,7 @@ export function readReleaseSelection<Branch extends string>(
     };
 }
 
-export function writeReleaseSelection(
-    branch: string,
-    version: string,
-): void {
+export function writeReleaseSelection(branch: string, version: string): void {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     url.searchParams.set('branch', branch);
