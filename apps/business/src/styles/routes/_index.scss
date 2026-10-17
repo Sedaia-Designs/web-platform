@@ -18,6 +18,19 @@ section#indexServices {
     }
 }
 
+section#indexContact {
+    background-color: var(--color-surface-2);
+    $radius: 16px;
+    border-top-right-radius: $radius;
+    border-top-left-radius: $radius;
+    box-shadow: 0 0 10px hsla(0 0% 0% /50%);
+
+    .contact-buttons {
+        gap: 1rem;
+        display: flex;
+    }
+}
+
 @media (max-width: 720px) {
     section {
         margin-inline: 5%;

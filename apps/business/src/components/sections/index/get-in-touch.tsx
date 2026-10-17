@@ -10,7 +10,7 @@ export default function GetInTouch() {
                     Like what you see and want to work with me? Feel free to
                     shoot me an email or message me on Discord!
                 </p>
-                <div class={'index__get-in-touch__actions'}>
+                <div class={'contact-buttons'}>
                     <Anchor href="mailto:email@sakura-sedaia.com" emboss={true}>
                         <IconBundle name={'envelope'} /> Email
                     </Anchor>
