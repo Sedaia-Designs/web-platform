@@ -1,10 +1,29 @@
 import { fireEvent, render, waitFor } from '@solidjs/testing-library';
 import { afterEach, expect, test, vi } from 'vitest';
 import DownloadBlenderDevelopment from './download-blender-development';
+import { createRouter } from '@solidjs/router';
+
+const TestRouter = createRouter({
+    routes: [
+        {
+            path: '/products',
+            component: () => (
+                <a href="/products/blender-development?branch=canary&version=0.1.0-SNAPSHOT#downloads">
+                    Canary update
+                </a>
+            ),
+        },
+        {
+            path: '/products/blender-development',
+            component: DownloadBlenderDevelopment,
+        },
+    ],
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
 test('selects Blender releases and links through the exact file name route', async () => {
+    vi.stubGlobal('scrollTo', vi.fn());
     window.history.replaceState(null, '', '/products/blender-development');
     vi.stubGlobal(
         'fetch',
@@ -46,7 +65,7 @@ test('selects Blender releases and links through the exact file name route', asy
         }),
     );
 
-    const view = render(() => <DownloadBlenderDevelopment />);
+    const view = render(() => <TestRouter />);
     expect(
         await waitFor(() =>
             view.getByRole('link', { name: /Download 1.0.0-beta.3/ }),
@@ -90,7 +109,7 @@ test('selects Blender releases and links through the exact file name route', asy
         '',
         '/products/blender-development?branch=canary&version=0.1.0-SNAPSHOT',
     );
-    const deepLink = render(() => <DownloadBlenderDevelopment />);
+    const deepLink = render(() => <TestRouter />);
     expect(
         await waitFor(() =>
             deepLink.getByRole('link', { name: /Download 0\.1\.0-SNAPSHOT/ }),
@@ -100,5 +119,14 @@ test('selects Blender releases and links through the exact file name route', asy
         '?branch=canary&version=0.1.0-SNAPSHOT',
     );
     deepLink.unmount();
+    window.history.replaceState(null, '', '/products');
+    const fromFeed = render(() => <TestRouter />);
+    fireEvent.click(fromFeed.getByRole('link', { name: 'Canary update' }));
+    expect(
+        await waitFor(() =>
+            fromFeed.getByRole('link', { name: /Download 0\.1\.0-SNAPSHOT/ }),
+        ),
+    ).toBeTruthy();
+    fromFeed.unmount();
     window.history.replaceState(null, '', '/');
 });
