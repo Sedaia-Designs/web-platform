@@ -149,3 +149,39 @@ section.showcase-contain {
         padding: 1rem;
     }
 }
+
+@media (max-width: 480px) {
+    section.showcase-contain {
+
+        div.showcase {
+            display: block;
+
+            &__item {
+                min-width: fit-content !important;
+                height: 7rem;
+                overflow-y: hidden;
+                margin-bottom: 1rem;
+
+                h3 {
+                    font-size: 1rem;
+                }
+
+                &__content {
+                    &__heading {
+                        height: 7rem;
+                        button, a {
+                            font-size: 1rem !important;
+
+                        }
+
+                    }
+
+                    &__description {
+                        display: none;
+                        height: 0;
+                    }
+                }
+            }
+        }
+    }
+}
