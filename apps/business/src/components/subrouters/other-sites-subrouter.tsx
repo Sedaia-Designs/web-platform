@@ -1,6 +1,6 @@
 import SubRouter from '~/components/sections/shared/subrouter';
 import { socialLinks } from '~/components/sections/shared/social-links';
-import { TextOnlyPreview } from './previews/SubroutePreview';
+import { TextOnlyPreview } from './previews/subroute-preview';
 
 function DocumentationPreview() {
     return (

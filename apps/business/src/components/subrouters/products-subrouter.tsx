@@ -4,7 +4,7 @@ import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import {
     ImageHeaderPreview,
     TextOnlyPreview,
-} from './previews/SubroutePreview';
+} from './previews/subroute-preview';
 
 interface ProjectsSubRouterProps {
     onClose: () => void;
