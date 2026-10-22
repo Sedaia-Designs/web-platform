@@ -36,4 +36,24 @@ section#indexContact {
         margin-inline: 5%;
         border-inline: 0;
     }
+
+    section#indexContact {
+        width: 100%;
+        margin: 0;
+        border-radius: 0;
+
+        .contact-buttons {
+            display: block;
+
+            a {
+                display: block;
+                width: fit-content;
+                margin-bottom: 1rem;
+
+                &:last-child {
+                    margin-bottom: 0;
+                }
+            }
+        }
+    }
 }
