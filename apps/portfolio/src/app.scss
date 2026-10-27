@@ -462,6 +462,19 @@ article.get-in-touch {
   }
 }
 
+// Policy footnote
+.site-footnote {
+  padding: 1.25rem 3rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.875rem;
+  text-align: center;
+  opacity: 0.8;
+
+  p {
+    margin: 0;
+  }
+}
+
 // Motion preferences and animation definitions
 @media (prefers-reduced-motion: reduce) {
   main::before {

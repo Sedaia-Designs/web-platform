@@ -10,6 +10,7 @@ import Navigation from './components/sections/navigation';
 import CollageButton from './components/collage-button';
 import SiteDevWarning from './components/sections/side-dev-warning';
 import Contact from '~/components/sections/get-in-touch.tsx';
+import SiteFootnote from '~/components/sections/site-footnote';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
 // Production only: in development, inject() loads its debug script from
@@ -44,6 +45,7 @@ export default function App() {
         <BackupSoftwareProjectsArticle />
         <RenderProjectsArticle />
         <Contact />
+        <SiteFootnote />
       </div>
     </main>
   );
