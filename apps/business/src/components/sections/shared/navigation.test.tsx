@@ -28,6 +28,12 @@ test('focusing a ribbon link opens its panel', () => {
     flush();
     expect(navigation).toHaveAttribute('data-expanded');
     expect(products).toHaveAttribute('aria-expanded', 'true');
+    expect(products).toHaveAccessibleDescription(
+        'Press the down arrow key to open this menu.',
+    );
+    expect(ribbon.getByRole('link', { name: 'Contact' })).not.toHaveAttribute(
+        'aria-describedby',
+    );
     expect(products).toHaveAttribute(
         'aria-controls',
         'expanded-router-panel-0',

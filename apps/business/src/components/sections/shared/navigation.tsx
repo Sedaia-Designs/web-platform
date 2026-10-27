@@ -166,6 +166,11 @@ export default function Navigation() {
                                         ? `expanded-router-panel-${subrouterIndex(route)}`
                                         : undefined
                                 }
+                                aria-describedby={
+                                    route.subrouter
+                                        ? 'navigation-subrouter-hint'
+                                        : undefined
+                                }
                             >
                                 {route.name}
                                 {/^https?:\/\//.test(route.href) && (
@@ -188,6 +193,12 @@ export default function Navigation() {
                         </div>
                     </RouteItem>
                 </RouteContainer>
+                <span
+                    id={'navigation-subrouter-hint'}
+                    class={'visually-hidden'}
+                >
+                    Press the down arrow key to open this menu.
+                </span>
             </div>
 
             <aside
