@@ -57,7 +57,7 @@ export default function StandardHeader(props: HeaderProps) {
                 >
                     <For each={socialLinks}>
                         {(social) => (
-                            <Anchor href={social.href} class={'button'}>
+                            <Anchor href={social.href} emboss={true}>
                                 <IconBundle name={social.icon} />{' '}
                                 <span>{social.label}</span>
                             </Anchor>
