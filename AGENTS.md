@@ -5,7 +5,6 @@
 
 - For navigating/exploring the workspace, invoke the `nx-workspace` skill first - it has patterns for querying projects, targets, and dependencies
 - When running tasks (for example build, lint, test, e2e, etc.), always prefer running the task through `nx` (i.e. `nx run`, `nx run-many`, `nx affected`) instead of using the underlying tooling directly
-- Run Nx commands with `npx` (for example, `npx nx build` or `npx nx run ui:test`). Do not use `pnpm` to run Nx commands.
 - You have access to the Nx MCP server and its tools, use them to help the user
 - For Nx plugin best practices, check `node_modules/@nx/<plugin>/PLUGIN.md`. Not all plugins have this file - proceed without it if unavailable.
 - NEVER guess CLI flags - always check nx_docs or `--help` first when unsure
@@ -21,6 +20,11 @@
 - The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
 
 <!-- nx configuration end-->
+
+## Running Nx Commands
+
+- Run Nx commands with `npx` (for example, `npx nx build` or `npx nx run ui:test`). Do not use `pnpm` to run Nx commands.
+- This rule overrides any package-manager guidance in the Nx-managed section above.
 
 ## Public Assets
 
