@@ -1,5 +1,16 @@
 @use '~/styles/foundation/mixins';
 
+// Keyboard focus for navigation links: the hover colour plus the shared focus ring.
+@mixin route-focus-ring {
+    &:focus-visible {
+        color: var(--color-text-link-hover);
+        border-color: var(--color-text-link-hover);
+        outline: 0.125rem solid var(--button-focus-ring);
+        outline-offset: 0.125rem;
+        border-radius: 0.25rem;
+    }
+}
+
 .nav-ribbon {
     @include mixins.glass($blur: 5px);
     padding: 0.5rem;
@@ -41,10 +52,16 @@
             }
         }
 
-        &:hover {
+        &:hover,
+        &:focus-visible {
             background-color: var(--color-accent-2);
             @include mixins.glass($blur: 5px);
             box-shadow: 0 0 0.5rem hsl(from var(--color-accent-1) h s l / 0.6);
+        }
+
+        &:focus-visible {
+            outline: 0.125rem solid var(--button-focus-ring);
+            outline-offset: -0.125rem;
         }
     }
 
@@ -64,6 +81,8 @@
             height: $height;
             line-height: $height;
             cursor: pointer;
+
+            @include route-focus-ring;
         }
 
         .route-item[data-active] {
@@ -99,7 +118,8 @@
                 }
             }
 
-            &:hover {
+            &:hover,
+            &:focus-visible {
                 width: 7.75rem;
                 background-color: var(--color-accent-2);
                 border-radius: 1.5rem;
@@ -112,6 +132,13 @@
                         margin-left: 0.5rem;
                     }
                 }
+            }
+
+            // Pill-shaped like its hover state, so the ring sits inside its edge.
+            &:focus-visible {
+                color: var(--color-text-0);
+                border-radius: 1.5rem;
+                outline-offset: -0.125rem;
             }
         }
     }
@@ -306,6 +333,10 @@ section#navigation {
                 li a.preview {
                     border-left: 2px solid;
                     padding-left: 0.3rem;
+                }
+
+                li a {
+                    @include route-focus-ring;
                 }
             }
         }
