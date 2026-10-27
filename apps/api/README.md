@@ -80,6 +80,16 @@ npx nx run api:appengine-stage
 
 Deployment is a separate operation from `apps/api` with `./gradlew appengineDeploy` after selecting the Google Cloud project. The App Engine descriptor is `src/main/appengine/app.yaml`.
 
+## Dev API version
+
+The `dev.sedaia-designs.org` and `dev.sakura-sedaia.com` sites send `/v1` requests to the App Engine version named `dev`, at `https://dev-dot-sedaia-platform-api.uc.r.appspot.com` (see the rewrites in the root `vercel.json`). To update it, run:
+
+```sh
+npx nx run api:deploy-dev
+```
+
+The target builds and stages the API, deploys it as version `dev` with `--no-promote`, and runs the smoke check against the version URL. Redeploying replaces the same version, so the dev rewrites never need editing, and production traffic stays on the version serving `api.sedaia-designs.org`. It requires the Google Cloud CLI to be signed in with permission to deploy to `sedaia-platform-api`.
+
 ## GitHub Actions releases
 
 The **Deploy API** workflow runs automatically when API code, its build inputs, or the workflow changes on `main`. It can also be started manually from `main`. Before requesting the production environment, it waits up to 20 minutes for a successful **CI** push run on the exact commit and stops if CI fails or does not complete. It also checks that `main` still points to that commit before deployment. It then runs the API Nx test and build targets without cache, deploys to App Engine, and checks health, both catalog roots, latest routes, redirects, and checksums. Frontend-only pushes do not deploy the API. **Check API** remains a manual health probe.
