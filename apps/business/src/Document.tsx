@@ -15,7 +15,7 @@ export default function Document(props: ParentProps) {
                     name="viewport"
                     content="width=device-width, initial-scale=1"
                 />
-                <link rel="icon" href="/favicon.ico" />
+                <link rel="icon" href="/embedded-images/favicon.ico" />
                 <title>Solid App</title>
                 <HydrationScript />
             </head>
