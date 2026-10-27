@@ -1,4 +1,5 @@
 import { createSignal } from 'solid-js';
+import { inject } from '@vercel/analytics';
 import './app.scss';
 import BackgroundArticle from './components/sections/background-article';
 import BackupSoftwareProjectsArticle from './components/sections/backup-software-projects-article.tsx';
@@ -10,6 +11,10 @@ import CollageButton from './components/collage-button';
 import SiteDevWarning from './components/sections/side-dev-warning';
 import Contact from '~/components/sections/get-in-touch.tsx';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
+
+// Production only: in development, inject() loads its debug script from
+// va.vercel-scripts.com, which the public asset rules do not allow.
+if (import.meta.env.PROD) inject({ mode: 'production' });
 
 // The app root: the central content component — the document shell lives in
 // src/Document.tsx.
