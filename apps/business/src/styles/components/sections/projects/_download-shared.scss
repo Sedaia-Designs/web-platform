@@ -1,5 +1,4 @@
-.download-assets,
-.download-plugins {
+.download-assets {
     margin: 0 auto 0 0;
 
     .heading {
@@ -344,8 +343,7 @@
 }
 
 @media (max-width: 640px) {
-    .download-assets,
-    .download-plugins {
+    .download-assets {
         .download-select {
             flex-direction: column;
             align-items: flex-start;
