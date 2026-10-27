@@ -1,6 +1,6 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
+import dts from 'unplugin-dts/vite';
 import * as path from 'path';
 import solid from '@solidjs/vite-plugin';
 import { fileURLToPath } from 'node:url';
