@@ -85,7 +85,6 @@ export default function SacrPage() {
                         />
                     </Grid>
                 </section>
-                <section id={'render-example'}></section>
                 <section id={'getting-started'}>
                     <h2>Getting Started</h2>
                     <p>
@@ -123,7 +122,7 @@ export default function SacrPage() {
                     issuesLink={
                         'https://github.com/Sedaia-Designs/Advanced-Character-Rig/issues'
                     }
-                    projectName={'Advanced Character Rig'}
+                    projectName={"Sakura's Character Rig"}
                 />
             </article>
         </main>
