@@ -19,7 +19,7 @@ class PortfolioRoutesTest {
         application {
             configureServerPlugins()
             routing { route("/v1") { creationRoutes(object : RenderCatalogSource {
-                override fun renders(): String = renders
+                override suspend fun renders(): String = renders
             }) } }
         }
 
@@ -34,7 +34,7 @@ class PortfolioRoutesTest {
         application {
             configureServerPlugins()
             routing { route("/v1") { creationRoutes(object : RenderCatalogSource {
-                override fun renders(): String = renders
+                override suspend fun renders(): String = renders
             }) } }
         }
 
