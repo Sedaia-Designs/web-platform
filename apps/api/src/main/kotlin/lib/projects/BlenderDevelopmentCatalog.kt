@@ -2,6 +2,8 @@ package org.sedaiadesigns.api.lib.projects
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.sedaiadesigns.api.lib.CATALOG_CACHE_TTL
+import org.sedaiadesigns.api.lib.CachedValue
 import org.sedaiadesigns.api.lib.ProjectDatabase
 import org.sedaiadesigns.api.lib.projectDownloadUrl
 
@@ -27,8 +29,8 @@ data class BlenderDevelopmentCatalogResponse(
 )
 
 interface BlenderDevelopmentCatalogSource {
-    fun artifacts(): List<BlenderDevelopmentArtifact>
-    fun downloadCatalog(): BlenderDevelopmentCatalogResponse =
+    suspend fun artifacts(): List<BlenderDevelopmentArtifact>
+    suspend fun downloadCatalog(): BlenderDevelopmentCatalogResponse =
         BlenderDevelopmentCatalogResponse(
             branches = artifacts().groupBy { it.branch }
                 .mapValues { (_, artifacts) -> artifacts.groupBy { it.major } },
@@ -37,7 +39,11 @@ interface BlenderDevelopmentCatalogSource {
 }
 
 class BlenderDevelopmentCatalog : BlenderDevelopmentCatalogSource {
-    override fun downloadCatalog(): BlenderDevelopmentCatalogResponse =
+    private val cache = CachedValue(CATALOG_CACHE_TTL, ::load)
+
+    override suspend fun downloadCatalog(): BlenderDevelopmentCatalogResponse = cache.get()
+
+    private fun load(): BlenderDevelopmentCatalogResponse =
         ProjectDatabase.dataSource.connection.use { connection ->
             connection.prepareStatement("SELECT data::text FROM blender_development_download_catalog").use { statement ->
                 statement.executeQuery().use { result ->
@@ -47,7 +53,7 @@ class BlenderDevelopmentCatalog : BlenderDevelopmentCatalogSource {
             }
         }
 
-    override fun artifacts(): List<BlenderDevelopmentArtifact> =
+    override suspend fun artifacts(): List<BlenderDevelopmentArtifact> =
         downloadCatalog().branches.values.flatMap { majors -> majors.values.flatten() }
 
     override fun downloadUrl(path: String): String =
