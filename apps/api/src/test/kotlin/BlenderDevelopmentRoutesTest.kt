@@ -45,7 +45,7 @@ class BlenderDevelopmentRoutesTest {
         major = "B1",
     )
     private val catalog = object : BlenderDevelopmentCatalogSource {
-        override fun artifacts(): List<BlenderDevelopmentArtifact> = listOf(artifact, newerArtifact, latestBeta)
+        override suspend fun artifacts(): List<BlenderDevelopmentArtifact> = listOf(artifact, newerArtifact, latestBeta)
         override fun downloadUrl(path: String): String = BlenderDevelopmentCatalog().downloadUrl(path)
     }
 

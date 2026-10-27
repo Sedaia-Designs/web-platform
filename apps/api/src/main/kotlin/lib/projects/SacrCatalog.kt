@@ -1,7 +1,11 @@
 package org.sedaiadesigns.api.lib.projects
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import org.sedaiadesigns.api.lib.CATALOG_CACHE_TTL
+import org.sedaiadesigns.api.lib.CachedValue
 import org.sedaiadesigns.api.lib.ProjectDatabase
 import org.sedaiadesigns.api.lib.projectDownloadUrl
 
@@ -9,13 +13,17 @@ import org.sedaiadesigns.api.lib.projectDownloadUrl
 data class SacrArtifact(val path: String, val sha256: String)
 
 interface SacrCatalogSource {
-    fun downloadCatalog(): JsonObject
-    fun artifact(branch: String, version: String, build: String): SacrArtifact?
+    suspend fun downloadCatalog(): JsonObject
+    suspend fun artifact(branch: String, version: String, build: String): SacrArtifact?
     fun downloadUrl(path: String): String
 }
 
 class SacrCatalog : SacrCatalogSource {
-    override fun downloadCatalog(): JsonObject = ProjectDatabase.dataSource.connection.use { connection ->
+    private val cache = CachedValue(CATALOG_CACHE_TTL, ::load)
+
+    override suspend fun downloadCatalog(): JsonObject = cache.get()
+
+    private fun load(): JsonObject = ProjectDatabase.dataSource.connection.use { connection ->
         connection.prepareStatement("SELECT data::text FROM sacr_download_catalog").use { statement ->
             statement.executeQuery().use { result ->
                 check(result.next()) { "SACR download catalog is empty" }
@@ -24,7 +32,11 @@ class SacrCatalog : SacrCatalogSource {
         }
     }
 
-    override fun artifact(branch: String, version: String, build: String): SacrArtifact? =
+    // Build lookups are per download and not cached, but still run off the request threads.
+    override suspend fun artifact(branch: String, version: String, build: String): SacrArtifact? =
+        withContext(Dispatchers.IO) { lookup(branch, version, build) }
+
+    private fun lookup(branch: String, version: String, build: String): SacrArtifact? =
         ProjectDatabase.dataSource.connection.use { connection ->
             connection.prepareStatement(
                 "SELECT cdn_path, sha256 FROM sacr_artifacts " +

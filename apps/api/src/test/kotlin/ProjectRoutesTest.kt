@@ -20,11 +20,11 @@ import kotlin.test.assertEquals
 
 class ProjectRoutesTest {
     private val catalog = object : SacrCatalogSource {
-        override fun downloadCatalog(): JsonObject = Json.parseToJsonElement(
+        override suspend fun downloadCatalog(): JsonObject = Json.parseToJsonElement(
             """{"name":"Sakura Character Rig","software":"Blender","branches":{"release":{"description":"Stable releases","versions":[{"version":"R7.4.1","builds":[{"buildKey":"Standard","label":"Standard"},{"buildKey":"Lite","label":"Lite"}]},{"version":"R6.0.0","builds":[]}]}}}""",
         ) as JsonObject
 
-        override fun artifact(branch: String, version: String, build: String): SacrArtifact? =
+        override suspend fun artifact(branch: String, version: String, build: String): SacrArtifact? =
             if (branch == "release" && version == "R7.4.1" && build in listOf("Lite", "Standard")) {
                 SacrArtifact("blender/sakura-character-rig/release/R7/7.4.1/SACR.R7.4.1-$build.zip", "abc123")
             } else null
