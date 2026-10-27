@@ -1,4 +1,4 @@
-import { children as resolveChildren, Show } from 'solid-js';
+import { children as resolveChildren, merge, Show } from 'solid-js';
 import { JSX } from '@solidjs/web';
 
 const DEFAULT_NAME = 'Sedaia Designs';
@@ -12,19 +12,18 @@ interface HeaderProps {
     image?: string;
 }
 
-export default function ProjectHeader({
-    children,
-    title = DEFAULT_NAME,
-    description,
-    image = DEFAULT_IMAGE,
-    class: className,
-}: HeaderProps) {
-    const resolvedChildren = resolveChildren(() => children);
+export default function ProjectHeader(props: HeaderProps) {
+    const merged = merge({ title: DEFAULT_NAME, image: DEFAULT_IMAGE }, props);
+    const resolvedChildren = resolveChildren(() => merged.children);
 
     return (
         <header
-            class={`header-projects ${className || ''}`}
-            style={image ? { 'background-image': `url(${image})` } : undefined}
+            class={`header-projects ${merged.class || ''}`}
+            style={
+                merged.image
+                    ? { 'background-image': `url(${merged.image})` }
+                    : undefined
+            }
         >
             <div class="header-projects__viewport">
                 <div class={'header-projects__content'}>
@@ -35,16 +34,20 @@ export default function ProjectHeader({
                                 : 'header__title--without-children'
                         }
                     >
-                        {title}
+                        {merged.title}
                     </h1>
                     <div class={'header-projects__children'}>
-                        <Show when={description !== undefined}>
-                            {description}
+                        <Show when={merged.description !== undefined}>
+                            {merged.description}
                         </Show>
                         <Show when={resolvedChildren.toArray().length > 0}>
                             {resolvedChildren()}
                         </Show>
-                        <img src={image} alt={`${title}`} width={'800px'} />
+                        <img
+                            src={merged.image}
+                            alt={`${merged.title}`}
+                            width={'800px'}
+                        />
                     </div>
                 </div>
             </div>
