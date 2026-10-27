@@ -16,7 +16,7 @@ const renderCards: RenderInfoProps[] = [
         a natural environment in a Render within Blender. The character rig used
         is an older version of my{' '}
         <a
-          href={'https://www.sedaia-designs.org/projects/sakura-character-rig'}
+          href={'https://www.sedaia-designs.org/products/sakura-character-rig'}
           target={'_blank'}
         >
           Advanced Character Rig
@@ -48,7 +48,7 @@ const renderCards: RenderInfoProps[] = [
           Every rig in the scene makes use of my{' '}
           <a
             href={
-              'https://www.sedaia-designs.org/projects/sakura-character-rig'
+              'https://www.sedaia-designs.org/products/sakura-character-rig'
             }
             target={'_blank'}
           >
@@ -77,7 +77,7 @@ const renderCards: RenderInfoProps[] = [
           Both characters in the scene were made using my{' '}
           <a
             href={
-              'https://www.sedaia-designs.org/projects/sakura-character-rig'
+              'https://www.sedaia-designs.org/products/sakura-character-rig'
             }
             target={'_blank'}
           >
