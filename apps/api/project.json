@@ -39,6 +39,19 @@
                 "cwd": "apps/api"
             },
             "outputs": ["{projectRoot}/build/staged-app"]
+        },
+        "deploy-dev": {
+            "executor": "nx:run-commands",
+            "options": {
+                "commands": [
+                    "./gradlew --no-daemon buildFatJar appengineStage",
+                    "gcloud app deploy build/staged-app/app.yaml --project=sedaia-platform-api --version=dev --no-promote --quiet",
+                    "python3 scripts/smoke.py https://dev-dot-sedaia-platform-api.uc.r.appspot.com"
+                ],
+                "parallel": false,
+                "cwd": "apps/api"
+            },
+            "cache": false
         }
     }
 }
