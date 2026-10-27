@@ -2,7 +2,7 @@
 import solid from '@solidjs/vite-plugin';
 import * as path from 'node:path';
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
+import dts from 'unplugin-dts/vite';
 import { fileURLToPath } from 'node:url';
 
 export default defineConfig(() => ({
