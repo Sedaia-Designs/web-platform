@@ -19,6 +19,6 @@
         }
     },
     "devDependencies": {
-        "@nx/eslint-plugin": "23.2.1"
+        "@nx/eslint-plugin": "23.3.1"
     }
 }
