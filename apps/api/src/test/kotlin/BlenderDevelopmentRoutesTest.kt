@@ -4,14 +4,10 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.routing.route
-import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
-import org.sedaiadesigns.api.lib.configureServerPlugins
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentArtifact
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalog
 import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalogSource
-import org.sedaiadesigns.api.routes.products.blenderDevelopmentRoutes
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -51,12 +47,9 @@ class BlenderDevelopmentRoutesTest {
 
     @Test
     fun routesExposeMajorsArtifactsAndDownload() = testApplication {
-        application {
-            configureServerPlugins()
-            routing { route("/v1/project") { blenderDevelopmentRoutes(catalog) } }
-        }
+        application { configureApi(blenderDevelopmentCatalog = catalog) }
 
-        val base = "/v1/project/blender-development"
+        val base = "/v1/products/blender-development"
         assertContains(client.get(base).bodyAsText(), "Blender Development")
         assertEquals("[\"0.1.0-SNAPSHOT\",\"0.10.0-SNAPSHOT\"]", client.get("$base/canary").bodyAsText())
         assertContains(client.get("$base/canary/latest").bodyAsText(), "0.10.0-SNAPSHOT")
