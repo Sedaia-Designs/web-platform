@@ -81,14 +81,16 @@ test('renders the Projects Blender preview when its route is hovered', async () 
             expect(
                 view.getByText(/Download tools and assets/),
             ).toBeInTheDocument();
-            expect(
-                view.getByRole('img', {
-                    name: 'Blender Development plugin preview',
-                }),
-            ).toBeInTheDocument();
             fireEvent.mouseEnter(view.getByText('Blender Dev'));
             flush();
-            expect(view.getByText('Blender Development')).toBeInTheDocument();
+            expect(
+                view.getByRole('img', { name: 'Blender Development' }),
+            ).toBeInTheDocument();
+            expect(
+                view.getByRole('img', {
+                    name: 'Blender Development interface preview',
+                }),
+            ).toBeInTheDocument();
             expect(
                 view.getByText('Explore Blender development projects.'),
             ).toBeInTheDocument();
@@ -117,9 +119,7 @@ test('renders Explore and links to the documentation site', () => {
             social.href,
         );
     }
-    expect(
-        view.getByRole('img', { name: 'Sedaia Designs documentation logo' }),
-    ).toBeInTheDocument();
+    expect(view.getByText(/Read setup guides/)).toBeInTheDocument();
 
     view.unmount();
 });

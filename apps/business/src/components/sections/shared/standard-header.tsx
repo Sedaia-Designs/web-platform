@@ -1,4 +1,4 @@
-import { children as resolveChildren, For, Show } from 'solid-js';
+import { children as resolveChildren, For, merge, Show } from 'solid-js';
 import { JSX } from '@solidjs/web';
 import { Anchor, IconBundle } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
@@ -12,21 +12,24 @@ interface HeaderProps {
     image?: string;
 }
 
-export default function StandardHeader({
-    children,
-    title = 'Sedaia Designs',
-    description,
-    image = resolveCdnPath('/images/headers/about-preview.avif'),
-    class: className,
-}: HeaderProps) {
-    const resolvedChildren = resolveChildren(() => children);
+export default function StandardHeader(props: HeaderProps) {
+    const merged = merge(
+        {
+            title: 'Sedaia Designs',
+            image: resolveCdnPath('/images/headers/about-preview.avif'),
+        },
+        props,
+    );
+    const resolvedChildren = resolveChildren(() => merged.children);
 
     return (
-        <header class={`header-standard ${className || ''}`}>
+        <header class={`header-standard ${merged.class || ''}`}>
             <div
                 class="header-standard__background"
                 style={
-                    image ? { 'background-image': `url(${image})` } : undefined
+                    merged.image
+                        ? { 'background-image': `url(${merged.image})` }
+                        : undefined
                 }
             />
 
@@ -38,17 +41,19 @@ export default function StandardHeader({
                             : 'header__title--without-children'
                     }
                 >
-                    {title}
+                    {merged.title}
                 </h1>
                 <div class={'header-standard__children'}>
-                    <Show when={description !== undefined}>{description}</Show>
+                    <Show when={merged.description !== undefined}>
+                        {merged.description}
+                    </Show>
                     <Show when={resolvedChildren.toArray().length > 0}>
                         {resolvedChildren()}
                     </Show>
                 </div>
 
                 <div
-                    class={`header-standard__social-links${description !== undefined ? ' header__social-links--after-description' : ''}`}
+                    class={`header-standard__social-links${merged.description !== undefined ? ' header__social-links--after-description' : ''}`}
                 >
                     <For each={socialLinks}>
                         {(social) => (
