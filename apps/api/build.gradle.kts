@@ -2,7 +2,7 @@ plugins {
   alias(libs.plugins.kotlin.jvm)
   alias(ktorLibs.plugins.ktor)
   alias(libs.plugins.kotlin.serialization)
-  id("com.google.cloud.tools.appengine") version "2.8.0"
+  id("com.google.cloud.tools.appengine") version "2.8.7"
 }
 
 group = "org.sedaiadesigns"
@@ -42,9 +42,9 @@ dependencies {
   implementation(ktorLibs.server.netty)
   implementation(ktorLibs.server.statusPages)
   implementation(libs.logback.classic)
-  implementation("org.postgresql:postgresql:42.7.13")
+  implementation("org.postgresql:postgresql:42.7.14")
   implementation("com.zaxxer:HikariCP:7.1.0")
-  implementation(platform("com.google.cloud:libraries-bom:26.86.0"))
+  implementation(platform("com.google.cloud:libraries-bom:26.90.0"))
   implementation("com.google.cloud:google-cloud-secretmanager")
 
   testImplementation(kotlin("test-junit5"))
