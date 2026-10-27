@@ -1,5 +1,5 @@
 import { createMemo, createSignal, Errored, For, Loading } from 'solid-js';
-import { Anchor, Button, ImageModal } from '@sedaia/ui';
+import { Anchor, ImageModal } from '@sedaia/ui';
 import ShowcaseItem from '~/components/sections/index/showcase-item';
 import ShowcaseItemLoading from '~/components/sections/index/loading/showcase-item-loading';
 import { getLatestRenders } from '../../../../util/render-api';
