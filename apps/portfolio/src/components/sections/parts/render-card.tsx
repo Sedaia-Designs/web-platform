@@ -30,7 +30,7 @@ export default function RenderCard(props: RenderCardProps) {
           <Anchor href="https://www.sedaia-designs.org">Art Portfolio</Anchor>
         </div>
         <div class="project-link">
-          <Anchor href="https://gitlab.com/sedaia-designs/advanced-character-rig">
+          <Anchor href="https://github.com/Sedaia-Designs/Advanced-Character-Rig">
             SACR Project
           </Anchor>
         </div>

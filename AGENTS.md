@@ -51,6 +51,7 @@
 ### Commits
 
 - Create a commit only when the user explicitly requests one.
+- Exception: when working through an audit, ticket, or issue list, commit each item as soon as it is resolved and verified, without waiting to be asked. Keep one commit per item, and do not start the next item until the previous one is committed.
 - Keep each commit focused on one cohesive change and ensure its staged contents match its description.
 - Use the required format `[Type: module]: Description`.
 - Use a short, meaningful module name identifying the affected area, such as `ktor`, `solidjs`, `gradle`, `docs`, or `git`.
