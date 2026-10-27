@@ -4,16 +4,12 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.routing.route
-import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import org.sedaiadesigns.api.lib.configureServerPlugins
 import org.sedaiadesigns.api.lib.projects.SacrArtifact
 import org.sedaiadesigns.api.lib.projects.SacrCatalog
 import org.sedaiadesigns.api.lib.projects.SacrCatalogSource
-import org.sedaiadesigns.api.routes.products.characterRigRoutes
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -34,12 +30,9 @@ class ProjectRoutesTest {
 
     @Test
     fun catalogRoutesListVersionsResolveBuildsAndReturnErrors() = testApplication {
-        application {
-            configureServerPlugins()
-            routing { route("/v1/project") { characterRigRoutes(catalog) } }
-        }
+        application { configureApi(sacrCatalog = catalog) }
 
-        val base = "/v1/project/sakura-character-rig"
+        val base = "/v1/products/sakura-character-rig"
         assertContains(client.get(base).bodyAsText(), "Sakura Character Rig")
         assertEquals("[\"R7.4.1\",\"R6.0.0\"]", client.get("$base/release").bodyAsText())
         assertContains(client.get("$base/release/latest").bodyAsText(), "\"version\":\"R7.4.1\"")
