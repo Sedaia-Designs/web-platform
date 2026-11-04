@@ -32,9 +32,6 @@
     },
     "description": "Sedaia business SvelteKit application",
     "license": "MIT",
-    "dependencies": {
-        "@sedaia/ui-svelte": "workspace:*"
-    },
     "nx": {
         "targets": {
             "build": {

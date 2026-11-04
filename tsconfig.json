@@ -20,9 +20,6 @@
         },
         {
             "path": "./packages/cdnHelpers"
-        },
-        {
-            "path": "./packages/ui-svelte"
         }
     ],
     "compilerOptions": {}
