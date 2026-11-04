@@ -11,6 +11,8 @@ export default [
             '.agents/**',
             '.opencode/**',
             '**/coverage/**',
+            '**/.svelte-kit/**',
+            '**/.vercel/**',
             '**/vite.config.*.timestamp*',
             '**/vitest.config.*.timestamp*',
         ],
