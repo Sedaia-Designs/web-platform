@@ -1,0 +1,31 @@
+// Global styles for the business app, imported once in `src/routes/+layout.svelte`.
+@use 'mixins';
+@use 'tailwind';
+
+:root {
+
+    // Navigation
+    --nav-container-bg: var(--color-gray-900);
+    --nav--text-primary: var(--color-gray-50);
+}
+
+* {
+    transition-duration: 150ms;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-sans), sans-serif;
+}
+
+@media (prefers-reduced-motion) {
+    * {
+        transition-duration: 0ms;
+    }
+}

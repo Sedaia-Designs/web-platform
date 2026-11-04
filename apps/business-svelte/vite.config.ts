@@ -1,11 +1,15 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
 export default defineConfig({
     plugins: [
         sveltekit({
+            // Enables `<style lang="scss">` in Svelte components.
+            preprocess: vitePreprocess(),
             compilerOptions: {
                 // Force runes mode for the project, except for libraries. Can be removed in svelte 6.
                 runes: ({ filename }) =>
@@ -16,6 +20,14 @@ export default defineConfig({
             adapter: adapter(),
         }),
     ],
+    css: {
+        preprocessorOptions: {
+            scss: {
+                // Lets components `@use 'mixins'` without relative paths.
+                loadPaths: [fileURLToPath(new URL('./src/lib/styles', import.meta.url))],
+            },
+        },
+    },
     server: {
         port: 3002,
         proxy: {
