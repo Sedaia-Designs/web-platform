@@ -28,7 +28,7 @@ const routes: Record<string, NavigationRoute> = {
     },
     otherSites: {
         name: 'Explore',
-        href: '/explore',
+        href: paths.explore(),
         subrouter: OtherSitesSubrouter,
     },
     contact: {
