@@ -1,4 +1,0 @@
-interface:
-  display_name: "Nx Cloud API"
-  short_description: "Query read-only Nx Cloud workspace and CI data"
-  default_prompt: "Use $nx-cloud-api to retrieve and analyze Nx Cloud data with read-only API calls."
