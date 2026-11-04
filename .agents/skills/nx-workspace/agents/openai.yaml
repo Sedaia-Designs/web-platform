@@ -1,4 +1,0 @@
-interface:
-  display_name: "Nx Workspace"
-  short_description: "Explore Nx projects, targets, and dependencies"
-  default_prompt: "Use $nx-workspace to inspect this workspace and explain its projects, targets, or dependencies."

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Add Project Font"
-  short_description: "Install local fonts with licenses and font-face styles"
-  default_prompt: "Use $add-project-font to download, license, and register a font in the target project."

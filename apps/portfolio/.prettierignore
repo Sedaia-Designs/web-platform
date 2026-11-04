@@ -1,4 +1,4 @@
 dist/
 node_modules/
-.agents/
+.claude/
 pnpm-lock.yaml

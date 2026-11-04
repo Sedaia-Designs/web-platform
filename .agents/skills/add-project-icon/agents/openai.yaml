@@ -1,4 +1,0 @@
-interface:
-  display_name: "Add Project Icon"
-  short_description: "Add and normalize SVG icons for IconBundle"
-  default_prompt: "Use $add-project-icon to source, size, and register an SVG icon in this project."
