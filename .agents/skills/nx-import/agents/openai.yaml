@@ -1,4 +1,0 @@
-interface:
-  display_name: "Nx Import"
-  short_description: "Import repositories into an Nx workspace"
-  default_prompt: "Use $nx-import to bring the requested repository into this Nx workspace while preserving history."

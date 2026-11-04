@@ -8,10 +8,8 @@
 **/dist
 **/coverage
 **/build
-.agents/skills
-.opencode/skills
-**/.agents/skills
-**/.opencode/skills
+.claude/skills
+**/.claude/skills
 pnpm-lock.yaml
 **/file-routes.d.ts
 **/.svelte-kit

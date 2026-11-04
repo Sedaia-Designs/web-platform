@@ -1,4 +1,0 @@
-interface:
-  display_name: "Monitor CI"
-  short_description: "Track Nx Cloud CI and self-healing fixes"
-  default_prompt: "Use $monitor-ci to monitor CI for the current branch and handle any self-healing fixes."
