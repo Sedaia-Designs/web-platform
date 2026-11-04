@@ -33,6 +33,7 @@ jobs:
                       apps/api/gradle/wrapper/gradle-wrapper.properties
             - run: pnpm install --frozen-lockfile
             - run: pnpm audit --audit-level high
+            - run: pnpm --filter @sedaia/business-svelte exec playwright install --with-deps chromium
             - run: npx nx sync:check
             - run: npx nx run-many -t eslint:lint
             - run: npx eslint eslint.config.mjs .github
