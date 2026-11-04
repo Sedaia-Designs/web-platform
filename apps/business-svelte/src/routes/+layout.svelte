@@ -5,8 +5,6 @@
     import Navbar from "#lib/components/routing/navbar/Navbar.svelte";
 
     let { children }: LayoutProps = $props();
-
-    export const prerender = true
 </script>
 
 <svelte:head>
