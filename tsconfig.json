@@ -7,6 +7,9 @@
             "path": "./apps/business"
         },
         {
+            "path": "./apps/business-svelte"
+        },
+        {
             "path": "./apps/portfolio"
         },
         {
@@ -17,6 +20,9 @@
         },
         {
             "path": "./packages/cdnHelpers"
+        },
+        {
+            "path": "./packages/ui-svelte"
         }
     ],
     "compilerOptions": {}
