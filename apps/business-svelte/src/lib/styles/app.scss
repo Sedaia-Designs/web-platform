@@ -3,10 +3,14 @@
 @use 'tailwind';
 
 :root {
+    // Colors
+    --color-surface-0: var(--color-zinc-800);
+    --color-surface-1: var(--color-zinc-700);
 
-    // Navigation
-    --nav-container-bg: var(--color-gray-900);
-    --nav--text-primary: var(--color-gray-50);
+    --color-surface-nav: var(--color-mauve-800);
+
+    // _Navigation
+    --nav-text-primary: var(--color-gray-50);
 }
 
 * {
@@ -22,6 +26,7 @@
 body {
     margin: 0;
     font-family: var(--font-sans), sans-serif;
+    background-color: var(--color-surface-0)
 }
 
 @media (prefers-reduced-motion) {
