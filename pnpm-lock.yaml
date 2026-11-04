@@ -347,6 +347,9 @@ importers:
       playwright:
         specifier: ^1.60.0
         version: 1.64.1
+      sass:
+        specifier: ^1.105.1
+        version: 1.105.1
       svelte:
         specifier: ^5.57.2
         version: 5.57.3(@typescript-eslint/types@8.71.0)
