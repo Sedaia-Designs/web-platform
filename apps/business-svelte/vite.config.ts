@@ -5,6 +5,9 @@ import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
+// Paths proxied to https://assets.sedaia-designs.org (keep in sync with `server.proxy`)
+const cdnPathPattern = /^\/(images|downloads)\/|^\/creations\/[0-9]{4}\//;
+
 export default defineConfig({
     plugins: [
         sveltekit({
@@ -18,6 +21,14 @@ export default defineConfig({
                         : true,
             },
             adapter: adapter(),
+            prerender: {
+                handleHttpError: ({ status, path, message }) => {
+                    // CDN assets are served through the dev proxy below and the rewrites in the root
+                    // vercel.json, so they don't exist at build time; any other broken link fails the build.
+                    if (status === 404 && cdnPathPattern.test(path)) return;
+                    throw new Error(message);
+                },
+            },
         }),
     ],
     css: {

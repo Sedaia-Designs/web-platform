@@ -24,30 +24,30 @@
         align-content: center;
         text-align: center;
         display: inline-block;
-        color: var(--nav--text-primary);
+        color: var(--nav-text-primary);
         text-decoration: none;
         border-radius: 1.5rem;
 
 
         &.active {
             $color: hsl(314 100% 92%);
-            box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 75%), 0 -.1rem 0 inset hsla(from $color h s l / 50%);
+            box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 30%), 0 -.1rem 0 inset hsla(from $color h s l / 25%);
             background-image: linear-gradient(
                     to top,
-                    hsla(from $color h s l / 30%),
-                    transparent,
-                    hsla(from $color h s l / 30%),
+                    hsla(from $color h s l / 15%),
+                    hsla(from $color h s l / 5%),
+                    hsla(from $color h s l / 15%),
             );
         }
 
         &:hover {
             $color: hsl(220 100% 90%);
-            box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 75%), 0 -.1rem 0 inset hsla(from $color h s l / 50%);
+            box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 30%), 0 -.1rem 0 inset hsla(from $color h s l / 25%);
             background-image: linear-gradient(
                     to top,
-                    hsla(from $color h s l / 30%),
-                    transparent,
-                    hsla(from $color h s l / 30%),
+                    hsla(from $color h s l / 15%),
+                    hsla(from $color h s l / 5%),
+                    hsla(from $color h s l / 15%),
             );
         }
     }
