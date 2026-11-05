@@ -137,6 +137,14 @@
             </span>
         </div>
         <div class="extra">
+            <Anchor
+                class="portfolio"
+                href="https://sakura-sedaia.com"
+                onmouseenter={close}
+                onfocus={close}
+            >
+                Portfolio<IconBundle name="heart-book" />
+            </Anchor>
             {#each navbarSocialLinks as social (social.href)}
                 <Anchor
                     class="social"
@@ -259,6 +267,22 @@
                         );
                     }
                 }
+
+                // Text pill to the portfolio site, the same height as the round buttons beside it
+                :global(.portfolio) {
+                    @include mixins.glass-button;
+
+                    min-height: 2.25rem;
+                    padding-inline: 0.875rem;
+                    font-size: var(--text-sm);
+                }
+            }
+        }
+
+        // Phones: the ribbon is too narrow for the portfolio label beside the routes
+        @media (width < 48rem) {
+            .nav-ribbon .extra :global(.portfolio) {
+                display: none;
             }
         }
 
