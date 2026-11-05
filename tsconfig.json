@@ -20,6 +20,9 @@
         },
         {
             "path": "./packages/cdnHelpers"
+        },
+        {
+            "path": "./packages/icons"
         }
     ],
     "compilerOptions": {}
