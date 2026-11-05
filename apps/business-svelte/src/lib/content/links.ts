@@ -1,6 +1,6 @@
 // Social and contact links shared by the navbar and page sections.
 
-import type { IconName } from '#lib/components/layout/Icon.svelte';
+import type { IconName } from '@sedaia/icons/svelte';
 
 export interface ExternalLink {
     label: string;

@@ -1,6 +1,6 @@
 <script lang="ts">
     import Anchor, { isExternalHref } from '#lib/components/routing/Anchor.svelte';
-    import Icon from '#lib/components/layout/Icon.svelte';
+    import { IconBundle } from '@sedaia/icons/svelte';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
     import { contactLinks } from '#lib/content/links.ts';
 
@@ -28,7 +28,7 @@
             <li>
                 <Anchor class="method" href={contact.href}>
                     {#if contact.icon}
-                        <span class="badge"><Icon name={contact.icon} /></span>
+                        <span class="badge"><IconBundle name={contact.icon} /></span>
                     {/if}
                     <span class="text">
                         <span class="label">
