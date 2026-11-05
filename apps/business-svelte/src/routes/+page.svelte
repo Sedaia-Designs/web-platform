@@ -239,7 +239,7 @@
         <dl class="stack">
             {#each techStacks as stack (stack.title)}
                 <div>
-                    <dt>{stack.title}</dt>
+                    <dt class="eyebrow">{stack.title}</dt>
                     <dd>
                         {#each stack.items as item, i (item.label)}
                             {#if i > 0}<span aria-hidden="true">
@@ -305,10 +305,6 @@
 
     .eyebrow {
         margin: 0 0 0.5rem;
-        color: var(--color-accent-0);
-        font-size: var(--text-sm);
-        letter-spacing: var(--tracking-widest);
-        text-transform: uppercase;
     }
 
     // Two crafts: one panel per discipline
@@ -377,9 +373,7 @@
     }
 
     .service-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
+        @include mixins.list-reset;
 
         li + li {
             margin-top: 1rem;
@@ -399,9 +393,8 @@
     }
 
     .chips {
-        list-style: none;
-        margin: auto 0 0;
-        padding: 0;
+        @include mixins.list-reset;
+        margin-top: auto;
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
@@ -519,13 +512,6 @@
         align-content: start;
         gap: 1rem;
 
-        dt {
-            color: var(--color-accent-0);
-            font-size: var(--text-sm);
-            letter-spacing: var(--tracking-widest);
-            text-transform: uppercase;
-        }
-
         dd {
             margin: 0.25rem 0 0;
 
@@ -562,9 +548,7 @@
     }
 
     .contact-links {
-        list-style: none;
-        margin: 0;
-        padding: 0;
+        @include mixins.list-reset;
         display: flex;
         flex-wrap: wrap;
         gap: 0.75rem;
