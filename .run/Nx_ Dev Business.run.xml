@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Nx: Dev Business" type="NxRunConfigurationType">
-    <option name="nx-projects" value="@sedaia/business" />
+    <option name="nx-projects" value="@sedaia/business-svelte" />
     <option name="nx-targets" value="dev,watch-deps" />
     <option name="nx-target-configuration" value="" />
     <envs />
