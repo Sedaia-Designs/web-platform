@@ -22,6 +22,9 @@
     "nx": {
         "name": "ui"
     },
+    "dependencies": {
+        "@sedaia/icons": "workspace:*"
+    },
     "peerDependencies": {
         "@solidjs/web": "^2.0.0-rc.18",
         "solid-js": "^2.0.0-rc.18"

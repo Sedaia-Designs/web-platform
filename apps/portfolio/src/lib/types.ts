@@ -1,11 +1,11 @@
-import { IconNames } from '@sedaia/ui';
+import type { IconName } from '@sedaia/icons/solid';
 
 export type ContactType = 'email' | 'discord_user' | 'telegram';
 
 export type ContactResponse = {
   type: ContactType;
   label: string;
-  icon: IconNames;
+  icon: IconName;
   value: string;
   href: string;
 };

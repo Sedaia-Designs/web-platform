@@ -1,6 +1,7 @@
 import { Title } from '@solidjs/meta';
 import StandardHeader from '~/components/sections/shared/standard-header';
-import { Anchor, IconBundle } from '@sedaia/ui';
+import { IconBundle } from '@sedaia/icons/solid';
+import { Anchor } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 
 export default function Contact() {
