@@ -1,6 +1,7 @@
 <script lang="ts">
     import NavItem from '#lib/components/routing/navbar/NavItem.svelte';
     import Subrouter from '#lib/components/routing/navbar/Subrouter.svelte';
+    import MobileNav from '#lib/components/routing/navbar/MobileNav.svelte';
     import {
         siteHref,
         subrouteGroups,
@@ -171,6 +172,9 @@
                     <IconBundle name={social.icon} />
                 </Anchor>
             {/each}
+            <div class="mobile-only">
+                <MobileNav routes={ribbonRoutes} {linkOrigin} />
+            </div>
         </div>
     </div>
     <!-- Keyboard handling for the links inside the subroutes; each link is focusable itself -->
@@ -284,7 +288,8 @@
                 }
 
                 // Text pill to the portfolio site, the same height as the round buttons beside it
-                :global(.portfolio) {
+                // Only the ribbon's own pill, not the one in the mobile menu
+                > :global(.portfolio) {
                     @include mixins.glass-button;
 
                     min-height: 2.25rem;
@@ -294,9 +299,26 @@
             }
         }
 
-        // Phones: the ribbon is too narrow for the portfolio label beside the routes
+        // Phones: the routes and the portfolio label move into the hamburger menu (MobileNav.svelte),
+        // which lists the subroute links without their previews
         @media (width < 48rem) {
-            .nav-ribbon .extra :global(.portfolio) {
+            .nav-ribbon {
+                grid-template-columns: auto 1fr;
+            }
+
+            .nav-ribbon .router,
+            .nav-ribbon .extra > :global(.portfolio),
+            .expanded-router {
+                display: none;
+            }
+        }
+
+        .mobile-only {
+            display: contents;
+        }
+
+        @media (width >= 48rem) {
+            .mobile-only {
                 display: none;
             }
         }
