@@ -1,15 +1,28 @@
 // Global styles for the business app, imported once in `src/routes/+layout.svelte`.
 @use 'mixins';
 @use 'tailwind';
+@use 'fonts';
 
 :root {
     // Colors
     --color-surface-0: var(--color-zinc-800);
     --color-surface-1: var(--color-zinc-700);
+    --color-surface-2: var(--color-mauve-700);
+
+    --color-text-0: var(--color-gray-50);
+    --color-text-1: var(--color-zinc-300);
+    --color-accent-0: var(--color-fuchsia-200);
+    --color-accent-1: var(--color-fuchsia-400);
 
     --color-surface-nav: var(--color-mauve-800);
 
+    // Typography (brand fonts are declared in _fonts.scss)
+    --font-heading: 'Montserrat', var(--font-sans);
+    --font-body: 'Play', var(--font-sans);
+    --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
     // _Navigation
+    --nav-ribbon-height: 3rem;
     --nav-text-primary: var(--color-gray-50);
 }
 
@@ -25,8 +38,26 @@
 
 body {
     margin: 0;
-    font-family: var(--font-sans), sans-serif;
-    background-color: var(--color-surface-0)
+    font-family: var(--font-body), sans-serif;
+    line-height: var(--leading-normal);
+    color: var(--color-text-0);
+    background-color: var(--color-surface-0);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: var(--font-heading), sans-serif;
+}
+
+code,
+kbd,
+pre,
+samp {
+    font-family: var(--font-mono), monospace;
 }
 
 @media (prefers-reduced-motion) {
