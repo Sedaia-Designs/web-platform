@@ -1,11 +1,11 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import RenderModal from '#lib/components/creations/RenderModal.svelte';
     import {
+        RenderModal,
         getLatestRenders,
         renderAssetUrl,
         type RenderCatalog,
-    } from '#lib/api/renders.ts';
+    } from '@sedaia/ui-svelte';
 
     const RENDER_COUNT = 5;
 

@@ -2,7 +2,7 @@
     // Error page for every route, including unknown URLs (404). It renders in the root layout, outside
     // the (site) group, so it adds the business chrome itself.
     import { page } from '$app/state';
-    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import { Anchor } from '@sedaia/ui-svelte';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
     import SiteShell from '#lib/components/layout/SiteShell.svelte';
 

@@ -1,11 +1,9 @@
 <script lang="ts">
-    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import { Anchor, PageMeta, cdnUrl } from '@sedaia/ui-svelte';
     import { onMount } from 'svelte';
     import { getDownloadCatalog } from '#lib/api/products.ts';
     import { products } from '#lib/content/products/index.ts';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
-    import PageMeta from '#lib/components/layout/PageMeta.svelte';
-    import { cdnUrl } from '#lib/cdn.ts';
 
     interface ProductUpdate {
         product: string;

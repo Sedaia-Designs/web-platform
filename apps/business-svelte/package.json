@@ -16,6 +16,7 @@
     "dependencies": {
         "@sedaia/icons": "workspace:*",
         "@sedaia/seoHelpers": "workspace:*",
+        "@sedaia/ui-svelte": "workspace:*",
         "@vercel/analytics": "^2.0.1"
     },
     "devDependencies": {

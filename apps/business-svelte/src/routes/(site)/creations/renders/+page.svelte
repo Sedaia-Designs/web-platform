@@ -1,15 +1,15 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import Anchor from '#lib/components/routing/Anchor.svelte';
-    import PageHeader from '#lib/components/layout/PageHeader.svelte';
-    import PageMeta from '#lib/components/layout/PageMeta.svelte';
-    import RenderModal from '#lib/components/creations/RenderModal.svelte';
     import {
+        Anchor,
+        PageMeta,
+        RenderModal,
         getRenderCatalog,
         groupRendersByYear,
         renderAssetUrl,
         type RenderCatalog,
-    } from '#lib/api/renders.ts';
+    } from '@sedaia/ui-svelte';
+    import PageHeader from '#lib/components/layout/PageHeader.svelte';
 
     const PLACEHOLDER_COUNT = 8;
 

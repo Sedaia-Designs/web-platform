@@ -1,10 +1,7 @@
 <script lang="ts">
     import HomeHeader from '#lib/components/home/HomeHeader.svelte';
-    import Anchor from '#lib/components/routing/Anchor.svelte';
-    import { contactLinks } from '#lib/content/links.ts';
+    import { Anchor, contactLinks, cdnUrl, PageMeta } from '@sedaia/ui-svelte';
     import RenderShowcase from '#lib/components/home/RenderShowcase.svelte';
-    import { cdnUrl } from '#lib/cdn.ts';
-    import PageMeta from '#lib/components/layout/PageMeta.svelte';
 
     const webServices = [
         {

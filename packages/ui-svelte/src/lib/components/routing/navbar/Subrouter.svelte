@@ -64,7 +64,7 @@
 </div>
 
 <style lang="scss">
-    @use 'mixins';
+    @use '../../../styles/mixins';
 
     // Container for the queries here and in SubroutePreview.svelte, so the layout responds to the
     // subrouter's own width rather than the viewport

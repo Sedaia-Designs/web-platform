@@ -1,6 +1,5 @@
 // Subroutes shown in the expanded navbar, ported from the SolidJS business app's subrouters.
-// Image paths are root-relative; the Vite dev/preview proxy and production rewrites serve them
-// from assets.sedaia-designs.org.
+// Image paths are root-relative CDN paths; SubroutePreview turns them into URLs with `cdnUrl`.
 
 import { socialLinks } from '#lib/content/links.ts';
 

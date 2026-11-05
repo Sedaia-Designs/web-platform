@@ -1,4 +1,5 @@
-// Global styles for the business app, imported once in `src/routes/+layout.svelte`.
+// Global styles for both Sedaia sites, imported once in each app's `src/routes/+layout.svelte` as
+// `@sedaia/ui-svelte/styles/app.scss`.
 @use 'mixins';
 @use 'tailwind';
 @use 'fonts';
@@ -21,7 +22,9 @@
     // Typography (brand fonts are declared in _fonts.scss)
     --font-heading: 'Montserrat', var(--font-sans);
     --font-body: 'Play', var(--font-sans);
-    --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-mono:
+        'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Monaco,
+        Consolas, monospace;
 
     // _Navigation
     --nav-ribbon-height: 3rem;

@@ -3,7 +3,7 @@
     // Children supply the `<section>`s; headings and paragraphs inside them are styled here.
     import type { Snippet } from 'svelte';
     import PageHeader from './PageHeader.svelte';
-    import PageMeta from './PageMeta.svelte';
+    import { PageMeta } from '@sedaia/ui-svelte';
 
     let {
         title,

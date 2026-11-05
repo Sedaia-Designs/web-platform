@@ -1,7 +1,6 @@
 <script lang="ts">
     // Site footer: link columns for every section of the site, then the copyright and legal links.
-    import Anchor from '#lib/components/routing/Anchor.svelte';
-    import { socialLinks } from '#lib/content/links.ts';
+    import { Anchor, siteOrigins, socialLinks } from '@sedaia/ui-svelte';
     import { products } from '#lib/content/products/index.ts';
 
     interface FooterLink {
@@ -15,7 +14,7 @@
             links: [
                 { label: 'Home', href: '/' },
                 { label: 'Contact', href: '/contact' },
-                { label: 'Portfolio', href: 'https://sakura-sedaia.com' },
+                { label: 'Portfolio', href: `${siteOrigins.portfolio}/` },
             ],
         },
         {

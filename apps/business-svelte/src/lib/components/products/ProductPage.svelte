@@ -1,11 +1,10 @@
 <script lang="ts">
-    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import { Anchor, PageMeta } from '@sedaia/ui-svelte';
     import ProductDownloads from './ProductDownloads.svelte';
     import ProductFeatures from './ProductFeatures.svelte';
     import ProductHeader from './ProductHeader.svelte';
     import ProductSection from './ProductSection.svelte';
     import RichText from './RichText.svelte';
-    import PageMeta from '#lib/components/layout/PageMeta.svelte';
     import type { Product } from '#lib/content/products/index.ts';
 
     // Shared layout of every `/products/<category>/[slug]` page, populated from the product's JSON.

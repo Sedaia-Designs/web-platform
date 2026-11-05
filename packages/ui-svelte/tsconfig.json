@@ -1,0 +1,25 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "composite": false,
+        "declaration": false,
+        "declarationMap": false,
+        "emitDeclarationOnly": false,
+        "noEmit": true,
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "allowImportingTsExtensions": true,
+        "verbatimModuleSyntax": true,
+        "types": ["vite/client", "vitest/browser"],
+        "lib": ["es2022", "dom", "dom.iterable"]
+    },
+    "include": ["src", "vite.config.ts", "svelte.config.js"],
+    "references": [
+        {
+            "path": "../icons"
+        },
+        {
+            "path": "../seoHelpers"
+        }
+    ]
+}
