@@ -110,6 +110,8 @@
         if (version) url.searchParams.set('version', version);
         else url.searchParams.delete('version');
         url.hash = '';
+        // Only the query changes, on a URL built from the current page, so it is already resolved
+        // eslint-disable-next-line svelte/no-navigation-without-resolve
         void goto(url, { replace: true, reset: false });
     }
 </script>
