@@ -4,8 +4,19 @@
     import type { LayoutProps } from './$types';
     import Navbar from '#lib/components/routing/navbar/Navbar.svelte';
     import Footer from '#lib/components/layout/Footer.svelte';
+    import { onMount } from 'svelte';
+    import { dev } from '$app/env';
+    // The generic entry, not `@vercel/analytics/sveltekit`: that one imports `$app/stores`, which
+    // SvelteKit 3 removed. The injected script tracks client-side navigations itself.
+    import { inject } from '@vercel/analytics';
 
     let { children }: LayoutProps = $props();
+
+    // Production only: in development, inject() loads its debug script from
+    // va.vercel-scripts.com, which the public asset rules do not allow.
+    onMount(() => {
+        if (!dev) inject({ mode: 'production' });
+    });
 </script>
 
 <svelte:head>
