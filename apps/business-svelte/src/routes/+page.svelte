@@ -245,6 +245,8 @@
                     <dd>
                         {#each stack.items as item, i (item.label)}
                             {#if i > 0}
+                                <!-- Svelte trims spaces at the edges of an element, so the leading space is an expression -->
+                                <!-- eslint-disable-next-line svelte/no-useless-mustaches -->
                                 <span aria-hidden="true">{' -'}</span>
                             {/if}
                             <Anchor href={item.href}>{item.label}</Anchor>

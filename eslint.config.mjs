@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tsParser from '@typescript-eslint/parser';
 import prettier from 'eslint-plugin-prettier';
+import svelte from 'eslint-plugin-svelte';
 
 export default [
     {
@@ -36,6 +37,31 @@ export default [
         rules: {
             ...js.configs.recommended.rules,
             'no-undef': 'off',
+            'prettier/prettier': 'error',
+        },
+    },
+    // Svelte components and runes modules. `prettier` turns off the plugin's formatting rules,
+    // since prettier-plugin-svelte formats these files through `prettier/prettier`.
+    ...svelte.configs.recommended,
+    ...svelte.configs.prettier,
+    {
+        files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
+        plugins: { prettier },
+        languageOptions: {
+            parserOptions: {
+                // Parses `<script lang="ts">` blocks and `.svelte.ts` modules
+                parser: tsParser,
+                extraFileExtensions: ['.svelte'],
+            },
+        },
+        rules: {
+            ...js.configs.recommended.rules,
+            // TypeScript and svelte-check already report undefined names, including globals
+            'no-undef': 'off',
+            // The core rule counts parameter names in TypeScript function types, e.g. the
+            // `href` in `onhover?: (href: string) => void`, as unused. `_` marks an unused
+            // `{#each}` item.
+            'no-unused-vars': ['error', { args: 'none', varsIgnorePattern: '^_' }],
             'prettier/prettier': 'error',
         },
     },
