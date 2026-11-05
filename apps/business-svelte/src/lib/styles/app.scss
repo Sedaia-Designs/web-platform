@@ -60,6 +60,17 @@ samp {
     font-family: var(--font-mono), monospace;
 }
 
+// Default looks for the classes Anchor (#lib/components/routing/Anchor.svelte) adds to its link:
+// `.link` for text links and `.button` for `emboss` links. They sit inside :where() so they have
+// zero specificity, and any class a component styles on an Anchor overrides them.
+:where(a.link) {
+    color: var(--color-accent-0);
+}
+
+:where(a.button) {
+    @include mixins.glass-button;
+}
+
 @media (prefers-reduced-motion) {
     * {
         transition-duration: 0ms;

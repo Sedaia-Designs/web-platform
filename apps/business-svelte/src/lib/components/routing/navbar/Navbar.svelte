@@ -3,6 +3,7 @@
     import Subrouter from "#lib/components/routing/navbar/Subrouter.svelte";
     import { subrouteGroups } from "#lib/components/routing/navbar/subroutes.ts";
     import logo from "#lib/assets/sedaia-logo.svg";
+    import Anchor from "#lib/components/routing/Anchor.svelte";
 
     // Routes that open the expanded router when hovered
     const expandableRoutes = new Set(subrouteGroups.map((group) => group.href));
@@ -20,9 +21,9 @@
 <nav data-expanded={expanded} onmouseleave={() => (hoveredRoute = null)}>
     <div class="nav-ribbon">
         <div class="branding">
-            <a class="logo" href="/" aria-label="Sedaia Designs home">
+            <Anchor class="logo" href="/" aria-label="Sedaia Designs home">
                 <img src={logo} alt="" width="16" height="16" />
-            </a>
+            </Anchor>
         </div>
         <div class="router">
             <NavItem href="/" onhover={setHoveredRoute}>Home</NavItem>
@@ -74,7 +75,8 @@
                 padding-inline-start: 0.75rem;
             }
 
-            .logo {
+            // Rendered by Anchor, so reached with :global
+            :global(.logo) {
                 display: inline-grid;
                 place-items: center;
                 width: 2.25rem;
@@ -93,13 +95,14 @@
                     outline: 0.125rem solid var(--color-accent-0);
                     outline-offset: 0.125rem;
                 }
+            }
 
-                img {
-                    width: 1.5rem;
-                    height: 1.5rem;
-                    // Keep the pixel-art logo crisp when scaled up
-                    image-rendering: pixelated;
-                }
+            // Scoped selectors can't follow :global(.logo), so the logo image is styled from .branding
+            .branding img {
+                width: 1.5rem;
+                height: 1.5rem;
+                // Keep the pixel-art logo crisp when scaled up
+                image-rendering: pixelated;
             }
 
 

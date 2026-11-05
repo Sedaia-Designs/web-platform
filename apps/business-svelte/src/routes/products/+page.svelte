@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Anchor from '#lib/components/routing/Anchor.svelte';
     import { onMount } from 'svelte';
     import { getDownloadCatalog } from '#lib/api/products.ts';
     import { products } from '#lib/content/products/index.ts';
@@ -72,7 +73,7 @@
     <ul class="product-grid">
         {#each products as product (product.href)}
             <li>
-                <a class="product-card" href={product.href}>
+                <Anchor class="product-card" href={product.href}>
                     <img src={product.headerImage.src} alt="" loading="lazy" />
                     <span class="card-content">
                         <span class="kind">{product.kind}</span>
@@ -80,7 +81,7 @@
                         <span class="description">{product.description}</span>
                         <span class="more">Explore product <span aria-hidden="true">→</span></span>
                     </span>
-                </a>
+                </Anchor>
             </li>
         {/each}
     </ul>
@@ -96,7 +97,7 @@
             <ul class="updates">
                 {#each list as update (update.href)}
                     <li>
-                        <a href={update.href}>
+                        <Anchor href={update.href}>
                             <span>
                                 <strong>{update.product}</strong>
                                 <span class="detail">{update.channel} · {update.version}</span>
@@ -104,7 +105,7 @@
                             <time datetime={new Date(update.timestamp).toISOString().slice(0, 10)}>
                                 {update.date}
                             </time>
-                        </a>
+                        </Anchor>
                     </li>
                 {:else}
                     <li class="empty">No dated updates are available yet.</li>
@@ -131,10 +132,6 @@
         }
     }
 
-    .lead {
-        margin: 0 0 1.5rem;
-        color: var(--color-text-1);
-    }
 
     .product-grid {
         list-style: none;
@@ -145,7 +142,8 @@
         gap: 1.5rem;
     }
 
-    .product-card {
+    // Anchor renders the cards and update rows, so they are reached with :global
+    .product-grid :global(.product-card) {
         display: flex;
         flex-direction: column;
         height: 100%;
@@ -167,13 +165,14 @@
             outline: 0.125rem solid var(--color-accent-0);
             outline-offset: 0.125rem;
         }
+    }
 
-        img {
-            display: block;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            object-fit: cover;
-        }
+    // Scoped selectors can't follow :global(.product-card), so card images are styled from the grid
+    .product-grid img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
     }
 
     .card-content {
@@ -216,7 +215,7 @@
             border-top: 1px solid var(--color-surface-2);
         }
 
-        a {
+        :global(.link) {
             display: flex;
             justify-content: space-between;
             gap: 1rem;
@@ -249,7 +248,7 @@
     }
 
     @media (width < 40rem) {
-        .updates a {
+        .updates :global(.link) {
             flex-direction: column;
             gap: 0.25rem;
         }
