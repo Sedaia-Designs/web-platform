@@ -2,7 +2,7 @@
     // Download panel of a product page: a release card (channel, version, build, download, facts)
     // beside the changes summary. The selection lives in `?branch=&version=` so release links can
     // deep-link here.
-    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import { Anchor } from '@sedaia/ui-svelte';
     import { onMount } from 'svelte';
     import { browser } from '$app/env';
     import { goto } from '$app/navigation';

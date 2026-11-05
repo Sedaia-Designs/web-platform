@@ -11,13 +11,14 @@
     import { IconBundle, type IconName } from '@sedaia/icons/svelte';
     import { socialLinks, type ExternalLink } from '#lib/content/links.ts';
     import { tick } from 'svelte';
+    import { siteOrigins } from '#lib/sites.ts';
 
     let {
         linkOrigin = '',
     }: {
         /**
-         * Origin prefixed to the links to the site's own pages, for a navbar shown on another domain
-         * (the portfolio on the personal domain). They still open in the same tab.
+         * Origin prefixed to the links to the business site's pages, for the navbar on the portfolio
+         * site (`siteOrigins.business`). They still open in the same tab.
          */
         linkOrigin?: string;
     } = $props();
@@ -155,7 +156,8 @@
         <div class="extra">
             <Anchor
                 class="portfolio"
-                href="/portfolio"
+                href={`${siteOrigins.portfolio}/`}
+                external={false}
                 onmouseenter={close}
                 onfocus={close}
             >
@@ -201,7 +203,7 @@
 </nav>
 
 <style lang="scss">
-    @use 'mixins';
+    @use '../../../styles/mixins';
 
     nav {
         // Overlay the page content; +layout.svelte offsets <main> by the ribbon height

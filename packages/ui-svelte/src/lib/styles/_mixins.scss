@@ -1,4 +1,5 @@
-// Shared mixins. Use from any component with `@use 'mixins';`.
+// Shared mixins. App components use `@use 'mixins';` (each app's vite.config.ts adds this folder to
+// the SCSS load paths); components in this package use a relative path.
 @mixin glass(
     $blur: 2px,
     $outline-width: 0.5px,
@@ -18,7 +19,10 @@
 }
 
 // Pill-shaped glass button, matching the navbar items. Apply to `a` or `button`.
-@mixin glass-button($color: hsl(314 100% 92%), $hover-color: hsl(220 100% 90%)) {
+@mixin glass-button(
+    $color: hsl(314 100% 92%),
+    $hover-color: hsl(220 100% 90%)
+) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -102,7 +106,9 @@
         &:hover,
         &:focus-visible {
             transform: translateY(-2px);
-            filter: drop-shadow(0 0 0.5rem hsl(from var(--color-accent-1) h s l / 40%));
+            filter: drop-shadow(
+                0 0 0.5rem hsl(from var(--color-accent-1) h s l / 40%)
+            );
         }
     }
 }

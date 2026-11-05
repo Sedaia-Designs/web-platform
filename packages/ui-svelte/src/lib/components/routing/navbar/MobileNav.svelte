@@ -13,6 +13,7 @@
         siteHref,
         subrouteGroups,
     } from '#lib/components/routing/navbar/subroutes.ts';
+    import { siteOrigins } from '#lib/sites.ts';
 
     let {
         routes,
@@ -181,7 +182,11 @@
                     </li>
                 {/each}
                 <li class="portfolio-item">
-                    <Anchor class="portfolio" href="/portfolio">
+                    <Anchor
+                        class="portfolio"
+                        href={`${siteOrigins.portfolio}/`}
+                        external={false}
+                    >
                         Portfolio<IconBundle name="heart-book" />
                     </Anchor>
                 </li>
@@ -191,7 +196,7 @@
 </div>
 
 <style lang="scss">
-    @use 'mixins';
+    @use '../../../styles/mixins';
 
     .mobile-nav {
         display: contents;

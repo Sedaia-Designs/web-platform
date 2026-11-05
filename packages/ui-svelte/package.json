@@ -1,0 +1,53 @@
+{
+    "name": "@sedaia/ui-svelte",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "description": "Svelte components, styles, and helpers shared by the Sedaia SvelteKit sites",
+    "license": "MIT",
+    "scripts": {
+        "typecheck": "svelte-check --tsconfig ./tsconfig.json",
+        "test": "vitest run"
+    },
+    "sideEffects": [
+        "**/*.svelte",
+        "**/*.scss"
+    ],
+    "exports": {
+        "./package.json": "./package.json",
+        ".": {
+            "types": "./src/lib/index.ts",
+            "svelte": "./src/lib/index.ts",
+            "default": "./src/lib/index.ts"
+        },
+        "./config": {
+            "types": "./src/lib/config.ts",
+            "default": "./src/lib/config.ts"
+        },
+        "./styles/*": "./src/lib/styles/*"
+    },
+    "imports": {
+        "#lib/*": "./src/lib/*"
+    },
+    "dependencies": {
+        "@sedaia/icons": "workspace:*",
+        "@sedaia/seoHelpers": "workspace:*"
+    },
+    "peerDependencies": {
+        "@sveltejs/kit": "^3.0.0",
+        "svelte": "^5.0.0"
+    },
+    "devDependencies": {
+        "@sveltejs/kit": "^3.0.0",
+        "@sveltejs/vite-plugin-svelte": "^7.2.0",
+        "@vitest/browser-playwright": "~5.0.5",
+        "playwright": "^1.60.0",
+        "sass": "^1.105.1",
+        "svelte": "^5.57.2",
+        "svelte-check": "^4.6.0",
+        "typescript": "~6.0.3",
+        "vite": "^8.3.5",
+        "vitest": "~5.0.5",
+        "vitest-browser-svelte": "^3.1.0"
+    }
+}

@@ -4,7 +4,12 @@ import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import { CDN_ORIGIN } from './src/lib/cdn.ts';
+import { CDN_ORIGIN, deploymentFor } from '@sedaia/ui-svelte/config';
+
+// The shared global styles and mixins, so components can `@use 'mixins'`
+const sharedStyles = fileURLToPath(
+    new URL('.', import.meta.resolve('@sedaia/ui-svelte/styles/app.scss')),
+);
 
 export default defineConfig({
     plugins: [
@@ -42,13 +47,17 @@ export default defineConfig({
             },
         }),
     ],
+    define: {
+        // Which deployment links to the portfolio site point at; see @sedaia/ui-svelte's sites.ts
+        __SEDAIA_DEPLOYMENT__: JSON.stringify(
+            deploymentFor(process.env.VERCEL_ENV),
+        ),
+    },
     css: {
         preprocessorOptions: {
             scss: {
                 // Lets components `@use 'mixins'` without relative paths.
-                loadPaths: [
-                    fileURLToPath(new URL('./src/lib/styles', import.meta.url)),
-                ],
+                loadPaths: [sharedStyles],
             },
         },
     },

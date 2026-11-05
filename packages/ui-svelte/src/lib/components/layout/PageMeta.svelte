@@ -1,23 +1,24 @@
 <script lang="ts">
     // A page's document title, description, canonical URL, and Open Graph and Twitter card tags.
-    // Every page renders one. The canonical URL is on the production business domain, so copies of a
-    // page served on other hosts (the dev hosts, the personal domain) point search engines back to it.
+    // Every page renders one. The canonical URL is on the site's production domain, so copies of a
+    // page served on other hosts (the dev hosts, preview deployments) point search engines back to it.
     import { page } from '$app/state';
     import { openGraphTags } from '@sedaia/seoHelpers';
     import { cdnUrl } from '#lib/cdn.ts';
     import {
         DEFAULT_SHARE_IMAGE,
-        SITE_NAME,
-        SITE_ORIGIN,
+        canonicalOrigins,
+        siteNames,
         type ShareImage,
-    } from '#lib/site.ts';
+        type SiteKey,
+    } from '#lib/sites.ts';
 
     let {
         title,
         description,
         image,
         type = 'website',
-        siteName = SITE_NAME,
+        site = 'business',
         canonical,
     }: {
         /** Page title, without the site name; omit it on the home page */
@@ -26,12 +27,16 @@
         /** Defaults to the site's shared render */
         image?: ShareImage;
         type?: 'website' | 'article' | 'profile';
-        siteName?: string;
-        /** Absolute canonical URL; defaults to this page's path on the business domain */
+        /** The site the page belongs to, for its name and canonical domain */
+        site?: SiteKey;
+        /** Absolute canonical URL; defaults to this page's path on the site's production domain */
         canonical?: string;
     } = $props();
 
-    const url = $derived(canonical ?? `${SITE_ORIGIN}${page.url.pathname}`);
+    const siteName = $derived(siteNames[site]);
+    const url = $derived(
+        canonical ?? `${canonicalOrigins[site]}${page.url.pathname}`,
+    );
     const shareImage = $derived(image ?? DEFAULT_SHARE_IMAGE);
     const tags = $derived(
         openGraphTags({

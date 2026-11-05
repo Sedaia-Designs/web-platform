@@ -2,10 +2,7 @@
     // A render from the API catalog on the portfolio: its name, preview, and description. Selecting
     // the preview calls `onopen`, which shows the shared RenderModal. Ported from
     // apps/portfolio/src/components/sections/parts/render-card.tsx.
-    import {
-        renderAssetUrl,
-        type RenderCatalogEntry,
-    } from '#lib/api/renders.ts';
+    import { renderAssetUrl, type RenderCatalogEntry } from '@sedaia/ui-svelte';
 
     let { render, onopen }: { render: RenderCatalogEntry; onopen: () => void } =
         $props();

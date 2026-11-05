@@ -4,17 +4,20 @@
     // to the top, so visitors can reach the rest of the site. The personal domain serves it as its
     // home page through `src/hooks.ts` and the root vercel.json.
     import { onMount } from 'svelte';
-    import Navbar from '#lib/components/routing/navbar/Navbar.svelte';
+    import {
+        Navbar,
+        RenderModal,
+        getLatestRenders,
+        type RenderCatalog,
+        Anchor,
+        cdnUrl,
+        PageMeta,
+    } from '@sedaia/ui-svelte';
     import { IconBundle } from '@sedaia/icons/svelte';
-    import RenderModal from '#lib/components/creations/RenderModal.svelte';
-    import { getLatestRenders, type RenderCatalog } from '#lib/api/renders.ts';
-    import Anchor from '#lib/components/routing/Anchor.svelte';
     import ProjectCard from '#lib/components/portfolio/ProjectCard.svelte';
     import RenderCard from '#lib/components/portfolio/RenderCard.svelte';
     import RenderToggle from '#lib/components/portfolio/RenderToggle.svelte';
     import { page } from '$app/state';
-    import { cdnUrl } from '#lib/cdn.ts';
-    import PageMeta from '#lib/components/layout/PageMeta.svelte';
     import {
         businessOrigin,
         portfolioCanonicalUrl,
@@ -125,7 +128,7 @@
 {/snippet}
 
 <PageMeta
-    siteName="Sakura Sedaia"
+    site="portfolio"
     type="profile"
     description="Portfolio of Sakura Sedaia: novice web engineer and Minecraft 3D artist."
     canonical={portfolioCanonicalUrl}

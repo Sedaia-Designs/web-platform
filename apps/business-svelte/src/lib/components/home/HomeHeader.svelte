@@ -1,6 +1,5 @@
 <script lang="ts">
-    import Anchor from '#lib/components/routing/Anchor.svelte';
-    import { cdnUrl } from '#lib/cdn.ts';
+    import { Anchor, cdnUrl } from '@sedaia/ui-svelte';
     // Full-bleed render hero: the headline sits on the image, faded into the page by a gradient.
     const featured = {
         title: 'Sakura Working',

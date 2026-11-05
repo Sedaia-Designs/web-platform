@@ -6,7 +6,7 @@
 import { renderSitemap, routePathsFromFiles } from '@sedaia/seoHelpers';
 import { productsIn } from '#lib/content/products/index.ts';
 import { portfolioPath } from '#lib/portfolio-host.ts';
-import { SITE_ORIGIN } from '#lib/site.ts';
+import { canonicalOrigins } from '@sedaia/ui-svelte';
 
 export const prerender = true;
 
@@ -43,7 +43,7 @@ export function GET(): Response {
 
     return new Response(
         renderSitemap(
-            SITE_ORIGIN,
+            canonicalOrigins.business,
             paths.map((path) => ({ path })),
         ),
         { headers: { 'content-type': 'application/xml; charset=utf-8' } },
