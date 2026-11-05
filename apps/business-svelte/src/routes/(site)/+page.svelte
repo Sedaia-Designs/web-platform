@@ -3,6 +3,7 @@
     import Anchor from '#lib/components/routing/Anchor.svelte';
     import { contactLinks } from '#lib/content/links.ts';
     import RenderShowcase from '#lib/components/home/RenderShowcase.svelte';
+    import { cdnUrl } from '#lib/cdn.ts';
 
     const webServices = [
         {
@@ -169,7 +170,7 @@
         </article>
 
         <article class="craft craft-image">
-            <img src={artImage} alt="" loading="lazy" />
+            <img src={cdnUrl(artImage)} alt="" loading="lazy" />
             <div class="craft-body">
                 <div>
                     <p class="eyebrow">For your world</p>
@@ -193,7 +194,7 @@
     <div class="projects">
         {#each projects as project (project.href)}
             <article class="project">
-                <img src={project.image} alt="" loading="lazy" />
+                <img src={cdnUrl(project.image)} alt="" loading="lazy" />
                 <div class="project-body">
                     <p class="eyebrow">{project.kind}</p>
                     <h3>{project.title}</h3>

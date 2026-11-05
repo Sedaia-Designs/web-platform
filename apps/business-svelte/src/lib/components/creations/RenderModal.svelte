@@ -3,8 +3,8 @@
     // Open it with `bind:this` and `modal.open(render)`.
     import Anchor from '#lib/components/routing/Anchor.svelte';
     import {
-        renderAssetPath,
-        renderImagePath,
+        renderAssetUrl,
+        renderImageUrl,
         type RenderCatalogEntry,
     } from '#lib/api/renders.ts';
 
@@ -29,14 +29,14 @@
 >
     {#if selected}
         <img
-            src={renderAssetPath(selected, 'preview.webp')}
+            src={renderAssetUrl(selected, 'preview.webp')}
             alt={selected.displayName}
         />
         <div class="info">
             <h3 id="render-modal-title">{selected.displayName}</h3>
             <p>{selected.description}</p>
             <div class="actions">
-                <Anchor href={renderImagePath(selected)} download emboss>
+                <Anchor href={renderImageUrl(selected)} download emboss>
                     Download {selected.displayName}
                 </Anchor>
                 <button

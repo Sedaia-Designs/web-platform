@@ -4,6 +4,7 @@
     import { getDownloadCatalog } from '#lib/api/products.ts';
     import { products } from '#lib/content/products/index.ts';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
+    import { cdnUrl } from '#lib/cdn.ts';
 
     interface ProductUpdate {
         product: string;
@@ -86,7 +87,11 @@
         {#each products as product (product.href)}
             <li>
                 <Anchor class="product-card" href={product.href}>
-                    <img src={product.headerImage.src} alt="" loading="lazy" />
+                    <img
+                        src={cdnUrl(product.headerImage.src)}
+                        alt=""
+                        loading="lazy"
+                    />
                     <span class="card-content">
                         <span class="eyebrow">{product.kind}</span>
                         <span class="name">{product.name}</span>

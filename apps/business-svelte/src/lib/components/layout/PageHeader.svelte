@@ -1,5 +1,7 @@
 <script lang="ts">
     // Standard page header: a title card over a full-width background render.
+    import { cdnUrl } from '#lib/cdn.ts';
+
     let {
         title,
         description,
@@ -12,7 +14,9 @@
     } = $props();
 </script>
 
-<header class="page-header" style:background-image={`url(${image})`}>
+<header class="page-header">
+    <!-- An <img> rather than a CSS background, so the preload scanner finds it early -->
+    <img class="backdrop" src={cdnUrl(image)} alt="" fetchpriority="high" />
     <div class="content">
         <h1>{title}</h1>
         {#if description}
@@ -25,11 +29,11 @@
     @use 'mixins';
 
     .page-header {
+        position: relative;
+        isolation: isolate;
         display: grid;
         place-items: center;
         padding: 6rem 1rem 7rem;
-        background-size: cover;
-        background-position: center;
         // Fade the image into the page background
         mask-image: linear-gradient(
             to top,
@@ -37,6 +41,15 @@
             black 4rem,
             black 100%
         );
+    }
+
+    .backdrop {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
 
     .content {

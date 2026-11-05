@@ -1,6 +1,8 @@
 // Typed handlers for the render catalog served by the Ktor API under `/v1/creations/renders`.
 // Ported from apps/business/util/render-api.ts.
 
+import { cdnUrl } from '#lib/cdn.ts';
+
 const RENDER_API_URL = '/v1/creations/renders';
 
 export interface RenderCatalogEntry {
@@ -58,16 +60,16 @@ export function getLatestRenders(n: number): Promise<RenderCatalog> {
     );
 }
 
-/** Root-relative CDN path of a file inside a render's folder, e.g. `thumbnail.webp`. */
-export function renderAssetPath(
+/** CDN URL of a file inside a render's folder, e.g. `thumbnail.webp`. */
+export function renderAssetUrl(
     render: RenderCatalogEntry,
     file: string,
 ): string {
     const base = render.basePath.replace(/^\/+/, '').replace(/\/?$/, '/');
-    return `/creations/${base}${file}`;
+    return cdnUrl(`/creations/${base}${file}`);
 }
 
-/** Root-relative CDN path of a render's full-resolution image. */
-export function renderImagePath(render: RenderCatalogEntry): string {
-    return `/creations/${render.imagePath.replace(/^\/+/, '')}`;
+/** CDN URL of a render's full-resolution image. */
+export function renderImageUrl(render: RenderCatalogEntry): string {
+    return cdnUrl(`/creations/${render.imagePath.replace(/^\/+/, '')}`);
 }

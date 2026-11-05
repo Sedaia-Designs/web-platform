@@ -3,7 +3,7 @@
     import RenderModal from '#lib/components/creations/RenderModal.svelte';
     import {
         getLatestRenders,
-        renderAssetPath,
+        renderAssetUrl,
         type RenderCatalog,
     } from '#lib/api/renders.ts';
 
@@ -41,7 +41,7 @@
                 >
                     <!-- thumbnail.webp is 320px wide, too small for the larger tiles -->
                     <img
-                        src={renderAssetPath(render, 'preview.webp')}
+                        src={renderAssetUrl(render, 'preview.webp')}
                         alt=""
                         loading="lazy"
                     />

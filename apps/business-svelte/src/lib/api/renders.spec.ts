@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
     getRenderCatalog,
     groupRendersByYear,
-    renderAssetPath,
-    renderImagePath,
+    renderAssetUrl,
+    renderImageUrl,
     type RenderCatalogEntry,
 } from './renders.ts';
 
@@ -71,18 +71,18 @@ describe('groupRendersByYear', () => {
     });
 });
 
-describe('render asset paths', () => {
-    test('build root-relative CDN paths regardless of surrounding slashes', () => {
+describe('render asset URLs', () => {
+    test('build CDN URLs regardless of surrounding slashes', () => {
         const entry = {
             ...render('a', '2026-01-01', '2026/renders/a'),
             imagePath: '/2026/renders/a/full.png',
         };
 
-        expect(renderAssetPath(entry, 'thumbnail.webp')).toBe(
-            '/creations/2026/renders/a/thumbnail.webp',
+        expect(renderAssetUrl(entry, 'thumbnail.webp')).toBe(
+            'https://assets.sedaia-designs.org/creations/2026/renders/a/thumbnail.webp',
         );
-        expect(renderImagePath(entry)).toBe(
-            '/creations/2026/renders/a/full.png',
+        expect(renderImageUrl(entry)).toBe(
+            'https://assets.sedaia-designs.org/creations/2026/renders/a/full.png',
         );
     });
 });
