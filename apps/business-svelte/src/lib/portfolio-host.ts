@@ -16,6 +16,9 @@ export const portfolioPath = '/portfolio';
 /** The canonical URL of the portfolio, on the personal domain. */
 export const portfolioCanonicalUrl = 'https://www.sakura-sedaia.com/';
 
+/** The origin of the personal domain's canonical URLs. */
+export const portfolioOrigin = new URL(portfolioCanonicalUrl).origin;
+
 /** The business site on the domain that pairs with each portfolio host. */
 const businessOrigins: Readonly<Record<string, string>> = {
     'sakura-sedaia.com': 'https://www.sedaia-designs.org',
