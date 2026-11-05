@@ -13,7 +13,8 @@ export type RichText = string | InlineText[];
 export interface ProductImage {
     /** Root-relative CDN path, e.g. `/images/headers/...` */
     src: string;
-    alt: string;
+    /** Caption naming what the image shows, displayed in the page header */
+    credit: string;
 }
 
 /** Shape of a product JSON file. */
@@ -39,6 +40,8 @@ export interface ProductContent {
         /** Header of the table column naming the selected build or file */
         buildColumn: string;
     };
+    /** Source repository URL; adds a Repository button to the header */
+    repository?: string;
     issues?: { href: string; label: string };
 }
 
