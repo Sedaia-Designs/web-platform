@@ -1,8 +1,8 @@
 <script lang="ts">
-    import HomeHeader from '#lib/components/home/HomeHeader.svelte';
-    import RenderShowcase from '#lib/components/home/RenderShowcase.svelte';
+    import HomeHeader from "#lib/components/home/HomeHeader.svelte";
+    import Anchor from "#lib/components/routing/Anchor.svelte";
     import { contactLinks } from '#lib/content/links.ts';
-    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import RenderShowcase from "#lib/components/home/RenderShowcase.svelte";
 
     const webServices = [
         {
@@ -233,7 +233,7 @@
             <p>
                 It started with HTML in high school and <Anchor
                     href="https://blender.org">Blender</Anchor
-                > on my first PC in 2014. Today it spans reactive web apps, custom
+            > on my first PC in 2014. Today it spans reactive web apps, custom
                 tooling in Python and Kotlin, and a hands-on background as an automotive
                 and asset recovery technician.
             </p>
@@ -328,8 +328,8 @@
         border-radius: var(--radius-3xl);
         background-color: var(--color-surface-1);
         box-shadow:
-            0 -0.5px 0 inset $outline,
-            0 0.5px 0 inset $outline;
+                0 -0.5px 0 inset $outline,
+                0 0.5px 0 inset $outline;
 
         h3 {
             margin: 0;
@@ -357,10 +357,10 @@
             position: absolute;
             inset: 0;
             background: linear-gradient(
-                to top,
-                hsl(240 4% 10% / 95%) 35%,
-                hsl(240 4% 10% / 40%) 75%,
-                hsl(240 4% 10% / 20%)
+                    to top,
+                    hsl(240 4% 10% / 95%) 35%,
+                    hsl(240 4% 10% / 40%) 75%,
+                    hsl(240 4% 10% / 20%)
             );
         }
     }
@@ -540,8 +540,8 @@
         border-radius: var(--radius-3xl);
         background-color: var(--color-surface-2);
         box-shadow:
-            0 -0.5px 0 inset $outline,
-            0 0.5px 0 inset $outline;
+                0 -0.5px 0 inset $outline,
+                0 0.5px 0 inset $outline;
 
         h2 {
             margin: 0 0 0.5rem;
