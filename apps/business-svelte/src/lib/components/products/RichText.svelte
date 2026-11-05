@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Anchor from '#lib/components/routing/Anchor.svelte';
     import type { RichText } from '#lib/content/products/index.ts';
 
     // Renders inline content only; the caller supplies the `<p>` or `<li>` around it.
@@ -11,7 +12,7 @@
     {#if typeof run === 'string'}
         {run}
     {:else if run.href}
-        <a href={run.href}>{#if run.strong}<strong>{run.text}</strong>{:else}{run.text}{/if}</a>
+        <Anchor href={run.href}>{#if run.strong}<strong>{run.text}</strong>{:else}{run.text}{/if}</Anchor>
     {:else if run.strong}
         <strong>{run.text}</strong>
     {:else}

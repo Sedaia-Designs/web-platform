@@ -1,9 +1,9 @@
 <script lang="ts">
+    import Anchor, { isExternalHref } from '#lib/components/routing/Anchor.svelte';
     import Icon from '#lib/components/layout/Icon.svelte';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
     import { contactLinks } from '#lib/content/links.ts';
 
-    const isExternal = (href: string) => /^https?:\/\//.test(href);
 </script>
 
 <svelte:head>
@@ -26,23 +26,18 @@
     <ul class="methods">
         {#each contactLinks as contact (contact.href)}
             <li>
-                <a
-                    class="method"
-                    href={contact.href}
-                    target={isExternal(contact.href) ? '_blank' : undefined}
-                    rel={isExternal(contact.href) ? 'noopener noreferrer' : undefined}
-                >
+                <Anchor class="method" href={contact.href}>
                     {#if contact.icon}
                         <span class="badge"><Icon name={contact.icon} /></span>
                     {/if}
                     <span class="text">
                         <span class="label">
                             {contact.label}
-                            {#if isExternal(contact.href)}<span aria-hidden="true">↗</span>{/if}
+                            {#if isExternalHref(contact.href)}<span aria-hidden="true">↗</span>{/if}
                         </span>
                         <span class="description">{contact.description}</span>
                     </span>
-                </a>
+                </Anchor>
             </li>
         {/each}
     </ul>
@@ -75,7 +70,8 @@
         gap: 1rem;
     }
 
-    .method {
+    // Anchor renders the cards, so they are reached with :global
+    .methods :global(.method) {
         display: flex;
         align-items: center;
         gap: 1rem;

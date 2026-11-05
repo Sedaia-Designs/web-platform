@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Anchor from '#lib/components/routing/Anchor.svelte';
     // Full-bleed render hero: the headline sits on the image, faded into the page by a gradient.
     const featured = {
         title: 'Birthday Overlook',
@@ -17,10 +18,10 @@
                 tooling, from one person who does all three.
             </p>
             <div class="actions">
-                <a class="primary" href="/contact">Start a project</a>
-                <a class="secondary" href="/creations/renders"
-                    >See the renders <span aria-hidden="true">→</span></a
-                >
+                <Anchor class="primary" href="/contact">Start a project</Anchor>
+                <Anchor class="secondary" href="/creations/renders" emboss>
+                    See the renders <span aria-hidden="true">→</span>
+                </Anchor>
             </div>
         </div>
         <p class="credit">Featured render: <span>{featured.title}</span></p>
@@ -107,12 +108,12 @@
         margin-top: 1.75rem;
     }
 
-    .primary {
+    // The action links are rendered by Anchor, so they are reached with :global
+    .actions :global(.primary) {
         @include mixins.accent-button;
     }
 
-    .secondary {
-        @include mixins.glass-button;
+    .actions :global(.secondary) {
         min-height: 3rem;
         padding-inline: 1.5rem;
         backdrop-filter: blur(4px);
