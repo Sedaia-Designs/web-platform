@@ -2,6 +2,8 @@
 // Image paths are root-relative; the Vite dev/preview proxy and production rewrites serve them
 // from assets.sedaia-designs.org.
 
+import { socialLinks } from '#lib/content/links.ts';
+
 export interface PreviewImage {
     src: string;
     alt: string;
@@ -35,24 +37,6 @@ export interface SubrouteGroup {
 }
 
 export const isExternalHref = (href: string) => /^https?:\/\//.test(href);
-
-const socialLinks = [
-    {
-        label: 'YouTube',
-        href: 'https://youtube.com/c/SakuraSedaia',
-        description: 'Watch videos and creative work from Sakura Sedaia.',
-    },
-    {
-        label: 'ArtStation',
-        href: 'https://www.artstation.com/sedaia-designs',
-        description: 'Browse finished artwork and 3D renders on ArtStation.',
-    },
-    {
-        label: 'GitHub',
-        href: 'https://github.com/SakuraSedaia',
-        description: 'Explore source code and development projects on GitHub.',
-    },
-] as const;
 
 export const subrouteGroups: SubrouteGroup[] = [
     {
