@@ -12,6 +12,7 @@ export interface ExternalLink {
 export const socialLinks: readonly ExternalLink[] = [
     {
         label: 'YouTube',
+        icon: 'youtube',
         href: 'https://youtube.com/c/SakuraSedaia',
         description: 'Watch videos and creative work from Sakura Sedaia.',
     },
