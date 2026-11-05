@@ -5,16 +5,15 @@
     import ProductHeader from './ProductHeader.svelte';
     import ProductSection from './ProductSection.svelte';
     import RichText from './RichText.svelte';
+    import PageMeta from '#lib/components/layout/PageMeta.svelte';
     import type { Product } from '#lib/content/products/index.ts';
 
     // Shared layout of every `/products/<category>/[slug]` page, populated from the product's JSON.
     let { product }: { product: Product } = $props();
 </script>
 
-<svelte:head>
-    <title>{product.name} - Sedaia Designs</title>
-    <meta name="description" content={product.description} />
-</svelte:head>
+<!-- The header images are AVIF, which link previews don't show, so the shared image is used -->
+<PageMeta title={product.name} description={product.description} />
 
 <ProductHeader {product} />
 

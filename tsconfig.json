@@ -23,6 +23,9 @@
         },
         {
             "path": "./packages/icons"
+        },
+        {
+            "path": "./packages/seoHelpers"
         }
     ],
     "compilerOptions": {}

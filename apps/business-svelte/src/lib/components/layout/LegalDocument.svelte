@@ -3,6 +3,7 @@
     // Children supply the `<section>`s; headings and paragraphs inside them are styled here.
     import type { Snippet } from 'svelte';
     import PageHeader from './PageHeader.svelte';
+    import PageMeta from './PageMeta.svelte';
 
     let {
         title,
@@ -19,10 +20,7 @@
     } = $props();
 </script>
 
-<svelte:head>
-    <title>{title} - Sedaia Designs</title>
-    <meta name="description" content={description} />
-</svelte:head>
+<PageMeta {title} {description} />
 
 <PageHeader
     {title}

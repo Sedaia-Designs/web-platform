@@ -4,6 +4,7 @@
     import { getDownloadCatalog } from '#lib/api/products.ts';
     import { products } from '#lib/content/products/index.ts';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
+    import PageMeta from '#lib/components/layout/PageMeta.svelte';
     import { cdnUrl } from '#lib/cdn.ts';
 
     interface ProductUpdate {
@@ -66,13 +67,10 @@
     });
 </script>
 
-<svelte:head>
-    <title>Products - Sedaia Designs</title>
-    <meta
-        name="description"
-        content="Tools and assets for Blender creators and developers."
-    />
-</svelte:head>
+<PageMeta
+    title="Products"
+    description="Tools and assets for Blender creators and developers."
+/>
 
 <PageHeader
     title="Products"

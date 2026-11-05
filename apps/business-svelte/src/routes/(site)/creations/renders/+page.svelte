@@ -2,6 +2,7 @@
     import { onMount } from 'svelte';
     import Anchor from '#lib/components/routing/Anchor.svelte';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
+    import PageMeta from '#lib/components/layout/PageMeta.svelte';
     import RenderModal from '#lib/components/creations/RenderModal.svelte';
     import {
         getRenderCatalog,
@@ -21,13 +22,10 @@
     onMount(load);
 </script>
 
-<svelte:head>
-    <title>Renders - Sedaia Designs</title>
-    <meta
-        name="description"
-        content="A gallery of Minecraft inspired 3D renders by Sedaia Designs."
-    />
-</svelte:head>
+<PageMeta
+    title="Renders"
+    description="A gallery of Minecraft inspired 3D renders by Sedaia Designs."
+/>
 
 <PageHeader
     title="Renders"
