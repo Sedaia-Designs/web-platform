@@ -13,6 +13,9 @@
             "path": "./apps/portfolio"
         },
         {
+            "path": "./apps/portfolio-svelte"
+        },
+        {
             "path": "./packages/asyncHelpers"
         },
         {

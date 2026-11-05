@@ -5,13 +5,9 @@
 // until it is added to `dynamicRoutes`.
 import { renderSitemap, routePathsFromFiles } from '@sedaia/seoHelpers';
 import { productsIn } from '#lib/content/products/index.ts';
-import { portfolioPath } from '#lib/portfolio-host.ts';
 import { canonicalOrigins } from '@sedaia/ui-svelte';
 
 export const prerender = true;
-
-/** Pages left out: the portfolio's canonical URL is on the personal domain. */
-const excludedPaths = new Set([portfolioPath]);
 
 /** The concrete paths of each dynamic route. */
 const dynamicRoutes: Record<string, () => string[]> = {
@@ -37,9 +33,7 @@ export function GET(): Response {
         return expand();
     });
 
-    const paths = [...routes.static, ...dynamicPaths].filter(
-        (path) => !excludedPaths.has(path),
-    );
+    const paths = [...routes.static, ...dynamicPaths];
 
     return new Response(
         renderSitemap(

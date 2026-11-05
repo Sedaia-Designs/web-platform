@@ -1,8 +1,6 @@
 <script lang="ts">
-    // Sakura Sedaia's personal portfolio, ported from apps/portfolio. It sits outside the (site)
-    // group, so it renders without the business footer; it adds the business navbar itself, sticky
-    // to the top, so visitors can reach the rest of the site. The personal domain serves it as its
-    // home page through `src/hooks.ts` and the root vercel.json.
+    // Sakura Sedaia's personal portfolio, ported from apps/portfolio. It has its own look, with the
+    // business navbar sticky to the top so visitors can reach the business site.
     import { onMount } from 'svelte';
     import {
         Navbar,
@@ -12,21 +10,15 @@
         Anchor,
         cdnUrl,
         PageMeta,
+        siteOrigins,
     } from '@sedaia/ui-svelte';
     import { IconBundle } from '@sedaia/icons/svelte';
-    import ProjectCard from '#lib/components/portfolio/ProjectCard.svelte';
-    import RenderCard from '#lib/components/portfolio/RenderCard.svelte';
-    import RenderToggle from '#lib/components/portfolio/RenderToggle.svelte';
-    import { page } from '$app/state';
-    import {
-        businessOrigin,
-        portfolioCanonicalUrl,
-    } from '#lib/portfolio-host.ts';
+    import ProjectCard from '#lib/components/ProjectCard.svelte';
+    import RenderCard from '#lib/components/RenderCard.svelte';
+    import RenderToggle from '#lib/components/RenderToggle.svelte';
 
-    // Business links use the SolidJS site's URLs, which work in production today; once the SvelteKit
-    // app serves sedaia-designs.org, `src/hooks.server.ts` redirects them to the moved pages.
-    const sacrProduct =
-        'https://www.sedaia-designs.org/products/sakura-character-rig';
+    // Links to the business site of the same deployment
+    const business = (path: string) => `${siteOrigins.business}${path}`;
 
     const contacts = [
         {
@@ -108,13 +100,7 @@
     let renders = $state<Promise<RenderCatalog>>();
     let modal = $state<RenderModal>();
 
-    // On the personal domain `/` is this page, so the navbar links to the business site's domain.
-    // The prerendered page doesn't know its host, and hydration keeps some server-rendered
-    // attributes, so the origin is set after mount and the links start out relative.
-    let navbarOrigin = $state('');
-
     onMount(() => {
-        navbarOrigin = businessOrigin(page.url);
         renders = getLatestRenders(RENDER_COUNT);
     });
 </script>
@@ -131,13 +117,12 @@
     site="portfolio"
     type="profile"
     description="Portfolio of Sakura Sedaia: novice web engineer and Minecraft 3D artist."
-    canonical={portfolioCanonicalUrl}
 />
 
 <!-- A sticky slot the height of the ribbon. The navbar stays absolutely positioned inside it, so an
      opened subroute overlays the portfolio instead of pushing it down. -->
 <div class="navbar">
-    <Navbar linkOrigin={navbarOrigin} />
+    <Navbar linkOrigin={siteOrigins.business} />
 </div>
 
 <div
@@ -238,7 +223,9 @@
                     links={[
                         {
                             label: 'Project Page',
-                            href: 'https://www.sedaia-designs.org/products/blender-development',
+                            href: business(
+                                '/products/plugins/blender-development',
+                            ),
                         },
                         {
                             label: 'Source',
@@ -278,7 +265,12 @@
                 <ProjectCard
                     title="Advanced Character Rig"
                     links={[
-                        { label: 'Project Page', href: sacrProduct },
+                        {
+                            label: 'Project Page',
+                            href: business(
+                                '/products/assets/sakura-character-rig',
+                            ),
+                        },
                         {
                             label: 'Source',
                             href: 'https://github.com/Sedaia-Designs/Advanced-Character-Rig',
@@ -328,8 +320,7 @@
                 </p>
 
                 <p>
-                    <Anchor
-                        href="https://www.sedaia-designs.org/creations/renders"
+                    <Anchor href={business('/creations/renders')}
                         >View the full gallery</Anchor
                     >
                 </p>
@@ -377,10 +368,8 @@
         <footer>
             <p>
                 This site is covered by the Sedaia Designs <Anchor
-                    href="https://www.sedaia-designs.org/privacy-policy/web"
-                    >Privacy Policy</Anchor
-                > and <Anchor
-                    href="https://www.sedaia-designs.org/terms-and-conditions"
+                    href={business('/legal/privacy')}>Privacy Policy</Anchor
+                > and <Anchor href={business('/legal/terms')}
                     >Terms and Conditions</Anchor
                 >.
             </p>

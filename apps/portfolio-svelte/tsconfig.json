@@ -1,0 +1,15 @@
+{
+    "extends": "$app/tsconfig",
+    "compilerOptions": {
+        "strict": true
+    },
+    "include": ["src", "vite.config.ts"],
+    "references": [
+        {
+            "path": "../../packages/icons"
+        },
+        {
+            "path": "../../packages/seoHelpers"
+        }
+    ]
+}

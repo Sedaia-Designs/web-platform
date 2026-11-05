@@ -20,6 +20,14 @@ describe('legacyRedirect', () => {
         });
     });
 
+    test('sends the portfolio to its own site', () => {
+        // Tests build for the local deployment
+        expect(at('/portfolio/')).toEqual({
+            status: 308,
+            location: 'http://localhost:3003/',
+        });
+    });
+
     test('sends product category segments to the product index temporarily', () => {
         for (const segment of ['plugins', 'assets', 'apps']) {
             const expected = { status: 307, location: '/products' };

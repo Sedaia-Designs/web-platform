@@ -1,6 +1,6 @@
-// The personal domain's robots.txt, served at /robots.txt on the portfolio hosts by the root
-// vercel.json. It points crawlers at the personal domain's own sitemap.
-import { portfolioOrigin } from '#lib/portfolio-host.ts';
+// The portfolio's robots.txt, prerendered to /robots.txt. It points crawlers at the sitemap on the
+// canonical domain.
+import { canonicalOrigins } from '@sedaia/ui-svelte';
 
 export const prerender = true;
 
@@ -9,7 +9,7 @@ export function GET(): Response {
         'User-agent: *',
         'Disallow:',
         '',
-        `Sitemap: ${portfolioOrigin}/sitemap.xml`,
+        `Sitemap: ${canonicalOrigins.portfolio}/sitemap.xml`,
         '',
     ].join('\n');
     return new Response(body, {
