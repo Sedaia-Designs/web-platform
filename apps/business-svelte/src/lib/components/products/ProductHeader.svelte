@@ -1,6 +1,7 @@
 <script lang="ts">
     import Anchor from '#lib/components/routing/Anchor.svelte';
     import type { Product } from '#lib/content/products/index.ts';
+    import { cdnUrl } from '#lib/cdn.ts';
 
     // Full-bleed product header: the featured image dimmed behind the title, intro, and actions.
     let { product }: { product: Product } = $props();
@@ -9,7 +10,7 @@
 <header class="product-header">
     <img
         class="backdrop"
-        src={product.headerImage.src}
+        src={cdnUrl(product.headerImage.src)}
         alt=""
         fetchpriority="high"
     />

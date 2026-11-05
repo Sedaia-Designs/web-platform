@@ -1,5 +1,6 @@
 <script lang="ts">
     import Anchor from '#lib/components/routing/Anchor.svelte';
+    import { cdnUrl } from '#lib/cdn.ts';
     // Full-bleed render hero: the headline sits on the image, faded into the page by a gradient.
     const featured = {
         title: 'Sakura Working',
@@ -8,7 +9,12 @@
 </script>
 
 <header class="home-header">
-    <img class="backdrop" src={featured.image} alt="" fetchpriority="high" />
+    <img
+        class="backdrop"
+        src={cdnUrl(featured.image)}
+        alt=""
+        fetchpriority="high"
+    />
     <div class="content">
         <div class="intro">
             <p class="eyebrow">Sakura Sedaia · Freelance studio</p>

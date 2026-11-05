@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { PreviewContent } from '#lib/components/routing/navbar/subroutes.ts';
+    import { cdnUrl } from '#lib/cdn.ts';
 
     let { preview }: { preview: PreviewContent } = $props();
 </script>
@@ -12,14 +13,18 @@
         ]}
     >
         {#if preview.headerImage}
-            <img src={preview.headerImage.src} alt={preview.title} />
+            <img src={cdnUrl(preview.headerImage.src)} alt={preview.title} />
         {:else}
             {preview.title}
         {/if}
     </h3>
     <p class="content">{preview.body}</p>
     {#if preview.image}
-        <img class="image" src={preview.image.src} alt={preview.image.alt} />
+        <img
+            class="image"
+            src={cdnUrl(preview.image.src)}
+            alt={preview.image.alt}
+        />
     {/if}
 </div>
 

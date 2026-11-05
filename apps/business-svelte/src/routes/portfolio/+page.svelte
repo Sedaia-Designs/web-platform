@@ -13,6 +13,7 @@
     import RenderCard from '#lib/components/portfolio/RenderCard.svelte';
     import RenderToggle from '#lib/components/portfolio/RenderToggle.svelte';
     import { page } from '$app/state';
+    import { cdnUrl } from '#lib/cdn.ts';
     import {
         businessOrigin,
         portfolioCanonicalUrl,
@@ -137,14 +138,20 @@
     <Navbar linkOrigin={navbarOrigin} />
 </div>
 
-<div class="portfolio" class:show-renders={showRenders}>
+<div
+    class="portfolio"
+    class:show-renders={showRenders}
+    style:--collage-image={`url(${cdnUrl('/images/portfolio/render-collage.avif')})`}
+>
     <RenderToggle bind:checked={showRenders} />
 
     <div class="container" inert={showRenders}>
         <main>
             <header>
                 <img
-                    src="/images/camera/iowa_motor_speedway_garage_selfie.avif"
+                    src={cdnUrl(
+                        '/images/camera/iowa_motor_speedway_garage_selfie.avif',
+                    )}
                     alt="Selfie of me at the IndyCar Race at Iowa Motor Speedway in June 2025"
                     width="300"
                     class="about-image"
@@ -420,7 +427,8 @@
         &::before {
             z-index: 0;
             background-color: var(--portfolio-background);
-            background-image: url('/images/portfolio/render-collage.avif');
+            // Set from the markup, which resolves the CDN URL
+            background-image: var(--collage-image);
             background-repeat: repeat-x;
             background-position: 0 center;
             animation: collage-scroll 120s linear infinite;

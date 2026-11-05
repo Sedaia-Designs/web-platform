@@ -2,6 +2,7 @@
     // Stand-in for a page that is not built yet: the page header, then an under-construction
     // notice with the planned publishing date when one is known.
     import PageHeader from './PageHeader.svelte';
+    import { cdnUrl } from '#lib/cdn.ts';
 
     let {
         title,
@@ -48,7 +49,7 @@
         </p>
     {/if}
     <img
-        src="/images/sakuraworking.avif"
+        src={cdnUrl('/images/sakuraworking.avif')}
         alt="Sakura building the site"
         loading="lazy"
     />

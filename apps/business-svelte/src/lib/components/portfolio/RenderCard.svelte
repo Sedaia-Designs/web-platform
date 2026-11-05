@@ -3,7 +3,7 @@
     // the preview calls `onopen`, which shows the shared RenderModal. Ported from
     // apps/portfolio/src/components/sections/parts/render-card.tsx.
     import {
-        renderAssetPath,
+        renderAssetUrl,
         type RenderCatalogEntry,
     } from '#lib/api/renders.ts';
 
@@ -21,11 +21,11 @@
             onclick={onopen}
         >
             <img
-                src={renderAssetPath(render, 'preview.webp')}
-                srcset="{renderAssetPath(
+                src={renderAssetUrl(render, 'preview.webp')}
+                srcset="{renderAssetUrl(
                     render,
                     'thumbnail.webp',
-                )} 320w, {renderAssetPath(render, 'preview.webp')} 1920w"
+                )} 320w, {renderAssetUrl(render, 'preview.webp')} 1920w"
                 sizes="(width < 64rem) calc(100vw - 4rem), 60rem"
                 alt=""
                 loading="lazy"

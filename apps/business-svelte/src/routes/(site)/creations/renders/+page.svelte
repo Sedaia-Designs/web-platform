@@ -6,7 +6,7 @@
     import {
         getRenderCatalog,
         groupRendersByYear,
-        renderAssetPath,
+        renderAssetUrl,
         type RenderCatalog,
     } from '#lib/api/renders.ts';
 
@@ -63,14 +63,14 @@
                                     onclick={() => modal?.open(render)}
                                 >
                                     <img
-                                        src={renderAssetPath(
+                                        src={renderAssetUrl(
                                             render,
                                             'thumbnail.webp',
                                         )}
-                                        srcset="{renderAssetPath(
+                                        srcset="{renderAssetUrl(
                                             render,
                                             'thumbnail.webp',
-                                        )} 320w, {renderAssetPath(
+                                        )} 320w, {renderAssetUrl(
                                             render,
                                             'preview.webp',
                                         )} 1920w"
