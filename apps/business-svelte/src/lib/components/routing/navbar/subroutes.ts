@@ -38,6 +38,13 @@ export interface SubrouteGroup {
 
 export const isExternalHref = (href: string) => /^https?:\/\//.test(href);
 
+/** Whether a ribbon route is the current page or one of its descendants (`/` matches only itself). */
+export function isActiveRoute(pathname: string, href: string): boolean {
+    const path = pathname.replace(/(.)\/+$/, '$1');
+    if (href === '/') return path === '/';
+    return path === href || path.startsWith(`${href}/`);
+}
+
 export const subrouteGroups: SubrouteGroup[] = [
     {
         href: '/products',

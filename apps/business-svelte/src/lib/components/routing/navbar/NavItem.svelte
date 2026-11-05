@@ -2,18 +2,20 @@
     import type { HTMLAnchorAttributes } from 'svelte/elements';
     import { page } from '$app/state';
     import Anchor from '#lib/components/routing/Anchor.svelte';
+    import { isActiveRoute } from '#lib/components/routing/navbar/subroutes.ts';
 
     // Other attributes (event handlers, aria-*) are passed through to the link
     let { href, children, ...rest }: HTMLAnchorAttributes & { href: string } =
         $props();
 
-    const pathname = $derived(page.url.pathname);
+    const active = $derived(isActiveRoute(page.url.pathname, href));
 </script>
 
 <span class="nav-item-slot">
     <Anchor
         {...rest}
-        class={['nav-item', { active: pathname.endsWith(href) }]}
+        class={['nav-item', { active }]}
+        aria-current={active ? 'page' : undefined}
         {href}
     >
         {@render children?.()}
