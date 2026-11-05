@@ -3,12 +3,12 @@
 
 import { siteOrigins } from '@sedaia/ui-svelte';
 
-/** Paths this app serves itself, even when it has no file for them. */
-const ownPaths = /^\/_app\//;
+/** SvelteKit's files (`/_app/`) and Vercel's (`/_vercel/`, such as Web Analytics), which 404 instead. */
+const ownPaths = /^\/_(?:app|vercel)\//;
 
 /**
  * The business site URL for a request without a route here, keeping the path and query string, or
- * null for SvelteKit's own files (`/_app/...`), which 404 instead of redirecting.
+ * null for the app's and the platform's own files, which 404 instead of redirecting.
  */
 export function businessRedirect(
     url: URL,
