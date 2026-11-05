@@ -9,10 +9,23 @@ describe('legacyRedirect', () => {
     test('maps moved pages and keeps their query string', () => {
         expect(
             at('/products/sakura-character-rig?branch=beta&version=B8.0.0'),
-        ).toBe(
-            '/products/assets/sakura-character-rig?branch=beta&version=B8.0.0',
-        );
-        expect(at('/terms-and-conditions/')).toBe('/legal/terms');
+        ).toEqual({
+            status: 308,
+            location:
+                '/products/assets/sakura-character-rig?branch=beta&version=B8.0.0',
+        });
+        expect(at('/terms-and-conditions/')).toEqual({
+            status: 308,
+            location: '/legal/terms',
+        });
+    });
+
+    test('sends product category segments to the product index temporarily', () => {
+        for (const segment of ['plugins', 'assets', 'apps']) {
+            const expected = { status: 307, location: '/products' };
+            expect(at(`/products/${segment}`)).toEqual(expected);
+            expect(at(`/products/${segment}/`)).toEqual(expected);
+        }
     });
 
     test('leaves current pages alone', () => {
