@@ -45,6 +45,8 @@
 </script>
 
 <!-- No whitespace around the children, so none is added around inline link text -->
+<!-- Callers pass the final href (external, hash, or an app route); this only renders it -->
+<!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a
     {...rest}
     {href}
@@ -52,3 +54,4 @@
     rel={resolvedRel}
     class={[className, emboss ? 'button' : 'link']}>{@render children?.()}</a
 >
+<!-- eslint-enable svelte/no-navigation-without-resolve -->
