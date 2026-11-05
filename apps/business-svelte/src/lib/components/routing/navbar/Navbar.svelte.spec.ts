@@ -83,4 +83,34 @@ describe('Navbar.svelte', () => {
             .toHaveAttribute('aria-expanded', 'false');
         outside.remove();
     });
+
+    it('prefixes the site links with linkOrigin and keeps them in the same tab', async () => {
+        const origin = 'https://www.sedaia-designs.org';
+        render(Navbar, { linkOrigin: origin });
+
+        const products = ribbonLink('Products');
+        await expect
+            .element(products)
+            .toHaveAttribute('href', `${origin}/products`);
+        await expect.element(products).not.toHaveAttribute('target');
+        await expect
+            .element(page.getByRole('link', { name: 'Sedaia Designs home' }))
+            .toHaveAttribute('href', `${origin}/`);
+
+        // Links into the expanded router: a site subroute and an external site
+        const panelLink = (name: string) =>
+            page.getByRole('link', { name, exact: true, includeHidden: true });
+        await expect
+            .element(panelLink('Renders'))
+            .toHaveAttribute('href', `${origin}/creations/renders`);
+        await expect
+            .element(panelLink('Renders'))
+            .not.toHaveAttribute('target');
+        await expect
+            .element(panelLink('Documentation ↗'))
+            .toHaveAttribute('href', 'https://docs.sedaia-designs.org');
+        await expect
+            .element(panelLink('Documentation ↗'))
+            .toHaveAttribute('target', '_blank');
+    });
 });

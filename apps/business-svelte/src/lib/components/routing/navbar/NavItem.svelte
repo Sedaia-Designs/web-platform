@@ -4,9 +4,12 @@
     import Anchor from '#lib/components/routing/Anchor.svelte';
     import { isActiveRoute } from '#lib/components/routing/navbar/subroutes.ts';
 
-    // Other attributes (event handlers, aria-*) are passed through to the link
-    let { href, children, ...rest }: HTMLAnchorAttributes & { href: string } =
-        $props();
+    // Other attributes (event handlers, aria-*) and Anchor's `external` are passed through to the link
+    let {
+        href,
+        children,
+        ...rest
+    }: HTMLAnchorAttributes & { href: string; external?: boolean } = $props();
 
     const active = $derived(isActiveRoute(page.url.pathname, href));
 </script>

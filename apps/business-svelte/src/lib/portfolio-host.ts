@@ -16,6 +16,27 @@ export const portfolioPath = '/portfolio';
 /** The canonical URL of the portfolio, on the personal domain. */
 export const portfolioCanonicalUrl = 'https://www.sakura-sedaia.com/';
 
+/** The business site on the domain that pairs with each portfolio host. */
+const businessOrigins: Readonly<Record<string, string>> = {
+    'sakura-sedaia.com': 'https://www.sedaia-designs.org',
+    'www.sakura-sedaia.com': 'https://www.sedaia-designs.org',
+    'dev.sakura-sedaia.com': 'https://dev.sedaia-designs.org',
+};
+
+/**
+ * The origin to prefix the business site's own links with on the portfolio, or `''` to keep them
+ * relative. On a portfolio host, `/` is the portfolio itself, so the navbar's links have to leave
+ * the personal domain; `portfolio.localhost` pairs with plain `localhost` on the same port.
+ */
+export function businessOrigin(
+    url: Pick<URL, 'hostname' | 'protocol' | 'port'>,
+): string {
+    if (url.hostname === 'portfolio.localhost') {
+        return `${url.protocol}//localhost${url.port ? `:${url.port}` : ''}`;
+    }
+    return businessOrigins[url.hostname] ?? '';
+}
+
 /** The route pathname for a URL: the portfolio for a portfolio host's home page, else unchanged. */
 export function portfolioReroute(url: URL): string | undefined {
     if (portfolioHosts.has(url.hostname) && url.pathname === '/') {

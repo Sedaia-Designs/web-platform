@@ -15,7 +15,8 @@
     .render-toggle {
         position: fixed;
         z-index: 3;
-        top: 1rem;
+        // Below the portfolio's sticky navbar
+        top: calc(var(--nav-ribbon-height) + 1rem);
         right: 1rem;
         display: flex;
         align-items: center;
