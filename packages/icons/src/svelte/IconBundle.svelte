@@ -24,7 +24,8 @@
             {...rest}
             class={className}
         >
-            <!-- Trusted, local SVG files bundled at build time -->
+            <!-- Trusted, local SVG files bundled at build time (`?raw` imports in registry.ts) -->
+            <!-- eslint-disable-next-line svelte/no-at-html-tags -->
             {@html markup}
         </svg>
     </span>
