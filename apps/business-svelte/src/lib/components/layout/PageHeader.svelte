@@ -31,7 +31,12 @@
         background-size: cover;
         background-position: center;
         // Fade the image into the page background
-        mask-image: linear-gradient(to top, transparent 0, black 4rem, black 100%);
+        mask-image: linear-gradient(
+            to top,
+            transparent 0,
+            black 4rem,
+            black 100%
+        );
     }
 
     .content {

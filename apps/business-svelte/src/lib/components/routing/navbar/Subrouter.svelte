@@ -1,7 +1,10 @@
 <script lang="ts">
-    import Anchor from "#lib/components/routing/Anchor.svelte";
-    import SubroutePreview from "#lib/components/routing/navbar/SubroutePreview.svelte";
-    import { isExternalHref, type SubrouteGroup } from "#lib/components/routing/navbar/subroutes.ts";
+    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import SubroutePreview from '#lib/components/routing/navbar/SubroutePreview.svelte';
+    import {
+        isExternalHref,
+        type SubrouteGroup,
+    } from '#lib/components/routing/navbar/subroutes.ts';
 
     let { group }: { group: SubrouteGroup } = $props();
 
@@ -79,7 +82,7 @@
         transition-property: opacity, visibility;
         transition-timing-function: ease;
 
-        &[data-active=true] {
+        &[data-active='true'] {
             opacity: 1;
             visibility: visible;
         }

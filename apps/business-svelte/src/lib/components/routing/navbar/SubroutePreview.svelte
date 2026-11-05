@@ -1,11 +1,16 @@
 <script lang="ts">
-    import type { PreviewContent } from "#lib/components/routing/navbar/subroutes.ts";
+    import type { PreviewContent } from '#lib/components/routing/navbar/subroutes.ts';
 
     let { preview }: { preview: PreviewContent } = $props();
 </script>
 
 <div class="subroute-preview">
-    <h3 class={['header', { 'image-header': preview.headerImage !== undefined }]}>
+    <h3
+        class={[
+            'header',
+            { 'image-header': preview.headerImage !== undefined },
+        ]}
+    >
         {#if preview.headerImage}
             <img src={preview.headerImage.src} alt={preview.title} />
         {:else}
