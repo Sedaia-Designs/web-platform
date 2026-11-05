@@ -1,6 +1,10 @@
-// Page URLs of the SolidJS business site that moved in the SvelteKit app. External links and search
-// results still point at them, so `src/hooks.server.ts` redirects them permanently.
+// URLs that `src/hooks.server.ts` redirects: pages of the SolidJS business site that moved in the
+// SvelteKit app (external links and search results still point at them), and the product category
+// segments, which only organize product URLs and have no page of their own.
 
+import { productCategories } from '#lib/content/products/index.ts';
+
+/** Moved pages, redirected permanently (308). */
 export const legacyRedirects: Readonly<Record<string, string>> = {
     '/products/blender-development': '/products/plugins/blender-development',
     '/products/sakura-character-rig': '/products/assets/sakura-character-rig',
@@ -10,11 +14,31 @@ export const legacyRedirects: Readonly<Record<string, string>> = {
 };
 
 /**
- * The new location of a moved page, keeping the query string (the product download links use
- * `?branch=&version=`), or null when the URL did not move. A trailing slash is ignored.
+ * Product category segments, redirected temporarily (307) to the product index, so browsers and
+ * search engines keep `/products` as the page and don't cache the redirect.
  */
-export function legacyRedirect(url: URL): string | null {
+export const productSectionRedirects: Readonly<Record<string, string>> =
+    Object.fromEntries(
+        [...productCategories, 'apps'].map((segment) => [
+            `/products/${segment}`,
+            '/products',
+        ]),
+    );
+
+export interface Redirect {
+    status: 307 | 308;
+    location: string;
+}
+
+/**
+ * Where a redirected URL goes, keeping the query string (the product download links use
+ * `?branch=&version=`), or null when the URL is not redirected. A trailing slash is ignored.
+ */
+export function legacyRedirect(url: URL): Redirect | null {
     const path = url.pathname.replace(/(.)\/+$/, '$1');
-    const target = legacyRedirects[path];
-    return target ? `${target}${url.search}` : null;
+    const moved = legacyRedirects[path];
+    if (moved) return { status: 308, location: `${moved}${url.search}` };
+    const section = productSectionRedirects[path];
+    if (section) return { status: 307, location: `${section}${url.search}` };
+    return null;
 }
