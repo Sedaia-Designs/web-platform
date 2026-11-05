@@ -1,23 +1,25 @@
 <script lang="ts">
+    // Download panel of a product page: a release card (channel, version, build, download, facts)
+    // beside the changes summary. The selection lives in `?branch=&version=` so release links can
+    // deep-link here.
     import Anchor from '#lib/components/routing/Anchor.svelte';
     import { onMount } from 'svelte';
     import { browser } from '$app/env';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
-    import { getDownloadCatalog, type DownloadCatalog, type DownloadSource } from '#lib/api/products.ts';
+    import {
+        getDownloadCatalog,
+        type DownloadCatalog,
+    } from '#lib/api/products.ts';
     import ReleaseNotes from './ReleaseNotes.svelte';
+    import type { ProductContent } from '#lib/content/products/index.ts';
 
-    // The section heading is rendered by the parent so it matches the page's other headings.
-    let {
-        source,
-        buildColumn,
-    }: {
-        source: DownloadSource;
-        /** Header of the column naming the selected file; hidden when build tabs name it instead */
-        buildColumn: string;
-    } = $props();
+    let { downloads }: { downloads: NonNullable<ProductContent['downloads']> } =
+        $props();
 
     const REFRESH_INTERVAL_MS = 360_000;
+    /** Releases with more builds than this pick them from a dropdown instead of wrapping pills */
+    const MAX_BUILD_PILLS = 3;
 
     // The page is prerendered, so the catalog is fetched in the browser only
     let catalog = $state<DownloadCatalog>();
@@ -26,7 +28,7 @@
 
     async function load() {
         try {
-            catalog = await getDownloadCatalog(source);
+            catalog = await getDownloadCatalog(downloads.source);
             failed = false;
         } catch {
             // Keep showing a previously loaded catalog when a background refresh fails
@@ -36,20 +38,70 @@
 
     onMount(() => {
         void load();
-        const interval = window.setInterval(() => void load(), REFRESH_INTERVAL_MS);
+        const interval = window.setInterval(
+            () => void load(),
+            REFRESH_INTERVAL_MS,
+        );
         return () => window.clearInterval(interval);
     });
 
-    // The selection lives in `?branch=&version=` so release links can deep-link here.
-    // Search params are unavailable while prerendering, so they are read in the browser only.
+    // Search params are unavailable while prerendering, so they are read in the browser only
     const params = $derived(browser ? page.url.searchParams : null);
-    const channel = $derived(catalog?.find((item) => item.key === params?.get('branch')) ?? catalog?.[0]);
-    const release = $derived(
-        channel?.releases.find((item) => item.version === params?.get('version')) ?? channel?.releases[0],
+    const channel = $derived(
+        catalog?.find((item) => item.key === params?.get('branch')) ??
+            catalog?.[0],
     );
-    const build = $derived(release?.builds.find((item) => item.key === buildKey) ?? release?.builds[0]);
+    const release = $derived(
+        channel?.releases.find(
+            (item) => item.version === params?.get('version'),
+        ) ?? channel?.releases[0],
+    );
+    const latest = $derived(!!release && release === channel?.releases[0]);
+    const build = $derived(
+        release?.builds.find((item) => item.key === buildKey) ??
+            release?.builds[0],
+    );
     const notes = $derived(build?.notes);
-    const tabbed = $derived((release?.builds.length ?? 0) > 1);
+    const multiBuild = $derived((release?.builds.length ?? 0) > 1);
+
+    const dateFormat = new Intl.DateTimeFormat('en-US', {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+    });
+
+    /** The API publishes ISO (`2025-12-20`) or `MM/DD/YYYY` dates; show both the same way. */
+    function formatDate(value: string | null): string {
+        if (!value) return 'Not listed';
+        const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+        const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+        const [year, month, day] = iso
+            ? [iso[1], iso[2], iso[3]]
+            : us
+              ? [us[3], us[1], us[2]]
+              : [];
+        if (!year) return value;
+        return dateFormat.format(
+            Date.UTC(Number(year), Number(month) - 1, Number(day)),
+        );
+    }
+
+    /** Marks a scroll container with `data-more` while content remains below, to show the fade. */
+    function scrollFade(node: HTMLElement) {
+        const update = () =>
+            node.toggleAttribute(
+                'data-more',
+                node.scrollTop + node.clientHeight < node.scrollHeight - 1,
+            );
+        const observer = new ResizeObserver(update);
+        observer.observe(node);
+        // The content wrapper grows when another release is selected, without resizing the node
+        if (node.firstElementChild) observer.observe(node.firstElementChild);
+        node.addEventListener('scroll', update, { passive: true });
+        return () => {
+            observer.disconnect();
+            node.removeEventListener('scroll', update);
+        };
+    }
 
     function select(branch: string, version: string | undefined) {
         buildKey = '';
@@ -62,12 +114,35 @@
     }
 </script>
 
-<div class="downloads">
+<section id="downloads" class="downloads" aria-labelledby="downloads-title">
+    <h2 id="downloads-title">{downloads.heading}</h2>
+
+    {#snippet channelPicker()}
+        {#if catalog && catalog.length > 1}
+            <div class="field">
+                <span class="field-label" id="channel-label">Channel</span>
+                <div class="pills" role="group" aria-labelledby="channel-label">
+                    {#each catalog as item (item.key)}
+                        <button
+                            type="button"
+                            class="pill small"
+                            aria-pressed={channel?.key === item.key}
+                            onclick={() =>
+                                select(item.key, item.releases[0]?.version)}
+                        >
+                            {item.label}
+                        </button>
+                    {/each}
+                </div>
+            </div>
+        {/if}
+    {/snippet}
+
     {#if failed}
-        <p role="alert">
-            The download catalog could not be loaded. Please try again.
+        <p class="message" role="alert">
+            The download catalog could not be loaded.
             <button
-                class="button retry"
+                class="pill"
                 type="button"
                 onclick={() => {
                     failed = false;
@@ -78,100 +153,127 @@
             </button>
         </p>
     {:else if !catalog || !channel}
-        <div class="loading" role="status" aria-label="Loading downloads">
-            <span class="skeleton select" aria-hidden="true"></span>
-            <div class="panel">
-                <span class="skeleton action" aria-hidden="true"></span>
-                <span class="skeleton line" aria-hidden="true"></span>
-                <span class="skeleton line short" aria-hidden="true"></span>
+        <div class="body" role="status" aria-label="Loading downloads">
+            <div class="release">
+                <span class="skeleton bar wide" aria-hidden="true"></span>
+                <span class="skeleton bar tall" aria-hidden="true"></span>
+                <span class="skeleton bar" aria-hidden="true"></span>
+            </div>
+            <div class="notes">
+                <span class="skeleton bar" aria-hidden="true"></span>
+                <span class="skeleton bar short" aria-hidden="true"></span>
             </div>
         </div>
-    {:else}
-        <div class="selectors">
-            <select
-                aria-label="Release channel:"
-                value={channel.key}
-                onchange={(event) => {
-                    const key = event.currentTarget.value;
-                    select(key, catalog?.find((item) => item.key === key)?.releases[0]?.version);
-                }}
-            >
-                {#each catalog as item (item.key)}
-                    <option value={item.key}>{item.label}</option>
-                {/each}
-            </select>
-            <select
-                aria-label="Version:"
-                value={release?.version}
-                disabled={!channel.releases.length}
-                onchange={(event) => select(channel.key, event.currentTarget.value)}
-            >
-                {#each channel.releases as item, i (item.version)}
-                    <option value={item.version}>{item.version}{i === 0 ? ' (Latest)' : ''}</option>
-                {/each}
-            </select>
+    {:else if !release}
+        <div class="release empty">
+            {@render channelPicker()}
+            <p class="message">
+                No releases are available in the {channel.label} channel yet.
+            </p>
         </div>
+    {:else}
+        <div class="body">
+            <div class="release">
+                {@render channelPicker()}
 
-        {#if !release}
-            <p>No releases are available in this channel yet.</p>
-        {:else}
-            {#if tabbed}
-                <div class="tabs" role="group" aria-label="Build">
-                    {#each release.builds as item (item.key)}
-                        <button
-                            type="button"
-                            class="tab"
-                            aria-pressed={build?.key === item.key}
-                            onclick={() => (buildKey = item.key)}
+                <label class="field">
+                    <span class="field-label">Version</span>
+                    <select
+                        value={release.version}
+                        onchange={(event) =>
+                            select(channel.key, event.currentTarget.value)}
+                    >
+                        {#each channel.releases as item (item.version)}
+                            <option value={item.version}>{item.version}</option>
+                        {/each}
+                    </select>
+                </label>
+
+                <p class="version">
+                    {release.version}
+                    {#if latest}<span class="badge">Latest</span>{/if}
+                </p>
+
+                {#if release.builds.length > MAX_BUILD_PILLS}
+                    <label class="field">
+                        <span class="field-label">Build</span>
+                        <select
+                            value={build?.key}
+                            onchange={(event) =>
+                                (buildKey = event.currentTarget.value)}
                         >
-                            {item.label}
-                        </button>
-                    {/each}
-                </div>
-            {/if}
+                            {#each release.builds as item (item.key)}
+                                <option value={item.key}>{item.label}</option>
+                            {/each}
+                        </select>
+                    </label>
+                {:else if multiBuild}
+                    <div class="pills builds" role="group" aria-label="Build">
+                        {#each release.builds as item (item.key)}
+                            <button
+                                type="button"
+                                class="pill small"
+                                aria-pressed={build?.key === item.key}
+                                onclick={() => (buildKey = item.key)}
+                            >
+                                {item.label}
+                            </button>
+                        {/each}
+                    </div>
+                {/if}
 
-            <div class="panel" class:tabbed>
                 {#if build}
                     <!-- rel="external" makes SvelteKit leave the API redirect to the browser -->
-                    <Anchor class="download" href={build.href} rel="external" emboss>
-                        Download {release.version}
-                        {tabbed ? build.label : ''}
+                    <Anchor class="download" href={build.href} rel="external">
+                        <span aria-hidden="true">↓</span>
+                        Download {multiBuild ? build.label : release.version}
                     </Anchor>
                 {:else}
-                    <p>This build is not available for download yet.</p>
+                    <p class="message">
+                        This build is not available for download yet.
+                    </p>
                 {/if}
-                <div class="table-scroll">
-                    <table>
-                        <thead>
-                            <tr>
-                                {#if !tabbed}
-                                    <th scope="col">{buildColumn}</th>
-                                {/if}
-                                <th scope="col">Release date</th>
-                                <th scope="col">File size</th>
-                                {#if release.blenderVersion}
-                                    <th scope="col">Blender min</th>
-                                {/if}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                {#if !tabbed}
-                                    <td>{build?.label ?? '—'}</td>
-                                {/if}
-                                <td>{release.date ?? 'Not listed'}</td>
-                                <td>{build?.size ?? '—'}</td>
-                                {#if release.blenderVersion}
-                                    <td>{release.blenderVersion}</td>
-                                {/if}
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
 
-                {#if notes || release.changelog.length}
-                    <div class="notes">
-                        <h3>Changes summary</h3>
+                <dl class="meta">
+                    {#if !multiBuild}
+                        <div class="full">
+                            <dt>{downloads.buildColumn}</dt>
+                            <dd>{build?.label ?? '—'}</dd>
+                        </div>
+                    {/if}
+                    <div>
+                        <dt>Released</dt>
+                        <dd>
+                            <time datetime={release.date ?? undefined}
+                                >{formatDate(release.date)}</time
+                            >
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Size</dt>
+                        <dd>{build?.size ?? '—'}</dd>
+                    </div>
+                    {#if release.blenderVersion}
+                        <div>
+                            <dt>Blender</dt>
+                            <dd>{release.blenderVersion}+</dd>
+                        </div>
+                    {/if}
+                </dl>
+            </div>
+
+            <!-- Focusable so keyboard users can scroll a long changelog -->
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+            <div
+                class="notes"
+                tabindex="0"
+                role="region"
+                aria-label="What's changed"
+                {@attach scrollFade}
+            >
+                <div>
+                    <h3>What's changed</h3>
+                    {#if notes || release.changelog.length}
                         {#if notes}
                             <ReleaseNotes text={notes} />
                         {/if}
@@ -179,194 +281,254 @@
                             <h4>{entry.title}</h4>
                             <ReleaseNotes text={entry.summary} />
                         {/each}
-                    </div>
-                {/if}
+                    {:else}
+                        <p class="message">
+                            No change notes were published for this release.
+                        </p>
+                    {/if}
+                </div>
             </div>
-        {/if}
+        </div>
     {/if}
-</div>
+</section>
 
 <style lang="scss">
     @use 'mixins';
 
-    .selectors {
+    .downloads {
+        @include mixins.glass-panel;
+
+        margin-block: 1.5rem;
+        scroll-margin-top: 5rem;
+    }
+
+    h2 {
+        @include mixins.section-heading;
+
+        margin-bottom: 2rem;
+    }
+
+    .pills {
         display: flex;
         flex-wrap: wrap;
-        margin-bottom: 1.5rem;
+        gap: 0.5rem;
+    }
+
+    .pill {
+        @include mixins.glass-button;
+
+        &.small {
+            min-height: 2.25rem;
+            padding-inline: 1rem;
+            font-size: var(--text-sm);
+        }
+
+        &[aria-pressed='true'] {
+            color: var(--color-surface-0);
+            font-weight: var(--font-weight-semibold);
+            background-color: var(--color-accent-0);
+            cursor: default;
+        }
+    }
+
+    .body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+    }
+
+    // Release card: picker, version, build choice, download, facts
+    .release {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        padding: 1.5rem;
+        border-radius: var(--radius-xl);
+        background-color: hsl(from var(--color-surface-0) h s l / 60%);
+        box-shadow: 0 0 0 1px inset hsl(from var(--color-accent-0) h s l / 15%);
+    }
+
+    .release.empty {
+        max-width: 20rem;
+    }
+
+    // Labelled control in the release card (channel pills, version select)
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
 
         select {
             min-height: 2.75rem;
             padding-inline: 1rem;
             border: 0;
+            border-radius: var(--radius-lg);
             font: inherit;
             color: var(--color-text-0);
-            background-color: var(--color-surface-2);
+            background-color: var(--color-surface-1);
             cursor: pointer;
-            @include mixins.glass;
+            box-shadow: 0 0 0 1px inset
+                hsl(from var(--color-accent-0) h s l / 25%);
+            transition-property: box-shadow;
 
-            &:hover:not(:disabled) {
-                background-color: hsl(from var(--color-accent-1) h s l / 50%);
-            }
-
-            &:first-child {
-                border-radius: var(--radius-xl) 0 0 var(--radius-xl);
-            }
-
-            &:last-child {
-                border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
+            &:hover {
+                box-shadow: 0 0 0 1px inset
+                    hsl(from var(--color-accent-0) h s l / 60%);
             }
         }
     }
 
-    .tabs {
+    .field-label {
+        color: var(--color-text-1);
+        font-size: var(--text-xs);
+        font-weight: var(--font-weight-semibold);
+        letter-spacing: var(--tracking-wider);
+        text-transform: uppercase;
+    }
+
+    .version {
         display: flex;
         flex-wrap: wrap;
-        width: fit-content;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0;
+        font-size: var(--text-4xl);
+        font-weight: var(--font-weight-extrabold);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        letter-spacing: var(--tracking-tight);
     }
 
-    .tab {
-        min-width: 5rem;
-        padding: 0.5rem 1.25rem;
-        border: 1px solid var(--color-surface-2);
-        border-bottom: 0;
-        font: inherit;
-        color: var(--color-text-0);
-        background-color: var(--color-surface-0);
-        cursor: pointer;
-        transition-property: background-color, color;
-
-        &:first-child {
-            border-top-left-radius: var(--radius-xl);
-        }
-
-        &:last-child {
-            border-top-right-radius: var(--radius-xl);
-        }
-
-        &:hover:not([aria-pressed='true']) {
-            background-color: hsl(from var(--color-accent-1) h s l / 15%);
-        }
-
-        &[aria-pressed='true'] {
-            color: var(--color-surface-0);
-            background-color: var(--color-accent-0);
-            cursor: default;
-        }
-
-        // Inset so the focus ring isn't clipped by the neighbouring tabs
-        &:focus-visible {
-            outline-offset: -0.25rem;
-        }
+    .badge {
+        padding: 0.2rem 0.6rem;
+        border-radius: 1rem;
+        color: var(--color-accent-0);
+        font-size: var(--text-xs);
+        font-weight: var(--font-weight-bold);
+        letter-spacing: var(--tracking-wider);
+        text-transform: uppercase;
+        background-color: hsl(from var(--color-accent-1) h s l / 20%);
+        box-shadow: 0 0 0 1px inset hsl(from var(--color-accent-0) h s l / 40%);
     }
 
-    .panel {
-        padding: 1.5rem;
-        border: 1px solid var(--color-surface-2);
-        border-radius: var(--radius-xl);
-        background-color: var(--color-surface-1);
+    .release :global(.download) {
+        @include mixins.accent-button;
 
-        &.tabbed {
-            border-top-left-radius: 0;
-        }
-    }
-
-    .panel :global(.download) {
-        margin-bottom: 1.5rem;
-        font-weight: var(--font-weight-medium);
-    }
-
-    .table-scroll {
-        overflow-x: auto;
-    }
-
-    table {
         width: 100%;
-        min-width: 24rem;
-        border-collapse: collapse;
-        text-align: start;
+    }
 
-        th,
-        td {
-            padding: 0.5rem 1rem 0.5rem 0;
+    .meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+        gap: 1rem;
+        margin: 0;
+        padding-top: 1.25rem;
+        border-top: 1px solid hsl(from var(--color-accent-0) h s l / 15%);
+
+        .full {
+            grid-column: 1 / -1;
         }
 
-        td:first-child {
-            overflow-wrap: anywhere;
-        }
-
-        th {
-            border-bottom: 1px solid var(--color-surface-2);
+        dt {
             color: var(--color-text-1);
-            font-size: var(--text-sm);
+            font-size: var(--text-xs);
             font-weight: var(--font-weight-semibold);
             letter-spacing: var(--tracking-wider);
             text-transform: uppercase;
         }
+
+        dd {
+            margin: 0.25rem 0 0;
+            overflow-wrap: anywhere;
+            font-weight: var(--font-weight-medium);
+        }
     }
 
+    // Changes summary. On wide screens long changelogs scroll beside the release card, and the
+    // bottom edge fades while more remains (`data-more`, set by the scrollFade attachment).
     .notes {
-        margin-top: 1.5rem;
-        padding-top: 1.25rem;
-        border-top: 1px solid var(--color-surface-2);
+        padding-top: 1.5rem;
+        border-top: 1px solid hsl(from var(--color-accent-0) h s l / 15%);
+
+        &:focus-visible {
+            outline-offset: 0.25rem;
+        }
+
+        &:global([data-more]) {
+            mask-image: linear-gradient(
+                to bottom,
+                #000 calc(100% - 4rem),
+                transparent
+            );
+        }
 
         h3 {
-            margin: 0 0 0.75rem;
+            margin: 0 0 1rem;
             font-size: var(--text-xl);
         }
 
         h4 {
-            margin: 1rem 0 0.5rem;
+            margin: 1.25rem 0 0.5rem;
             color: var(--color-accent-0);
         }
 
-        // The last block's bottom margin would add to the panel padding
-        > :global(:last-child) {
+        > div > :global(:last-child) {
             margin-bottom: 0;
         }
     }
 
-    .retry {
-        margin-inline-start: 0.5rem;
-    }
+    .message {
+        margin: 0;
+        color: var(--color-text-1);
 
-    .loading {
-        display: flex;
-        flex-direction: column;
-        gap: 1.5rem;
-
-        .panel {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
+        .pill {
+            margin-inline-start: 0.75rem;
         }
     }
 
     // Bar sizes; the shimmer and reduced-motion handling come from .skeleton in app.scss
-    .skeleton {
-        &.select {
-            width: 16rem;
+    .skeleton.bar {
+        display: block;
+        width: min(100%, 24rem);
+        height: 0.75rem;
+        margin-bottom: 0.75rem;
+
+        &.wide {
             height: 2.75rem;
         }
 
-        &.action {
-            width: 12rem;
-            height: 2.75rem;
-            margin-bottom: 0.75rem;
+        &.tall {
+            width: 8rem;
+            height: 2.5rem;
         }
 
-        &.line {
-            width: min(100%, 40rem);
-            height: 0.75rem;
+        &.short {
+            width: min(70%, 16rem);
+        }
+    }
 
-            &.short {
-                width: min(70%, 28rem);
-            }
+    @media (width >= 48rem) {
+        .body {
+            grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+            align-items: start;
+            gap: 2.5rem;
+        }
+
+        .notes {
+            max-height: 30rem;
+            overflow-y: auto;
+            padding-top: 0;
+            border-top: 0;
         }
     }
 
     @media (width < 40rem) {
-        .panel {
-            padding: 1rem;
+        .release {
+            padding: 1.25rem;
+        }
+
+        .version {
+            font-size: var(--text-3xl);
         }
     }
 </style>

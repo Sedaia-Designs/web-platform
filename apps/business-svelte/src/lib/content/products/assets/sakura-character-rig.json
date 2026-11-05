@@ -6,7 +6,7 @@
     "description": "A lightweight, customizable Minecraft character rig for Blender.",
     "headerImage": {
         "src": "/images/headers/sr-gui-preview.avif",
-        "alt": "Sakura's Character Rig interface preview"
+        "credit": "Sakura's Character Rig interface preview"
     },
     "summary": {
         "heading": "What is SACR?",
@@ -31,7 +31,7 @@
     "gettingStarted": {
         "heading": "Getting Started",
         "body": [
-            "Choose a release and build in the download section below. The SACR 7.4.1 guide is still awaiting verified Blender compatibility, installation, and first-use instructions."
+            "Choose a release and build in the Download section. The SACR 7.4.1 guide is still awaiting verified Blender compatibility, installation, and first-use instructions."
         ]
     },
     "documentation": [
@@ -51,6 +51,7 @@
         "heading": "Download Sakura Character Rig",
         "buildColumn": "Build"
     },
+    "repository": "https://github.com/Sedaia-Designs/Advanced-Character-Rig",
     "issues": {
         "href": "https://github.com/Sedaia-Designs/Advanced-Character-Rig/issues",
         "label": "Sakura's Character Rig Issues"
