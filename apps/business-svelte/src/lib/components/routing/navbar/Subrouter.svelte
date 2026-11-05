@@ -50,6 +50,8 @@
 </div>
 
 <style lang="scss">
+    @use 'mixins';
+
     // Container for the queries here and in SubroutePreview.svelte, so the layout responds to the
     // subrouter's own width rather than the viewport
     .subrouter {
@@ -85,8 +87,7 @@
 
     // Horizontal row of links above the previews; wraps when it runs out of room
     .links {
-        list-style: none;
-        margin: 0;
+        @include mixins.list-reset;
         padding: 0.5rem 2rem;
         display: flex;
         flex-wrap: wrap;

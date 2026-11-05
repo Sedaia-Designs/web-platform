@@ -141,8 +141,8 @@
             transform: translateY(-0.25rem);
         }
 
+        // Wider than the global focus ring so it clears the lifted tile
         &:focus-visible {
-            outline: 0.125rem solid var(--color-accent-0);
             outline-offset: 0.25rem;
         }
 
@@ -223,9 +223,5 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.75rem;
-    }
-
-    .button {
-        @include mixins.glass-button;
     }
 </style>

@@ -60,19 +60,73 @@ samp {
     font-family: var(--font-mono), monospace;
 }
 
+// Inline code in text; code blocks inside <pre> keep their own styling.
+:where(:not(pre) > code) {
+    padding: 0.05rem 0.35rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9em;
+    color: var(--color-text-0);
+    background-color: var(--color-surface-0);
+}
+
+// Focus ring for every focusable element. Components override only what differs (offset or color).
+:where(:focus-visible) {
+    outline: 0.125rem solid var(--color-accent-0);
+    outline-offset: 0.125rem;
+}
+
 // Default looks for the classes Anchor (#lib/components/routing/Anchor.svelte) adds to its link:
-// `.link` for text links and `.button` for `emboss` links. They sit inside :where() so they have
-// zero specificity, and any class a component styles on an Anchor overrides them.
+// `.link` for text links and `.button` for `emboss` links. `.button` also styles <button> elements
+// so they match embossed links. They sit inside :where() so they have zero specificity, and any
+// class a component styles overrides them.
 :where(a.link) {
     color: var(--color-accent-0);
 }
 
-:where(a.button) {
+:where(.button) {
     @include mixins.glass-button;
+}
+
+// Short intro paragraph under a section heading.
+.lead {
+    margin: 0 0 1.5rem;
+    color: var(--color-text-1);
+}
+
+// Small uppercase label above a heading or naming a group; components set its margins.
+.eyebrow {
+    color: var(--color-accent-0);
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-widest);
+    text-transform: uppercase;
+}
+
+// Shimmering placeholder bar for loading states; components set its width and height.
+.skeleton {
+    display: block;
+    border-radius: 1rem;
+    background: linear-gradient(
+        90deg,
+        var(--color-surface-2) 25%,
+        hsl(from var(--color-accent-1) h s l / 40%) 50%,
+        var(--color-surface-2) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+    to {
+        background-position-x: -200%;
+    }
 }
 
 @media (prefers-reduced-motion) {
     * {
         transition-duration: 0ms;
+    }
+
+    .skeleton {
+        animation: none;
     }
 }

@@ -56,15 +56,8 @@
         }
     }
 
-    .lead {
-        margin: 0 0 1.5rem;
-        color: var(--color-text-1);
-    }
-
     .methods {
-        list-style: none;
-        margin: 0;
-        padding: 0;
+        @include mixins.list-reset;
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
         gap: 1rem;
@@ -77,24 +70,9 @@
         gap: 1rem;
         height: 100%;
         padding: 1.25rem;
-        border-radius: var(--radius-2xl);
         color: var(--color-text-0);
         text-decoration: none;
-        background-color: var(--color-surface-1);
-        transition-property: transform, filter;
-        @include mixins.glass($outline-color: hsl(302 93% 78% / 25%), $gloss-color: hsl(302 100% 90% / 0.05));
-
-        &:hover,
-        &:focus-visible {
-            transform: translateY(-2px);
-            // A filter glow keeps the glass mixin's inset box-shadow intact
-            filter: drop-shadow(0 0 0.5rem hsl(from var(--color-accent-1) h s l / 40%));
-        }
-
-        &:focus-visible {
-            outline: 0.125rem solid var(--color-accent-0);
-            outline-offset: 0.125rem;
-        }
+        @include mixins.glass-card($interactive: true);
     }
 
     .badge {

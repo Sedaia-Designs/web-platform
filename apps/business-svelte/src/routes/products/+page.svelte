@@ -76,7 +76,7 @@
                 <Anchor class="product-card" href={product.href}>
                     <img src={product.headerImage.src} alt="" loading="lazy" />
                     <span class="card-content">
-                        <span class="kind">{product.kind}</span>
+                        <span class="eyebrow">{product.kind}</span>
                         <span class="name">{product.name}</span>
                         <span class="description">{product.description}</span>
                         <span class="more">Explore product <span aria-hidden="true">→</span></span>
@@ -134,9 +134,7 @@
 
 
     .product-grid {
-        list-style: none;
-        margin: 0;
-        padding: 0;
+        @include mixins.list-reset;
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
         gap: 1.5rem;
@@ -148,23 +146,9 @@
         flex-direction: column;
         height: 100%;
         overflow: hidden;
-        border-radius: var(--radius-2xl);
         color: var(--color-text-0);
         text-decoration: none;
-        background-color: var(--color-surface-1);
-        transition-property: transform, box-shadow;
-        @include mixins.glass($outline-color: hsl(302 93% 78% / 25%), $gloss-color: hsl(302 100% 90% / 0.05));
-
-        &:hover,
-        &:focus-visible {
-            transform: translateY(-2px);
-            box-shadow: 0 0 0.75rem hsl(from var(--color-accent-1) h s l / 40%);
-        }
-
-        &:focus-visible {
-            outline: 0.125rem solid var(--color-accent-0);
-            outline-offset: 0.125rem;
-        }
+        @include mixins.glass-card($interactive: true);
     }
 
     // Scoped selectors can't follow :global(.product-card), so card images are styled from the grid
@@ -181,13 +165,6 @@
         flex: 1;
         gap: 0.5rem;
         padding: 1.5rem;
-    }
-
-    .kind {
-        color: var(--color-accent-0);
-        font-size: var(--text-sm);
-        letter-spacing: var(--tracking-wide);
-        text-transform: uppercase;
     }
 
     .name {
@@ -207,9 +184,7 @@
     }
 
     .updates {
-        list-style: none;
-        margin: 0;
-        padding: 0;
+        @include mixins.list-reset;
 
         li + li {
             border-top: 1px solid var(--color-surface-2);

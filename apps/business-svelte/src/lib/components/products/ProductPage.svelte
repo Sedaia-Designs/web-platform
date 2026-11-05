@@ -102,9 +102,7 @@
     }
 
     .card-grid {
-        list-style: none;
-        margin: 0;
-        padding: 0;
+        @include mixins.list-reset;
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
         gap: 1rem;
@@ -112,9 +110,7 @@
 
     .card {
         padding: 1.25rem;
-        border-radius: var(--radius-2xl);
-        background-color: var(--color-surface-1);
-        @include mixins.glass($outline-color: hsl(302 93% 78% / 25%), $gloss-color: hsl(302 100% 90% / 0.05));
+        @include mixins.glass-card;
 
         h3 {
             margin: 0 0 0.5rem;
