@@ -48,13 +48,12 @@ span {
   box-shadow: 0 0 inset var(--color-link);
   cursor: pointer;
   transition: 150ms ease;
-}
 
-.link:hover {
-  color: var(--color-link-hover);
-  box-shadow: 0 -2px inset var(--color-link-hover);
+  &:hover {
+    color: var(--color-link-hover);
+    box-shadow: 0 -2px inset var(--color-link-hover);
+  }
 }
-
 .link:focus-visible {
   border-radius: 0.2rem;
   outline: 3px solid var(--color-focus);
