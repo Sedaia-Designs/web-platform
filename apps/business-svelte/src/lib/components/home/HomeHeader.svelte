@@ -2,8 +2,8 @@
     import Anchor from '#lib/components/routing/Anchor.svelte';
     // Full-bleed render hero: the headline sits on the image, faded into the page by a gradient.
     const featured = {
-        title: 'Birthday Overlook',
-        image: '/creations/2025/renders/birthday-overlook/preview.webp',
+        title: 'Sakura Working',
+        image: '/images/sakuraworking.avif',
     };
 </script>
 
@@ -35,7 +35,7 @@
         position: relative;
         display: flex;
         align-items: flex-end;
-        min-height: min(85svh, 45rem);
+        min-height: min(85svh, 30rem);
         overflow: hidden;
 
         // Fade the render into the page background so the next section continues from it
@@ -44,11 +44,11 @@
             position: absolute;
             inset: 0;
             background: linear-gradient(
-                to top,
-                var(--color-surface-0) 0%,
-                hsl(from var(--color-surface-0) h s l / 85%) 30%,
-                hsl(from var(--color-surface-0) h s l / 20%) 65%,
-                transparent 100%
+                    to top,
+                    var(--color-surface-0) 0%,
+                    hsl(from var(--color-surface-0) h s l / 85%) 10%,
+                    hsl(from var(--color-surface-0) h s l / 20%) 25%,
+                    transparent 100%
             );
         }
     }
@@ -59,10 +59,12 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
+        filter: brightness(35%);
     }
 
     .content {
         @include mixins.section-column;
+
         position: relative;
         z-index: 1;
         display: flex;
@@ -70,8 +72,9 @@
         align-items: flex-end;
         justify-content: space-between;
         gap: 2rem;
-        padding-block: 8rem 4.5rem;
+        padding-block: 3rem 4.5rem;
     }
+
 
     .intro {
         max-width: 45rem;
@@ -84,7 +87,7 @@
 
     h1 {
         margin: 0;
-        font-size: clamp(var(--text-5xl), 7vw, var(--text-8xl));
+        font-size: clamp(var(--text-2xl), 4vw, var(--text-5xl));
         font-weight: var(--font-weight-extrabold);
         line-height: 1;
         letter-spacing: var(--tracking-tight);
@@ -122,12 +125,6 @@
 
         span {
             color: var(--color-text-1);
-        }
-    }
-
-    @media (width < 40rem) {
-        .content {
-            padding-block: 6rem 3rem;
         }
     }
 </style>
