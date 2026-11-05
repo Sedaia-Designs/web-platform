@@ -1,12 +1,25 @@
 <script lang="ts">
     import NavItem from '#lib/components/routing/navbar/NavItem.svelte';
     import Subrouter from '#lib/components/routing/navbar/Subrouter.svelte';
-    import { subrouteGroups } from '#lib/components/routing/navbar/subroutes.ts';
+    import {
+        siteHref,
+        subrouteGroups,
+    } from '#lib/components/routing/navbar/subroutes.ts';
     import logo from '#lib/assets/sedaia-logo.svg';
     import Anchor from '#lib/components/routing/Anchor.svelte';
     import { IconBundle, type IconName } from '@sedaia/icons/svelte';
     import { socialLinks, type ExternalLink } from '#lib/content/links.ts';
     import { tick } from 'svelte';
+
+    let {
+        linkOrigin = '',
+    }: {
+        /**
+         * Origin prefixed to the links to the site's own pages, for a navbar shown on another domain
+         * (the portfolio on the personal domain). They still open in the same tab.
+         */
+        linkOrigin?: string;
+    } = $props();
 
     // Social links with an icon get a button in the ribbon; give a link an icon in links.ts to add it here
     const navbarSocialLinks = socialLinks.filter(
@@ -108,7 +121,8 @@
         <div class="branding">
             <Anchor
                 class="logo"
-                href="/"
+                href={siteHref('/', linkOrigin)}
+                external={false}
                 aria-label="Sedaia Designs home"
                 onfocus={close}
             >
@@ -119,7 +133,8 @@
             {#each ribbonRoutes as route (route.href)}
                 {@const expandable = expandableRoutes.has(route.href)}
                 <NavItem
-                    href={route.href}
+                    href={siteHref(route.href, linkOrigin)}
+                    external={false}
                     onmouseenter={(event) => open(route.href, event)}
                     onfocus={(event) => open(route.href, event)}
                     onkeydown={(event) => onRibbonKeydown(event, route.href)}
@@ -139,7 +154,7 @@
         <div class="extra">
             <Anchor
                 class="portfolio"
-                href="https://sakura-sedaia.com"
+                href="/portfolio"
                 onmouseenter={close}
                 onfocus={close}
             >
@@ -175,7 +190,7 @@
                 bind:this={panels[group.href]}
                 bind:offsetHeight={subrouteHeights[group.href]}
             >
-                <Subrouter {group} />
+                <Subrouter {group} {linkOrigin} />
             </div>
         {/each}
     </div>

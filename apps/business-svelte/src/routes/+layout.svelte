@@ -23,5 +23,5 @@
     <link rel="icon" href={logo} type="image/svg+xml" />
 </svelte:head>
 
-<!-- The business chrome lives in (site)/+layout.svelte; the portfolio renders without it -->
+<!-- The business chrome lives in (site)/+layout.svelte; the portfolio adds only the navbar itself -->
 {@render children()}

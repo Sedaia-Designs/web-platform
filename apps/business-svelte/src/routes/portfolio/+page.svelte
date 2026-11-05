@@ -1,8 +1,10 @@
 <script lang="ts">
     // Sakura Sedaia's personal portfolio, ported from apps/portfolio. It sits outside the (site)
-    // group, so it renders without the business navbar and footer. The personal domain serves it as
-    // its home page through `src/hooks.ts` and the root vercel.json.
+    // group, so it renders without the business footer; it adds the business navbar itself, sticky
+    // to the top, so visitors can reach the rest of the site. The personal domain serves it as its
+    // home page through `src/hooks.ts` and the root vercel.json.
     import { onMount } from 'svelte';
+    import Navbar from '#lib/components/routing/navbar/Navbar.svelte';
     import { IconBundle } from '@sedaia/icons/svelte';
     import RenderModal from '#lib/components/creations/RenderModal.svelte';
     import { getLatestRenders, type RenderCatalog } from '#lib/api/renders.ts';
@@ -10,7 +12,11 @@
     import ProjectCard from '#lib/components/portfolio/ProjectCard.svelte';
     import RenderCard from '#lib/components/portfolio/RenderCard.svelte';
     import RenderToggle from '#lib/components/portfolio/RenderToggle.svelte';
-    import { portfolioCanonicalUrl } from '#lib/portfolio-host.ts';
+    import { page } from '$app/state';
+    import {
+        businessOrigin,
+        portfolioCanonicalUrl,
+    } from '#lib/portfolio-host.ts';
 
     // Business links use the SolidJS site's URLs, which work in production today; once the SvelteKit
     // app serves sedaia-designs.org, `src/hooks.server.ts` redirects them to the moved pages.
@@ -97,7 +103,13 @@
     let renders = $state<Promise<RenderCatalog>>();
     let modal = $state<RenderModal>();
 
+    // On the personal domain `/` is this page, so the navbar links to the business site's domain.
+    // The prerendered page doesn't know its host, and hydration keeps some server-rendered
+    // attributes, so the origin is set after mount and the links start out relative.
+    let navbarOrigin = $state('');
+
     onMount(() => {
+        navbarOrigin = businessOrigin(page.url);
         renders = getLatestRenders(RENDER_COUNT);
     });
 </script>
@@ -119,39 +131,16 @@
     <link rel="canonical" href={portfolioCanonicalUrl} />
 </svelte:head>
 
+<!-- A sticky slot the height of the ribbon. The navbar stays absolutely positioned inside it, so an
+     opened subroute overlays the portfolio instead of pushing it down. -->
+<div class="navbar">
+    <Navbar linkOrigin={navbarOrigin} />
+</div>
+
 <div class="portfolio" class:show-renders={showRenders}>
     <RenderToggle bind:checked={showRenders} />
 
     <div class="container" inert={showRenders}>
-        <aside class="site-moved">
-            <h2>There's been a shakeup!</h2>
-            <p>
-                This new portfolio is taking over the domain. The previous
-                Sedaia Designs website has moved to <Anchor
-                    href="https://sedaia-designs.org"
-                    target="_self">sedaia-designs.org</Anchor
-                >.
-            </p>
-        </aside>
-
-        <nav class="top-nav" aria-label="Portfolio">
-            <Anchor class="home" href={portfolioCanonicalUrl} target="_self"
-                >Portfolio</Anchor
-            >
-            <ul>
-                <li>
-                    <Anchor href="https://www.sedaia-designs.org"
-                        >Sedaia Designs</Anchor
-                    >
-                </li>
-                <li>
-                    <Anchor href="https://gitlab.com/SakuraSedaia"
-                        >Gitlab</Anchor
-                    >
-                </li>
-            </ul>
-        </nav>
-
         <main>
             <header>
                 <img
@@ -395,6 +384,14 @@
 <style lang="scss">
     @use 'mixins';
 
+    // Above the portfolio's stacking context (`isolation: isolate`), so open subroutes cover it
+    .navbar {
+        position: sticky;
+        z-index: 10;
+        top: 0;
+        height: var(--nav-ribbon-height);
+    }
+
     .portfolio {
         // The portfolio's own palette, shared with its components
         --portfolio-background: hsl(307 5% 13%);
@@ -475,63 +472,6 @@
             &:hover {
                 color: var(--portfolio-highlight);
                 box-shadow: 0 -2px inset var(--portfolio-highlight);
-            }
-        }
-    }
-
-    .site-moved {
-        --bar: hsl(0 40% 60%);
-
-        margin-inline: 1.5rem;
-        padding: 3rem 1.5rem;
-        border-bottom-left-radius: 1rem;
-        border-bottom-right-radius: 1rem;
-        background-image: linear-gradient(
-            to top,
-            var(--bar) 0,
-            var(--bar) 10px,
-            hsl(0 40% 20%) 10px,
-            hsl(0 40% 20% / 50%)
-        );
-
-        h2 {
-            margin-top: 0;
-        }
-    }
-
-    .top-nav {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin: 1rem 1.5rem;
-        padding: 0.75rem 1.5rem;
-        border-radius: 0.5rem;
-        font-size: var(--text-lg);
-        background-color: var(--portfolio-surface-2);
-        box-shadow: var(--shadow-inner);
-
-        :global(a.link) {
-            font-weight: var(--font-weight-normal);
-        }
-
-        ul {
-            @include mixins.list-reset;
-
-            display: flex;
-        }
-
-        li {
-            padding-inline: 1rem;
-            border-left: 2px solid var(--portfolio-line);
-
-            &:first-child {
-                border-left: 0;
-            }
-
-            &:last-child {
-                padding-right: 0;
             }
         }
     }
@@ -628,11 +568,6 @@
         header,
         section {
             padding: 2rem 1.25rem;
-        }
-
-        .site-moved,
-        .top-nav {
-            margin-inline: 0.75rem;
         }
 
         .about-image {

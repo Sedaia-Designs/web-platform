@@ -38,6 +38,10 @@ export interface SubrouteGroup {
 
 export const isExternalHref = (href: string) => /^https?:\/\//.test(href);
 
+/** Prefixes a link to one of the site's own pages with `origin`; external links are left as they are. */
+export const siteHref = (href: string, origin: string) =>
+    isExternalHref(href) ? href : `${origin}${href}`;
+
 /** Whether a ribbon route is the current page or one of its descendants (`/` matches only itself). */
 export function isActiveRoute(pathname: string, href: string): boolean {
     const path = pathname.replace(/(.)\/+$/, '$1');

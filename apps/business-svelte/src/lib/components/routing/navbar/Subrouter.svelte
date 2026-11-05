@@ -3,10 +3,18 @@
     import SubroutePreview from '#lib/components/routing/navbar/SubroutePreview.svelte';
     import {
         isExternalHref,
+        siteHref,
         type SubrouteGroup,
     } from '#lib/components/routing/navbar/subroutes.ts';
 
-    let { group }: { group: SubrouteGroup } = $props();
+    let {
+        group,
+        linkOrigin = '',
+    }: {
+        group: SubrouteGroup;
+        /** Origin prefixed to the site's own links; see Navbar's `linkOrigin` */
+        linkOrigin?: string;
+    } = $props();
 
     // Href of the link whose preview is shown; null shows the group's own preview
     let previewedHref = $state<string | null>(null);
@@ -16,7 +24,8 @@
     <ul class="links">
         <li>
             <Anchor
-                href={group.href}
+                href={siteHref(group.href, linkOrigin)}
+                external={false}
                 class={{ previewing: previewedHref === null }}
                 onmouseenter={() => (previewedHref = null)}
                 onfocus={() => (previewedHref = null)}
@@ -26,8 +35,10 @@
         </li>
         {#each group.links as link (link.href)}
             <li>
+                <!-- The site's own pages open in the same tab even when prefixed with another origin -->
                 <Anchor
-                    href={link.href}
+                    href={siteHref(link.href, linkOrigin)}
+                    external={isExternalHref(link.href)}
                     class={{ previewing: previewedHref === link.href }}
                     onmouseenter={() => (previewedHref = link.href)}
                     onfocus={() => (previewedHref = link.href)}
