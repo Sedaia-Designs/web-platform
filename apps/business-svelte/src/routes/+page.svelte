@@ -8,7 +8,7 @@
         {
             title: 'Full frontend development',
             description:
-                'A bespoke web frontend designed and built for your project.',
+                'A bespoke web frontend designed and built for your project, using SvelteKit for responsive, static pages, and SolidJS for interactive Web Applications.',
         },
         {
             title: 'Frontend web components',
