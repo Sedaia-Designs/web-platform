@@ -1,0 +1,62 @@
+// Brand fonts, stored in static/fonts/google/ with their OFL licenses (one per family).
+// Ported from apps/business/src/styles/foundation/_fonts.scss; applied through the
+// --font-heading, --font-body, and --font-mono tokens in app.scss.
+
+/* Headings */
+@font-face {
+    font-family: 'Montserrat';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/fonts/google/montserrat-variable-normal.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'Montserrat';
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/fonts/google/montserrat-variable-italic.ttf') format('truetype');
+}
+
+/* Body */
+@font-face {
+    font-family: 'Play';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/google/play-400-normal.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'Play';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/google/play-700-normal.ttf') format('truetype');
+}
+
+/* Monospace */
+@font-face {
+    font-family: 'Source Code Pro';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/google/source-code-pro-400-normal.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'Source Code Pro';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/google/source-code-pro-600-normal.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'Source Code Pro';
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/google/source-code-pro-400-italic.ttf') format('truetype');
+}
