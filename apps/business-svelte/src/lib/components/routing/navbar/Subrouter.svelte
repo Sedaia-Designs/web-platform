@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Anchor from "#lib/components/routing/Anchor.svelte";
     import SubroutePreview from "#lib/components/routing/navbar/SubroutePreview.svelte";
     import { isExternalHref, type SubrouteGroup } from "#lib/components/routing/navbar/subroutes.ts";
 
@@ -11,18 +12,18 @@
 <div class="subrouter">
     <ul class="links">
         <li>
-            <a
+            <Anchor
                 href={group.href}
                 class={{ previewing: previewedHref === null }}
                 onmouseenter={() => (previewedHref = null)}
                 onfocus={() => (previewedHref = null)}
             >
                 {group.label}
-            </a>
+            </Anchor>
         </li>
         {#each group.links as link (link.href)}
             <li>
-                <a
+                <Anchor
                     href={link.href}
                     class={{ previewing: previewedHref === link.href }}
                     onmouseenter={() => (previewedHref = link.href)}
@@ -32,7 +33,7 @@
                     {#if isExternalHref(link.href)}
                         <span aria-hidden="true"> ↗</span>
                     {/if}
-                </a>
+                </Anchor>
             </li>
         {/each}
     </ul>
@@ -97,7 +98,8 @@
         position: relative;
         z-index: 1;
 
-        a {
+        // Links are rendered by Anchor, so they are reached with :global
+        :global(.link) {
             display: inline-flex;
             align-items: center;
             // Comfortable touch target
@@ -109,15 +111,15 @@
             transition-property: border-color;
             transition-timing-function: ease;
 
-            &.previewing {
-                border-bottom-color: currentColor;
-            }
-
             &:focus-visible {
                 outline: 0.125rem solid currentColor;
                 outline-offset: 0.125rem;
                 border-radius: var(--radius-sm);
             }
+        }
+
+        :global(.link.previewing) {
+            border-bottom-color: currentColor;
         }
     }
 

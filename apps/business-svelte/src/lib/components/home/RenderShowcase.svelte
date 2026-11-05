@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import Anchor from '#lib/components/routing/Anchor.svelte';
     import {
         getLatestRenders,
         renderAssetPath,
@@ -82,9 +83,9 @@
             <h3 id="render-modal-title">{selected.displayName}</h3>
             <p>{selected.description}</p>
             <div class="actions">
-                <a class="button" href={renderImagePath(selected)} download>
+                <Anchor href={renderImagePath(selected)} download emboss>
                     Download {selected.displayName}
-                </a>
+                </Anchor>
                 <button
                     class="button"
                     type="button"

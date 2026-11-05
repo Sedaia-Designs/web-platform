@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Anchor from '#lib/components/routing/Anchor.svelte';
     import type { Snippet } from 'svelte';
 
     let {
@@ -25,7 +26,7 @@
         <div class="heading">
             <h3>{title}</h3>
             {#if href}
-                <a class="action" {href}>{actionLabel ?? 'View Project'}</a>
+                <Anchor {href} emboss>{actionLabel ?? 'View Project'}</Anchor>
             {:else if onaction}
                 <button class="action" type="button" onclick={onaction}>
                     {actionLabel ?? 'View Image'}
