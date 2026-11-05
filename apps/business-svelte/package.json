@@ -14,7 +14,8 @@
         "test": "npm run test:unit -- --run"
     },
     "dependencies": {
-        "@sedaia/icons": "workspace:*"
+        "@sedaia/icons": "workspace:*",
+        "@vercel/analytics": "^2.0.1"
     },
     "devDependencies": {
         "@sveltejs/adapter-vercel": "^7.0.0",
