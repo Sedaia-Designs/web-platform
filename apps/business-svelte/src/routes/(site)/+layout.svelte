@@ -1,6 +1,6 @@
 <script lang="ts">
-    // Layout for the business pages. The portfolio (`src/routes/portfolio`) sits outside this group
-    // so it renders without the business navbar and footer.
+    // Layout for the pages, adding the navbar and footer. The root +error.svelte sits outside this
+    // group and adds them itself.
     import type { LayoutProps } from './$types';
     import SiteShell from '#lib/components/layout/SiteShell.svelte';
 

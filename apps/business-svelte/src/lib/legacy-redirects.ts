@@ -1,7 +1,9 @@
 // URLs that `src/hooks.server.ts` redirects: pages of the SolidJS business site that moved in the
-// SvelteKit app (external links and search results still point at them), and the product category
-// segments, which only organize product URLs and have no page of their own.
+// SvelteKit app (external links and search results still point at them), the portfolio, which moved
+// to its own site, and the product category segments, which only organize product URLs and have no
+// page of their own.
 
+import { siteOrigins } from '@sedaia/ui-svelte';
 import { productCategories } from '#lib/content/products/index.ts';
 
 /** Moved pages, redirected permanently (308). */
@@ -11,6 +13,8 @@ export const legacyRedirects: Readonly<Record<string, string>> = {
     '/terms-and-conditions': '/legal/terms',
     '/privacy-policy/web': '/legal/privacy',
     '/explore': '/extras',
+    // Served by apps/portfolio-svelte on the personal domain
+    '/portfolio': `${siteOrigins.portfolio}/`,
 };
 
 /**
