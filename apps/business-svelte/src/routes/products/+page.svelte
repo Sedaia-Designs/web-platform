@@ -22,7 +22,9 @@
     async function loadUpdates(): Promise<ProductUpdate[]> {
         const withDownloads = products.filter((product) => product.downloads);
         const results = await Promise.allSettled(
-            withDownloads.map((product) => getDownloadCatalog(product.downloads!.source)),
+            withDownloads.map((product) =>
+                getDownloadCatalog(product.downloads!.source),
+            ),
         );
         if (results.every((result) => result.status === 'rejected')) {
             throw new Error('No release catalogs could be loaded');
@@ -34,9 +36,14 @@
             const product = withDownloads[i];
             for (const channel of result.value) {
                 for (const release of channel.releases) {
-                    const timestamp = release.date ? Date.parse(release.date) : NaN;
+                    const timestamp = release.date
+                        ? Date.parse(release.date)
+                        : NaN;
                     if (Number.isNaN(timestamp)) continue;
-                    const query = new URLSearchParams({ branch: channel.key, version: release.version });
+                    const query = new URLSearchParams({
+                        branch: channel.key,
+                        version: release.version,
+                    });
                     entries.push({
                         product: product.name,
                         channel: channel.label,
@@ -48,7 +55,9 @@
                 }
             }
         });
-        return entries.sort((left, right) => right.timestamp - left.timestamp).slice(0, UPDATE_COUNT);
+        return entries
+            .sort((left, right) => right.timestamp - left.timestamp)
+            .slice(0, UPDATE_COUNT);
     }
 
     onMount(() => {
@@ -58,7 +67,10 @@
 
 <svelte:head>
     <title>Products - Sedaia Designs</title>
-    <meta name="description" content="Tools and assets for Blender creators and developers." />
+    <meta
+        name="description"
+        content="Tools and assets for Blender creators and developers."
+    />
 </svelte:head>
 
 <PageHeader
@@ -79,7 +91,10 @@
                         <span class="eyebrow">{product.kind}</span>
                         <span class="name">{product.name}</span>
                         <span class="description">{product.description}</span>
-                        <span class="more">Explore product <span aria-hidden="true">→</span></span>
+                        <span class="more"
+                            >Explore product <span aria-hidden="true">→</span
+                            ></span
+                        >
                     </span>
                 </Anchor>
             </li>
@@ -100,9 +115,15 @@
                         <Anchor href={update.href}>
                             <span>
                                 <strong>{update.product}</strong>
-                                <span class="detail">{update.channel} · {update.version}</span>
+                                <span class="detail"
+                                    >{update.channel} · {update.version}</span
+                                >
                             </span>
-                            <time datetime={new Date(update.timestamp).toISOString().slice(0, 10)}>
+                            <time
+                                datetime={new Date(update.timestamp)
+                                    .toISOString()
+                                    .slice(0, 10)}
+                            >
                                 {update.date}
                             </time>
                         </Anchor>
@@ -112,7 +133,10 @@
                 {/each}
             </ul>
         {:catch}
-            <p role="alert">Updates are unavailable right now. Visit a product page to check its releases.</p>
+            <p role="alert">
+                Updates are unavailable right now. Visit a product page to check
+                its releases.
+            </p>
         {/await}
     {:else}
         <p role="status">Loading updates…</p>
@@ -131,7 +155,6 @@
             font-size: var(--text-3xl);
         }
     }
-
 
     .product-grid {
         @include mixins.list-reset;

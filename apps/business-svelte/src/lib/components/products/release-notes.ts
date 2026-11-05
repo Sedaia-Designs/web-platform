@@ -7,7 +7,9 @@ export interface NoteSpan {
     code: boolean;
 }
 
-export type NoteBlock = { type: 'paragraph'; spans: NoteSpan[] } | { type: 'list'; items: NoteSpan[][] };
+export type NoteBlock =
+    | { type: 'paragraph'; spans: NoteSpan[] }
+    | { type: 'list'; items: NoteSpan[][] };
 
 /** Splits a line into text and `code` spans. An unmatched backtick is kept as text. */
 export function parseSpans(line: string): NoteSpan[] {
@@ -15,7 +17,8 @@ export function parseSpans(line: string): NoteSpan[] {
     const pattern = /`([^`]+)`/g;
     let last = 0;
     for (const match of line.matchAll(pattern)) {
-        if (match.index > last) spans.push({ text: line.slice(last, match.index), code: false });
+        if (match.index > last)
+            spans.push({ text: line.slice(last, match.index), code: false });
         spans.push({ text: match[1], code: true });
         last = match.index + match[0].length;
     }
@@ -29,7 +32,11 @@ export function parseReleaseNotes(text: string): NoteBlock[] {
     let paragraph: string[] = [];
 
     const flushParagraph = () => {
-        if (paragraph.length) blocks.push({ type: 'paragraph', spans: parseSpans(paragraph.join(' ')) });
+        if (paragraph.length)
+            blocks.push({
+                type: 'paragraph',
+                spans: parseSpans(paragraph.join(' ')),
+            });
         paragraph = [];
     };
 
