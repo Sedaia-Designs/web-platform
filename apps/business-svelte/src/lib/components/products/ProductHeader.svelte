@@ -1,15 +1,45 @@
 <script lang="ts">
-    import type { ProductImage } from '#lib/content/products/index.ts';
+    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import type { Product } from '#lib/content/products/index.ts';
 
-    let { title, tagline, image }: { title: string; tagline: string; image: ProductImage } = $props();
+    // Full-bleed product header: the featured image dimmed behind the title, intro, and actions.
+    let { product }: { product: Product } = $props();
 </script>
 
 <header class="product-header">
-    <div class="backdrop" style:background-image={`url(${image.src})`} aria-hidden="true"></div>
+    <img
+        class="backdrop"
+        src={product.headerImage.src}
+        alt=""
+        fetchpriority="high"
+    />
     <div class="content">
-        <h1>{title}</h1>
-        <p>{tagline}</p>
-        <img src={image.src} alt={image.alt} width="800" />
+        <div class="intro">
+            <p class="eyebrow">{product.kind}</p>
+            <h1>{product.pageTitle}</h1>
+            <p class="description">{product.description}</p>
+            {#if product.downloads || product.repository}
+                <div class="actions">
+                    {#if product.downloads}
+                        <Anchor class="primary" href="#downloads"
+                            >Download</Anchor
+                        >
+                    {/if}
+                    {#if product.repository}
+                        <Anchor
+                            class="secondary"
+                            href={product.repository}
+                            emboss
+                        >
+                            Repository<span aria-hidden="true"> ↗</span>
+                        </Anchor>
+                    {/if}
+                </div>
+            {/if}
+        </div>
+        <p class="credit">
+            Pictured: <span>{product.headerImage.credit}</span>
+        </p>
     </div>
 </header>
 
@@ -18,68 +48,98 @@
 
     .product-header {
         position: relative;
-        isolation: isolate;
-        padding: 3rem 1rem 0;
+        display: flex;
+        align-items: flex-end;
+        min-height: min(85svh, 30rem);
         overflow: hidden;
-        // Fade the background image into the page
-        mask-image: linear-gradient(to top, transparent 0, black 4rem, black 100%);
+
+        // Fade the render into the page background so the next section continues from it
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                var(--color-surface-0) 0%,
+                hsl(from var(--color-surface-0) h s l / 85%) 10%,
+                hsl(from var(--color-surface-0) h s l / 20%) 25%,
+                transparent 100%
+            );
+        }
     }
 
-    // Blurred and dimmed so the background reads as atmosphere behind the sharp screenshot
     .backdrop {
         position: absolute;
-        // Extend past the edges so the blur does not fade in from transparent at the sides
-        inset: -2rem;
-        z-index: -1;
-        background-size: cover;
-        background-position: center;
-        filter: blur(12px) brightness(0.45) saturate(1.2);
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: brightness(35%);
     }
 
     .content {
+        @include mixins.section-column;
+
+        position: relative;
+        z-index: 1;
         display: flex;
-        flex-direction: column;
-        align-items: center;
-        max-width: var(--container-5xl);
-        margin-inline: auto;
-        padding: 1.5rem 1.5rem 0;
-        text-align: center;
-        border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
-        background-color: hsl(from var(--color-surface-0) h s l / 70%);
-        @include mixins.glass($blur: 5px);
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+        padding-block: 3rem 4.5rem;
+    }
+
+    .intro {
+        max-width: 45rem;
+    }
+
+    .eyebrow {
+        margin: 0 0 0.75rem;
+        font-weight: var(--font-weight-bold);
+        border-bottom: 2px solid var(--color-accent-0);
     }
 
     h1 {
         margin: 0;
-        color: var(--color-accent-0);
-        font-size: clamp(var(--text-3xl), 6vw, var(--text-5xl));
-        line-height: 1.15;
+        font-size: clamp(var(--text-2xl), 4vw, var(--text-5xl));
+        font-weight: var(--font-weight-extrabold);
+        line-height: 1;
+        letter-spacing: var(--tracking-tight);
     }
 
-    p {
-        margin: 0.5rem 0 2rem;
-        max-width: 60ch;
+    .description {
+        margin: 1.25rem 0 0;
+        max-width: 35rem;
         color: var(--color-text-1);
+        font-size: var(--text-lg);
     }
 
-    img {
-        display: block;
-        width: min(100%, 50rem);
-        height: auto;
-        border: 1px solid var(--color-accent-0);
-        border-bottom: 0;
-        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-        box-shadow: 0 0 1rem hsl(from var(--color-accent-0) h s l / 50%);
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.75rem;
     }
 
-    @media (width < 40rem) {
-        .product-header {
-            padding-inline: 0;
-        }
+    // The action links are rendered by Anchor, so they are reached with :global
+    .actions :global(.primary) {
+        @include mixins.accent-button;
+    }
 
-        .content {
-            border-radius: 0;
-            padding-inline: 1rem;
+    .actions :global(.secondary) {
+        min-height: 3rem;
+        padding-inline: 1.5rem;
+        backdrop-filter: blur(4px);
+    }
+
+    .credit {
+        margin: 0;
+        color: var(--color-zinc-400);
+        font-size: var(--text-sm);
+
+        span {
+            color: var(--color-text-1);
         }
     }
 </style>

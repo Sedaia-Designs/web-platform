@@ -1,8 +1,10 @@
 <script lang="ts">
     import Anchor from '#lib/components/routing/Anchor.svelte';
-    import ProductHeader from '#lib/components/products/ProductHeader.svelte';
-    import ProductDownloads from '#lib/components/products/ProductDownloads.svelte';
-    import RichText from '#lib/components/products/RichText.svelte';
+    import ProductDownloads from './ProductDownloads.svelte';
+    import ProductFeatures from './ProductFeatures.svelte';
+    import ProductHeader from './ProductHeader.svelte';
+    import ProductSection from './ProductSection.svelte';
+    import RichText from './RichText.svelte';
     import type { Product } from '#lib/content/products/index.ts';
 
     // Shared layout of every `/products/<category>/[slug]` page, populated from the product's JSON.
@@ -14,131 +16,88 @@
     <meta name="description" content={product.description} />
 </svelte:head>
 
-<ProductHeader title={product.pageTitle} tagline={product.tagline} image={product.headerImage} />
+<ProductHeader {product} />
 
 <article>
-    <section id="summary" aria-labelledby="summary-title">
-        <h2 id="summary-title">{product.summary.heading}</h2>
+    <ProductSection id="summary" title={product.summary.heading}>
         {#each product.summary.body as paragraph, i (i)}
             <p><RichText text={paragraph} /></p>
         {/each}
-    </section>
+    </ProductSection>
 
-    {#if product.features.length}
-        <section id="key-features" aria-labelledby="features-title">
-            <h2 id="features-title">Key Features</h2>
-            <ul class="card-grid">
-                {#each product.features as feature (feature.title)}
-                    <li class="card">
-                        <h3>{feature.title}</h3>
-                        <p>{feature.description}</p>
-                    </li>
-                {/each}
-            </ul>
-        </section>
+    <ProductFeatures features={product.features} tagline={product.tagline} />
+
+    {#if product.downloads}
+        <ProductDownloads downloads={product.downloads} />
     {/if}
 
-    <section id="getting-started" aria-labelledby="getting-started-title">
-        <h2 id="getting-started-title">{product.gettingStarted.heading}</h2>
+    <ProductSection id="getting-started" title={product.gettingStarted.heading}>
         {#each product.gettingStarted.body ?? [] as paragraph, i (i)}
             <p><RichText text={paragraph} /></p>
         {/each}
         {#if product.gettingStarted.steps?.length}
             <ol class="steps">
                 {#each product.gettingStarted.steps as step, i (i)}
-                    <li><RichText text={step} /></li>
+                    <li>
+                        <span class="index" aria-hidden="true"
+                            >{String(i + 1).padStart(2, '0')}</span
+                        >
+                        <span><RichText text={step} /></span>
+                    </li>
                 {/each}
             </ol>
         {/if}
-    </section>
+    </ProductSection>
 
     {#if product.documentation.length}
-        <section id="documentation" aria-labelledby="documentation-title">
-            <h2 id="documentation-title">Documentation</h2>
+        <ProductSection id="documentation" title="Documentation">
             {#each product.documentation as paragraph, i (i)}
                 <p><RichText text={paragraph} /></p>
             {/each}
-        </section>
-    {/if}
-
-    {#if product.downloads}
-        <section id="downloads" aria-labelledby="downloads-title">
-            <h2 id="downloads-title">{product.downloads.heading}</h2>
-            <ProductDownloads source={product.downloads.source} buildColumn={product.downloads.buildColumn} />
-        </section>
+        </ProductSection>
     {/if}
 
     {#if product.issues}
-        <section id="bug-reports" aria-labelledby="bug-reports-title">
-            <h2 id="bug-reports-title">Feedback, Suggestions, or Issues?</h2>
-            <p>Report or submit any feedback, feature suggestions, or issues to the repository.</p>
+        <ProductSection
+            id="bug-reports"
+            title="Feedback, Suggestions, or Issues?"
+        >
+            <p>
+                Report or submit any feedback, feature suggestions, or issues to
+                the repository.
+            </p>
             <Anchor href={product.issues.href} emboss>
                 {product.issues.label}<span aria-hidden="true"> ↗</span>
             </Anchor>
-        </section>
+        </ProductSection>
     {/if}
 </article>
 
 <style lang="scss">
     @use 'mixins';
 
-    section {
-        @include mixins.section-column(var(--container-5xl));
-        padding-block: 1.25rem;
-
-        &:first-child {
-            padding-top: 2rem;
-        }
-
-        h2 {
-            margin: 0 0 0.75rem;
-            font-size: var(--text-3xl);
-        }
-
-        p {
-            margin: 0 0 0.75rem;
-            color: var(--color-text-1);
-        }
+    article {
+        padding-block: 0.5rem 3rem;
     }
 
-    .card-grid {
-        @include mixins.list-reset;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-        gap: 1rem;
-    }
-
-    .card {
-        padding: 1.25rem;
-        @include mixins.glass-card;
-
-        h3 {
-            margin: 0 0 0.5rem;
-            color: var(--color-accent-0);
-            font-size: var(--text-xl);
-        }
-
-        p {
-            margin: 0;
-        }
-    }
-
+    // Numbered like the Key Features list so the two read as one system
     .steps {
-        margin: 0;
-        padding-inline-start: 1.5rem;
-        color: var(--color-text-1);
+        @include mixins.list-reset;
 
         li {
-            padding-inline-start: 0.25rem;
+            display: flex;
+            gap: 1rem;
+            padding-block: 1rem;
+            border-top: 1px solid hsl(from var(--color-accent-0) h s l / 20%);
 
-            &::marker {
-                color: var(--color-accent-0);
-                font-weight: var(--font-weight-semibold);
+            &:first-child {
+                padding-top: 0;
+                border-top: 0;
             }
-        }
 
-        li + li {
-            margin-top: 0.75rem;
+            &:last-child {
+                padding-bottom: 0;
+            }
         }
 
         :global(strong) {
@@ -146,23 +105,19 @@
         }
     }
 
-    #bug-reports {
-        margin-block: 2rem 0;
-        padding: 2rem;
-        border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
-        background-color: var(--color-surface-2);
-        box-shadow: 0 0 10px hsl(0 0% 0% / 50%);
-
-        p {
-            margin-top: 0;
-        }
+    // Keep a body paragraph above the steps from touching the first one
+    :global(p) + .steps {
+        margin-top: 1rem;
     }
 
-    @media (width < 48rem) {
-        #bug-reports {
-            width: 100%;
-            border-radius: 0;
-            padding-inline: 1rem;
-        }
+    .index {
+        flex: none;
+        min-width: 2ch;
+        color: var(--color-accent-0);
+        font-size: var(--text-sm);
+        font-weight: var(--font-weight-bold);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.5rem;
+        letter-spacing: var(--tracking-wide, 0.05em);
     }
 </style>
