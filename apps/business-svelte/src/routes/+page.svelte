@@ -158,9 +158,11 @@
                 {/each}
             </ul>
             <ul class="chips" aria-label="Web stack">
-                {#each webStack as tech (tech)}
+                {#each webStack as tech (tech.link)}
                     <li>
-                        <Anchor href={tech.link}>{tech.name}</Anchor>
+                        <Anchor class="chip" href={tech.link} emboss>
+                            {tech.name}<span aria-hidden="true">↗</span>
+                        </Anchor>
                     </li>
                 {/each}
             </ul>
@@ -242,11 +244,12 @@
                     <dt class="eyebrow">{stack.title}</dt>
                     <dd>
                         {#each stack.items as item, i (item.label)}
-                            {#if i > 0}<span aria-hidden="true">
-                                    ·
-                                </span>{/if}<Anchor href={item.href}
-                                >{item.label}</Anchor
-                            >
+                            {#if i > 0}
+                                <span aria-hidden="true">
+                                    {" -"}
+                                </span>
+                            {/if}
+                            <Anchor href={item.href}>{item.label}</Anchor>
                         {/each}
                     </dd>
                 </div>
@@ -399,10 +402,13 @@
         flex-wrap: wrap;
         gap: 0.5rem;
 
-        li {
-            padding: 0.375rem 0.875rem;
-            border-radius: 1rem;
-            background-color: hsl(314 100% 92% / 8%);
+        // Each chip is an embossed Anchor (the glass button from app.scss) shrunk to tag size.
+        // Anchor renders the <a>, so its class is reached with :global; a plain `.chip` or
+        // `.button` selector here is scoped to this page and never matches it.
+        :global(.chip) {
+            gap: 0.3rem;
+            min-height: 2.25rem;
+            padding-inline: 0.875rem;
             font-size: var(--text-sm);
         }
     }
