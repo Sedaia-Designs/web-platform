@@ -3,6 +3,7 @@
     import logo from '#lib/assets/sedaia-logo.svg';
     import type { LayoutProps } from './$types';
     import Navbar from '#lib/components/routing/navbar/Navbar.svelte';
+    import Footer from '#lib/components/layout/Footer.svelte';
 
     let { children }: LayoutProps = $props();
 </script>
@@ -18,6 +19,8 @@
 <main>
     {@render children()}
 </main>
+
+<Footer />
 
 <style lang="scss">
     main {
