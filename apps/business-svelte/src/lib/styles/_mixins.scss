@@ -113,3 +113,35 @@
     margin: 0;
     padding: 0;
 }
+
+// Content panel used by product page sections: a centered glass card with responsive padding.
+@mixin glass-panel($max-width: var(--container-5xl)) {
+    @include section-column($max-width);
+    @include glass-card;
+
+    padding: 2rem;
+
+    @media (width >= 48rem) {
+        padding: 2.5rem;
+    }
+
+    @media (width < 40rem) {
+        padding: 1.5rem;
+    }
+}
+
+// Panel title with a short accent rule beneath it.
+@mixin section-heading {
+    margin: 0;
+    font-size: var(--text-3xl);
+    line-height: 1.1;
+
+    &::after {
+        content: '';
+        display: block;
+        width: 3rem;
+        height: 2px;
+        margin-top: 0.75rem;
+        background-color: var(--color-accent-0);
+    }
+}

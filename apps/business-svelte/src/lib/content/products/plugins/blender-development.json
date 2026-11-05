@@ -6,7 +6,7 @@
     "description": "Build, run, and debug Blender extensions from PyCharm.",
     "headerImage": {
         "src": "/images/headers/blend-dev-prototype-screenshot-preview.avif",
-        "alt": "Blender Development interface preview"
+        "credit": "Blender Development interface preview"
     },
     "summary": {
         "heading": "About the Project",
@@ -36,7 +36,7 @@
         "heading": "Getting Started",
         "steps": [
             [
-                "Install PyCharm 2026.1 or newer. Download the plugin archive below, then use ",
+                "Install PyCharm 2026.1 or newer. Download the plugin archive from the Download section, then use ",
                 { "text": "Settings → Plugins → Install Plugin from Disk", "strong": true },
                 " in PyCharm."
             ],
@@ -81,6 +81,7 @@
         "heading": "Download Blender Development",
         "buildColumn": "File"
     },
+    "repository": "https://github.com/Sedaia-Designs/blender_pycharm",
     "issues": {
         "href": "https://github.com/Sedaia-Designs/blender_pycharm/issues",
         "label": "Blender Development Issues"
