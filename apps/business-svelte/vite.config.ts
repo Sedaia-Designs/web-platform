@@ -53,6 +53,11 @@ export default defineConfig({
             deploymentFor(process.env.VERCEL_ENV),
         ),
     },
+    ssr: {
+        // A TypeScript source package: Vite has to transform it, as Node can't resolve its `.js`
+        // import specifiers to the `.ts` files in development
+        noExternal: ['@sedaia/seoHelpers'],
+    },
     css: {
         preprocessorOptions: {
             scss: {
