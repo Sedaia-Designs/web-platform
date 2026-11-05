@@ -11,6 +11,11 @@
             "outputDirectory": "dist/client",
             "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
         },
+        "business-svelte": {
+            "root": "apps/business-svelte",
+            "framework": "sveltekit",
+            "buildCommand": "npx nx run @sedaia/business-svelte:build"
+        },
         "portfolio": {
             "root": "apps/portfolio",
             "framework": "vite",
@@ -64,7 +69,7 @@
         {
             "source": "/(.*)",
             "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
-            "destination": { "service": "business" }
+            "destination": { "service": "business-svelte" }
         },
         {
             "source": "/(.*)",
