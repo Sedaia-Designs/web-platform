@@ -1,4 +1,5 @@
-import { Anchor, IconBundle } from '@sedaia/ui';
+import { IconBundle } from '@sedaia/icons/solid';
+import { Anchor } from '@sedaia/ui';
 
 export default function BugReporting(props: {
     issuesLink: string;

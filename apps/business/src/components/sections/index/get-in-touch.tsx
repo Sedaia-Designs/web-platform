@@ -1,5 +1,6 @@
 import { NoHydration } from '@solidjs/web';
-import { Anchor, IconBundle } from '@sedaia/ui';
+import { IconBundle } from '@sedaia/icons/solid';
+import { Anchor } from '@sedaia/ui';
 
 export default function GetInTouch() {
     return (

@@ -26,10 +26,13 @@
             "path": "../../packages/ui"
         },
         {
-            "path": "../../packages/asyncHelpers"
+            "path": "../../packages/icons"
         },
         {
             "path": "../../packages/cdnHelpers"
+        },
+        {
+            "path": "../../packages/asyncHelpers"
         }
     ]
 }

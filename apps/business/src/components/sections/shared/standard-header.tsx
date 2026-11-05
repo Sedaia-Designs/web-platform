@@ -1,6 +1,7 @@
 import { children as resolveChildren, For, merge, Show } from 'solid-js';
 import { JSX } from '@solidjs/web';
-import { Anchor, IconBundle } from '@sedaia/ui';
+import { IconBundle } from '@sedaia/icons/solid';
+import { Anchor } from '@sedaia/ui';
 import { resolveCdnPath } from '@sedaia/cdnHelpers';
 import { socialLinks } from './social-links';
 

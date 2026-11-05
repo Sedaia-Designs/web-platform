@@ -1,5 +1,6 @@
 import { For } from 'solid-js';
-import { Anchor, IconBundle } from '@sedaia/ui';
+import { IconBundle } from '@sedaia/icons/solid';
+import { Anchor } from '@sedaia/ui';
 import type { ContactResponse } from '~/lib/types';
 
 const contacts: ContactResponse[] = [
