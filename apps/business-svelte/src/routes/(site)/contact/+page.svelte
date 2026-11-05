@@ -4,16 +4,14 @@
     } from '#lib/components/routing/Anchor.svelte';
     import { IconBundle } from '@sedaia/icons/svelte';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
+    import PageMeta from '#lib/components/layout/PageMeta.svelte';
     import { contactLinks } from '#lib/content/links.ts';
 </script>
 
-<svelte:head>
-    <title>Contact - Sedaia Designs</title>
-    <meta
-        name="description"
-        content="Contact Sakura Sedaia by email, Discord, or Telegram about commissions, products, or anything else."
-    />
-</svelte:head>
+<PageMeta
+    title="Contact"
+    description="Contact Sakura Sedaia by email, Discord, or Telegram about commissions, products, or anything else."
+/>
 
 <PageHeader
     title="Contact me"

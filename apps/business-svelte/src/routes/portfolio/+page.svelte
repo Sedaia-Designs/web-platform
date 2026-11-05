@@ -14,6 +14,7 @@
     import RenderToggle from '#lib/components/portfolio/RenderToggle.svelte';
     import { page } from '$app/state';
     import { cdnUrl } from '#lib/cdn.ts';
+    import PageMeta from '#lib/components/layout/PageMeta.svelte';
     import {
         businessOrigin,
         portfolioCanonicalUrl,
@@ -123,14 +124,12 @@
     </div>
 {/snippet}
 
-<svelte:head>
-    <title>Sakura Sedaia</title>
-    <meta
-        name="description"
-        content="Portfolio of Sakura Sedaia: novice web engineer and Minecraft 3D artist."
-    />
-    <link rel="canonical" href={portfolioCanonicalUrl} />
-</svelte:head>
+<PageMeta
+    siteName="Sakura Sedaia"
+    type="profile"
+    description="Portfolio of Sakura Sedaia: novice web engineer and Minecraft 3D artist."
+    canonical={portfolioCanonicalUrl}
+/>
 
 <!-- A sticky slot the height of the ribbon. The navbar stays absolutely positioned inside it, so an
      opened subroute overlays the portfolio instead of pushing it down. -->

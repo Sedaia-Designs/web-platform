@@ -4,6 +4,7 @@
     import { contactLinks } from '#lib/content/links.ts';
     import RenderShowcase from '#lib/components/home/RenderShowcase.svelte';
     import { cdnUrl } from '#lib/cdn.ts';
+    import PageMeta from '#lib/components/layout/PageMeta.svelte';
 
     const webServices = [
         {
@@ -132,13 +133,9 @@
     const [primaryContact, ...otherContacts] = contactLinks;
 </script>
 
-<svelte:head>
-    <title>Sedaia Designs</title>
-    <meta
-        name="description"
-        content="Sedaia Designs is the freelance studio of Sakura Sedaia: Minecraft style 3D art, web frontends, and Blender extension development."
-    />
-</svelte:head>
+<PageMeta
+    description="Sedaia Designs is the freelance studio of Sakura Sedaia: Minecraft style 3D art, web frontends, and Blender extension development."
+/>
 
 <HomeHeader />
 
