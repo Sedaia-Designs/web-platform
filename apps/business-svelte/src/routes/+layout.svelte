@@ -2,8 +2,6 @@
     import '#lib/styles/app.scss';
     import logo from '#lib/assets/sedaia-logo.svg';
     import type { LayoutProps } from './$types';
-    import Navbar from '#lib/components/routing/navbar/Navbar.svelte';
-    import Footer from '#lib/components/layout/Footer.svelte';
     import { onMount } from 'svelte';
     import { dev } from '$app/env';
     // The generic entry, not `@vercel/analytics/sveltekit`: that one imports `$app/stores`, which
@@ -25,17 +23,5 @@
     <link rel="icon" href={logo} type="image/svg+xml" />
 </svelte:head>
 
-<Navbar />
-
-<main>
-    {@render children()}
-</main>
-
-<Footer />
-
-<style lang="scss">
-    main {
-        // Keep content clear of the absolutely positioned navbar ribbon
-        margin-top: var(--nav-ribbon-height);
-    }
-</style>
+<!-- The business chrome lives in (site)/+layout.svelte; the portfolio renders without it -->
+{@render children()}
