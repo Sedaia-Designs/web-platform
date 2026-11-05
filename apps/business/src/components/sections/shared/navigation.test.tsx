@@ -7,6 +7,7 @@ vi.mock('~/router', () => ({
     paths: Object.assign(() => '/', {
         products: () => '/products',
         creations: () => '/creations',
+        explore: () => '/explore',
         contact: () => '/contact',
     }),
 }));
