@@ -2,6 +2,7 @@
     import NavItem from "#lib/components/routing/navbar/NavItem.svelte";
     import Subrouter from "#lib/components/routing/navbar/Subrouter.svelte";
     import { subrouteGroups } from "#lib/components/routing/navbar/subroutes.ts";
+    import logo from "#lib/assets/sedaia-logo.svg";
 
     // Routes that open the expanded router when hovered
     const expandableRoutes = new Set(subrouteGroups.map((group) => group.href));
@@ -19,7 +20,9 @@
 <nav data-expanded={expanded} onmouseleave={() => (hoveredRoute = null)}>
     <div class="nav-ribbon">
         <div class="branding">
-
+            <a class="logo" href="/" aria-label="Sedaia Designs home">
+                <img src={logo} alt="" width="16" height="16" />
+            </a>
         </div>
         <div class="router">
             <NavItem href="/" onhover={setHoveredRoute}>Home</NavItem>
@@ -46,7 +49,12 @@
 </nav>
 
 <style lang="scss">
+    @use 'mixins';
+
     nav {
+        // Overlay the page content; +layout.svelte offsets <main> by the ribbon height
+        position: absolute;
+        z-index: 100;
         padding: 0;
         margin: 0;
         top: 0;
@@ -55,10 +63,44 @@
         background-color: var(--color-surface-nav);
 
         .nav-ribbon {
-            height: 3rem;
+            height: var(--nav-ribbon-height);
             display: grid;
             grid-template-columns: 1fr 3fr 1fr;
             align-content: center;
+
+            .branding {
+                display: flex;
+                align-items: center;
+                padding-inline-start: 0.75rem;
+            }
+
+            .logo {
+                display: inline-grid;
+                place-items: center;
+                width: 2.25rem;
+                height: 2.25rem;
+                border-radius: 50%;
+                background-color: hsl(from var(--color-surface-0) h s l / 50%);
+                transition-property: filter;
+                @include mixins.glass;
+
+                // A filter glow keeps the glass mixin's inset box-shadow intact
+                &:hover {
+                    filter: drop-shadow(0 0 0.4rem hsl(from var(--color-accent-1) h s l / 60%));
+                }
+
+                &:focus-visible {
+                    outline: 0.125rem solid var(--color-accent-0);
+                    outline-offset: 0.125rem;
+                }
+
+                img {
+                    width: 1.5rem;
+                    height: 1.5rem;
+                    // Keep the pixel-art logo crisp when scaled up
+                    image-rendering: pixelated;
+                }
+            }
 
 
             .router {
