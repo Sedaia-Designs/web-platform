@@ -11,42 +11,6 @@
             "outputDirectory": "dist/client",
             "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
         },
-        "business-svelte": {
-            "root": "apps/business-svelte",
-            "framework": "sveltekit",
-            "buildCommand": "npx nx run @sedaia/business-svelte:build",
-            "headers": [
-                {
-                    "source": "/(.*)",
-                    "headers": [
-                        { "key": "X-Frame-Options", "value": "DENY" },
-                        { "key": "X-Content-Type-Options", "value": "nosniff" },
-                        {
-                            "key": "Referrer-Policy",
-                            "value": "strict-origin-when-cross-origin"
-                        },
-                        {
-                            "key": "Permissions-Policy",
-                            "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
-                        }
-                    ]
-                },
-                {
-                    "source": "/(.*)",
-                    "has": [
-                        { "type": "host", "value": "dev.sedaia-designs.org" }
-                    ],
-                    "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
-                },
-                {
-                    "source": "/(.*)",
-                    "has": [
-                        { "type": "host", "value": "dev.sakura-sedaia.com" }
-                    ],
-                    "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
-                }
-            ]
-        },
         "portfolio": {
             "root": "apps/portfolio",
             "framework": "vite",
@@ -70,168 +34,22 @@
             "source": "/creations/:year([0-9]{4})/:path*",
             "destination": "https://assets.sedaia-designs.org/creations/:year/:path*",
             "permanent": true
-        },
-        {
-            "source": "/portfolio",
-            "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
-            "destination": "https://dev.sakura-sedaia.com/",
-            "permanent": false
-        },
-        {
-            "source": "/portfolio",
-            "has": [{ "type": "host", "value": "www.sedaia-designs.org" }],
-            "destination": "https://www.sakura-sedaia.com/",
-            "permanent": false
-        },
-        {
-            "source": "/portfolio",
-            "has": [{ "type": "host", "value": "sedaia-designs.org" }],
-            "destination": "https://www.sakura-sedaia.com/",
-            "permanent": false
-        },
-        {
-            "source": "/portfolio",
-            "has": [{ "type": "host", "value": "sakura-sedaia.com" }],
-            "destination": "/",
-            "permanent": false
-        },
-        {
-            "source": "/portfolio",
-            "has": [{ "type": "host", "value": "www.sakura-sedaia.com" }],
-            "destination": "/",
-            "permanent": false
-        },
-        {
-            "source": "/portfolio",
-            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-            "destination": "/",
-            "permanent": false
-        },
-        {
-            "source": "/((?!_app/|_vercel/|v1/|portfolio$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$).+)",
-            "has": [{ "type": "host", "value": "sakura-sedaia.com" }],
-            "destination": "https://www.sedaia-designs.org/$1",
-            "permanent": false
-        },
-        {
-            "source": "/((?!_app/|_vercel/|v1/|portfolio$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$).+)",
-            "has": [{ "type": "host", "value": "www.sakura-sedaia.com" }],
-            "destination": "https://www.sedaia-designs.org/$1",
-            "permanent": false
-        },
-        {
-            "source": "/((?!_app/|_vercel/|v1/|portfolio$|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$).+)",
-            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-            "destination": "https://dev.sedaia-designs.org/$1",
-            "permanent": false
         }
     ],
     "rewrites": [
         {
             "source": "/v1/:path*",
-            "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
-            "destination": "https://dev-dot-sedaia-platform-api.uc.r.appspot.com/v1/:path*"
-        },
-        {
-            "source": "/v1/:path*",
-            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-            "destination": "https://dev-dot-sedaia-platform-api.uc.r.appspot.com/v1/:path*"
-        },
-        {
-            "source": "/v1/:path*",
             "destination": "https://api.sedaia-designs.org/v1/:path*"
         },
         {
-            "source": "/",
-            "has": [{ "type": "host", "value": "sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio"
-            }
-        },
-        {
-            "source": "/sitemap.xml",
-            "has": [{ "type": "host", "value": "sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio/sitemap.xml"
-            }
-        },
-        {
-            "source": "/robots.txt",
-            "has": [{ "type": "host", "value": "sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio/robots.txt"
-            }
-        },
-        {
             "source": "/(.*)",
             "has": [{ "type": "host", "value": "sakura-sedaia.com" }],
-            "destination": { "service": "business-svelte" }
-        },
-        {
-            "source": "/",
-            "has": [{ "type": "host", "value": "www.sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio"
-            }
-        },
-        {
-            "source": "/sitemap.xml",
-            "has": [{ "type": "host", "value": "www.sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio/sitemap.xml"
-            }
-        },
-        {
-            "source": "/robots.txt",
-            "has": [{ "type": "host", "value": "www.sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio/robots.txt"
-            }
+            "destination": { "service": "portfolio" }
         },
         {
             "source": "/(.*)",
             "has": [{ "type": "host", "value": "www.sakura-sedaia.com" }],
-            "destination": { "service": "business-svelte" }
-        },
-        {
-            "source": "/",
-            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio"
-            }
-        },
-        {
-            "source": "/sitemap.xml",
-            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio/sitemap.xml"
-            }
-        },
-        {
-            "source": "/robots.txt",
-            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-            "destination": {
-                "service": "business-svelte",
-                "path": "/portfolio/robots.txt"
-            }
-        },
-        {
-            "source": "/(.*)",
-            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-            "destination": { "service": "business-svelte" }
-        },
-        {
-            "source": "/(.*)",
-            "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
-            "destination": { "service": "business-svelte" }
+            "destination": { "service": "portfolio" }
         },
         {
             "source": "/(.*)",

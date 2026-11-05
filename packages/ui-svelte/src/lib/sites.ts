@@ -11,21 +11,23 @@ export type SiteKey = 'business' | 'portfolio';
  */
 export type Deployment = 'production' | 'dev' | 'local';
 
-const origins: Readonly<Record<Deployment, Readonly<Record<SiteKey, string>>>> =
-    {
-        production: {
-            business: 'https://www.sedaia-designs.org',
-            portfolio: 'https://www.sakura-sedaia.com',
-        },
-        dev: {
-            business: 'https://dev.sedaia-designs.org',
-            portfolio: 'https://dev.sakura-sedaia.com',
-        },
-        local: {
-            business: 'http://localhost:3002',
-            portfolio: 'http://localhost:3003',
-        },
-    };
+/** The origin of each site in each deployment; each app's vercel.json is checked against it. */
+export const deploymentOrigins: Readonly<
+    Record<Deployment, Readonly<Record<SiteKey, string>>>
+> = {
+    production: {
+        business: 'https://www.sedaia-designs.org',
+        portfolio: 'https://www.sakura-sedaia.com',
+    },
+    dev: {
+        business: 'https://dev.sedaia-designs.org',
+        portfolio: 'https://dev.sakura-sedaia.com',
+    },
+    local: {
+        business: 'http://localhost:3002',
+        portfolio: 'http://localhost:3003',
+    },
+};
 
 /** The deployment `VERCEL_ENV` stands for; each app's vite.config.ts passes the result to the build. */
 export function deploymentFor(vercelEnv: string | undefined): Deployment {
@@ -44,10 +46,10 @@ export const deployment: Deployment =
         : __SEDAIA_DEPLOYMENT__;
 
 /** Where links to each site go from this build: the same deployment's other site. */
-export const siteOrigins = origins[deployment];
+export const siteOrigins = deploymentOrigins[deployment];
 
 /** The production origin of each site; canonical URLs and sitemaps always point here. */
-export const canonicalOrigins = origins.production;
+export const canonicalOrigins = deploymentOrigins.production;
 
 export const siteNames: Readonly<Record<SiteKey, string>> = {
     business: 'Sedaia Designs',

@@ -1,7 +1,7 @@
 // Images and other public files live on the asset CDN, not in this app. Content and props hold
 // root-relative CDN paths (`/images/...`, `/creations/<year>/...`); markup turns them into URLs with
 // `cdnUrl` at the point of use, so the browser fetches them from the CDN directly instead of through
-// the redirects in the root vercel.json.
+// the redirects in the business app's vercel.json.
 
 export const CDN_ORIGIN = 'https://assets.sedaia-designs.org';
 
