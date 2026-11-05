@@ -26,7 +26,7 @@ export default defineConfig({
             adapter: adapter(),
             // Prerendered pages get this policy as a <meta> tag with hashes of SvelteKit's inline
             // scripts; server-rendered responses (404s) get it as a header with nonces. The meta tag
-            // can't carry `frame-ancestors`, so the root vercel.json also sends X-Frame-Options.
+            // can't carry `frame-ancestors`, so vercel.json also sends X-Frame-Options.
             csp: {
                 mode: 'auto',
                 directives: {

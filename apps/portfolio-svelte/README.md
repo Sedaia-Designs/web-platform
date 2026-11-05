@@ -20,6 +20,7 @@ The development server uses http://localhost:3003. It proxies `/v1/` to the loca
 - Images load from `https://assets.sedaia-designs.org` through `cdnUrl`; never reference them as same-origin paths.
 - Vercel Web Analytics is injected in production builds only.
 - The Content Security Policy is set by `kit.csp` in `vite.config.ts`, as in the business app. Loading from a new origin requires adding it there.
+- `vercel.json` configures the app's Vercel project: the other security headers, `X-Robots-Tag: noindex` on `dev.sakura-sedaia.com`, and `/v1` rewrites to the dev API on that host and the production API elsewhere. `src/lib/vercel-config.spec.ts` checks these rules.
 
 ## Tests
 
