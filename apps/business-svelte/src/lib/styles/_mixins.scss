@@ -44,10 +44,11 @@
     );
 
     &:hover {
-        background-color: hsl(from $hover-color h s l / 12%);
+        background-color: hsl(from $hover-color h s l / 42%);
         box-shadow:
-            0 0.1rem 0 inset hsl(from $hover-color h s l / 30%),
-            0 -0.1rem 0 inset hsl(from $hover-color h s l / 25%);
+            0 0.1rem 0 inset hsl(from $hover-color h s l / 60%),
+            0 -0.1rem 0 inset hsl(from $hover-color h s l / 45%),
+            0 0 20px hsl(from $hover-color h s l / 50%);
     }
 
     &:focus-visible {
