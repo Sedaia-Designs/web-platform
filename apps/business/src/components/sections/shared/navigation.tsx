@@ -1,4 +1,5 @@
-import { IconBundle, RouteContainer, RouteItem } from '@sedaia/ui';
+import { IconBundle } from '@sedaia/icons/solid';
+import { RouteContainer, RouteItem } from '@sedaia/ui';
 import { paths } from '~/router';
 import { createSignal, flush, For, type Component } from 'solid-js';
 import ProductsSubrouter from '~/components/subrouters/products-subrouter';

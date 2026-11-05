@@ -13,7 +13,11 @@
         "lib": ["es2022", "dom", "dom.iterable"]
     },
     "include": ["src/**/*.ts", "src/**/*.tsx"],
-    "references": [],
+    "references": [
+        {
+            "path": "../icons/tsconfig.lib.json"
+        }
+    ],
     "exclude": [
         "vite.config.ts",
         "vite.config.mts",
