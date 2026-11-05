@@ -1,0 +1,88 @@
+{
+    "name": "Blender Development",
+    "pageTitle": "Blender Development for IntelliJ",
+    "tagline": "Tools to help Blender Extension Developers in their favorite IDE",
+    "kind": "Developer tool",
+    "description": "Build, run, and debug Blender extensions from PyCharm.",
+    "headerImage": {
+        "src": "/images/headers/blend-dev-prototype-screenshot-preview.avif",
+        "alt": "Blender Development interface preview"
+    },
+    "summary": {
+        "heading": "About the Project",
+        "body": [
+            "The Blender Development plugin for PyCharm is a multi-faceted plugin offering deep Blender integration for developers creating Extensions for Blender 3D. The Plugin, written in Kotlin, makes use of PyCharm's new debugpy integration to provide advanced debugging, Real-Time Development, and Blender installation management."
+        ]
+    },
+    "features": [
+        {
+            "title": "Blender Management",
+            "description": "Manage Blender Installations directly within the IDE, without having to manage multiple installations manually."
+        },
+        {
+            "title": "Real-Time Development",
+            "description": "Uses a Bi-directional TCP Connection to provide instant reloads without having to restart Blender."
+        },
+        {
+            "title": "Central Project Configuration",
+            "description": "Streamlined Project creation and management with an integrated project wizard, allowing for multi-source repositories."
+        },
+        {
+            "title": "Preset Run Configurations",
+            "description": "Includes preset build, run, and validate run configurations that read from the shared project configuration for easier development."
+        }
+    ],
+    "gettingStarted": {
+        "heading": "Getting Started",
+        "steps": [
+            [
+                "Install PyCharm 2026.1 or newer. Download the plugin archive below, then use ",
+                { "text": "Settings → Plugins → Install Plugin from Disk", "strong": true },
+                " in PyCharm."
+            ],
+            [
+                "Create a new ",
+                { "text": "Blender Project", "strong": true },
+                " and choose an Add-on or Extension. Configure the Python environment and Blender SDK in the wizard."
+            ],
+            [
+                "Select a Blender installation in ",
+                { "text": "Project Blender Manager", "strong": true },
+                ", then use ",
+                { "text": "Launch Blender", "strong": true },
+                " to develop and debug. Enable ",
+                { "text": "Reload on Save", "strong": true },
+                " for quick updates."
+            ],
+            [
+                "Use ",
+                { "text": "Build or Validate Extension", "strong": true },
+                " to check or package an extension before sharing it."
+            ]
+        ]
+    },
+    "documentation": [
+        [
+            "Follow the ",
+            {
+                "text": "getting started guide",
+                "href": "https://docs.sedaia-designs.org/blender-dev/versions/1-0-0-beta-4/getting-started/"
+            },
+            " or browse the ",
+            {
+                "text": "Blender Development documentation",
+                "href": "https://docs.sedaia-designs.org/blender-dev/"
+            },
+            "."
+        ]
+    ],
+    "downloads": {
+        "source": "blender-development",
+        "heading": "Download Blender Development",
+        "buildColumn": "File"
+    },
+    "issues": {
+        "href": "https://github.com/Sedaia-Designs/blender_pycharm/issues",
+        "label": "Blender Development Issues"
+    }
+}
