@@ -1,13 +1,10 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte';
+    import type { HTMLAnchorAttributes } from 'svelte/elements';
     import { page } from '$app/state';
     import Anchor from '#lib/components/routing/Anchor.svelte';
 
-    let {
-        href,
-        children,
-        onhover,
-    }: { href: string; children?: Snippet; onhover?: (href: string) => void } =
+    // Other attributes (event handlers, aria-*) are passed through to the link
+    let { href, children, ...rest }: HTMLAnchorAttributes & { href: string } =
         $props();
 
     const pathname = $derived(page.url.pathname);
@@ -15,9 +12,9 @@
 
 <span class="nav-item-slot">
     <Anchor
+        {...rest}
         class={['nav-item', { active: pathname.endsWith(href) }]}
         {href}
-        onmouseenter={() => onhover?.(href)}
     >
         {@render children?.()}
     </Anchor>

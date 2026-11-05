@@ -6,6 +6,7 @@
     import Anchor from '#lib/components/routing/Anchor.svelte';
     import { IconBundle, type IconName } from '@sedaia/icons/svelte';
     import { socialLinks, type ExternalLink } from '#lib/content/links.ts';
+    import { tick } from 'svelte';
 
     // Social links with an icon get a button in the ribbon; give a link an icon in links.ts to add it here
     const navbarSocialLinks = socialLinks.filter(
@@ -13,40 +14,127 @@
             link.icon !== undefined,
     );
 
-    // Routes that open the expanded router when hovered
-    const expandableRoutes = new Set(subrouteGroups.map((group) => group.href));
+    const ribbonRoutes = [
+        { href: '/', label: 'Home' },
+        { href: '/products', label: 'Products' },
+        { href: '/creations', label: 'Creations' },
+        { href: '/extras', label: 'Extras' },
+        { href: '/contact', label: 'Contact' },
+    ];
 
-    let hoveredRoute = $state<string | null>(null);
+    // Routes that open the expanded router when hovered or focused
+    const expandableRoutes = new Set(subrouteGroups.map((group) => group.href));
+    const panelId = (href: string) => `subroute-${href.replace(/\W+/g, '')}`;
+
+    // Ribbon route whose subroute is shown; null (or a route without one) collapses the router
+    let openRoute = $state<string | null>(null);
     const expanded = $derived(
-        hoveredRoute !== null && expandableRoutes.has(hoveredRoute),
+        openRoute !== null && expandableRoutes.has(openRoute),
     );
 
-    const setHoveredRoute = (href: string) => (hoveredRoute = href);
+    // The ribbon link that opened the panel, so Escape can return focus to it
+    let trigger: HTMLElement | undefined;
+    const panels: Record<string, HTMLElement> = {};
+
+    const close = () => (openRoute = null);
+
+    function open(href: string, event: Event) {
+        trigger = event.currentTarget as HTMLElement;
+        openRoute = href;
+    }
+
+    const panelLinks = () =>
+        Array.from(
+            (openRoute && panels[openRoute]?.querySelectorAll('a')) || [],
+        );
+
+    // ArrowDown on a ribbon link with a subroute moves focus to the subroute's first link
+    async function onRibbonKeydown(event: KeyboardEvent, href: string) {
+        if (event.key !== 'ArrowDown' || !expandableRoutes.has(href)) return;
+        event.preventDefault();
+        open(href, event);
+        // Let the panel become visible (and so focusable) before focusing inside it
+        await tick();
+        panelLinks()[0]?.focus();
+    }
+
+    // Arrow, Home, and End keys move between the links of the open subroute
+    function onPanelKeydown(event: KeyboardEvent) {
+        const links = panelLinks();
+        const current = links.indexOf(event.target as HTMLAnchorElement);
+        if (current === -1) return;
+        const next = {
+            ArrowDown: (current + 1) % links.length,
+            ArrowRight: (current + 1) % links.length,
+            ArrowUp: (current - 1 + links.length) % links.length,
+            ArrowLeft: (current - 1 + links.length) % links.length,
+            Home: 0,
+            End: links.length - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        links[next].focus();
+    }
+
+    function onNavKeydown(event: KeyboardEvent) {
+        if (event.key !== 'Escape' || !expanded) return;
+        event.preventDefault();
+        // Refocusing the trigger reopens its subroute, so close afterwards
+        trigger?.focus();
+        close();
+    }
+
+    function onNavFocusout(event: FocusEvent) {
+        const nav = event.currentTarget as HTMLElement;
+        if (!nav.contains(event.relatedTarget as Node | null)) close();
+    }
 
     // Rendered height (px) of each subroute's content, kept up to date by `bind:offsetHeight`
     const subrouteHeights = $state<Record<string, number>>({});
     const expandedHeight = $derived(
-        expanded && hoveredRoute ? (subrouteHeights[hoveredRoute] ?? 0) : 0,
+        expanded && openRoute ? (subrouteHeights[openRoute] ?? 0) : 0,
     );
 </script>
 
-<nav data-expanded={expanded} onmouseleave={() => (hoveredRoute = null)}>
+<!-- Escape and focus-out are handled for every focusable link inside the navigation at once -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<nav
+    data-expanded={expanded}
+    onmouseleave={close}
+    onkeydown={onNavKeydown}
+    onfocusout={onNavFocusout}
+>
     <div class="nav-ribbon">
         <div class="branding">
-            <Anchor class="logo" href="/" aria-label="Sedaia Designs home">
+            <Anchor
+                class="logo"
+                href="/"
+                aria-label="Sedaia Designs home"
+                onfocus={close}
+            >
                 <img src={logo} alt="" width="16" height="16" />
             </Anchor>
         </div>
         <div class="router">
-            <NavItem href="/" onhover={setHoveredRoute}>Home</NavItem>
-            <NavItem href="/products" onhover={setHoveredRoute}
-                >Products</NavItem
-            >
-            <NavItem href="/creations" onhover={setHoveredRoute}
-                >Creations</NavItem
-            >
-            <NavItem href="/extras" onhover={setHoveredRoute}>Extras</NavItem>
-            <NavItem href="/contact" onhover={setHoveredRoute}>Contact</NavItem>
+            {#each ribbonRoutes as route (route.href)}
+                {@const expandable = expandableRoutes.has(route.href)}
+                <NavItem
+                    href={route.href}
+                    onmouseenter={(event) => open(route.href, event)}
+                    onfocus={(event) => open(route.href, event)}
+                    onkeydown={(event) => onRibbonKeydown(event, route.href)}
+                    aria-expanded={expandable
+                        ? expanded && openRoute === route.href
+                        : undefined}
+                    aria-controls={expandable ? panelId(route.href) : undefined}
+                    aria-describedby={expandable ? 'subroute-hint' : undefined}
+                >
+                    {route.label}
+                </NavItem>
+            {/each}
+            <span id="subroute-hint" class="visually-hidden">
+                Press the down arrow key to open this menu.
+            </span>
         </div>
         <div class="extra">
             {#each navbarSocialLinks as social (social.href)}
@@ -55,17 +143,28 @@
                     href={social.href}
                     aria-label={social.label}
                     title={social.label}
+                    onfocus={close}
                 >
                     <IconBundle name={social.icon} />
                 </Anchor>
             {/each}
         </div>
     </div>
-    <div class="expanded-router" style:height={`${expandedHeight}px`}>
+    <!-- Keyboard handling for the links inside the subroutes; each link is focusable itself -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+        class="expanded-router"
+        style:height={`${expandedHeight}px`}
+        onkeydown={onPanelKeydown}
+    >
         {#each subrouteGroups as group (group.href)}
+            {@const active = expanded && openRoute === group.href}
             <div
+                id={panelId(group.href)}
                 class="subroute"
-                data-active={hoveredRoute == group.href}
+                data-active={active}
+                inert={!active}
+                bind:this={panels[group.href]}
                 bind:offsetHeight={subrouteHeights[group.href]}
             >
                 <Subrouter {group} />
