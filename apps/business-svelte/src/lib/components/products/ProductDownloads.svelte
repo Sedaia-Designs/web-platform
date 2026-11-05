@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Anchor from '#lib/components/routing/Anchor.svelte';
     import { onMount } from 'svelte';
     import { browser } from '$app/env';
     import { goto } from '$app/navigation';
@@ -131,10 +132,11 @@
 
             <div class="panel" class:tabbed>
                 {#if build}
-                    <a class="download" href={build.href} rel="external">
+                    <!-- rel="external" makes SvelteKit leave the API redirect to the browser -->
+                    <Anchor class="download" href={build.href} rel="external" emboss>
                         Download {release.version}
                         {tabbed ? build.label : ''}
-                    </a>
+                    </Anchor>
                 {:else}
                     <p>This build is not available for download yet.</p>
                 {/if}
@@ -273,8 +275,7 @@
         }
     }
 
-    .download {
-        @include mixins.glass-button;
+    .panel :global(.download) {
         margin-bottom: 1.5rem;
         font-weight: var(--font-weight-medium);
     }

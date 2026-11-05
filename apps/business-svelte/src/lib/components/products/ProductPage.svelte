@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Anchor from '#lib/components/routing/Anchor.svelte';
     import ProductHeader from '#lib/components/products/ProductHeader.svelte';
     import ProductDownloads from '#lib/components/products/ProductDownloads.svelte';
     import RichText from '#lib/components/products/RichText.svelte';
@@ -71,9 +72,9 @@
         <section id="bug-reports" aria-labelledby="bug-reports-title">
             <h2 id="bug-reports-title">Feedback, Suggestions, or Issues?</h2>
             <p>Report or submit any feedback, feature suggestions, or issues to the repository.</p>
-            <a class="issues" href={product.issues.href} target="_blank" rel="noopener noreferrer">
+            <Anchor href={product.issues.href} emboss>
                 {product.issues.label}<span aria-hidden="true"> ↗</span>
-            </a>
+            </Anchor>
         </section>
     {/if}
 </article>
@@ -97,10 +98,6 @@
         p {
             margin: 0 0 0.75rem;
             color: var(--color-text-1);
-        }
-
-        :global(a:not([class])) {
-            color: var(--color-accent-0);
         }
     }
 
@@ -163,10 +160,6 @@
         p {
             margin-top: 0;
         }
-    }
-
-    .issues {
-        @include mixins.glass-button;
     }
 
     @media (width < 48rem) {

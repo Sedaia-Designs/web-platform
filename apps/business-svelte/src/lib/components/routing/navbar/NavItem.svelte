@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { page } from '$app/state';
+    import Anchor from '#lib/components/routing/Anchor.svelte';
 
     let {
         href,
@@ -12,12 +13,19 @@
 
 </script>
 
-<a class={`nav-item${pathname.endsWith(href) ? " active" : ""}`} href={href} onmouseenter={() => onhover?.(href)}>
-    {@render children?.()}
-</a>
+<span class="nav-item-slot">
+    <Anchor class={['nav-item', { active: pathname.endsWith(href) }]} {href} onmouseenter={() => onhover?.(href)}>
+        {@render children?.()}
+    </Anchor>
+</span>
 
 <style lang="scss">
-    .nav-item {
+    // The link is rendered by Anchor, so its styles are reached through this wrapper
+    .nav-item-slot {
+        display: contents;
+    }
+
+    .nav-item-slot :global(.nav-item) {
         padding-inline: 1rem;
         width: fit-content;
         height: 2.5rem;
@@ -27,19 +35,21 @@
         color: var(--nav-text-primary);
         text-decoration: none;
         border-radius: 1.5rem;
+    }
 
+    .nav-item-slot :global(.nav-item.active) {
+        $color: hsl(314 100% 92%);
+        box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 30%), 0 -.1rem 0 inset  hsla(from $color h s l / 25%);
+        background-image: linear-gradient(
+                to top,
+                hsla(from $color h s l / 15%),
+                hsla(from $color h s l / 5%),
+                hsla(from $color h s l / 15%),
+        );
+    }
 
-        &.active {
-            $color: hsl(314 100% 92%);
-            box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 30%), 0 -.1rem 0 inset hsla(from $color h s l / 25%);
-            background-image: linear-gradient(
-                    to top,
-                    hsla(from $color h s l / 15%),
-                    hsla(from $color h s l / 5%),
-                    hsla(from $color h s l / 15%),
-            );
-        }
-
+    // After .active so hovering the current route still shows the hover tint
+    .nav-item-slot :global(.nav-item) {
         &:hover {
             $color: hsl(220 100% 90%);
             box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 30%), 0 -.1rem 0 inset hsla(from $color h s l / 25%);

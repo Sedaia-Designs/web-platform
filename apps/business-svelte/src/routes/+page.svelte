@@ -2,6 +2,7 @@
     import HomeHeader from '#lib/components/home/HomeHeader.svelte';
     import RenderShowcase from '#lib/components/home/RenderShowcase.svelte';
     import { contactLinks } from '#lib/content/links.ts';
+    import Anchor from '#lib/components/routing/Anchor.svelte';
 
     const webServices = [
         {
@@ -17,11 +18,30 @@
     ];
 
     const webStack = [
-        'Svelte',
-        'SolidJS',
-        'TypeScript',
-        'SCSS',
-        'Kotlin · Ktor',
+        {
+            name: 'Svelte / SvelteKit',
+            link: 'https://svelte.dev/',
+        },
+        {
+            name: 'SolidJS V2',
+            link: 'https://www.solidjs.com/',
+        },
+        {
+            name: 'TypeScript',
+            link: 'https://www.typescriptlang.org/',
+        },
+        {
+            name: 'SCSS',
+            link: 'https://sass-lang.com/',
+        },
+        {
+            name: 'Kotlin',
+            link: 'https://kotlinlang.org/',
+        },
+        {
+            name: 'Ktor',
+            link: 'https://ktor.io/',
+        },
     ];
 
     const artServices = [
@@ -139,7 +159,9 @@
             </ul>
             <ul class="chips" aria-label="Web stack">
                 {#each webStack as tech (tech)}
-                    <li>{tech}</li>
+                    <li>
+                        <Anchor href={tech.link}>{tech.name}</Anchor>
+                    </li>
                 {/each}
             </ul>
         </article>
@@ -179,9 +201,9 @@
                             <li>{feature}</li>
                         {/each}
                     </ul>
-                    <a class="more" href={project.href}
-                        >{project.action} <span aria-hidden="true">→</span></a
-                    >
+                    <Anchor href={project.href}>
+                        {project.action} <span aria-hidden="true">→</span>
+                    </Anchor>
                 </div>
             </article>
         {/each}
@@ -191,9 +213,9 @@
 <section id="renders" aria-labelledby="renders-title">
     <div class="column section-heading">
         <h2 id="renders-title">Latest renders</h2>
-        <a class="more" href="/creations/renders"
-            >View the full gallery <span aria-hidden="true">→</span></a
-        >
+        <Anchor href="/creations/renders">
+            View the full gallery <span aria-hidden="true">→</span>
+        </Anchor>
     </div>
     <RenderShowcase />
 </section>
@@ -207,8 +229,8 @@
                 engineer, building since 2017.
             </p>
             <p>
-                It started with HTML in high school and <a
-                    href="https://blender.org">Blender</a
+                It started with HTML in high school and <Anchor
+                    href="https://blender.org">Blender</Anchor
                 > on my first PC in 2014. Today it spans reactive web apps, custom
                 tooling in Python and Kotlin, and a hands-on background as an automotive
                 and asset recovery technician.
@@ -222,7 +244,9 @@
                         {#each stack.items as item, i (item.label)}
                             {#if i > 0}<span aria-hidden="true">
                                     ·
-                                </span>{/if}<a href={item.href}>{item.label}</a>
+                                </span>{/if}<Anchor href={item.href}
+                                >{item.label}</Anchor
+                            >
                         {/each}
                     </dd>
                 </div>
@@ -238,13 +262,15 @@
     </div>
     <ul class="contact-links">
         <li>
-            <a class="primary" href={primaryContact.href}
-                >{primaryContact.label} me</a
-            >
+            <Anchor class="primary" href={primaryContact.href}>
+                {primaryContact.label} me
+            </Anchor>
         </li>
         {#each otherContacts as contact (contact.href)}
             <li>
-                <a class="secondary" href={contact.href}>{contact.label}</a>
+                <Anchor class="secondary" href={contact.href} emboss>
+                    {contact.label}
+                </Anchor>
             </li>
         {/each}
     </ul>
@@ -267,10 +293,6 @@
             margin: 0 0 2rem;
             font-size: var(--text-4xl);
         }
-
-        a:not([class]) {
-            color: var(--color-accent-0);
-        }
     }
 
     #services {
@@ -287,10 +309,6 @@
         font-size: var(--text-sm);
         letter-spacing: var(--tracking-widest);
         text-transform: uppercase;
-    }
-
-    .more {
-        color: var(--color-accent-0);
     }
 
     // Two crafts: one panel per discipline
@@ -511,7 +529,8 @@
         dd {
             margin: 0.25rem 0 0;
 
-            a {
+            // Anchor renders the links, so they are reached with :global
+            :global(.link) {
                 color: var(--color-text-0);
             }
         }
@@ -550,12 +569,12 @@
         flex-wrap: wrap;
         gap: 0.75rem;
 
-        .primary {
+        // Anchor renders the links, so they are reached with :global
+        :global(.primary) {
             @include mixins.accent-button;
         }
 
-        .secondary {
-            @include mixins.glass-button;
+        :global(.secondary) {
             min-height: 3rem;
             padding-inline: 1.5rem;
         }
