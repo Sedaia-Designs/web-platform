@@ -1,0 +1,58 @@
+{
+    "name": "Sakura's Character Rig",
+    "pageTitle": "Sakura's Character Rig",
+    "tagline": "An Advanced, Customizable, and Lightweight Minecraft character rig for Blender.",
+    "kind": "Blender asset",
+    "description": "A lightweight, customizable Minecraft character rig for Blender.",
+    "headerImage": {
+        "src": "/images/headers/sr-gui-preview.avif",
+        "alt": "Sakura's Character Rig interface preview"
+    },
+    "summary": {
+        "heading": "What is SACR?",
+        "body": [
+            [
+                "Sakura's Character Rig, better known as SACR, is a lightweight, advanced, mesh-deform based Minecraft Character Rig that offers great customizability while also being light enough to run on lower end systems. Started as a small project in 2020, SACR has grown into a very capable animation rig, used by ",
+                { "text": "Frostlight Studios", "href": "https://www.youtube.com/@frostlightstudios1081" },
+                " and my own projects."
+            ]
+        ]
+    },
+    "features": [
+        {
+            "title": "Blender 5.X Compatible",
+            "description": "Compatible with the latest versions of Blender, and receives updates."
+        },
+        {
+            "title": "Lightweight",
+            "description": "Easy to run on lighter end hardware."
+        }
+    ],
+    "gettingStarted": {
+        "heading": "Getting Started",
+        "body": [
+            "Choose a release and build in the download section below. The SACR 7.4.1 guide is still awaiting verified Blender compatibility, installation, and first-use instructions."
+        ]
+    },
+    "documentation": [
+        [
+            "Read the ",
+            {
+                "text": "getting started guide",
+                "href": "https://docs.sedaia-designs.org/sacr/versions/7-4-1/getting-started/"
+            },
+            " or browse the ",
+            { "text": "Sakura Character Rig documentation", "href": "https://docs.sedaia-designs.org/sacr/" },
+            "."
+        ]
+    ],
+    "downloads": {
+        "source": "sakura-character-rig",
+        "heading": "Download Sakura Character Rig",
+        "buildColumn": "Build"
+    },
+    "issues": {
+        "href": "https://github.com/Sedaia-Designs/Advanced-Character-Rig/issues",
+        "label": "Sakura's Character Rig Issues"
+    }
+}
