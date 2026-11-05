@@ -7,7 +7,10 @@ test('groups list lines, paragraphs, and inline code', () => {
             'Contains multiple\nrig builds\n\n- Corrected `0` and `1` handling.\n- Removed bevels.\nTrailing note with `unclosed',
         ),
     ).toEqual([
-        { type: 'paragraph', spans: [{ text: 'Contains multiple rig builds', code: false }] },
+        {
+            type: 'paragraph',
+            spans: [{ text: 'Contains multiple rig builds', code: false }],
+        },
         {
             type: 'list',
             items: [
@@ -21,7 +24,10 @@ test('groups list lines, paragraphs, and inline code', () => {
                 [{ text: 'Removed bevels.', code: false }],
             ],
         },
-        { type: 'paragraph', spans: [{ text: 'Trailing note with `unclosed', code: false }] },
+        {
+            type: 'paragraph',
+            spans: [{ text: 'Trailing note with `unclosed', code: false }],
+        },
     ]);
 });
 

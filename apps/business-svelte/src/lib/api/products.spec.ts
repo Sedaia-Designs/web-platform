@@ -2,7 +2,10 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getDownloadCatalog } from './products.ts';
 
 const stubCatalog = (body: unknown) =>
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => body }));
+    vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: true, json: async () => body }),
+    );
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -21,9 +24,24 @@ describe('getDownloadCatalog', () => {
                             blenderVersion: '5.0',
                             changelog: { Fixes: 'Fixed the eyes', ignored: 3 },
                             builds: [
-                                { buildKey: 'default', label: 'Standard', sizeBytes: 1044757, notes: null },
-                                { buildKey: 'Lite', label: 'Lite', sizeBytes: 900000, notes: null },
-                                { buildKey: 'Pack', label: 'Packaged', sizeBytes: 1067350, notes: null },
+                                {
+                                    buildKey: 'default',
+                                    label: 'Standard',
+                                    sizeBytes: 1044757,
+                                    notes: null,
+                                },
+                                {
+                                    buildKey: 'Lite',
+                                    label: 'Lite',
+                                    sizeBytes: 900000,
+                                    notes: null,
+                                },
+                                {
+                                    buildKey: 'Pack',
+                                    label: 'Packaged',
+                                    sizeBytes: 1067350,
+                                    notes: null,
+                                },
                             ],
                         },
                     ],
@@ -34,13 +52,28 @@ describe('getDownloadCatalog', () => {
 
         const catalog = await getDownloadCatalog('sakura-character-rig');
 
-        expect(fetch).toHaveBeenCalledWith('/v1/products/sakura-character-rig', { cache: 'no-store' });
-        expect(catalog.map((channel) => channel.key)).toEqual(['release', 'beta', 'canary']);
+        expect(fetch).toHaveBeenCalledWith(
+            '/v1/products/sakura-character-rig',
+            { cache: 'no-store' },
+        );
+        expect(catalog.map((channel) => channel.key)).toEqual([
+            'release',
+            'beta',
+            'canary',
+        ]);
         const [release] = catalog[0].releases;
-        expect(release.builds.map((build) => build.label)).toEqual(['Packaged', 'Standard', 'Lite']);
-        expect(release.builds[0].href).toBe('/v1/products/sakura-character-rig/release/R7/7.4.1/Pack');
+        expect(release.builds.map((build) => build.label)).toEqual([
+            'Packaged',
+            'Standard',
+            'Lite',
+        ]);
+        expect(release.builds[0].href).toBe(
+            '/v1/products/sakura-character-rig/release/R7/7.4.1/Pack',
+        );
         expect(release.builds[0].size).toBe('1.0 MiB');
-        expect(release.changelog).toEqual([{ title: 'Fixes', summary: 'Fixed the eyes' }]);
+        expect(release.changelog).toEqual([
+            { title: 'Fixes', summary: 'Fixed the eyes' },
+        ]);
         expect(catalog[2].releases).toEqual([]);
     });
 
@@ -54,7 +87,8 @@ describe('getDownloadCatalog', () => {
                             version: '1.0.0-beta.3',
                             branch: 'beta',
                             major: 'B1',
-                            fileName: 'BlenderPythonDevelopment-1.0.0-beta.3.zip',
+                            fileName:
+                                'BlenderPythonDevelopment-1.0.0-beta.3.zip',
                             date: null,
                             size: '3 MB',
                             sizeBytes: 3000000,
@@ -64,7 +98,8 @@ describe('getDownloadCatalog', () => {
                             version: '1.0.0-beta.10',
                             branch: 'beta',
                             major: 'B1',
-                            fileName: 'BlenderPythonDevelopment-1.0.0-beta.10.zip',
+                            fileName:
+                                'BlenderPythonDevelopment-1.0.0-beta.10.zip',
                             date: '06/01/2026',
                             size: null,
                             sizeBytes: 2097152,
@@ -77,7 +112,10 @@ describe('getDownloadCatalog', () => {
 
         const [beta, canary] = await getDownloadCatalog('blender-development');
 
-        expect(beta.releases.map((release) => release.version)).toEqual(['1.0.0-beta.10', '1.0.0-beta.3']);
+        expect(beta.releases.map((release) => release.version)).toEqual([
+            '1.0.0-beta.10',
+            '1.0.0-beta.3',
+        ]);
         expect(beta.releases[0].builds).toEqual([
             {
                 key: 'BlenderPythonDevelopment-1.0.0-beta.10.zip',
@@ -88,11 +126,20 @@ describe('getDownloadCatalog', () => {
             },
         ]);
         expect(beta.releases[1].builds[0].size).toBe('3 MB');
-        expect(canary).toEqual({ key: 'canary', label: 'Canary', releases: [] });
+        expect(canary).toEqual({
+            key: 'canary',
+            label: 'Canary',
+            releases: [],
+        });
     });
 
     test('rejects when the API responds with an error', async () => {
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
-        await expect(getDownloadCatalog('blender-development')).rejects.toThrow('503');
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({ ok: false, status: 503 }),
+        );
+        await expect(getDownloadCatalog('blender-development')).rejects.toThrow(
+            '503',
+        );
     });
 });

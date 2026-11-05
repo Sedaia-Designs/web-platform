@@ -35,7 +35,9 @@ export default defineConfig({
         preprocessorOptions: {
             scss: {
                 // Lets components `@use 'mixins'` without relative paths.
-                loadPaths: [fileURLToPath(new URL('./src/lib/styles', import.meta.url))],
+                loadPaths: [
+                    fileURLToPath(new URL('./src/lib/styles', import.meta.url)),
+                ],
             },
         },
     },

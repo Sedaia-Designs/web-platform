@@ -7,7 +7,8 @@
 </script>
 
 {#snippet spans(list: NoteSpan[])}
-    {#each list as span, i (i)}{#if span.code}<code>{span.text}</code>{:else}{span.text}{/if}{/each}
+    {#each list as span, i (i)}{#if span.code}<code>{span.text}</code
+            >{:else}{span.text}{/if}{/each}
 {/snippet}
 
 {#each blocks as block, i (i)}

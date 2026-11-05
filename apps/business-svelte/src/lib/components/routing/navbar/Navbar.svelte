@@ -1,28 +1,33 @@
 <script lang="ts">
-    import NavItem from "#lib/components/routing/navbar/NavItem.svelte";
-    import Subrouter from "#lib/components/routing/navbar/Subrouter.svelte";
-    import { subrouteGroups } from "#lib/components/routing/navbar/subroutes.ts";
-    import logo from "#lib/assets/sedaia-logo.svg";
-    import Anchor from "#lib/components/routing/Anchor.svelte";
-    import { IconBundle, type IconName } from "@sedaia/icons/svelte";
-    import { socialLinks, type ExternalLink } from "#lib/content/links.ts";
+    import NavItem from '#lib/components/routing/navbar/NavItem.svelte';
+    import Subrouter from '#lib/components/routing/navbar/Subrouter.svelte';
+    import { subrouteGroups } from '#lib/components/routing/navbar/subroutes.ts';
+    import logo from '#lib/assets/sedaia-logo.svg';
+    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import { IconBundle, type IconName } from '@sedaia/icons/svelte';
+    import { socialLinks, type ExternalLink } from '#lib/content/links.ts';
 
     // Social links with an icon get a button in the ribbon; give a link an icon in links.ts to add it here
     const navbarSocialLinks = socialLinks.filter(
-        (link): link is ExternalLink & { icon: IconName } => link.icon !== undefined,
+        (link): link is ExternalLink & { icon: IconName } =>
+            link.icon !== undefined,
     );
 
     // Routes that open the expanded router when hovered
     const expandableRoutes = new Set(subrouteGroups.map((group) => group.href));
 
     let hoveredRoute = $state<string | null>(null);
-    const expanded = $derived(hoveredRoute !== null && expandableRoutes.has(hoveredRoute));
+    const expanded = $derived(
+        hoveredRoute !== null && expandableRoutes.has(hoveredRoute),
+    );
 
     const setHoveredRoute = (href: string) => (hoveredRoute = href);
 
     // Rendered height (px) of each subroute's content, kept up to date by `bind:offsetHeight`
     const subrouteHeights = $state<Record<string, number>>({});
-    const expandedHeight = $derived(expanded && hoveredRoute ? (subrouteHeights[hoveredRoute] ?? 0) : 0);
+    const expandedHeight = $derived(
+        expanded && hoveredRoute ? (subrouteHeights[hoveredRoute] ?? 0) : 0,
+    );
 </script>
 
 <nav data-expanded={expanded} onmouseleave={() => (hoveredRoute = null)}>
@@ -34,14 +39,23 @@
         </div>
         <div class="router">
             <NavItem href="/" onhover={setHoveredRoute}>Home</NavItem>
-            <NavItem href="/products" onhover={setHoveredRoute}>Products</NavItem>
-            <NavItem href="/creations" onhover={setHoveredRoute}>Creations</NavItem>
+            <NavItem href="/products" onhover={setHoveredRoute}
+                >Products</NavItem
+            >
+            <NavItem href="/creations" onhover={setHoveredRoute}
+                >Creations</NavItem
+            >
             <NavItem href="/extras" onhover={setHoveredRoute}>Extras</NavItem>
             <NavItem href="/contact" onhover={setHoveredRoute}>Contact</NavItem>
         </div>
         <div class="extra">
             {#each navbarSocialLinks as social (social.href)}
-                <Anchor class="social" href={social.href} aria-label={social.label} title={social.label}>
+                <Anchor
+                    class="social"
+                    href={social.href}
+                    aria-label={social.label}
+                    title={social.label}
+                >
                     <IconBundle name={social.icon} />
                 </Anchor>
             {/each}
@@ -50,9 +64,9 @@
     <div class="expanded-router" style:height={`${expandedHeight}px`}>
         {#each subrouteGroups as group (group.href)}
             <div
-                    class="subroute"
-                    data-active={hoveredRoute == group.href}
-                    bind:offsetHeight={subrouteHeights[group.href]}
+                class="subroute"
+                data-active={hoveredRoute == group.href}
+                bind:offsetHeight={subrouteHeights[group.href]}
             >
                 <Subrouter {group} />
             </div>
@@ -99,7 +113,9 @@
 
                 // A filter glow keeps the glass mixin's inset box-shadow intact
                 &:hover {
-                    filter: drop-shadow(0 0 0.4rem hsl(from var(--color-accent-1) h s l / 60%));
+                    filter: drop-shadow(
+                        0 0 0.4rem hsl(from var(--color-accent-1) h s l / 60%)
+                    );
                 }
             }
 
@@ -110,7 +126,6 @@
                 // Keep the pixel-art logo crisp when scaled up
                 image-rendering: pixelated;
             }
-
 
             .router {
                 display: flex;
@@ -132,12 +147,17 @@
                     height: 2.25rem;
                     border-radius: 50%;
                     color: var(--nav-text-primary);
-                    background-color: hsl(from var(--color-surface-0) h s l / 50%);
+                    background-color: hsl(
+                        from var(--color-surface-0) h s l / 50%
+                    );
                     transition-property: filter;
                     @include mixins.glass;
 
                     &:hover {
-                        filter: drop-shadow(0 0 0.4rem hsl(from var(--color-accent-1) h s l / 60%));
+                        filter: drop-shadow(
+                            0 0 0.4rem
+                                hsl(from var(--color-accent-1) h s l / 60%)
+                        );
                     }
                 }
             }
@@ -163,7 +183,7 @@
                 transition-property: opacity, visibility;
                 transition-timing-function: ease;
 
-                &[data-active=true] {
+                &[data-active='true'] {
                     opacity: 1;
                     visibility: visible;
                 }
