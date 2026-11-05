@@ -28,7 +28,7 @@
             {#if href}
                 <Anchor {href} emboss>{actionLabel ?? 'View Project'}</Anchor>
             {:else if onaction}
-                <button class="action" type="button" onclick={onaction}>
+                <button class="button" type="button" onclick={onaction}>
                     {actionLabel ?? 'View Image'}
                 </button>
             {/if}
@@ -71,10 +71,6 @@
             color: var(--color-accent-0);
             font-size: var(--text-2xl);
         }
-    }
-
-    .action {
-        @include mixins.glass-button;
     }
 
     .description {

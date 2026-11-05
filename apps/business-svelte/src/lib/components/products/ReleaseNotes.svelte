@@ -40,13 +40,4 @@
             margin-top: 0.25rem;
         }
     }
-
-    code {
-        padding: 0.05rem 0.35rem;
-        border-radius: var(--radius-sm);
-        font-family: var(--font-mono), monospace;
-        font-size: 0.9em;
-        color: var(--color-text-0);
-        background-color: var(--color-surface-0);
-    }
 </style>

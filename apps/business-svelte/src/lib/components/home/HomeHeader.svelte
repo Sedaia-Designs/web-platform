@@ -79,11 +79,7 @@
 
     .eyebrow {
         margin: 0 0 0.75rem;
-        color: var(--color-accent-0);
-        font-size: var(--text-sm);
         font-weight: var(--font-weight-bold);
-        letter-spacing: var(--tracking-widest);
-        text-transform: uppercase;
     }
 
     h1 {
