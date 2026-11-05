@@ -2,7 +2,7 @@
     import '#lib/styles/app.scss';
     import logo from '#lib/assets/sedaia-logo.svg';
     import type { LayoutProps } from './$types';
-    import Navbar from "#lib/components/routing/navbar/Navbar.svelte";
+    import Navbar from '#lib/components/routing/navbar/Navbar.svelte';
 
     let { children }: LayoutProps = $props();
 </script>

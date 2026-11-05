@@ -12,7 +12,10 @@
     {#if typeof run === 'string'}
         {run}
     {:else if run.href}
-        <Anchor href={run.href}>{#if run.strong}<strong>{run.text}</strong>{:else}{run.text}{/if}</Anchor>
+        <Anchor href={run.href}
+            >{#if run.strong}<strong>{run.text}</strong
+                >{:else}{run.text}{/if}</Anchor
+        >
     {:else if run.strong}
         <strong>{run.text}</strong>
     {:else}

@@ -44,11 +44,11 @@
             position: absolute;
             inset: 0;
             background: linear-gradient(
-                    to top,
-                    var(--color-surface-0) 0%,
-                    hsl(from var(--color-surface-0) h s l / 85%) 10%,
-                    hsl(from var(--color-surface-0) h s l / 20%) 25%,
-                    transparent 100%
+                to top,
+                var(--color-surface-0) 0%,
+                hsl(from var(--color-surface-0) h s l / 85%) 10%,
+                hsl(from var(--color-surface-0) h s l / 20%) 25%,
+                transparent 100%
             );
         }
     }
@@ -74,7 +74,6 @@
         gap: 2rem;
         padding-block: 3rem 4.5rem;
     }
-
 
     .intro {
         max-width: 45rem;

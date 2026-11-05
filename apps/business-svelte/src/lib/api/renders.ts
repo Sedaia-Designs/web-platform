@@ -29,11 +29,17 @@ export function getLatestRenders(n: number): Promise<RenderCatalog> {
     if (!Number.isSafeInteger(n) || n < 0) {
         throw new RangeError('n must be a nonnegative integer');
     }
-    return fetchJson<RenderCatalog>(`${RENDER_API_URL}/latest/${n}`, 'Unable to load the latest renders');
+    return fetchJson<RenderCatalog>(
+        `${RENDER_API_URL}/latest/${n}`,
+        'Unable to load the latest renders',
+    );
 }
 
 /** Root-relative CDN path of a file inside a render's folder, e.g. `thumbnail.webp`. */
-export function renderAssetPath(render: RenderCatalogEntry, file: string): string {
+export function renderAssetPath(
+    render: RenderCatalogEntry,
+    file: string,
+): string {
     const base = render.basePath.replace(/^\/+/, '').replace(/\/?$/, '/');
     return `/creations/${base}${file}`;
 }

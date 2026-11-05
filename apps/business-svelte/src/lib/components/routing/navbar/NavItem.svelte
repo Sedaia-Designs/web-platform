@@ -7,14 +7,18 @@
         href,
         children,
         onhover,
-    }: { href: string; children?: Snippet; onhover?: (href: string) => void } = $props()
+    }: { href: string; children?: Snippet; onhover?: (href: string) => void } =
+        $props();
 
     const pathname = $derived(page.url.pathname);
-
 </script>
 
 <span class="nav-item-slot">
-    <Anchor class={['nav-item', { active: pathname.endsWith(href) }]} {href} onmouseenter={() => onhover?.(href)}>
+    <Anchor
+        class={['nav-item', { active: pathname.endsWith(href) }]}
+        {href}
+        onmouseenter={() => onhover?.(href)}
+    >
         {@render children?.()}
     </Anchor>
 </span>
@@ -39,12 +43,14 @@
 
     .nav-item-slot :global(.nav-item.active) {
         $color: hsl(314 100% 92%);
-        box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 30%), 0 -.1rem 0 inset  hsla(from $color h s l / 25%);
+        box-shadow:
+            0 0.1rem 0 inset hsla(from $color h s l / 30%),
+            0 -0.1rem 0 inset hsla(from $color h s l / 25%);
         background-image: linear-gradient(
-                to top,
-                hsla(from $color h s l / 15%),
-                hsla(from $color h s l / 5%),
-                hsla(from $color h s l / 15%),
+            to top,
+            hsla(from $color h s l / 15%),
+            hsla(from $color h s l / 5%),
+            hsla(from $color h s l / 15%)
         );
     }
 
@@ -52,12 +58,14 @@
     .nav-item-slot :global(.nav-item) {
         &:hover {
             $color: hsl(220 100% 90%);
-            box-shadow: 0 .1rem 0 inset  hsla(from $color h s l / 30%), 0 -.1rem 0 inset hsla(from $color h s l / 25%);
+            box-shadow:
+                0 0.1rem 0 inset hsla(from $color h s l / 30%),
+                0 -0.1rem 0 inset hsla(from $color h s l / 25%);
             background-image: linear-gradient(
-                    to top,
-                    hsla(from $color h s l / 15%),
-                    hsla(from $color h s l / 5%),
-                    hsla(from $color h s l / 15%),
+                to top,
+                hsla(from $color h s l / 15%),
+                hsla(from $color h s l / 5%),
+                hsla(from $color h s l / 15%)
             );
         }
     }

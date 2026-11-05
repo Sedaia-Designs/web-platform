@@ -47,8 +47,10 @@ async function fetchJson<T>(url: string, errorMessage: string): Promise<T> {
 
 const formatSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 
-const byVersionDescending = (left: { version: string }, right: { version: string }) =>
-    right.version.localeCompare(left.version, undefined, { numeric: true });
+const byVersionDescending = (
+    left: { version: string },
+    right: { version: string },
+) => right.version.localeCompare(left.version, undefined, { numeric: true });
 
 // Blender Development
 // GET /v1/products/blender-development -> { name, branches: { beta: { B1: Artifact[] }, canary: { C0: [...] } } }
@@ -72,16 +74,31 @@ interface BlenderDevelopmentArtifact {
 
 interface BlenderDevelopmentCatalog {
     name: string;
-    branches: Partial<Record<BlenderDevelopmentBranch, Record<string, BlenderDevelopmentArtifact[]>>>;
+    branches: Partial<
+        Record<
+            BlenderDevelopmentBranch,
+            Record<string, BlenderDevelopmentArtifact[]>
+        >
+    >;
 }
 
-const blenderDevelopmentChannels: { key: BlenderDevelopmentBranch; label: string }[] = [
+const blenderDevelopmentChannels: {
+    key: BlenderDevelopmentBranch;
+    label: string;
+}[] = [
     { key: 'beta', label: 'Beta' },
     { key: 'canary', label: 'Canary' },
 ];
 
-function blenderDevelopmentDownloadPath(artifact: BlenderDevelopmentArtifact): string {
-    const segments = [artifact.branch, artifact.major, artifact.version, artifact.fileName];
+function blenderDevelopmentDownloadPath(
+    artifact: BlenderDevelopmentArtifact,
+): string {
+    const segments = [
+        artifact.branch,
+        artifact.major,
+        artifact.version,
+        artifact.fileName,
+    ];
     return `${API_URL}/blender-development/${segments.map(encodeURIComponent).join('/')}`;
 }
 
@@ -143,7 +160,9 @@ interface SacrRelease {
 interface SacrCatalog {
     name: string;
     software: string;
-    branches: Partial<Record<SacrBranch, { description: string; versions: SacrRelease[] }>>;
+    branches: Partial<
+        Record<SacrBranch, { description: string; versions: SacrRelease[] }>
+    >;
 }
 
 const sacrChannels: { key: SacrBranch; label: string }[] = [
@@ -166,7 +185,11 @@ const sacrBuildPriority = (key: string) => {
     }
 };
 
-function sacrDownloadPath(branch: SacrBranch, version: string, buildKey: string): string {
+function sacrDownloadPath(
+    branch: SacrBranch,
+    version: string,
+    buildKey: string,
+): string {
     const major = version.split('.')[0];
     const semver = version.slice(1);
     return `${API_URL}/sakura-character-rig/${[branch, major, semver, buildKey].map(encodeURIComponent).join('/')}`;
@@ -176,7 +199,9 @@ function sacrDownloadPath(branch: SacrBranch, version: string, buildKey: string)
 function sacrChangelog(value: unknown): DownloadRelease['changelog'] {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
     return Object.entries(value)
-        .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+        .filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string',
+        )
         .map(([title, summary]) => ({ title, summary }));
 }
 
@@ -194,12 +219,20 @@ async function getSacrDownloads(): Promise<DownloadCatalog> {
             blenderVersion: release.blenderVersion,
             changelog: sacrChangelog(release.changelog),
             builds: [...release.builds]
-                .sort((left, right) => sacrBuildPriority(left.buildKey) - sacrBuildPriority(right.buildKey))
+                .sort(
+                    (left, right) =>
+                        sacrBuildPriority(left.buildKey) -
+                        sacrBuildPriority(right.buildKey),
+                )
                 .map((build) => ({
                     key: build.buildKey,
                     label: build.label,
                     size: formatSize(build.sizeBytes),
-                    href: sacrDownloadPath(key, release.version, build.buildKey),
+                    href: sacrDownloadPath(
+                        key,
+                        release.version,
+                        build.buildKey,
+                    ),
                     notes: build.notes,
                 })),
         })),
@@ -207,7 +240,9 @@ async function getSacrDownloads(): Promise<DownloadCatalog> {
 }
 
 /** Retrieves a product's download catalog, normalized into channels of releases. */
-export function getDownloadCatalog(source: DownloadSource): Promise<DownloadCatalog> {
+export function getDownloadCatalog(
+    source: DownloadSource,
+): Promise<DownloadCatalog> {
     switch (source) {
         case 'blender-development':
             return getBlenderDevelopmentDownloads();

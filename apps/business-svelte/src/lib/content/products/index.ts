@@ -5,7 +5,8 @@
 import type { DownloadSource } from '#lib/api/products.ts';
 
 /** A run of inline text, optionally emphasized or linked. */
-export type InlineText = string | { text: string; strong?: boolean; href?: string };
+export type InlineText =
+    string | { text: string; strong?: boolean; href?: string };
 
 /** One paragraph or list item: plain text, or a sequence of inline runs. */
 export type RichText = string | InlineText[];
@@ -54,7 +55,10 @@ export interface Product extends ProductContent {
     href: string;
 }
 
-const modules = import.meta.glob<ProductContent>('./*/*.json', { eager: true, import: 'default' });
+const modules = import.meta.glob<ProductContent>('./*/*.json', {
+    eager: true,
+    import: 'default',
+});
 
 const isCategory = (value: string): value is ProductCategory =>
     (productCategories as readonly string[]).includes(value);
@@ -63,10 +67,17 @@ export const products: readonly Product[] = Object.entries(modules)
     .map(([path, content]) => {
         const match = /^\.\/([^/]+)\/([^/]+)\.json$/.exec(path);
         if (!match || !isCategory(match[1])) {
-            throw new Error(`Product content file ${path} is not in a known category folder`);
+            throw new Error(
+                `Product content file ${path} is not in a known category folder`,
+            );
         }
         const [, category, slug] = match;
-        return { ...content, category, slug, href: `/products/${category}/${slug}` };
+        return {
+            ...content,
+            category,
+            slug,
+            href: `/products/${category}/${slug}`,
+        };
     })
     .sort((left, right) => left.name.localeCompare(right.name));
 
@@ -74,4 +85,6 @@ export const productsIn = (category: ProductCategory) =>
     products.filter((product) => product.category === category);
 
 export const getProduct = (category: ProductCategory, slug: string) =>
-    products.find((product) => product.category === category && product.slug === slug);
+    products.find(
+        (product) => product.category === category && product.slug === slug,
+    );
