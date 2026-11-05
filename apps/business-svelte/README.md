@@ -16,6 +16,8 @@ The development server uses http://localhost:3002. It proxies `/v1/` to the loca
 
 - Every page is prerendered (`src/routes/+layout.ts`). Data from the API, such as release catalogs and renders, is fetched in the browser after mount.
 - `@sveltejs/adapter-vercel` serves the prerendered pages statically. Other requests reach the server function, where `src/hooks.server.ts` redirects the old SolidJS page URLs (see `src/lib/legacy-redirects.ts`) and `src/routes/+error.svelte` renders unknown routes as a 404.
+- Business pages live in the `src/routes/(site)` group, whose layout adds the navbar and footer. The root `+error.svelte` adds them itself.
+- The portfolio lives at `src/routes/portfolio`, outside that group, with its own look. The personal domain serves it as its home page: the root `vercel.json` rewrites `/` on that host to `/portfolio`, and the `reroute` hook in `src/hooks.ts` (see `src/lib/portfolio-host.ts`) maps the same URL for the client router. On the dev hosts, `vercel.json` also redirects `/portfolio` to the personal domain's home page. To preview it locally, open http://portfolio.localhost:3002.
 - Product pages are generated from JSON files in `src/lib/content/products/<category>/<slug>.json` and served at `/products/<category>/<slug>`.
 - Typed API handlers live in `src/lib/api`. Download links use the API redirect routes, never CDN URLs built from bucket paths.
 - Vercel Web Analytics is injected in production builds only.

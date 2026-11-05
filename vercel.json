@@ -39,6 +39,18 @@
             "source": "/creations/:year([0-9]{4})/:path*",
             "destination": "https://assets.sedaia-designs.org/creations/:year/:path*",
             "permanent": true
+        },
+        {
+            "source": "/portfolio",
+            "has": [{ "type": "host", "value": "dev.sedaia-designs.org" }],
+            "destination": "https://dev.sakura-sedaia.com/",
+            "permanent": false
+        },
+        {
+            "source": "/portfolio",
+            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
+            "destination": "/",
+            "permanent": false
         }
     ],
     "rewrites": [
@@ -72,9 +84,17 @@
             "destination": { "service": "business-svelte" }
         },
         {
+            "source": "/",
+            "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
+            "destination": {
+                "service": "business-svelte",
+                "path": "/portfolio"
+            }
+        },
+        {
             "source": "/(.*)",
             "has": [{ "type": "host", "value": "dev.sakura-sedaia.com" }],
-            "destination": { "service": "portfolio" }
+            "destination": { "service": "business-svelte" }
         },
         {
             "source": "/(.*)",
