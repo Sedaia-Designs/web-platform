@@ -4,6 +4,13 @@
     import { subrouteGroups } from "#lib/components/routing/navbar/subroutes.ts";
     import logo from "#lib/assets/sedaia-logo.svg";
     import Anchor from "#lib/components/routing/Anchor.svelte";
+    import { IconBundle, type IconName } from "@sedaia/icons/svelte";
+    import { socialLinks, type ExternalLink } from "#lib/content/links.ts";
+
+    // Social links with an icon get a button in the ribbon; give a link an icon in links.ts to add it here
+    const navbarSocialLinks = socialLinks.filter(
+        (link): link is ExternalLink & { icon: IconName } => link.icon !== undefined,
+    );
 
     // Routes that open the expanded router when hovered
     const expandableRoutes = new Set(subrouteGroups.map((group) => group.href));
@@ -33,7 +40,11 @@
             <NavItem href="/contact" onhover={setHoveredRoute}>Contact</NavItem>
         </div>
         <div class="extra">
-
+            {#each navbarSocialLinks as social (social.href)}
+                <Anchor class="social" href={social.href} aria-label={social.label} title={social.label}>
+                    <IconBundle name={social.icon} />
+                </Anchor>
+            {/each}
         </div>
     </div>
     <div class="expanded-router" style:height={`${expandedHeight}px`}>
@@ -104,6 +115,31 @@
             .router {
                 display: flex;
                 justify-content: center;
+            }
+
+            .extra {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 0.5rem;
+                padding-inline-end: 0.75rem;
+
+                // Rendered by Anchor, so reached with :global; sized to match the logo button
+                :global(.social) {
+                    display: inline-grid;
+                    place-items: center;
+                    width: 2.25rem;
+                    height: 2.25rem;
+                    border-radius: 50%;
+                    color: var(--nav-text-primary);
+                    background-color: hsl(from var(--color-surface-0) h s l / 50%);
+                    transition-property: filter;
+                    @include mixins.glass;
+
+                    &:hover {
+                        filter: drop-shadow(0 0 0.4rem hsl(from var(--color-accent-1) h s l / 60%));
+                    }
+                }
             }
         }
 
