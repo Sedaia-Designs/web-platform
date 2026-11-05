@@ -4,6 +4,7 @@ import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { CDN_ORIGIN } from './src/lib/cdn.ts';
 
 export default defineConfig({
     plugins: [
@@ -18,6 +19,27 @@ export default defineConfig({
                         : true,
             },
             adapter: adapter(),
+            // Prerendered pages get this policy as a <meta> tag with hashes of SvelteKit's inline
+            // scripts; server-rendered responses (404s) get it as a header with nonces. The meta tag
+            // can't carry `frame-ancestors`, so the root vercel.json also sends X-Frame-Options.
+            csp: {
+                mode: 'auto',
+                directives: {
+                    'default-src': ['self'],
+                    'script-src': ['self'],
+                    // Svelte's `style:` directives and transitions write inline styles
+                    'style-src': ['self', 'unsafe-inline'],
+                    // `data:` covers assets Vite inlines, such as the SVG favicon
+                    'img-src': ['self', 'data:', CDN_ORIGIN],
+                    'font-src': ['self'],
+                    // The API (/v1) and Vercel Web Analytics are same-origin
+                    'connect-src': ['self'],
+                    'object-src': ['none'],
+                    'base-uri': ['self'],
+                    'form-action': ['self'],
+                    'frame-ancestors': ['none'],
+                },
+            },
         }),
     ],
     css: {
