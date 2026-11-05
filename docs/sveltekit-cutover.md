@@ -25,15 +25,15 @@ How each app is configured:
 
 Create two projects from the `Sedaia-Designs/web-platform` repository, in the same team as `web-platform`:
 
-| Setting                                                              | Business project                                        | Portfolio project          |
-| -------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------- |
-| Root Directory                                                       | `apps/business-svelte`                                  | `apps/portfolio-svelte`    |
-| Framework Preset                                                     | SvelteKit (also set by `vercel.json`)                   | SvelteKit                  |
-| Build Command                                                        | from `vercel.json`; leave it unoverridden               | from `vercel.json`         |
-| Install Command                                                      | default (pnpm, detected from the root `pnpm-lock.yaml`) | default                    |
-| Include source files outside of the Root Directory in the Build Step | On                                                      | On                         |
-| Node.js Version                                                      | The same as `web-platform`                              | The same as `web-platform` |
-| Production Branch                                                    | `main`                                                  | `main`                     |
+| Setting                                                              | Business project                                            | Portfolio project       |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------- |
+| Root Directory                                                       | `apps/business-svelte`                                      | `apps/portfolio-svelte` |
+| Framework Preset                                                     | SvelteKit (also set by `vercel.json`)                       | SvelteKit               |
+| Build Command                                                        | from `vercel.json`; leave it unoverridden                   | from `vercel.json`      |
+| Install Command                                                      | default (pnpm, detected from the root `pnpm-lock.yaml`)     | default                 |
+| Include source files outside of the Root Directory in the Build Step | On                                                          | On                      |
+| Node.js Version                                                      | 24.x (pinned by `engines.node` in the app's `package.json`) | 24.x                    |
+| Production Branch                                                    | `main`                                                      | `main`                  |
 
 Then in each project:
 

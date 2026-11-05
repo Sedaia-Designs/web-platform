@@ -33,7 +33,10 @@ const config = read('../../vercel.json') as {
     redirects?: RouteRule[];
     rewrites: RouteRule[];
 };
-const { name } = read('../../package.json') as { name: string };
+const { name, engines } = read('../../package.json') as {
+    name: string;
+    engines: { node: string };
+};
 
 const devHost = new URL(deploymentOrigins.dev[SITE]).host;
 const hosts = (rule: { has?: Condition[] }) =>
@@ -45,6 +48,11 @@ describe('vercel.json', () => {
     it('builds this app as SvelteKit through Nx', () => {
         expect(config.framework).toBe('sveltekit');
         expect(config.buildCommand).toBe(`npx nx run ${name}:build`);
+    });
+
+    it('builds on Node 24, the version CI uses', () => {
+        // Vercel picks the Node.js major version from engines.node
+        expect(engines.node).toBe('>=24.21.0 <25');
     });
 
     it('sends the security headers on every host and path', () => {
