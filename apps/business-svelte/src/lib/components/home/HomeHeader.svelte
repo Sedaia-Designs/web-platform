@@ -1,0 +1,136 @@
+<script lang="ts">
+    // Full-bleed render hero: the headline sits on the image, faded into the page by a gradient.
+    const featured = {
+        title: 'Birthday Overlook',
+        image: '/creations/2025/renders/birthday-overlook/preview.webp',
+    };
+</script>
+
+<header class="home-header">
+    <img class="backdrop" src={featured.image} alt="" fetchpriority="high" />
+    <div class="content">
+        <div class="intro">
+            <p class="eyebrow">Sakura Sedaia · Freelance studio</p>
+            <h1>Websites and voxel worlds, built by hand.</h1>
+            <p class="description">
+                Reactive web frontends, Minecraft-style 3D renders, and Blender
+                tooling, from one person who does all three.
+            </p>
+            <div class="actions">
+                <a class="primary" href="/contact">Start a project</a>
+                <a class="secondary" href="/creations/renders"
+                    >See the renders <span aria-hidden="true">→</span></a
+                >
+            </div>
+        </div>
+        <p class="credit">Featured render: <span>{featured.title}</span></p>
+    </div>
+</header>
+
+<style lang="scss">
+    @use 'mixins';
+
+    .home-header {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        min-height: min(85svh, 45rem);
+        overflow: hidden;
+
+        // Fade the render into the page background so the next section continues from it
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                var(--color-surface-0) 0%,
+                hsl(from var(--color-surface-0) h s l / 85%) 30%,
+                hsl(from var(--color-surface-0) h s l / 20%) 65%,
+                transparent 100%
+            );
+        }
+    }
+
+    .backdrop {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .content {
+        @include mixins.section-column;
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+        padding-block: 8rem 4.5rem;
+    }
+
+    .intro {
+        max-width: 45rem;
+    }
+
+    .eyebrow {
+        margin: 0 0 0.75rem;
+        color: var(--color-accent-0);
+        font-size: var(--text-sm);
+        font-weight: var(--font-weight-bold);
+        letter-spacing: var(--tracking-widest);
+        text-transform: uppercase;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: clamp(var(--text-5xl), 7vw, var(--text-8xl));
+        font-weight: var(--font-weight-extrabold);
+        line-height: 1;
+        letter-spacing: var(--tracking-tight);
+    }
+
+    .description {
+        margin: 1.25rem 0 0;
+        max-width: 35rem;
+        color: var(--color-text-1);
+        font-size: var(--text-lg);
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.75rem;
+    }
+
+    .primary {
+        @include mixins.accent-button;
+    }
+
+    .secondary {
+        @include mixins.glass-button;
+        min-height: 3rem;
+        padding-inline: 1.5rem;
+        backdrop-filter: blur(4px);
+    }
+
+    .credit {
+        margin: 0;
+        color: var(--color-zinc-400);
+        font-size: var(--text-sm);
+
+        span {
+            color: var(--color-text-1);
+        }
+    }
+
+    @media (width < 40rem) {
+        .content {
+            padding-block: 6rem 3rem;
+        }
+    }
+</style>
