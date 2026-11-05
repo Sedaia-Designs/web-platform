@@ -15,6 +15,8 @@
     --color-accent-1: var(--color-fuchsia-400);
 
     --color-surface-nav: var(--color-mauve-800);
+    --color-link-base: var(--color-pink-300);
+    --color-link-hover: var(--color-pink-400);
 
     // Typography (brand fonts are declared in _fonts.scss)
     --font-heading: 'Montserrat', var(--font-sans);
@@ -80,7 +82,11 @@ samp {
 // so they match embossed links. They sit inside :where() so they have zero specificity, and any
 // class a component styles overrides them.
 :where(a.link) {
-    color: var(--color-accent-0);
+    color: var(--color-link-base);
+
+    &:hover {
+        color: var(--color-link-hover);
+    }
 }
 
 :where(.button) {
