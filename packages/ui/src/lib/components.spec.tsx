@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { Anchor } from './routing/anchor.js';
 import { Markdown } from './parsers/markdown.js';
 import { Switch } from './switch.js';
-import { IconBundle } from './media/icon-bundle.js';
 import { ImageModal } from './media/image-modal.js';
 
 function mount(view: () => JSX.Element) {
@@ -64,15 +63,6 @@ describe('shared components', () => {
         expect(input?.getAttribute('aria-label')).toBe('Show preview');
         input?.dispatchEvent(new Event('change', { bubbles: true }));
         expect(onChange).toHaveBeenCalledOnce();
-        dispose();
-    });
-
-    it('embeds an icon from the packaged vector assets', () => {
-        const { container, dispose } = mount(() => (
-            <IconBundle name="github" />
-        ));
-        expect(container.querySelector('svg')?.innerHTML).toContain('<g');
-        expect(container.querySelector('use')).toBeNull();
         dispose();
     });
 

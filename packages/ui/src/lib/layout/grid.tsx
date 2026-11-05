@@ -1,5 +1,5 @@
 import { JSX } from '@solidjs/web';
-import { IconBundle, IconNames } from '../media/icon-bundle.js';
+import { IconBundle, type IconName } from '@sedaia/icons/solid';
 import { omit } from 'solid-js';
 
 type GridProps = Omit<JSX.HTMLAttributes<HTMLDivElement>, 'children'> & {
@@ -18,7 +18,7 @@ export function Grid(props: GridProps) {
 
 type GridItemWithIconProps = {
     title: JSX.Element | string;
-    icon: IconNames;
+    icon: IconName;
     description: JSX.Element | string;
 };
 

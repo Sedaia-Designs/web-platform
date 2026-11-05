@@ -44,7 +44,8 @@ export default defineConfig(() => ({
         },
         rolldownOptions: {
             // External packages that should not be bundled into your library.
-            external: ['@solidjs/web', 'solid-js'],
+            // @sedaia/icons ships source, so the consuming app compiles it once for every package
+            external: ['@solidjs/web', 'solid-js', /^@sedaia\/icons(\/|$)/],
         },
     },
     test: {

@@ -1,7 +1,7 @@
 # @sedaia/ui
 
 Shared SolidJS 2 components for the Sedaia applications. The package exports
-`Button`, `Href`, `IconBundle`, `ImageModal`, `Markdown`, `Switch`, and
+`Button`, `Href`, `ImageModal`, `Markdown`, `Switch`, and
 `parseMarkdown` with their public prop and token types.
 
 ```tsx
@@ -15,12 +15,9 @@ import { Button, Href, Markdown, Switch } from '@sedaia/ui';
 <Switch id="preview" label="Show preview" />;
 ```
 
-`IconBundle` uses external SVG symbols. Copy the 27 files in
-`packages/ui/assets/vectors` into an application's `public/images/vectors`
-directory, or pass `assetBasePath` to point it at another served directory.
-For example, `<IconBundle name="github" assetBasePath="/icons" />` requests
-`/icons/github.svg#github`. Supported names are available as the exported
-`IconBundleName` type or as `keyof IconNames`.
+Icons come from `@sedaia/icons`: import `IconBundle` and the `IconName` type
+from `@sedaia/icons/solid`. `GridItemWithIcon` uses it internally, and the
+library build leaves it external so each app compiles the icon source once.
 
 Components expose class names for each site's own styles. The optional
 `@sedaia/ui/styles.css` positions `ImageModal` over the page and keeps
