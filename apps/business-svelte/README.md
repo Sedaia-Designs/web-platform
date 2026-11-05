@@ -1,54 +1,32 @@
-# sv
+# Sedaia business (SvelteKit)
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
-
-## Creating a project
-
-If you're seeing this, you've probably already done this step. Congrats!
+SvelteKit 3 and Svelte 5 rewrite of the Sedaia Designs business site, replacing the SolidJS app in `apps/business`. Run commands from the repository root:
 
 ```sh
-# create a new project
-npx sv create my-app
+npx nx run @sedaia/business-svelte:dev
+npx nx run @sedaia/business-svelte:build
+npx nx run @sedaia/business-svelte:test
+npx nx run @sedaia/business-svelte:typecheck
+npx nx run @sedaia/business-svelte:eslint:lint
 ```
 
-To recreate this project with the same configuration:
+The development server uses http://localhost:3002. It proxies `/v1/` to the local API on port 8080, and `/images/`, `/downloads/`, and `/creations/<year>/` to `assets.sedaia-designs.org`. `vite preview` reuses the same proxy. The preview server reads the build manifest at startup, so restart it after rebuilding.
 
-```sh
-# recreate this project
-npx sv@1.2.0 create --template minimal --types ts --add vitest="usages:unit,component" sveltekit-adapter="adapter:vercel" --no-install apps/business-svelte
-```
+## How it is built
 
-## Adding features
+- Every page is prerendered (`src/routes/+layout.ts`). Data from the API, such as release catalogs and renders, is fetched in the browser after mount.
+- `@sveltejs/adapter-vercel` serves the prerendered pages statically. Other requests reach the server function, where `src/hooks.server.ts` redirects the old SolidJS page URLs (see `src/lib/legacy-redirects.ts`) and `src/routes/+error.svelte` renders unknown routes as a 404.
+- Product pages are generated from JSON files in `src/lib/content/products/<category>/<slug>.json` and served at `/products/<category>/<slug>`.
+- Typed API handlers live in `src/lib/api`. Download links use the API redirect routes, never CDN URLs built from bucket paths.
+- Vercel Web Analytics is injected in production builds only.
 
-Add features to your project with `sv add`:
+## Tests
 
-```sh
-npx sv add
-```
+`test` runs two Vitest projects:
 
-For example, to add Tailwind CSS:
+- `server`: `*.spec.ts` unit tests run in Node.
+- `client`: `*.svelte.spec.ts` component tests run in headless Chromium through Playwright.
 
-```sh
-npx sv add tailwindcss
-```
+## Creations vs Products
 
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
+Creations are finished projects, such as websites, renders, and art. Products are assets, plugins, and apps that are maintained and updated regularly, such as SACR and Blender Development builds.
