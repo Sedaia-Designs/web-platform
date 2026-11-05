@@ -22,6 +22,7 @@ The development server uses http://localhost:3002. It proxies `/v1/` to the loca
 - Images load straight from `https://assets.sedaia-designs.org`. Content and component props hold root-relative CDN paths such as `/images/headers/about-preview.avif`, and markup turns them into URLs with `cdnUrl` from `src/lib/cdn.ts`. Never reference them as same-origin paths: the root `vercel.json` only redirects those, which costs every image an extra round trip.
 - Typed API handlers live in `src/lib/api`. Download links use the API redirect routes, never CDN URLs built from bucket paths.
 - Vercel Web Analytics is injected in production builds only.
+- The Content Security Policy is set by `kit.csp` in `vite.config.ts`: a `<meta>` tag with script hashes on prerendered pages, and a header with nonces on server-rendered ones. Loading from a new origin (a script, image host, or API) requires adding it there. The other security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) are set on the `business-svelte` service in the root `vercel.json`.
 
 ## Tests
 
