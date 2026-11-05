@@ -90,11 +90,6 @@
                 &:hover {
                     filter: drop-shadow(0 0 0.4rem hsl(from var(--color-accent-1) h s l / 60%));
                 }
-
-                &:focus-visible {
-                    outline: 0.125rem solid var(--color-accent-0);
-                    outline-offset: 0.125rem;
-                }
             }
 
             // Scoped selectors can't follow :global(.logo), so the logo image is styled from .branding

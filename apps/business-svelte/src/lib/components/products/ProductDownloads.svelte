@@ -67,7 +67,7 @@
         <p role="alert">
             The download catalog could not be loaded. Please try again.
             <button
-                class="retry"
+                class="button retry"
                 type="button"
                 onclick={() => {
                     failed = false;
@@ -79,11 +79,11 @@
         </p>
     {:else if !catalog || !channel}
         <div class="loading" role="status" aria-label="Loading downloads">
-            <span class="bar select" aria-hidden="true"></span>
+            <span class="skeleton select" aria-hidden="true"></span>
             <div class="panel">
-                <span class="bar button" aria-hidden="true"></span>
-                <span class="bar line" aria-hidden="true"></span>
-                <span class="bar line short" aria-hidden="true"></span>
+                <span class="skeleton action" aria-hidden="true"></span>
+                <span class="skeleton line" aria-hidden="true"></span>
+                <span class="skeleton line short" aria-hidden="true"></span>
             </div>
         </div>
     {:else}
@@ -208,11 +208,6 @@
                 background-color: hsl(from var(--color-accent-1) h s l / 50%);
             }
 
-            &:focus-visible {
-                outline: 0.125rem solid var(--color-accent-0);
-                outline-offset: 0.125rem;
-            }
-
             &:first-child {
                 border-radius: var(--radius-xl) 0 0 var(--radius-xl);
             }
@@ -258,8 +253,8 @@
             cursor: default;
         }
 
+        // Inset so the focus ring isn't clipped by the neighbouring tabs
         &:focus-visible {
-            outline: 0.125rem solid var(--color-accent-0);
             outline-offset: -0.25rem;
         }
     }
@@ -331,7 +326,6 @@
     }
 
     .retry {
-        @include mixins.glass-button;
         margin-inline-start: 0.5rem;
     }
 
@@ -347,24 +341,14 @@
         }
     }
 
-    .bar {
-        display: block;
-        border-radius: 1rem;
-        background: linear-gradient(
-            90deg,
-            var(--color-surface-2) 25%,
-            hsl(from var(--color-accent-1) h s l / 40%) 50%,
-            var(--color-surface-2) 75%
-        );
-        background-size: 200% 100%;
-        animation: shimmer 1.5s ease-in-out infinite;
-
+    // Bar sizes; the shimmer and reduced-motion handling come from .skeleton in app.scss
+    .skeleton {
         &.select {
             width: 16rem;
             height: 2.75rem;
         }
 
-        &.button {
+        &.action {
             width: 12rem;
             height: 2.75rem;
             margin-bottom: 0.75rem;
@@ -377,18 +361,6 @@
             &.short {
                 width: min(70%, 28rem);
             }
-        }
-    }
-
-    @keyframes shimmer {
-        to {
-            background-position-x: -200%;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .bar {
-            animation: none;
         }
     }
 
