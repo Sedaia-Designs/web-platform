@@ -1,4 +1,6 @@
-// Brand fonts, stored in static/fonts/google/ with their OFL licenses (one per family).
+// Brand fonts, stored in src/lib/assets/fonts/google/ with their OFL licenses (one per family).
+// The URLs are relative so Vite bundles the files with hashed names under `_app/immutable/`,
+// which are served with a long, immutable cache lifetime instead of being revalidated on every load.
 // Ported from apps/business/src/styles/foundation/_fonts.scss; applied through the
 // --font-heading, --font-body, and --font-mono tokens in app.scss.
 
@@ -8,7 +10,8 @@
     font-style: normal;
     font-weight: 100 900;
     font-display: swap;
-    src: url('/fonts/google/montserrat-variable-normal.ttf') format('truetype');
+    src: url('../assets/fonts/google/montserrat-variable-normal.ttf')
+        format('truetype');
 }
 
 @font-face {
@@ -16,7 +19,8 @@
     font-style: italic;
     font-weight: 100 900;
     font-display: swap;
-    src: url('/fonts/google/montserrat-variable-italic.ttf') format('truetype');
+    src: url('../assets/fonts/google/montserrat-variable-italic.ttf')
+        format('truetype');
 }
 
 /* Body */
@@ -25,7 +29,7 @@
     font-style: normal;
     font-weight: 400;
     font-display: swap;
-    src: url('/fonts/google/play-400-normal.ttf') format('truetype');
+    src: url('../assets/fonts/google/play-400-normal.ttf') format('truetype');
 }
 
 @font-face {
@@ -33,7 +37,7 @@
     font-style: normal;
     font-weight: 700;
     font-display: swap;
-    src: url('/fonts/google/play-700-normal.ttf') format('truetype');
+    src: url('../assets/fonts/google/play-700-normal.ttf') format('truetype');
 }
 
 /* Monospace */
@@ -42,7 +46,8 @@
     font-style: normal;
     font-weight: 400;
     font-display: swap;
-    src: url('/fonts/google/source-code-pro-400-normal.ttf') format('truetype');
+    src: url('../assets/fonts/google/source-code-pro-400-normal.ttf')
+        format('truetype');
 }
 
 @font-face {
@@ -50,7 +55,8 @@
     font-style: normal;
     font-weight: 600;
     font-display: swap;
-    src: url('/fonts/google/source-code-pro-600-normal.ttf') format('truetype');
+    src: url('../assets/fonts/google/source-code-pro-600-normal.ttf')
+        format('truetype');
 }
 
 @font-face {
@@ -58,5 +64,6 @@
     font-style: italic;
     font-weight: 400;
     font-display: swap;
-    src: url('/fonts/google/source-code-pro-400-italic.ttf') format('truetype');
+    src: url('../assets/fonts/google/source-code-pro-400-italic.ttf')
+        format('truetype');
 }

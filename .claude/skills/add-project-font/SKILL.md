@@ -18,6 +18,11 @@ Download upstream font files into the project rather than adding runtime depende
    - Font entrypoint: `apps/business/src/styles/foundation/_fonts.scss`.
    - Local font directory: `apps/business/public/fonts/google/` for Google Fonts.
    - Public URLs: `/fonts/google/<filename>`; never include `public` in the URL.
+
+   In the SvelteKit business app (`apps/business-svelte`):
+   - Font entrypoint: `apps/business-svelte/src/lib/styles/_fonts.scss`.
+   - Local font directory: `apps/business-svelte/src/lib/assets/fonts/google/` for Google Fonts, not `static/`.
+   - URLs: relative to the entrypoint, `url('../assets/fonts/google/<filename>')`, so Vite bundles each file with a hashed name under `_app/immutable/` and it is cached as immutable.
 3. Obtain actual font binaries and their license from the authoritative upstream source. For Google Fonts, inspect the family's `METADATA.pb` in the `google/fonts` repository to identify filenames, styles, and supported variable axes. Use URL-encoded filenames when upstream names contain brackets. Do not save a specimen page or CSS response as a font file.
 4. Download only the required styles and weight coverage. Variable fonts can cover an entire supported weight range in one file per style. Preserve the actual upstream format, use descriptive filenames, and retain a family-specific license file so existing licenses are not overwritten.
 5. Register each style with `@font-face` in the font entrypoint. Match the font family, style, weight or variable weight range, source URL, and format to the binary. Follow the existing `font-display: swap` convention. For example:
