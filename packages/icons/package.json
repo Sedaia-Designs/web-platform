@@ -1,0 +1,58 @@
+{
+    "name": "@sedaia/icons",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "description": "Sedaia SVG icon set with Svelte 5 and SolidJS 2 components",
+    "scripts": {
+        "typecheck": "tsc --build tsconfig.lib.json && svelte-check --tsconfig ./tsconfig.svelte.json",
+        "test": "vitest run"
+    },
+    "sideEffects": [
+        "**/*.svelte"
+    ],
+    "exports": {
+        "./package.json": "./package.json",
+        ".": {
+            "types": "./src/index.ts",
+            "default": "./src/index.ts"
+        },
+        "./svelte": {
+            "types": "./src/svelte/index.ts",
+            "svelte": "./src/svelte/index.ts"
+        },
+        "./solid": {
+            "types": "./src/solid/index.ts",
+            "solid": "./src/solid/index.ts",
+            "default": "./src/solid/index.ts"
+        }
+    },
+    "peerDependencies": {
+        "@solidjs/web": "^2.0.0-rc.18",
+        "solid-js": "^2.0.0-rc.18",
+        "svelte": "^5.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@solidjs/web": {
+            "optional": true
+        },
+        "solid-js": {
+            "optional": true
+        },
+        "svelte": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@nx/eslint-plugin": "23.3.1",
+        "@solidjs/vite-plugin": "3.0.0-next.51",
+        "@solidjs/web": "2.0.0-rc.18",
+        "jsdom": "^30.1.3",
+        "solid-js": "2.0.0-rc.18",
+        "svelte": "^5.57.2",
+        "svelte-check": "^4.6.0",
+        "typescript": "~6.0.3",
+        "vite": "^8.3.5",
+        "vitest": "~5.0.5"
+    }
+}
