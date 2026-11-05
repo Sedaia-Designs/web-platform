@@ -49,7 +49,7 @@ export const subrouteGroups: SubrouteGroup[] = [
         links: [
             {
                 label: 'Blender Dev',
-                href: '/products/blender-development',
+                href: '/products/plugins/blender-development',
                 preview: {
                     title: 'Blender Development',
                     body: 'Explore Blender development projects.',
@@ -65,7 +65,7 @@ export const subrouteGroups: SubrouteGroup[] = [
             },
             {
                 label: 'SACR',
-                href: '/products/sakura-character-rig',
+                href: '/products/assets/sakura-character-rig',
                 preview: {
                     title: "Sakura's Character Rig",
                     body: 'Explore the Sakura Character Rig project.',
