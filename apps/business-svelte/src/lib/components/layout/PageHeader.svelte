@@ -3,14 +3,19 @@
     import { cdnUrl } from '@sedaia/ui-svelte';
 
     let {
+        eyebrow = "Sedaia Designs",
         title,
         description,
         image,
+        credit
     }: {
+        eyebrow: string;
         title: string;
         description?: string;
-        /** Root-relative CDN path of the background image */
+        /** Root-relative CDN path of the background image, or direct url */
         image: string;
+        /** Credit to the image */
+        credit: string
     } = $props();
 </script>
 
@@ -18,10 +23,14 @@
     <!-- An <img> rather than a CSS background, so the preload scanner finds it early -->
     <img class="backdrop" src={cdnUrl(image)} alt="" fetchpriority="high" />
     <div class="content">
-        <h1>{title}</h1>
-        {#if description}
-            <p>{description}</p>
-        {/if}
+        <div class="intro">
+            <span class="eyebrow">{eyebrow}</span>
+            <h1>{title}</h1>
+            {#if description}
+                <p class="description">{description}</p>
+            {/if}
+        </div>
+        <p class="credit">Featured render: <span>{credit}</span></p>
     </div>
 </header>
 
@@ -30,17 +39,24 @@
 
     .page-header {
         position: relative;
-        isolation: isolate;
-        display: grid;
-        place-items: center;
-        padding: 6rem 1rem 7rem;
-        // Fade the image into the page background
-        mask-image: linear-gradient(
-            to top,
-            transparent 0,
-            black 4rem,
-            black 100%
-        );
+        display: flex;
+        align-items: flex-end;
+        min-height: min(40svh, 20rem);
+        overflow: hidden;
+
+        // Fade the render into the page background so the next section continues from it
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                    to top,
+                    var(--color-surface-0) 0%,
+                    hsl(from var(--color-surface-0) h s l / 85%) 10%,
+                    hsl(from var(--color-surface-0) h s l / 20%) 25%,
+                    transparent 100%
+            );
+        }
     }
 
     .backdrop {
@@ -50,37 +66,63 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
+        filter: brightness(35%);
     }
 
     .content {
-        max-width: var(--container-2xl);
-        padding: 2rem;
-        text-align: center;
-        border-radius: var(--radius-2xl);
-        background-color: hsl(from var(--color-surface-0) h s l / 75%);
-        box-shadow: 0 0 0.75rem hsl(from var(--color-accent-1) h s l / 30%);
-        @include mixins.glass($blur: 5px);
+        @include mixins.section-column;
+
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 2rem;
+        padding-block: 3rem 4.5rem;
+    }
+
+    .intro {
+        max-width: 45rem;
+    }
+
+    .eyebrow {
+        color: var(--color-accent-0);
+
+        &::after {
+            display: block;
+            content: '';
+            width: 4rem;
+            height: .15rem;
+            margin-block: .5rem;
+            background-color: var(--color-accent-0);
+            inset: 0;
+        }
     }
 
     h1 {
         margin: 0;
-        font-size: clamp(var(--text-4xl), 8vw, var(--text-6xl));
-        line-height: 1.1;
+        font-size: clamp(var(--text-2xl), 4vw, var(--text-5xl));
+        font-weight: var(--font-weight-extrabold);
+        line-height: 1;
+        letter-spacing: var(--tracking-tight);
     }
 
-    p {
-        margin: 0.5rem 0 0;
+    .description {
+        margin: 1.25rem 0 0;
+        max-width: 35rem;
         color: var(--color-text-1);
+        font-size: var(--text-lg);
     }
 
-    @media (width < 40rem) {
-        .page-header {
-            padding: 4rem 0 5rem;
-        }
+    .credit {
+        margin: 0;
+        color: var(--color-zinc-400);
+        font-size: var(--text-sm);
 
-        .content {
-            border-radius: 0;
-            padding: 1.5rem 1rem;
+        span {
+            color: var(--color-text-1);
         }
     }
+
 </style>
