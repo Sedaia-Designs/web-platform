@@ -1,10 +1,9 @@
 <script lang="ts">
-    // Error page for every route, including unknown URLs (404). It renders in the root layout, outside
-    // the (site) group, so it adds the business chrome itself.
+    // Error page for every route, including unknown URLs (404). It renders inside the root layout,
+    // which adds the navbar and footer.
     import { page } from '$app/state';
     import { Anchor } from '@sedaia/ui-svelte';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
-    import SiteShell from '#lib/components/layout/SiteShell.svelte';
 
     const notFound = $derived(page.status === 404);
     const title = $derived(
@@ -17,32 +16,30 @@
     <meta name="robots" content="noindex" />
 </svelte:head>
 
-<SiteShell>
-    <PageHeader
-        {title}
-        description={`Error ${page.status}`}
-        image="/images/headers/about-preview.avif"
-    />
+<PageHeader
+    {title}
+    description={`Error ${page.status}`}
+    image="/images/headers/about-preview.avif"
+/>
 
-    <section class="error" aria-labelledby="error-title">
-        <h2 id="error-title">
-            {notFound
-                ? "This page doesn't exist or has moved."
-                : 'This page could not be loaded.'}
-        </h2>
-        {#if !notFound && page.error?.message}
-            <p>{page.error.message}</p>
-        {/if}
-        <p>Try one of these instead:</p>
-        <ul>
-            <li>
-                <Anchor class="primary" href="/">Go to the home page</Anchor>
-            </li>
-            <li><Anchor href="/products" emboss>Browse products</Anchor></li>
-            <li><Anchor href="/contact" emboss>Contact me</Anchor></li>
-        </ul>
-    </section>
-</SiteShell>
+<section class="error" aria-labelledby="error-title">
+    <h2 id="error-title">
+        {notFound
+            ? "This page doesn't exist or has moved."
+            : 'This page could not be loaded.'}
+    </h2>
+    {#if !notFound && page.error?.message}
+        <p>{page.error.message}</p>
+    {/if}
+    <p>Try one of these instead:</p>
+    <ul>
+        <li>
+            <Anchor class="primary" href="/">Go to the home page</Anchor>
+        </li>
+        <li><Anchor href="/products" emboss>Browse products</Anchor></li>
+        <li><Anchor href="/contact" emboss>Contact me</Anchor></li>
+    </ul>
+</section>
 
 <style lang="scss">
     @use 'mixins';

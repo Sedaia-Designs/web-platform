@@ -16,7 +16,7 @@ The development server uses http://localhost:3002. It proxies `/v1/` to the loca
 
 - Every page is prerendered (`src/routes/+layout.ts`). Data from the API, such as release catalogs and renders, is fetched in the browser after mount.
 - `@sveltejs/adapter-vercel` serves the prerendered pages statically. Other requests reach the server function, where `src/hooks.server.ts` redirects the old SolidJS page URLs (see `src/lib/legacy-redirects.ts`) and `src/routes/+error.svelte` renders unknown routes as a 404.
-- Business pages live in the `src/routes/(site)` group, whose layout adds the navbar and footer. The root `+error.svelte` adds them itself.
+- Pages live directly under `src/routes`. The root `+layout.svelte` adds the navbar and footer around every page, including `+error.svelte`.
 - The portfolio is its own app, `apps/portfolio-svelte`, on the personal domain. `/portfolio` here redirects to it (see `src/lib/legacy-redirects.ts`).
 - Product pages are generated from JSON files in `src/lib/content/products/<category>/<slug>.json` and served at `/products/<category>/<slug>`.
 - Images load straight from `https://assets.sedaia-designs.org`. Content and component props hold root-relative CDN paths such as `/images/headers/about-preview.avif`, and markup turns them into URLs with `cdnUrl` from `@sedaia/ui-svelte`. Never reference them as same-origin paths: `vercel.json` only redirects those, which costs every image an extra round trip.
