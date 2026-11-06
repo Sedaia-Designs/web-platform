@@ -269,7 +269,7 @@ table and upserts changed documents without
 removing records that are absent from the source directory:
 
 ```sh
-node --env-file=.env/neondb apps/business/scripts/import-legacy-data.mjs \
+node --env-file=.env/neondb database/scripts/import-legacy-data.mjs \
   /Volumes/SandiskEPSSD/CodeProjects/sedaia-portfolio-legacy/src/data
 ```
 
@@ -284,7 +284,7 @@ would recreate retired project tables. It can still validate source files
 without a database connection:
 
 ```sh
-npx nx run @sedaia/business:import:project-catalog -- \
+node database/scripts/import-project-catalog.mjs \
   /Volumes/SandiskEPSSD/CodeProjects/sedaia-portfolio-legacy/src/data/json/projects --dry-run
 ```
 
