@@ -97,7 +97,16 @@
     .eyebrow {
         margin: 0 0 0.75rem;
         font-weight: var(--font-weight-bold);
-        border-bottom: 2px solid var(--color-accent-0);
+
+        &::after {
+            display: block;
+            content: '';
+            width: 4rem;
+            height: .15rem;
+            margin-block: .5rem;
+            background-color: var(--color-accent-0);
+            inset: 0;
+        }
     }
 
     h1 {
