@@ -1,0 +1,95 @@
+Sedaia Docs URL path map
+Origin: https://docs.sedaia-designs.org
+Source: Astro pages, Starlight docs collection, public assets, and wrangler.jsonc.
+Paths are pathname-only; query strings pass through where applicable.
+
+DOCUMENTATION PAGES (static, trailing slash)
+/
+/blender-dev/
+/blender-dev/development/architecture/
+/blender-dev/development/contributing/
+/blender-dev/development/lead-notes-and-plans/
+/blender-dev/development/legacy-feature-gap-audit/
+/blender-dev/historical/
+/blender-dev/historical/changelogs/
+/blender-dev/historical/changelogs/0.1.0/
+/blender-dev/historical/changelogs/0.10.0-snapshot/
+/blender-dev/historical/changelogs/0.2.0/
+/blender-dev/historical/changelogs/0.3.0/
+/blender-dev/historical/changelogs/0.4.0/
+/blender-dev/historical/changelogs/0.5.0/
+/blender-dev/historical/changelogs/0.6.0/
+/blender-dev/historical/changelogs/0.7.0-snapshot/
+/blender-dev/historical/changelogs/0.8.0-snapshot/
+/blender-dev/historical/changelogs/0.8.1-snapshot/
+/blender-dev/historical/changelogs/0.9.0-snapshot/
+/blender-dev/historical/changelogs/1.0.0-beta.1/
+/blender-dev/historical/changelogs/1.0.0-beta.2/
+/blender-dev/historical/changelogs/1.0.0-beta.3/
+/blender-dev/versions/1.0.0-beta.4/
+/blender-dev/versions/1.0.0-beta.4/changelog/
+/blender-dev/versions/1.0.0-beta.4/getting-started/
+/blender-dev/versions/1.0.0-beta.4/guides/create-project/
+/blender-dev/versions/1.0.0-beta.4/guides/run-and-debug/
+/blender-dev/versions/1.0.0-beta.4/guides/troubleshooting/
+/blender-dev/versions/1.0.0-beta.4/reference/configuration/
+/rig-utilities/
+/rig-utilities/contributing/
+/rig-utilities/contributing/troubleshooting/
+/rig-utilities/installation/
+/rig-utilities/rig-manager/technical/
+/rig-utilities/rig-manager/usage/
+/sacr/
+/sacr/historical/
+/sacr/historical/changelogs/
+/sacr/historical/changelogs/1.0.0/
+/sacr/historical/changelogs/2.0.0/
+/sacr/historical/changelogs/3.0.0/
+/sacr/historical/changelogs/4.0.0/
+/sacr/historical/changelogs/4.1.0/
+/sacr/historical/changelogs/4.1.1/
+/sacr/historical/changelogs/4.2.0/
+/sacr/historical/changelogs/5.0.0/
+/sacr/historical/changelogs/5.2.0/
+/sacr/historical/changelogs/6.0.0/
+/sacr/historical/changelogs/6.1.0/
+/sacr/historical/changelogs/7.0.0/
+/sacr/historical/changelogs/7.1.0/
+/sacr/historical/changelogs/7.1.1/
+/sacr/historical/changelogs/7.2.0/
+/sacr/historical/changelogs/7.2.1/
+/sacr/historical/changelogs/7.3.0/
+/sacr/historical/changelogs/7.4.0/
+/sacr/historical/changelogs/samr-0.1.0/
+/sacr/historical/changelogs/samr-0.1.5/
+/sacr/versions/7.4.1/
+/sacr/versions/7.4.1/changelog/
+/sacr/versions/7.4.1/getting-started/
+/sacr/versions/7.4.1/reference/
+/sacr/versions/7.5.0/
+/sacr/versions/7.5.0/changelog/
+
+STATIC ENDPOINTS AND PUBLIC ASSETS
+/404.html  (Starlight not-found page)
+/rss.xml
+/sitemap-index.xml  (Starlight generated)
+/sitemap-0.xml  (Starlight generated)
+/favicon.ico
+/favicon.svg
+/_astro/*  (generated CSS, JS, and other bundled assets)
+/pagefind/*  (generated search assets)
+
+WORKER ROUTES (wrangler assets.run_worker_first)
+/v1/*  -> proxy to https://api.sedaia-designs.org, preserving path, query, method, and request
+/images/*  -> 307 redirect to https://assets.sedaia-designs.org, preserving path and query
+/downloads/*  -> 307 redirect to https://assets.sedaia-designs.org, preserving path and query
+/creations/{four-digit-year}/*  -> 308 redirect to https://assets.sedaia-designs.org, preserving path and query
+/creations/*  -> 404 when path does not begin with a four-digit year and another segment
+
+WORKER ROUTES (on demand, reached because no static asset matches)
+/sacr/latest/*  -> 302 redirect to /sacr/versions/<latest>/*, preserving path and query
+/blender-dev/latest/*  -> 302 redirect to /blender-dev/versions/<latest>/*, preserving path and query
+/<other>/latest/*  -> 404
+
+Notes: The wildcard Worker routes are open-ended; individual URLs cannot be enumerated from this repo.
+The source is src/pages and src/content/docs. Generated asset filenames under /_astro/ and /pagefind/ vary by build.

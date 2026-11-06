@@ -1,0 +1,42 @@
+{
+  "name": "@sedaia/docs",
+  "private": true,
+  "type": "module",
+  "version": "0.0.1",
+  "description": "Sedaia product documentation (Astro Starlight on Cloudflare Workers)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "astro": "astro",
+    "generate-types": "wrangler types"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.0",
+    "@astrojs/starlight": "^0.42.6",
+    "@astrojs/svelte": "^9.1.2",
+    "astro": "^7.4.0",
+    "svelte": "^5.57.2",
+    "wrangler": "^4.151.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/ts-plugin": "^1.10.12",
+    "sass": "^1.105.2",
+    "typescript": "~6.0.3"
+  },
+  "nx": {
+    "targets": {
+      "typecheck": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}

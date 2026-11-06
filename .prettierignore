@@ -14,3 +14,5 @@ pnpm-lock.yaml
 **/file-routes.d.ts
 **/.svelte-kit
 **/.vercel
+**/.astro
+**/.wrangler

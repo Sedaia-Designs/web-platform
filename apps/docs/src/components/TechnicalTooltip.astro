@@ -1,0 +1,26 @@
+---
+interface Props {
+  technicalName: string;
+  href?: string;
+}
+
+const { technicalName, href } = Astro.props;
+const tooltipId = `technical-tooltip-${crypto.randomUUID()}`;
+---
+
+<span class="technical-tooltip">
+  {
+    href ? (
+      <a href={href} aria-describedby={tooltipId} target="_blank">
+        <slot />
+      </a>
+    ) : (
+      <span class="technical-tooltip__term" tabindex="0" aria-describedby={tooltipId}>
+        <slot />
+      </span>
+    )
+  }
+  <span class="technical-tooltip__content" id={tooltipId} role="tooltip">
+    <code>{technicalName}</code>
+  </span>
+</span>

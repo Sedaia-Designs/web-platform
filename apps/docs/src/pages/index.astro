@@ -1,0 +1,43 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import ProjectFinder from "../components/ProjectFinder.svelte";
+
+const headings = [
+  { depth: 2, slug: "about", text: "About" },
+  { depth: 2, slug: "projects", text: "Projects" },
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Home",
+    description: "Documentation for Sakura Character Rig, Blender Dev, and Sakura Rig Utilities.",
+  }}
+  headings={headings}
+>
+  <div class="docs-home">
+    <p class="eyebrow">Sedaia documentation</p>
+    <p class="intro">
+      A home for project guides, references, and development notes.
+    </p>
+    <div class="brand-art" aria-label="Sedaia Docs graphic">
+      <strong>SEDAIA</strong>
+      <span>Docs · Projects · Guides</span>
+    </div>
+
+    <section aria-labelledby="about">
+      <h2 id="about">About</h2>
+      <p>
+        Welcome to the documentation for Sakura Character Rig (SACR), Blender
+        Dev, and Sakura Rig Utilities. Choose a project below to start reading.
+      </p>
+    </section>
+
+    <ProjectFinder client:load />
+
+    <p class="content-note">
+      <strong>Content needed:</strong> Add a personal introduction and clarify
+      the intended audience for each project.
+    </p>
+  </div>
+</StarlightPage>

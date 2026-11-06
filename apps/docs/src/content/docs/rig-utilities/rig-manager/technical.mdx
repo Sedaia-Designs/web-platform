@@ -1,0 +1,20 @@
+---
+title: Technical Details
+description: A breakdown of the Rig Manager implementation in Sedaia Rig Interfaces.
+sidebar:
+  order: 2
+---
+
+import TechnicalTooltip from '../../../../components/TechnicalTooltip.astro';
+
+# Technical Breakdown
+
+The Rig Manager is a system of components designed to allow users to download SACR versions, append, save presets, append presets, and delete presets all from within the Blender interface. This is done by way of a UI List.
+
+Throughout the breakdown of this file, the usage of `~/` will be used to designate the Source root, which when looking at the repository file structure is the `extensions/` folder.
+
+## The List
+
+The List which is central to the visualization of the rig manager is a <TechnicalTooltip href="https://docs.blender.org/api/current/bpy.types.UIList.html#bpy.types.UIList" technicalName="bpy.types.UIList">`UIList`</TechnicalTooltip>, which is a table used by Blender to display a list of items in a user interface.
+
+The List is defined in the module <TechnicalTooltip technicalName="~/rig_manager/Rig_UIList.py">`Rig_UIList.py`</TechnicalTooltip>, which contains the building blocks for the List.

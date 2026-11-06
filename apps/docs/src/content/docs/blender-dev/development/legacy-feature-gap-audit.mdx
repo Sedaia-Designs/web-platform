@@ -1,0 +1,177 @@
+---
+title: Legacy feature-gap audit
+description: Capability comparison between the current Blender Development plugin and its legacy implementation.
+sidebar:
+  order: 3
+---
+
+import TechnicalTooltip from '../../../../components/TechnicalTooltip.astro';
+
+This audit compares the current Blender Development pre-release with the legacy `main-legacy` implementation. It identifies user-visible capabilities that have not yet been reintroduced while avoiding false gaps where the current plugin already provides the same outcome through newer IntelliJ Platform or PyCharm APIs.
+
+The comparison was completed on July 22, 2026. It covered registered plugin extensions and actions, Kotlin and Python implementations, templates, tests, changelogs, and project documentation. Generated build output and third-party payloads were excluded.
+
+:::note[Capability comparison]
+This page compares outcomes rather than class names, UI layouts, APIs, or code size. It does not recommend copying legacy code. Selected features should be implemented using the current plugin architecture.
+:::
+
+Technical terms with a dotted underline include source evidence. Focus or hover over a term to see its repository-relative path, or follow the link to open that file on Codeberg.
+
+## Summary
+
+| Result               | Count | Main themes                                                                                                  |
+|----------------------|------:|--------------------------------------------------------------------------------------------------------------|
+| High-priority gaps   |     3 | Managed Blender installations, isolated launches, and extension packaging workflows                          |
+| Medium-priority gaps |     7 | Project variants, generated configurations, multi-source operation, Run-mode reloading, and manifest options |
+| Low-priority gaps    |     6 | IDE affordances, optional scaffolding, and consolidated diagnostics                                          |
+
+The current plugin already has the stronger core run/debug architecture. It provides PyCharm debugger attachment, session-aware runtime commands, per-project environment variables, installation discovery, and version-matched Blender API stubs. The largest remaining gaps surround that core workflow: acquiring Blender, isolating its state, packaging extensions, and supporting alternate project layouts.
+
+## Capability matrix
+
+| ID    | Legacy capability                                                                      | Current status                                                                                     | Result  |
+|-------|----------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|---------|
+| FG-01 | Download, verify, extract, cache, and delete managed Blender versions                  | Settings can download, extract, detect, and delete managed versions; checksum verification remains | Partial |
+| FG-02 | Project-local Blender sandbox, optional user-config import, custom splash, and cleanup | No managed sandbox                                                                                 | Gap     |
+| FG-03 | Build, validate, and arbitrary Blender CLI run-configuration modes                     | Blender launch configuration only                                                                  | Gap     |
+| FG-04 | Classic single-file add-on project generator                                           | Package-oriented `src` generator only                                                              | Gap     |
+| FG-05 | Automatic Start, Build, and Validate configuration creation                            | Configurations are not generated                                                                   | Gap     |
+| FG-06 | Multiple extension source folders linked in one project                                | One configured extension source folder                                                             | Partial |
+| FG-07 | Automatic extension reload during normal Run sessions                                  | Reload on save is limited to Debug                                                                 | Partial |
+| FG-08 | Optional automatic class-registration scaffold                                         | Explicit registration only                                                                         | Gap     |
+| FG-09 | Manifest platform filters and build exclusion patterns in the wizard                   | Not exposed or generated                                                                           | Gap     |
+| FG-10 | Persistent catalog of multiple named custom Blender installations                      | One project-specific custom path                                                                   | Partial |
+| FG-11 | Connection status-bar widget                                                           | No status widget                                                                                   | Gap     |
+| FG-12 | `.blend` file and marked source-folder icons                                           | No Blender-specific icon provider                                                                  | Gap     |
+| FG-13 | Blender operator and panel live templates                                              | Full-file templates only                                                                           | Gap     |
+| FG-14 | New Blender package action that creates a package and `__init__.py`                    | File templates only                                                                                | Gap     |
+| FG-15 | Post-creation project repair and scaffolding commands                                  | Initial wizard generation only                                                                     | Gap     |
+| FG-16 | Consolidated offline launch-environment diagnostic snapshot                            | General and runtime logging only                                                                   | Partial |
+
+## High-priority gaps
+
+### Managed Blender installation lifecycle
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/blender/services/BlenderDownloader.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/blender/services/BlenderDownloader.kt">`BlenderDownloader`</TechnicalTooltip> could download supported Blender versions, fetch and check Blender's SHA-256 manifest, extract the archive into managed storage, locate the executable, reuse cached installations, report progress, and delete installed versions.
+
+The current installation workflow can download, extract, detect, and delete managed Blender versions from **Settings > Tools > Blender Development**. The <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/core/BlenderInstallationScanner.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/core/BlenderInstallationScanner.kt">installation scanner</TechnicalTooltip> refreshes the shared installation list after a managed change. Published archive checksum verification is not implemented yet.
+
+**User impact:** Supported Blender versions can be managed from PyCharm, but this pre-release workflow does not yet verify the downloaded archive against Blender's published checksum.
+
+### Project-local Blender sandbox
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/blender/services/BlenderLauncher.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/blender/services/BlenderLauncher.kt">`BlenderLauncher`</TechnicalTooltip> could redirect Blender configuration, scripts, and data into a project-local sandbox. It also supported importing selected user preferences, applying a project splash image, excluding the sandbox from indexing, and clearing the sandbox from the UI.
+
+The <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/core/BlenderLauncher.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/core/BlenderLauncher.kt">current launcher</TechnicalTooltip> supports environment variables and additional script directories, but it does not construct an isolated Blender home or configuration area.
+
+**User impact:** launches can depend on and affect the user's normal Blender configuration, which reduces isolation and reproducibility.
+
+### Extension build, validation, and generic commands
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/run/BlenderRunConfigurationType.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/run/BlenderRunConfigurationType.kt">run-configuration type</TechnicalTooltip> offered Start Blender, Build Extension, Validate Extension, and arbitrary Blender Command modes. Its <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/run/BlenderRunProfileState.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/run/BlenderRunProfileState.kt">profile state</TechnicalTooltip> supplied Blender's extension CLI with source and output paths.
+
+The <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/run/BlenderConfigurationType.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/run/BlenderConfigurationType.kt">current configuration type</TechnicalTooltip> registers one launch factory for Run or Debug and does not expose packaging or validation as first-class IDE workflows.
+
+**User impact:** extensions cannot currently be built or validated through Blender Development's run configurations.
+
+## Medium-priority gaps
+
+### Single-file add-on projects
+
+The legacy plugin registered a <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/project/BlenderAddonFileProjectGenerator.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/project/BlenderAddonFileProjectGenerator.kt">single-file project generator</TechnicalTooltip> for classic add-ons. It exposed legacy `bl_info` fields such as location, warning, documentation URL, category, Blender version tuple, and optional example code.
+
+The <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/wizard/BlenderNewProjectGenerator.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/wizard/BlenderNewProjectGenerator.kt">current generator</TechnicalTooltip> creates a `src/__init__.py` project and can optionally add an extension manifest. It does not offer a root-level single-file layout.
+
+### Generated run configurations
+
+Legacy project generators created Start Blender, Build, and Validate configurations with the selected version, source path, module name, and sandbox preference. A <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/project/BlenderProjectService.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/project/BlenderProjectService.kt">project service</TechnicalTooltip> could recreate them later.
+
+The current wizard stores project settings but requires the user to add a Blender configuration through **Run > Edit Configurations**.
+
+### Multiple extension source folders
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/ui/settings/BlenderSettings.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/ui/settings/BlenderSettings.kt">project state</TechnicalTooltip> could mark several folders as Blender sources, and <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/blender/services/BlenderLinker.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/blender/services/BlenderLinker.kt">`BlenderLinker`</TechnicalTooltip> linked each source into Blender's extension repository. The <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/state/ProjectConfig.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/state/ProjectConfig.kt">current project state</TechnicalTooltip> has one extension source folder and one add-on or extension name.
+
+The current **Script directories** list expands Blender's script search path, but it is not equivalent to independently managing and reloading several extensions.
+
+### Reload on save during Run
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/listeners/BlenderFileSaveListener.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/listeners/BlenderFileSaveListener.kt">save listener</TechnicalTooltip> could request a reload from ordinary launch workflows. The current reload-on-save listener is installed by <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/run/BlenderDebugProgramRunner.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/run/BlenderDebugProgramRunner.kt">`BlenderDebugProgramRunner`</TechnicalTooltip> and is scoped to Debug sessions, where the full runtime command channel is available.
+
+Reload on save during Debug is already supported and is not a gap.
+
+### Automatic registration scaffold
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/project/BlenderProjectTemplateGenerator.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/project/BlenderProjectTemplateGenerator.kt">project template generator</TechnicalTooltip> could generate an `auto_load.py` helper that discovered and registered Blender classes automatically. The <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/resources/fileTemplates/internal/NewProjectMainScript.ft" technicalName="main: src/main/resources/fileTemplates/internal/NewProjectMainScript.ft">current example template</TechnicalTooltip> uses an explicit class tuple and `register()`/`unregister()` functions.
+
+### Manifest platforms and build exclusions
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/project/BlenderProjectGenerators.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/project/BlenderProjectGenerators.kt">extension wizard</TechnicalTooltip> accepted platform filters and build-path exclusion patterns for `blender_manifest.toml`. The <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/wizard/BlenderProjectSettings.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/wizard/BlenderProjectSettings.kt">current wizard state</TechnicalTooltip> covers extension identity, type, version range, license, website, tags, and permission reasons, but it does not expose these two build/distribution options.
+
+### Named custom Blender installations
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/ui/settings/BlenderSettings.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/ui/settings/BlenderSettings.kt">settings state</TechnicalTooltip> stored multiple custom executable paths as reusable named entries. The <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/ui/toolwindow/BlenderToolWindowContent.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/ui/toolwindow/BlenderToolWindowContent.kt">current manager</TechnicalTooltip> supports discovered installations or one custom path for the active project.
+
+## Low-priority gaps
+
+### Connection status widget
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/ui/statusbar/BlenderStatusBarWidget.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/ui/statusbar/BlenderStatusBarWidget.kt">status-bar widget</TechnicalTooltip> distinguished connected, running but disconnected, error, and not-running states. The current plugin communicates runtime state through action availability, notifications, and logs.
+
+### Project-view icons
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/icons/BlenderIconProvider.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/icons/BlenderIconProvider.kt">icon provider</TechnicalTooltip> assigned Blender-specific icons to `.blend` files and marked extension source folders. The current plugin does not register an equivalent provider.
+
+### Operator and panel live templates
+
+The legacy plugin included <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/resources/liveTemplates/Blender.xml" technicalName="main-legacy: src/main/resources/liveTemplates/Blender.xml">Python live templates</TechnicalTooltip> for Blender operators and UI panels. The current <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main/src/main/kotlin/com/sakurasedaia/blenderdevelopment/lib/TemplateGroupDescription.kt" technicalName="main: src/main/kotlin/com/sakurasedaia/blenderdevelopment/lib/TemplateGroupDescription.kt">Main Script and Component templates</TechnicalTooltip> create complete files but do not provide in-editor snippet expansion.
+
+### Blender package creation
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/actions/BlenderCreatePackageAction.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/actions/BlenderCreatePackageAction.kt">New Blender Package action</TechnicalTooltip> could create a package directory and render `__init__.py` in one operation. The current Blender template group creates files but does not create a package structure as one action.
+
+### Post-creation scaffolding
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/ui/toolwindow/BlenderToolWindowContent.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/ui/toolwindow/BlenderToolWindowContent.kt">tool window</TechnicalTooltip> could add or repair Git ignore rules, a GPL license, generated run configurations, and an optional local AI-agent guidance pack after project creation. The current wizard generates the main repository files initially but does not offer repair commands.
+
+The legacy agent pack should be reconsidered against current IDE and Codex conventions before any reimplementation.
+
+### Consolidated environment diagnostics
+
+The legacy <TechnicalTooltip href="https://codeberg.org/SakuraSedaia/blender_pycharm/src/branch/main-legacy/src/main/kotlin/com/sakurasedaia/blenderextensions/telemetry/TelemetryService.kt" technicalName="main-legacy: src/main/kotlin/com/sakurasedaia/blenderextensions/telemetry/TelemetryService.kt">offline telemetry service</TechnicalTooltip> recorded one diagnostic block containing the operating system, architecture, memory, Java version, sandbox state, Blender and Python versions, API-stub status, and launch options.
+
+The current plugin has more focused scanner, launch, command, and Blender runtime logging, but it does not produce one consolidated environment snapshot.
+
+## Capabilities that are not gaps
+
+The following legacy outcomes already exist or have been superseded:
+
+| Capability                                | Current result                                                                                                    |
+|-------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| Cross-platform Blender discovery          | Current scanner provides the same outcome with richer diagnostics and cached application-level results            |
+| Launching and synchronizing project code  | Run and Debug both launch Blender and refresh or load the configured project                                      |
+| Blender Python debugging                  | Dedicated Debug runner, session coordination, automatic PyCharm attachment, and **Just my code** support          |
+| Reload on save during Debug               | Lifecycle-scoped listener is installed for the Debug process                                                      |
+| Manual add-on reload                      | Session-aware runtime action resolves extension manifest IDs                                                      |
+| Run a selected Python script              | Available from the Tools menu and Python editor context menu                                                      |
+| Stop an active Blender process            | Available as a runtime command                                                                                    |
+| Python environment creation and selection | Delegated to PyCharm's native Python project workflow                                                             |
+| Version-matched Blender API stubs         | Installed into the selected interpreter and recorded in `pyproject.toml`                                          |
+| Core manifest and repository scaffolding  | Current wizard generates metadata, permissions, licensing, README, and Git ignore content                         |
+| Launch customization                      | Current project settings add arguments, environment variables, log level, repository name, and script directories |
+
+Historical claims of 11-language localization are also not counted as a gap. The audited legacy branch contains only its base message bundle and no locale-specific bundles.
+
+## Recommended sequence
+
+1. Decide whether Blender Development should own managed Blender downloads and project-local sandboxes. Both features create long-term security and maintenance responsibilities.
+2. Add Build and Validate workflows on top of the current run-configuration and project-state architecture.
+3. Generate the supported configurations from the project wizard.
+4. If Run-mode hot reload is desired, establish the runtime session in both Run and Debug while keeping debugger attachment conditional.
+5. Decide whether projects support one extension, several extension roots, classic single-file add-ons, or automatic registration before expanding project state.
+6. Add platform filters and build exclusions to the extension wizard.
+7. Treat status indicators, icons, snippets, package creation, diagnostics, and repair commands as independent follow-up improvements.
+
+:::caution[Reimplementation guidance]
+The legacy implementation used older project generators, reflection-heavy Python SDK setup, and custom process infrastructure. Feature work should port selected outcomes into the current native Python wizard, project services, run configuration, and message-bus lifecycles instead of copying legacy files.
+:::
