@@ -4,25 +4,10 @@
     "files": [],
     "references": [
         {
-            "path": "./apps/business"
-        },
-        {
             "path": "./apps/business-svelte"
         },
         {
-            "path": "./apps/portfolio"
-        },
-        {
             "path": "./apps/portfolio-svelte"
-        },
-        {
-            "path": "./packages/asyncHelpers"
-        },
-        {
-            "path": "./packages/ui"
-        },
-        {
-            "path": "./packages/cdnHelpers"
         },
         {
             "path": "./packages/icons"

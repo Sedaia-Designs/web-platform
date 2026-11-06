@@ -1,7 +1,5 @@
 packages:
-    - 'apps/business'
     - 'apps/business-svelte'
-    - 'apps/portfolio'
     - 'apps/portfolio-svelte'
     - 'packages/*'
 allowBuilds:
