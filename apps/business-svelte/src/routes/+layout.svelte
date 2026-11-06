@@ -1,6 +1,7 @@
 <script lang="ts">
     import '@sedaia/ui-svelte/styles/app.scss';
-    import { sedaiaLogo as logo } from '@sedaia/ui-svelte';
+    import { Navbar, sedaiaLogo as logo } from '@sedaia/ui-svelte';
+    import Footer from '#lib/components/layout/Footer.svelte';
     import type { LayoutProps } from './$types';
     import { onMount } from 'svelte';
     import { dev } from '$app/env';
@@ -23,5 +24,18 @@
     <link rel="icon" href={logo} type="image/svg+xml" />
 </svelte:head>
 
-<!-- The navbar and footer live in (site)/+layout.svelte; the root +error.svelte adds them itself -->
-{@render children()}
+<!-- Every page, including +error.svelte, renders inside the navbar and footer -->
+<Navbar />
+
+<main>
+    {@render children()}
+</main>
+
+<Footer />
+
+<style lang="scss">
+    main {
+        // Keep content clear of the absolutely positioned navbar ribbon
+        margin-top: var(--nav-ribbon-height);
+    }
+</style>

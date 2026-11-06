@@ -4,7 +4,7 @@ The business and portfolio sites and shared API were deployed on 2026-10-16. The
 
 ## Public experience
 
-- Finish or intentionally hide the under-construction business routes: the [creations index](<apps/business-svelte/src/routes/(site)/creations/+page.svelte>) and [renders page](<apps/business-svelte/src/routes/(site)/creations/renders/+page.svelte>). Verify the renders gallery after its data loads and exercise its interactions. The renders API and sampled image objects passed dev checks, but the gallery itself was not confirmed to finish rendering.
+- Finish or intentionally hide the under-construction business routes: the [creations index](<apps/business-svelte/src/routes/creations/+page.svelte>) and [renders page](<apps/business-svelte/src/routes/creations/renders/+page.svelte>). Verify the renders gallery after its data loads and exercise its interactions. The renders API and sampled image objects passed dev checks, but the gallery itself was not confirmed to finish rendering.
 - Verify unknown-route behavior of the [error page](apps/business-svelte/src/routes/+error.svelte) on the deployed host.
 - Exercise the business download controls end to end in a browser, including catalog selection, redirects, filenames, and checksums. Check contact and other public user flows, mobile layout, keyboard access, focus, alt text, and basic contrast. The rollout smoke checks covered API routes and page rendering, not these interactions.
 - Add meaningful route or browser coverage for the business download flow.
