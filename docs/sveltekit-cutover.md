@@ -127,9 +127,9 @@ Keep watching both sites, the API traffic, and Web Analytics during the soak per
 
 ## Rollback
 
-Move each `www` domain, with its apex redirect, back to `web-platform`. Its production deployment still serves the SolidJS sites. If that deployment has changed, promote the one recorded in step 5.
+The `web-platform` project was deleted on 2026-11-05, so the sites can no longer be rolled back to SolidJS. To roll back a bad SvelteKit release, promote an earlier production deployment in the business or portfolio project.
 
-The `dev.*` domains can stay on the new projects.
+Before the deletion, rollback meant moving each `www` domain, with its apex redirect, back to `web-platform` and promoting the deployment recorded in step 5.
 
 ## Cleanup after the soak period
 
@@ -137,6 +137,9 @@ The `dev.*` domains can stay on the new projects.
     - `apps/business` and `apps/portfolio`
     - `packages/ui`, `packages/cdnHelpers` and `packages/asyncHelpers` (only the SolidJS apps use them)
     - their entries in `pnpm-workspace.yaml`, the root `tsconfig.json` and `nx.json`
-2. Delete the root `vercel.json` and the `web-platform` Vercel project.
+
+    Done on 2026-11-05. The source is archived in `archive/solidjs-2026-11-05.tar.gz`. The database import scripts moved to `database/scripts`, and the Tailwind attribution moved to `packages/ui-svelte/NOTICE.md`.
+
+2. Delete the root `vercel.json` and the `web-platform` Vercel project. Both done on 2026-11-05.
 3. Update `READINESS_REPORT.md` and anything else that still describes the services in `web-platform`.
 4. Record the cutover like `docs/apex-rollout-2026-10-16.md`: the deployments, the verification results, and the rollback targets.

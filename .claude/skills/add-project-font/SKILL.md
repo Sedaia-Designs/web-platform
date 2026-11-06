@@ -14,12 +14,7 @@ Download upstream font files into the project rather than adding runtime depende
 ## Workflow
 
 1. Identify the target project and requested family, styles, and weights. Inspect its guidelines, existing font declarations, public directory, and relevant diffs. If the font is unspecified, ask for its name, source link, or files.
-2. Use the project's existing font storage and stylesheet conventions. In the business app:
-   - Font entrypoint: `apps/business/src/styles/foundation/_fonts.scss`.
-   - Local font directory: `apps/business/public/fonts/google/` for Google Fonts.
-   - Public URLs: `/fonts/google/<filename>`; never include `public` in the URL.
-
-   In the SvelteKit apps (`apps/business-svelte` and `apps/portfolio-svelte`), the fonts are shared through `packages/ui-svelte`:
+2. Use the project's existing font storage and stylesheet conventions. In the SvelteKit apps (`apps/business-svelte` and `apps/portfolio-svelte`), the fonts are shared through `packages/ui-svelte`:
    - Font entrypoint: `packages/ui-svelte/src/lib/styles/_fonts.scss`.
    - Local font directory: `packages/ui-svelte/src/lib/assets/fonts/google/` for Google Fonts, not an app's `static/`.
    - URLs: relative to the entrypoint, `url('../assets/fonts/google/<filename>')`, so Vite bundles each file with a hashed name under `_app/immutable/` and it is cached as immutable.
