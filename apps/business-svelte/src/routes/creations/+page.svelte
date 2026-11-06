@@ -3,7 +3,8 @@
 </script>
 
 <PlaceholderPage
-    title="Creations"
-    description="Artwork and visual projects, including a gallery of Minecraft inspired 3D renders."
-    releaseDate="2026-11-30"
+        eyebrow="In Development"
+        title="Creations"
+        description="Artwork and visual projects, including a gallery of Minecraft inspired 3D renders."
+        releaseDate="2026-11-30"
 />

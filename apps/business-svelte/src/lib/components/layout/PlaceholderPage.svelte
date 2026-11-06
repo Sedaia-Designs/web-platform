@@ -5,17 +5,21 @@
     import { PageMeta, cdnUrl } from '@sedaia/ui-svelte';
 
     let {
+        eyebrow,
         title,
         description,
         image = '/creations/2025/renders/birthday-overlook/preview.webp',
         releaseDate,
+        credit = "Birthday Overlook"
     }: {
+        eyebrow: string;
         title: string;
         description: string;
         /** Root-relative CDN path of the header background */
         image?: string;
         /** Planned publishing date as `YYYY-MM-DD` */
         releaseDate?: string;
+        credit?: string,
     } = $props();
 
     const formattedDate = $derived(
@@ -29,7 +33,7 @@
 
 <PageMeta {title} {description} />
 
-<PageHeader {title} {description} {image} />
+<PageHeader {eyebrow} {title} {description} {image} {credit} />
 
 <section class="placeholder" aria-labelledby="placeholder-title">
     <h2 id="placeholder-title">This page is still under construction</h2>
