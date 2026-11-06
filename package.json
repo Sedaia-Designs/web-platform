@@ -2,7 +2,7 @@
     "name": "@sedaia/web-platform",
     "version": "0.0.0",
     "license": "MIT",
-    "description": "Nx workspace for the Sedaia SvelteKit applications and shared packages",
+    "description": "Nx workspace for the Sedaia SvelteKit applications, product docs, and shared packages",
     "scripts": {
         "build": "nx run-many -t build",
         "lint": "nx run-many -t eslint:lint && eslint eslint.config.mjs .github",
@@ -46,6 +46,7 @@
     },
     "workspaces": [
         "apps/business-svelte",
+        "apps/docs",
         "apps/portfolio-svelte",
         "packages/*"
     ],

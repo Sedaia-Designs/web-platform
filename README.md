@@ -6,6 +6,7 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, a Ktor API, and
 | -------------------------------------- | ----------------------- | ----------------------------------------------- | --------------------- |
 | Business (`@sedaia/business-svelte`)   | `apps/business-svelte`  | Sedaia Designs website                          | http://localhost:3002 |
 | Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte` | Portfolio website                               | http://localhost:3003 |
+| Docs (`@sedaia/docs`)                  | `apps/docs`             | Product documentation (Astro Starlight)         | http://localhost:4321 |
 | API (`api`)                            | `apps/api`              | GCloud Ktor service                             | http://localhost:8080 |
 | Svelte UI (`@sedaia/ui-svelte`)        | `packages/ui-svelte`    | Shared Svelte components, styles, and fonts     | —                     |
 | Icons (`@sedaia/icons`)                | `packages/icons`        | SVG icon set with Svelte and SolidJS components | —                     |

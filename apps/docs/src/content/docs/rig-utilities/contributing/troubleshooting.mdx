@@ -1,0 +1,237 @@
+---
+title: VS Code Import Troubleshooting
+description: Diagnose bpy import warnings, configure Blender API stubs, and choose the right validation environment for Sedaia Rig Interfaces.
+sidebar:
+  order: 2
+---
+
+import { LinkCard, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
+
+Blender provides `bpy` through its embedded Python interpreter. A normal project
+interpreter does not include that module unless you install either static API
+stubs or Blender's standalone Python module. This distinction can make a working
+editor configuration appear broken.
+
+Use this guide when Visual Studio Code reports errors such as:
+
+```text
+Unable to import 'bpy' Pylint E0401: import-error
+Import "bpy" could not be resolved from source Pylance reportMissingModuleSource
+```
+
+## Understand the three environments
+
+| Environment       | What it provides                                           | Best use                                                                  |
+|-------------------|------------------------------------------------------------|---------------------------------------------------------------------------|
+| Blender           | The real `bpy` runtime and an interactive Blender context  | Extension registration, operators, panels, RNA properties, and UI testing |
+| `fake-bpy-module` | Static `.pyi` declarations without executable Blender code | Completion, documentation, and type analysis in an editor                 |
+| `bpy` from PyPI   | A large, compiled build of Blender as a Python module      | Headless pipelines and tests that genuinely need Blender data APIs        |
+
+:::note[Finding the descriptor means stub discovery works]
+If hovering over `bpy` shows its module description or completion results,
+Pylance has found the stubs. A simultaneous “could not be resolved from source”
+warning means it cannot find executable module source. It does not mean the
+stub path is missing.
+:::
+
+## Diagnose the warning
+
+<Steps>
+
+1. **Confirm the selected interpreter**
+
+   In Visual Studio Code, run **Python: Select Interpreter** from the Command
+   Palette and select the repository's `.venv` interpreter.
+
+   Confirm it from the integrated terminal:
+
+   ```shell
+   python -c "import sys; print(sys.executable)"
+   ```
+
+   The result should end with `.venv/bin/python` on macOS or Linux, or
+   `.venv\\Scripts\\python.exe` on Windows.
+
+2. **Confirm the stub distribution is installed in that interpreter**
+
+   ```shell
+   python -m pip show fake-bpy-module-5.2
+   ```
+
+   Replace `5.2` with the Blender version used by the project. If the command
+   reports that the package was not found, synchronize the project environment:
+
+   ```shell
+   uv sync --group dev
+   ```
+
+3. **Identify which tool produced each message**
+
+   Pylance and Pylint perform different checks:
+
+   - Pylance reads the `.pyi` declarations and can provide completion, but
+     `reportMissingModuleSource` warns that no executable module accompanies them.
+   - Pylint attempts normal Python import discovery. Stub-only distributions do
+     not make `import bpy` executable, so Pylint reports `E0401` outside Blender.
+
+4. **Verify the extension at the appropriate layer**
+
+   Compile the source without importing Blender:
+
+   ```shell
+   uv run python -m compileall Extension/src
+   ```
+
+   Then launch the extension in Blender to validate imports, registration, UI,
+   context access, and reload behavior. Static stubs and `compileall` cannot
+   prove those runtime behaviors.
+
+</Steps>
+
+## Configure Visual Studio Code
+
+Select the project interpreter instead of adding its entire `site-packages`
+directory to `python.analysis.extraPaths`. Reserve `extraPaths` for project
+source directories that are not otherwise discoverable.
+
+```json title="Workspace settings"
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/Extension/src"
+  ],
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportMissingModuleSource": "none"
+  }
+}
+```
+
+On Windows, use `${workspaceFolder}\\.venv\\Scripts\\python.exe` for the
+interpreter path.
+
+The severity override suppresses warnings for modules that have declarations
+but no local implementation. It leaves `reportMissingImports` enabled, so
+Pylance still reports imports it cannot find at all.
+
+### Handle Pylint separately
+
+Pylint does not use Pylance's settings. Choose the narrowest option that fits
+your workflow:
+
+<Tabs>
+  <TabItem label="One import">
+
+Use an inline suppression when only a small number of files import Blender:
+
+```python
+# pylint: disable-next=import-error
+import bpy
+```
+
+Each separate Blender import may need its own suppression:
+
+```python
+# pylint: disable-next=import-error
+import bpy.types as T
+# pylint: disable-next=import-error
+import bpy.props as P
+```
+
+  </TabItem>
+  <TabItem label="Blender-only module">
+
+Disable the diagnostic for a module whose imports are expected to run only in
+Blender:
+
+```python
+# pylint: disable=import-error
+
+import bpy
+import bpy.props as P
+import bpy.types as T
+```
+
+This applies to every import in that file, so use it only when all unresolved
+imports are Blender-provided modules.
+
+  </TabItem>
+  <TabItem label="Whole workspace">
+
+For a repository where Blender modules are imported throughout the extension,
+disable `E0401` in the workspace configuration:
+
+```json
+{
+  "pylint.args": ["--disable=E0401"]
+}
+```
+
+This also hides genuine missing-import errors from Pylint. Keep Pylance's
+`reportMissingImports` enabled as the workspace-wide missing-import check.
+
+  </TabItem>
+</Tabs>
+
+After changing interpreter or analysis settings, run **Developer: Reload
+Window** so Pylance and Pylint rebuild their view of the environment.
+
+## Should you install `bpy` instead?
+
+Usually, no. Install the official package only when code must execute Blender
+APIs in an ordinary Python process. It is a compiled Blender runtime rather
+than a lightweight editor-support package.
+
+If a headless test genuinely requires it, pin the package to the exact Blender
+version used for validation:
+
+```shell
+uv add --dev "bpy==5.1.2"
+```
+
+Do not install an unpinned `bpy` dependency. Every Blender release supports a
+specific Python version, and a different `bpy` release may expose APIs that are
+absent from the project's supported Blender version. Keep development-only
+Blender tooling out of the packaged extension dependencies.
+
+:::caution[The standalone module is not an interactive Blender session]
+An importable `bpy` module can help with Blender-backed headless tests, but it
+does not replace testing panels, operators, selection state, modes, handlers,
+or reload behavior inside Blender.
+:::
+
+## Common failure patterns
+
+### Completion works, but both warnings remain
+
+The stubs are installed correctly. Apply the Pylance and Pylint configuration
+described above; reinstalling the same stub package will not add runtime source.
+
+### Neither completion nor module documentation appears
+
+The language server is not finding the stubs. Recheck the selected interpreter,
+run `python -m pip show` through that interpreter, and reload the window.
+
+### Members are missing or marked invalid
+
+Check the version of the stub package against the Blender installation. Stubs
+for a newer release may advertise unavailable members, while older stubs may
+omit valid APIs. Version-matched stubs improve editor accuracy but do not alter
+the extension's runtime compatibility range.
+
+### `import bpy` fails in the integrated terminal
+
+That is expected with `fake-bpy-module`: it contains declarations, not Blender.
+Run extension code through Blender, or install a version-matched official `bpy`
+package only when a headless runtime is an intentional project requirement.
+
+<LinkCard
+  title="Blender Python API"
+  description="Use the API reference that matches the Blender version you are testing."
+  href="https://docs.blender.org/api/current/"
+/>
+
+<LinkCard
+  title="Official bpy package"
+  description="Review supported Python versions and available Blender releases on PyPI."
+  href="https://pypi.org/project/bpy/"
+/>

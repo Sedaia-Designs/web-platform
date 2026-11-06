@@ -1,0 +1,28 @@
+---
+// Starlight's Markdown content plus search metadata: Pagefind filters for the page's product and
+// version, which appear as checkboxes in the search dialog, and the version in result titles so
+// the same page from different versions can be told apart.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import { locateEntry } from '../lib/products.ts';
+
+const route = Astro.locals.starlightRoute;
+const location = locateEntry(route.id);
+
+const filters = location
+    ? [
+          `product:${location.product.shortName}`,
+          ...(location.version ? [`version:${location.version.label}`] : []),
+      ].join(', ')
+    : undefined;
+// Element-content form, since a comma in a title would split the attribute form. Titles that
+// already name the version are left alone.
+const title = route.entry.data.title;
+const resultTitle =
+    location?.version && !title.includes(location.version.label)
+        ? `${title} (${location.product.shortName} ${location.version.label})`
+        : undefined;
+---
+
+{filters && <span hidden data-pagefind-filter={filters} />}
+{resultTitle && <span hidden data-pagefind-meta="title">{resultTitle}</span>}
+<Default><slot /></Default>

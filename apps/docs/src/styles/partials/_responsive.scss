@@ -1,0 +1,23 @@
+@use "tokens";
+
+@media (min-width: 50rem) {
+  .page {
+    max-width: tokens.$layout-max-width;
+    margin-inline: auto;
+  }
+  .sidebar-pane {
+    inset-inline-start: max(0px, calc((100vw - tokens.$layout-max-width) / 2));
+  }
+}
+
+@media (max-width: 49.99rem) {
+  .sidebar-content {
+    padding-top: 1rem;
+  }
+  .docs-home .brand-art {
+    min-height: 11rem;
+  }
+  .docs-home .brand-art strong {
+    font-size: clamp(3.1rem, 16vw, 5rem);
+  }
+}

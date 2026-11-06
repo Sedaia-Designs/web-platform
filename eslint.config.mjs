@@ -13,6 +13,8 @@ export default [
             '**/coverage/**',
             '**/.svelte-kit/**',
             '**/.vercel/**',
+            '**/.astro/**',
+            '**/.wrangler/**',
             '**/vite.config.*.timestamp*',
             '**/vitest.config.*.timestamp*',
         ],

@@ -54,6 +54,7 @@
             },
             "exclude": [
                 "apps/business-svelte/**",
+                "apps/docs/**",
                 "apps/portfolio-svelte/**",
                 "packages/ui-svelte/**"
             ]
@@ -72,6 +73,7 @@
             },
             "exclude": [
                 "apps/business-svelte/**",
+                "apps/docs/**",
                 "apps/portfolio-svelte/**",
                 "packages/ui-svelte/**"
             ]
@@ -91,6 +93,7 @@
             },
             "exclude": [
                 "apps/business-svelte/**",
+                "apps/docs/**",
                 "apps/portfolio-svelte/**",
                 "packages/ui-svelte/**"
             ]
