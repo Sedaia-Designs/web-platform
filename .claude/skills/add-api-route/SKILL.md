@@ -19,10 +19,10 @@ description: Add a Ktor v1 API route and its typed Business or Portfolio fronten
 
 ## Business or Portfolio frontend
 
-- In the frontend app that consumes the endpoint, create or update an API handler near its other API utilities. Use `apps/business/util/render-api.ts` as an example of the pattern, not as the source of every endpoint's path or shape.
-- Import `fetchApi` from `@sedaia/asyncHelpers`; use `fetchApi<ResponseType>({ apiRoute, errorMessage })` with the exact path mounted by Ktor. Set `requestInit` only when the request needs options such as a cache policy.
-- Export a TypeScript `interface` for each response object shape. Use an array or wrapper type when the endpoint returns a collection. Match server JSON field names and nullable fields; `fetchApi` supplies a compile-time type and does not validate the response at runtime.
-- Give the handler a descriptive function name and a `Promise<ResponseType>` return type. Update existing callers when replacing a handler.
+- Create or update an API handler next to the other API utilities. Put handlers shared by both SvelteKit apps in `packages/ui-svelte/src/lib/api/`, and handlers used by one app in that app's `src/lib/`. Use `packages/ui-svelte/src/lib/api/renders.ts` as an example of the pattern, not as the source of every endpoint's path or shape.
+- Fetch the exact same-origin path mounted by Ktor (for example `/v1/creations/renders`), throw an error with a descriptive message when the response is not OK, and set request options such as a cache policy only when the request needs them.
+- Export a TypeScript `interface` for each response object shape. Use an array or wrapper type when the endpoint returns a collection. Match server JSON field names and nullable fields; the cast to the response type is compile-time only and does not validate the response at runtime.
+- Add a spec next to the handler, like `renders.spec.ts`. Give the handler a descriptive function name and a `Promise<ResponseType>` return type. Update existing callers when replacing a handler.
 
 ## Verify
 
