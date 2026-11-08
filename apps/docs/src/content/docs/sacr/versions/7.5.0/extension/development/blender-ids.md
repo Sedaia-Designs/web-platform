@@ -1,0 +1,88 @@
+---
+title: Blender IDs
+description: Every operator, panel, and preferences ID the rig extension registers, and how they are built.
+sidebar:
+  label: Blender IDs
+  order: 1
+---
+
+Blender identifies operators, panels, and menus by their idname. Keymaps, scripts, and other add-ons refer to these names, so changing one breaks anything that uses it.
+
+:::caution
+The extension is mid-rename. `ID_PREFIX` and the namespaces below are expected to change before release. Any change is recorded in the changelog.
+:::
+
+## How IDs are built
+
+Every idname combines `ID_PREFIX` from `core/ids.py` (currently `sedaia_rigs`), a namespace, and a name:
+
+| Type    | Method                     | Pattern                                | Example                               |
+|---------|----------------------------|----------------------------------------|---------------------------------------|
+| Operator | `ID(name).operator_for(ns)` | `{prefix}_{ns}_ot.{name}` (lowercase) | `sedaia_rigs_utils_ot.image_pack`     |
+| Panel   | `ID(name).panel_for(ns)`   | `{PREFIX}_{NS}_PT_{name}`              | `SEDAIA_RIGS_SACR7_UI3_PT_main`       |
+| Menu    | `ID(name).menu_for(ns)`    | `{PREFIX}_{NS}_MT_{name}`              | `SEDAIA_RIGS_SKINS_MT_existing` (declared) |
+| UI list | `ID(name).list_for(ns)`    | `{PREFIX}_{NS}_UL_{name}`              | none registered yet                   |
+
+## Shared operators
+
+Namespace `UTILS`, declared in `operators/constants.py`.
+
+| Member         | idname                              | What it does                                                                     |
+|----------------|-------------------------------------|----------------------------------------------------------------------------------|
+| `FILE_OPEN`    | `sedaia_rigs_utils_ot.file_open`    | Opens `path` with the operating system. Errors if `path` is empty.               |
+| `IMAGE_PACK`   | `sedaia_rigs_utils_ot.image_pack`   | Packs the image named `path`, or unpacks it if it is already packed.             |
+| `IMAGE_RELOAD` | `sedaia_rigs_utils_ot.image_reload` | Reloads the image named `path` from disk.                                        |
+| `RIG_RENAME`   | `sedaia_rigs_utils_ot.rig_rename`   | Renames the active object and its data to `name`, and its first collection if `update_collection` is set. |
+
+`FILE_DELETE` (`sedaia_rigs_utils_ot.file_delete`) is declared but has no operator registered yet.
+
+## SACR R7.5 UI
+
+Namespace `SACR7_UI3`, from `RIG_ID_GROUP` in `features/SACR_R7_UI3/ui/__init__.py`.
+
+### Operators
+
+| Member              | idname                                      | What it does                                                                                                     |
+|---------------------|---------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| `TOGGLE_COLLECTION` | `sedaia_rigs_sacr7_ui3_ot.toggle_collection` | Toggles viewport and render visibility of `collection`. Only works on collections referenced by the active rig's `PythonConfig.Objects` bone. |
+
+### Panels
+
+| Member        | idname                                | Label          |
+|---------------|---------------------------------------|----------------|
+| `MAIN`        | `SEDAIA_RIGS_SACR7_UI3_PT_main`        | Main Panel     |
+| `FACE`        | `SEDAIA_RIGS_SACR7_UI3_PT_face`        | Face Options   |
+| `COLLECTIONS` | `SEDAIA_RIGS_SACR7_UI3_PT_collections` | Control Groups |
+
+## Skin Manager
+
+Namespace `SKINS`, declared in `features/skin_manager/constants.py`. Each type package declares its own IDs in its `constants.py`. The Skin Manager only runs on rigs that register a [rig target](/sacr/versions/7.5.0/extension/development/skin-targets/).
+
+### Operators
+
+| Member          | idname                                     | What it does                                 |
+|-----------------|--------------------------------------------|----------------------------------------------|
+| `ROUTER`        | `sedaia_rigs_skins_ot.skin_router`         | Placeholder. Only available on rigs with a target. Will choose whether to load, refresh, or download a player's skin. |
+| `ADD`           | `sedaia_rigs_skins_ot.skin_add`            | Placeholder. Will download the player's current skin if it is new, then apply it. |
+| `LOAD`          | `sedaia_rigs_skins_ot.skin_load`           | Declared, no operator yet. Will apply a stored skin without going online. |
+| `PURGE`         | `sedaia_rigs_skins_ot.skin_purge`          | Declared, no operator yet. Will delete a player's stored data and download it again. |
+| `IMPORT_LEGACY` | `sedaia_rigs_skins_ot.skin_import_legacy`  | Declared, no operator yet. Will import legacy `<name>_Data.json` player files. |
+
+### Menus and panels
+
+| Member            | idname                               | Status                                    |
+|-------------------|--------------------------------------|-------------------------------------------|
+| `MenuID.EXISTING` | `SEDAIA_RIGS_SKINS_MT_existing`      | Declared. Will ask what to do with a player who is already stored. |
+| `PanelID.MAIN`    | `SEDAIA_RIGS_SKINS_PT_skin_manager`  | Declared. The Skin Manager panel.         |
+
+## Preferences
+
+The preferences class (`PREFS_user_preferences`) uses the extension's full module name as its `bl_idname`, for example `bl_ext.user_default.Sakura_Character_Rig`. The repository part depends on where the extension was installed. Read it with `get_prefs()` from `preferences/access.py` instead of hard-coding it.
+
+## Calling operators from scripts
+
+```python
+import bpy
+
+bpy.ops.sedaia_rigs_utils_ot.image_reload(path="skin.png")
+```
