@@ -62,13 +62,15 @@ Namespace `SKINS`, declared in `features/skin_manager/constants.py`. Each type p
 
 | Member          | idname                                     | Properties | What it does |
 |-----------------|--------------------------------------------|------------|--------------|
-| `ROUTER`        | `sedaia_rigs_skins_ot.skin_router`         | | **Change Skin.** Reads the username on the rig and loads the stored skin, asks what to do, downloads it, or reports that Online Access is off. |
-| `ADD`           | `sedaia_rigs_skins_ot.skin_add`            | | **Check for New Skin.** Syncs the player from Mojang, downloading only a skin that is new, then runs `LOAD`. Needs Online Access. |
+| `ROUTER`        | `sedaia_rigs_skins_ot.skin_router`         | `use_modal` (hidden) | **Change Skin.** Reads the username on the rig and loads the stored skin, asks what to do, downloads it, or reports that Online Access is off. |
+| `ADD`           | `sedaia_rigs_skins_ot.skin_add`            | | **Check for New Skin.** Syncs the player from Mojang, downloading only a skin that is new, then runs `LOAD`. Needs Online Access. From the UI it runs in the background with progress in the status bar, and Esc cancels it. From a script it blocks until done. |
 | `LOAD`          | `sedaia_rigs_skins_ot.skin_load`           | `index` (int, default `-1` for the newest) | **Load Saved Skin.** Applies a stored skin without going online, then syncs Arm Type and the rig name if the rig's toggles are on. |
-| `PURGE`         | `sedaia_rigs_skins_ot.skin_purge`          | `backup` (bool, default off) | **Purge Player Data.** Asks for confirmation, deletes or backs up the player's stored data, then runs `ADD`. Needs Online Access. |
+| `PURGE`         | `sedaia_rigs_skins_ot.skin_purge`          | `backup` (bool, default off), `use_modal` (hidden) | **Purge Player Data.** Asks for confirmation, deletes or backs up the player's stored data, then runs `ADD`. Needs Online Access. |
 | `IMPORT_LEGACY` | `sedaia_rigs_skins_ot.skin_import_legacy`  | `directory` (folder path) | **Import Legacy Player Data.** Imports legacy `<name>/<name>_Data.json` files from a chosen folder, the player data folder by default, and reports how many were imported or skipped. |
 
 Every operator except `IMPORT_LEGACY` is only available when the active object is a rig with a registered target. `IMPORT_LEGACY` only touches the database, so it works anywhere, including the preferences.
+
+`use_modal` is set automatically when `ROUTER` or `PURGE` is run from the UI, so that they start `ADD` in the background. Scripts leave it off, and `ADD` then blocks until it finishes. `ROUTER`, `ADD`, and `PURGE` are disabled while a background download runs.
 
 ### Menus and panels
 

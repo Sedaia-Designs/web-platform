@@ -102,7 +102,20 @@ The Skin Manager operators in `features/skin_manager/operators/` are thin wrappe
 | `PURGE` | `find_local()` and `purge()`, then `ADD` |
 | `IMPORT_LEGACY` | `import_legacy_dir()` |
 
-`ADD` runs `sync()` with `asyncio.run`, which blocks Blender until it finishes. Every request has a 10 second timeout, and a sync is two small lookups and at most two small images.
+### Downloading without freezing Blender
+
+When `ADD` is run from the UI, the download happens in the background:
+
+- `sync()` runs on a worker thread through a [`BackgroundTask`](#background-tasks), so Blender stays responsive.
+- A modal operator checks the worker every 0.1 seconds. It shows progress in the status bar, for example *Skin Manager: Downloading Notch's skin... (Esc to cancel)*, and redraws the Skin Manager panel.
+- **Esc** cancels the download. Nothing is written, and no files are left behind.
+- When the download finishes, the skin is applied to the rig it was started on, even if the selection changed meanwhile. If that rig was deleted, or its username changed, the skin is saved but not applied.
+- Only one download runs at a time. While one runs, `ROUTER`, `ADD`, and `PURGE` are disabled, and their tooltip says why. `LOAD` stays available.
+- Opening another file, or disabling the extension, cancels a running download.
+
+`ROUTER` and `PURGE` start this background version when they are run from the UI.
+
+From a script, or in background mode (`blender -b`), `ADD` blocks until the download finishes, so the next line of the script can rely on the result. Every request has a 10 second timeout.
 
 Applying a skin with `LOAD`:
 
@@ -120,18 +133,53 @@ Every bone and node is checked before anything changes, so a rig with a missing 
 unsubscribe = manager.subscribe(lambda stage, name: print(stage, name))
 ```
 
+`stage_progress(stage)` turns a stage into a value from 0 to 1 for a progress bar, and `stage_text(stage, name)` gives a short message such as *Downloading Notch's skin*.
+
+`sync(name, should_cancel=...)` takes an optional function that is checked before each stage and before anything is saved. Once it returns `True`, the sync stops with `SyncCancelledError`, writes no rows, and removes any files it downloaded.
+
+`sync_progress` is the one shared record of the background download that is running. The operators and the panel read its `running`, `fraction`, and `text`.
+
+## Background tasks
+
+`BackgroundTask` in `core/background.py` runs a coroutine on a worker thread with its own event loop. `bpy` is not thread-safe, so the work must not use it: `build_manager()` looks up every path on the main thread before the task starts.
+
+```python
+from core.background import BackgroundTask
+
+task = BackgroundTask()
+manager.subscribe(lambda stage, name: task.publish((stage, name)))
+task.start(lambda: manager.sync(name, should_cancel=task.cancelled))
+
+# Later, on the main thread:
+events = task.drain()       # (stage, name) pairs published since the last call
+if task.done():
+    result = task.result()  # Returns the SyncResult or re-raises the worker's error
+```
+
+| Method | What it does |
+|---|---|
+| `start(make_coro)` | Runs `make_coro()` on a new daemon thread |
+| `publish(event)` | Queues an event for the main thread. Safe to call from any thread |
+| `drain()` | Returns every queued event, oldest first |
+| `cancel()`, `cancelled()` | Sets and reads the cancel flag |
+| `done()`, `wait(timeout)` | Checks, or waits for, the end of the work |
+| `result()` | Returns the value, or raises the worker's exception on the calling thread |
+
+A thread that is waiting on a network request cannot be stopped from outside, so `cancel()` only takes effect at the work's next check. The request timeout limits how long that can take.
+
 ## Errors
 
 | Error | Raised when |
 |---|---|
 | `DefaultSkinError` | The player uses a default skin, so there is nothing to download |
+| `SyncCancelledError` | A sync was cancelled, for example with Esc |
 | `SkinNotStoredError` | `selection()` asks for a skin that is not stored |
 | `MissingTextureError` | A stored skin's file is gone. Syncing again downloads it |
 | `PlayerNotFoundError`, `MojangFormatError`, `NetworkError` | See the [Mojang adapter](/sacr/versions/7.5.0/extension/skin-system/mojang/#errors) |
 | `SchemaVersionError` | The database was written by a newer version of the extension |
 | `OSError` | A file could not be written, moved, or deleted |
 
-The first three share the base class `SkinManagerError`, so an operator can catch them together.
+The first four share the base class `SkinManagerError`, so an operator can catch them together.
 
 ## Testing
 
