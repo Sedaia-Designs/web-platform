@@ -74,10 +74,13 @@ Every operator except `IMPORT_LEGACY` is only available when the active object i
 
 ### Menus and panels
 
-| Member            | idname                               | Status                                    |
-|-------------------|--------------------------------------|-------------------------------------------|
-| `MenuID.EXISTING` | `SEDAIA_RIGS_SKINS_MT_existing`      | Declared. Will ask what to do with a player who is already stored. Until it exists, `ROUTER` runs `ADD` instead. |
-| `PanelID.MAIN`    | `SEDAIA_RIGS_SKINS_PT_skin_manager`  | Declared. The Skin Manager panel.         |
+| Member            | idname                               | What it is |
+|-------------------|--------------------------------------|------------|
+| `MenuID.EXISTING` | `SEDAIA_RIGS_SKINS_MT_existing`      | **Player Already Saved.** Opened by `ROUTER` from the UI when the player is stored and Online Access is on: Load Saved Skin, Check for New Skin, Back Up and Purge, Purge. From a script, `ROUTER` runs `ADD` instead. |
+| `PanelID.MAIN`    | `SEDAIA_RIGS_SKINS_PT_skin_manager`  | **Skin Manager**, in the sidebar tab `CATEGORY = "Skins"`. |
+| `PanelID.HISTORY` | `SEDAIA_RIGS_SKINS_PT_skin_history`  | **Saved Skins**, a sub-panel of `MAIN`, closed by default. |
+
+The panels use the same check as the operators, so they appear only for rigs with a registered target. `CATEGORY` names no rig, because the Skin Manager works with any supported rig.
 
 ## Preferences
 
