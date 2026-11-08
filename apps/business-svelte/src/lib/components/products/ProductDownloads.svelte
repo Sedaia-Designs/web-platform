@@ -1,7 +1,7 @@
 <script lang="ts">
     // Download panel of a product page: a release card (channel, version, build, download, facts)
-    // beside the changes summary. The selection lives in `?branch=&version=` so release links can
-    // deep-link here.
+    // beside the changes summary. The selection lives in `?branch=&version=&build=` so release
+    // links can deep-link here.
     import { Anchor } from '@sedaia/ui-svelte';
     import { onMount } from 'svelte';
     import { browser } from '$app/env';
@@ -24,7 +24,6 @@
     // The page is prerendered, so the catalog is fetched in the browser only
     let catalog = $state<DownloadCatalog>();
     let failed = $state(false);
-    let buildKey = $state('');
 
     async function load() {
         try {
@@ -58,7 +57,7 @@
     );
     const latest = $derived(!!release && release === channel?.releases[0]);
     const build = $derived(
-        release?.builds.find((item) => item.key === buildKey) ??
+        release?.builds.find((item) => item.key === params?.get('build')) ??
             release?.builds[0],
     );
     const notes = $derived(build?.notes);
@@ -103,12 +102,18 @@
         };
     }
 
-    function select(branch: string, version: string | undefined) {
-        buildKey = '';
+    /** Selects a release (and optionally one of its builds) by rewriting the query string. */
+    function select(
+        branch: string,
+        version: string | undefined,
+        buildKey?: string,
+    ) {
         const url = new URL(page.url.href);
         url.searchParams.set('branch', branch);
         if (version) url.searchParams.set('version', version);
         else url.searchParams.delete('version');
+        if (buildKey) url.searchParams.set('build', buildKey);
+        else url.searchParams.delete('build');
         url.hash = '';
         // Only the query changes, on a URL built from the current page, so it is already resolved
         // eslint-disable-next-line svelte/no-navigation-without-resolve
@@ -202,7 +207,11 @@
                         <select
                             value={build?.key}
                             onchange={(event) =>
-                                (buildKey = event.currentTarget.value)}
+                                select(
+                                    channel.key,
+                                    release.version,
+                                    event.currentTarget.value,
+                                )}
                         >
                             {#each release.builds as item (item.key)}
                                 <option value={item.key}>{item.label}</option>
@@ -216,7 +225,12 @@
                                 type="button"
                                 class="pill small"
                                 aria-pressed={build?.key === item.key}
-                                onclick={() => (buildKey = item.key)}
+                                onclick={() =>
+                                    select(
+                                        channel.key,
+                                        release.version,
+                                        item.key,
+                                    )}
                             >
                                 {item.label}
                             </button>

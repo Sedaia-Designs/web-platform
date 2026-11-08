@@ -36,7 +36,7 @@ export interface Redirect {
 
 /**
  * Where a redirected URL goes, keeping the query string (the product download links use
- * `?branch=&version=`), or null when the URL is not redirected. A trailing slash is ignored.
+ * `?branch=&version=&build=`), or null when the URL is not redirected. A trailing slash is ignored.
  */
 export function legacyRedirect(url: URL): Redirect | null {
     const path = url.pathname.replace(/(.)\/+$/, '$1');

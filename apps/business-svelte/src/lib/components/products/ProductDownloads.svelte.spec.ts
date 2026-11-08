@@ -1,7 +1,22 @@
 import { page } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { page as appPage } from '$app/state';
 import ProductDownloads from './ProductDownloads.svelte';
+
+// There is no router in component tests: the page URL is a reactive SvelteURL that `goto` rewrites
+vi.mock('$app/state', async () => {
+    const { SvelteURL } = await import('svelte/reactivity');
+    return { page: { url: new SvelteURL('http://localhost/products/sacr') } };
+});
+vi.mock('$app/navigation', async () => {
+    const { page } = await import('$app/state');
+    return {
+        goto: vi.fn(async (url: URL) => {
+            (page.url as URL).href = url.href;
+        }),
+    };
+});
 
 const sacrCatalog = {
     name: 'Sakura Character Rig',
@@ -58,9 +73,15 @@ const downloads = {
     buildColumn: 'Build',
 } as const;
 
+/** The mocked page URL, which SvelteKit types as read-only */
+const pageUrl = appPage.url as URL;
+
 const respond = (body: unknown) => ({ ok: true, json: async () => body });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+    vi.unstubAllGlobals();
+    pageUrl.href = 'http://localhost/products/sacr';
+});
 
 describe('ProductDownloads.svelte', () => {
     it('shows the newest release with its preferred build selected', async () => {
@@ -101,6 +122,25 @@ describe('ProductDownloads.svelte', () => {
                 '/v1/products/sakura-character-rig/release/R7/7.4.1/Lite',
             );
         await expect.element(page.getByText('1.0 MiB')).toBeVisible();
+        expect(pageUrl.searchParams.get('build')).toBe('Lite');
+        expect(pageUrl.searchParams.get('version')).toBe('R7.4.1');
+    });
+
+    it('selects the build named in the URL', async () => {
+        pageUrl.href =
+            'http://localhost/products/sacr?branch=release&version=R7.4.1&build=Lite';
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(sacrCatalog)));
+        render(ProductDownloads, { downloads });
+
+        await expect
+            .element(page.getByRole('button', { name: 'Lite' }))
+            .toHaveAttribute('aria-pressed', 'true');
+        await expect
+            .element(page.getByRole('link', { name: /Download Lite/ }))
+            .toHaveAttribute(
+                'href',
+                '/v1/products/sakura-character-rig/release/R7/7.4.1/Lite',
+            );
     });
 
     it('offers a retry when the catalog cannot be loaded', async () => {
