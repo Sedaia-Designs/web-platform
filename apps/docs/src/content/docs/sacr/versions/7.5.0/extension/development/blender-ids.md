@@ -60,19 +60,21 @@ Namespace `SKINS`, declared in `features/skin_manager/constants.py`. Each type p
 
 ### Operators
 
-| Member          | idname                                     | What it does                                 |
-|-----------------|--------------------------------------------|----------------------------------------------|
-| `ROUTER`        | `sedaia_rigs_skins_ot.skin_router`         | Placeholder. Only available on rigs with a target. Will choose whether to load, refresh, or download a player's skin. |
-| `ADD`           | `sedaia_rigs_skins_ot.skin_add`            | Placeholder. Will download the player's current skin if it is new, then apply it. |
-| `LOAD`          | `sedaia_rigs_skins_ot.skin_load`           | Declared, no operator yet. Will apply a stored skin without going online. |
-| `PURGE`         | `sedaia_rigs_skins_ot.skin_purge`          | Declared, no operator yet. Will delete a player's stored data and download it again. |
-| `IMPORT_LEGACY` | `sedaia_rigs_skins_ot.skin_import_legacy`  | Declared, no operator yet. Will import legacy `<name>_Data.json` player files. |
+| Member          | idname                                     | Properties | What it does |
+|-----------------|--------------------------------------------|------------|--------------|
+| `ROUTER`        | `sedaia_rigs_skins_ot.skin_router`         | | **Change Skin.** Reads the username on the rig and loads the stored skin, asks what to do, downloads it, or reports that Online Access is off. |
+| `ADD`           | `sedaia_rigs_skins_ot.skin_add`            | | **Check for New Skin.** Syncs the player from Mojang, downloading only a skin that is new, then runs `LOAD`. Needs Online Access. |
+| `LOAD`          | `sedaia_rigs_skins_ot.skin_load`           | `index` (int, default `-1` for the newest) | **Load Saved Skin.** Applies a stored skin without going online, then syncs Arm Type and the rig name if the rig's toggles are on. |
+| `PURGE`         | `sedaia_rigs_skins_ot.skin_purge`          | `backup` (bool, default off) | **Purge Player Data.** Asks for confirmation, deletes or backs up the player's stored data, then runs `ADD`. Needs Online Access. |
+| `IMPORT_LEGACY` | `sedaia_rigs_skins_ot.skin_import_legacy`  | `directory` (folder path) | **Import Legacy Player Data.** Imports legacy `<name>/<name>_Data.json` files from a chosen folder, the player data folder by default, and reports how many were imported or skipped. |
+
+Every operator except `IMPORT_LEGACY` is only available when the active object is a rig with a registered target. `IMPORT_LEGACY` only touches the database, so it works anywhere, including the preferences.
 
 ### Menus and panels
 
 | Member            | idname                               | Status                                    |
 |-------------------|--------------------------------------|-------------------------------------------|
-| `MenuID.EXISTING` | `SEDAIA_RIGS_SKINS_MT_existing`      | Declared. Will ask what to do with a player who is already stored. |
+| `MenuID.EXISTING` | `SEDAIA_RIGS_SKINS_MT_existing`      | Declared. Will ask what to do with a player who is already stored. Until it exists, `ROUTER` runs `ADD` instead. |
 | `PanelID.MAIN`    | `SEDAIA_RIGS_SKINS_PT_skin_manager`  | Declared. The Skin Manager panel.         |
 
 ## Preferences
