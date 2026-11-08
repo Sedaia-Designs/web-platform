@@ -6,7 +6,9 @@ sidebar:
   order: 1
 ---
 
-The extension adds a **SACR Config** tab to the 3D Viewport sidebar (press <kbd>N</kbd> to open the sidebar). The tab appears only when the active object is a SACR R7.5 armature, identified by its `rigID` data property being `SACR.Rev_7.UI_3`.
+The extension adds a **SACR Config** tab to the 3D Viewport sidebar. Select a SACR R7.5 rig and press <kbd>N</kbd> to open the sidebar. The tab only appears while a SACR R7.5 rig is the active object.
+
+![The SACR Config tab with the Main Panel, Face Options, and Control Groups panels](../../../../../../assets/sacr/7.5.0/extension/sacr-config.png)
 
 The tab contains three panels, in this order:
 
@@ -14,26 +16,28 @@ The tab contains three panels, in this order:
 2. [Face Options](#face-options)
 3. [Control Groups](#control-groups)
 
-Collapsible sections inside the panels remember whether they are open. Their state is stored on the rig's `PythonConfig.PanelHelper` bone, so it is saved with the `.blend` file.
+The rig remembers which sections you left open, and saves that with the `.blend` file.
 
-## Feature sets
+The skin itself is set in the **Skins** tab. See [Skin Manager](/sacr/versions/7.5.0/extension/skin-manager/).
 
-Each rig has a feature set, stored in its `feature_set` data property. Some controls are only shown for certain feature sets.
+## Rig versions
 
-| Value | Feature set | Effect on the panels                                                                 |
-|-------|-------------|--------------------------------------------------------------------------------------|
-| `0`   | Standard    | All controls are shown.                                                              |
-| `1`   | Lite        | Hides long hair, deformations, armor, eyelashes, and eyesparkle.                     |
-| `2`   | Python      | Adds a **Python Config** toggle for the rig's Python bone collection.                |
+Some controls depend on which version of the rig you are using:
+
+| Rig | Effect on the panels |
+|---|---|
+| Standard | All controls are shown. |
+| Lite | Hides long hair, deformations, armor, eyelashes, and eyesparkle. |
+| Python | Adds a **Python Config** toggle that shows the rig's Python bones. |
 
 ## Main Panel
 
-- **Reset Rig Scale.** Turns the root bone's `NormalizeScale` constraint off or on.
+- **Reset Rig Scale.** Turns rig scale normalization off or on.
 - **Skin Texture.** Shows the skin image used by the rig's skin material, with three controls:
-  - Pack or unpack the image. In an unsaved file, unpacking writes the image next to Blender's working directory (`USE_LOCAL`).
+  - Pack or unpack the image. Packing keeps the skin inside the `.blend` file. Save the `.blend` file before unpacking. Otherwise the image is written to the folder Blender was started from instead of next to your file.
   - Edit the image's file path. Disabled while the image is packed.
   - Reload the image from disk. Disabled while the image is packed.
-- **Show Jacket Layer** and **Show Extrude Heads.** Show or hide the object collections referenced by the rig's `PythonConfig.Objects` bone. Hiding a collection hides it in both the viewport and renders.
+- **Show Jacket Layer** and **Show Extrude Heads.** Show or hide the jacket (outer skin layer) and extruded head meshes, in both the viewport and renders.
 
 ### Extras
 

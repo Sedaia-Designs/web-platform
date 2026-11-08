@@ -3,12 +3,12 @@ title: Mojang adapter
 description: How core/mojang.py looks up Minecraft players and turns their profiles into skin and cape records.
 sidebar:
   label: Mojang adapter
-  order: 4
+  order: 3
 ---
 
 The skin system gets player data from Mojang's public API through `MojangClient` in `core/mojang.py`. It turns Mojang's JSON into two project records, so the rest of the extension never handles raw responses.
 
-`MojangClient` does not use `bpy`. It sends its requests through an [`HTTPClient`](/sacr/versions/7.5.0/extension/skin-system/network/), which the caller passes in.
+`MojangClient` does not use `bpy`. It sends its requests through an [`HTTPClient`](/sacr/versions/7.5.0/extension/development/skin-manager/network/), which the caller passes in.
 
 ## Usage
 
@@ -17,7 +17,7 @@ from core.mojang import MojangClient
 from core.network import HTTPClient
 
 mojang = MojangClient(HTTPClient())
-uuid, name = await mojang.lookup("notch")  # name comes back as "Notch"
+uuid, name = await mojang.lookup("mamakitty19")  # name comes back as "MamaKitty19"
 profile = await mojang.profile(uuid)
 ```
 
@@ -45,7 +45,7 @@ Texture URLs come from a server response, and `HTTPClient` checks the scheme but
 - its path is `/texture/<hash>`, where the hash is hexadecimal
 - it has no query or fragment
 
-Mojang sends texture URLs as plain `http://`, which `HTTPClient` refuses. An accepted URL is therefore rebuilt from its hash as `https://textures.minecraft.net/texture/<hash>`, so `TextureRef.url` is always HTTPS. Because the hash is checked to be hexadecimal, the [Skin Manager service](/sacr/versions/7.5.0/extension/skin-system/service/) can safely use it in file names.
+Mojang sends texture URLs as plain `http://`, which `HTTPClient` refuses. An accepted URL is therefore rebuilt from its hash as `https://textures.minecraft.net/texture/<hash>`, so `TextureRef.url` is always HTTPS. Because the hash is checked to be hexadecimal, the [Skin Manager service](/sacr/versions/7.5.0/extension/development/skin-manager/service/) can safely use it in file names.
 
 ## Errors
 

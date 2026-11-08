@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Every feature that stores records in the extension's [database](/sacr/versions/7.5.0/extension/database/) opens its connections through one connection factory, the `SQLite` class in `core/sql.py`. Most feature code never uses the factory directly: it opens a session with `db_session()` and passes the connection to its table set.
+Every feature that stores records in the extension's [database](/sacr/versions/7.5.0/extension/development/database/) opens its connections through one connection factory, the `SQLite` class in `core/sql.py`. Most feature code never uses the factory directly: it opens a session with `db_session()` and passes the connection to its table set.
 
 `core/` never imports `bpy`, so the factory and any code built on it can run and be tested in plain Python, outside Blender.
 

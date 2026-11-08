@@ -3,7 +3,7 @@ title: Network client
 description: How the skin system downloads player profiles and textures with HTTPClient in core/network.py.
 sidebar:
   label: Network client
-  order: 3
+  order: 2
 ---
 
 The skin system looks up player profiles and downloads skin textures from Mojang. All requests go through `HTTPClient` in `core/network.py`.
