@@ -6,6 +6,10 @@ sidebar:
   order: 3
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 The skin system gets player data from Mojang's public API through `MojangClient` in `core/mojang.py`. It turns Mojang's JSON into two project records, so the rest of the extension never handles raw responses.
 
 `MojangClient` does not use `bpy`. It sends its requests through an [`HTTPClient`](/sacr/versions/7.5.0/extension/development/skin-manager/network/), which the caller passes in.

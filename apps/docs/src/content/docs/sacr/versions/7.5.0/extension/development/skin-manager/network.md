@@ -6,6 +6,10 @@ sidebar:
   order: 2
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 The skin system looks up player profiles and downloads skin textures from Mojang. All requests go through `HTTPClient` in `core/network.py`.
 
 `HTTPClient` does not use `bpy`, so it can be tested without Blender or a network connection.

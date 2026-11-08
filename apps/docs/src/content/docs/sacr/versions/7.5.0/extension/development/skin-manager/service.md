@@ -6,6 +6,10 @@ sidebar:
   order: 1
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 `SkinManager` in `core/skin_manager.py` is the one API the Skin Manager operators use. It combines the [skin tables](/sacr/versions/7.5.0/extension/development/database/skins/), the [Mojang adapter](/sacr/versions/7.5.0/extension/development/skin-manager/mojang/), and the player data folder. An operator gathers what it needs from Blender, makes one call, and applies the result to the rig.
 
 `SkinManager` does not use `bpy`. Everything that depends on Blender is passed in:
@@ -17,8 +21,8 @@ from pathlib import Path
 from core.mojang import MojangClient
 from core.network import HTTPClient
 from core.skin_manager import SkinManager
+from constants import StorageDir
 from preferences.access import db_session, storage_dir
-from preferences.constants import StorageDir
 
 manager = SkinManager(
     db_session,

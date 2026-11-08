@@ -6,6 +6,10 @@ sidebar:
   order: 2
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 The Skin Manager downloads a Minecraft Java Edition player's skin and applies it to the rig. It keeps every skin it downloads, so you can switch back to a player's earlier skins later, even when you are offline.
 
 ## Open the Skin Manager

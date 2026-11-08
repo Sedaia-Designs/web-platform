@@ -6,6 +6,10 @@ sidebar:
   order: 0
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 This section covers how the [Skin Manager](/sacr/versions/7.5.0/extension/skin-manager/) is built. For how to use it, see the user page.
 
 ## Layers

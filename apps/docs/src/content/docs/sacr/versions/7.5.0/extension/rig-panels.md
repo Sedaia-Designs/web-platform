@@ -6,6 +6,10 @@ sidebar:
   order: 1
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 The extension adds a **SACR Config** tab to the 3D Viewport sidebar. Select a SACR R7.5 rig and press <kbd>N</kbd> to open the sidebar. The tab only appears while a SACR R7.5 rig is the active object.
 
 ![The SACR Config tab with the Main Panel, Face Options, and Control Groups panels](../../../../../../assets/sacr/7.5.0/extension/sacr-config.png)
@@ -19,6 +23,15 @@ The tab contains three panels, in this order:
 The rig remembers which sections you left open, and saves that with the `.blend` file.
 
 The skin itself is set in the **Skins** tab. See [Skin Manager](/sacr/versions/7.5.0/extension/skin-manager/).
+
+## Adding a rig
+
+The **Add Rig** panel is always in the **SACR Config** tab, even when no rig is selected. In Object Mode:
+
+1. Place the 3D Cursor where you want the rig. Shift + right-click in the viewport moves it.
+2. Click **Add SACR Rig**.
+
+A new copy of the SACR R7.5 rig that ships with the extension is added to the active collection at the 3D Cursor. It is selected and active, so its panels appear straight away. Its bone shapes stay hidden, as in the rig file. Each click adds another copy.
 
 ## Rig versions
 
