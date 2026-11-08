@@ -90,6 +90,28 @@ Rows are deleted first, so a failed file step never leaves rows that point at no
 
 Each file is imported in its own transaction, so one bad file never blocks the rest. `ImportReport.failed` lists each skipped file with the reason, such as invalid JSON or a missing field.
 
+## Operators
+
+The Skin Manager operators in `features/skin_manager/operators/` are thin wrappers around these methods. See [Blender IDs](/sacr/versions/7.5.0/extension/development/blender-ids/#skin-manager) for their idnames and properties.
+
+| Operator | Calls |
+|---|---|
+| `ROUTER` | `find_local()` and `route()`, then `LOAD` or `ADD` |
+| `ADD` | `sync()`, then `LOAD` with the synced skin's index |
+| `LOAD` | `find_local()` and `selection()`, then applies the skin |
+| `PURGE` | `find_local()` and `purge()`, then `ADD` |
+| `IMPORT_LEGACY` | `import_legacy_dir()` |
+
+`ADD` runs `sync()` with `asyncio.run`, which blocks Blender until it finishes. Every request has a 10 second timeout, and a sync is two small lookups and at most two small images.
+
+Applying a skin with `LOAD`:
+
+1. The image in the rig target's skin node is pointed at the stored file, reloaded, and packed, so a shared `.blend` file keeps the skin. The old packed copy is dropped without being written to disk.
+2. If the rig has Arm Type syncing and its toggle is on, Arm Type is set from the skin's model.
+3. If the rig has name syncing and its toggle is on, the rig is renamed to `<player> - <rig label>`, for example `Notch - SACR R7.5.0`. Its collection is renamed too, but only if its name already ends in ` - <rig label>`.
+
+Every bone and node is checked before anything changes, so a rig with a missing bone never ends up half updated. A skin image linked from a library cannot be changed, and `LOAD` reports that instead.
+
 ## Progress
 
 `subscribe(listener)` registers a callback that `sync()` calls at each `SyncStage`: `LOOKUP`, `PROFILE`, `DOWNLOAD_SKIN`, `DOWNLOAD_CAPE`, `SAVE`, and `DONE`. The download stages are skipped when nothing is downloaded. `subscribe()` returns a function that removes the callback:

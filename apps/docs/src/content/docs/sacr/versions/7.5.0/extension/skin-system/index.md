@@ -9,7 +9,7 @@ sidebar:
 SACR's skin system is a robust, asynchronous system backed by SQLite. The SQLite database stores text records of all skins and usernames.
 
 :::note
-The skin manager is still being written. Its storage, network, Mojang, and service layers exist and are tested, but it has no panel yet.
+The skin manager is still being written. Its storage, network, Mojang, service, and operator layers exist and are tested, but it has no panel yet. Until then, run its operators from the Python console or a script.
 :::
 
 ## How it fits together
