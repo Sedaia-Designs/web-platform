@@ -1,8 +1,9 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Nx: Typecheck All" type="NxRunConfigurationType">
-    <option name="nx-projects" value="@sedaia/business,@sedaia/portfolio,@sedaia/asyncHelpers,@sedaia/cdnHelpers,ui" />
+    <option name="nx-projects" value="@sedaia/business-svelte" />
     <option name="nx-targets" value="typecheck" />
     <option name="nx-target-configuration" value="" />
+    <envs />
     <option name="arguments" value="" />
     <method v="2" />
   </configuration>

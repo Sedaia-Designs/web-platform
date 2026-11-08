@@ -18,6 +18,7 @@
     title="Contact me"
     description="Questions, commissions, or feedback? I'd love to hear from you."
     image="/images/headers/commissions-preview.avif"
+    credit="Birthday Overlook"
 />
 
 <section aria-labelledby="contact-methods-title">

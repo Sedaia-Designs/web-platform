@@ -31,6 +31,7 @@
     title="Renders"
     description="A gallery of Minecraft inspired 3D renders."
     image="/creations/2025/renders/birthday-overlook/preview.webp"
+    credit="Birthday Overlook"
 />
 
 {#snippet placeholders()}
