@@ -102,8 +102,8 @@
             display: block;
             content: '';
             width: 4rem;
-            height: .15rem;
-            margin-block: .5rem;
+            height: 0.15rem;
+            margin-block: 0.5rem;
             background-color: var(--color-accent-0);
             inset: 0;
         }

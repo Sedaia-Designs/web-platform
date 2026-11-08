@@ -37,7 +37,10 @@
         "steps": [
             [
                 "Install PyCharm 2026.1 or newer. Download the plugin archive from the Download section, then use ",
-                { "text": "Settings → Plugins → Install Plugin from Disk", "strong": true },
+                {
+                    "text": "Settings → Plugins → Install Plugin from Disk",
+                    "strong": true
+                },
                 " in PyCharm."
             ],
             [

@@ -61,7 +61,10 @@ export default [
             // The core rule counts parameter names in TypeScript function types, e.g. the
             // `href` in `onhover?: (href: string) => void`, as unused. `_` marks an unused
             // `{#each}` item.
-            'no-unused-vars': ['error', { args: 'none', varsIgnorePattern: '^_' }],
+            'no-unused-vars': [
+                'error',
+                { args: 'none', varsIgnorePattern: '^_' },
+            ],
             'prettier/prettier': 'error',
         },
     },

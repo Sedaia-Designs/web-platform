@@ -71,11 +71,11 @@
 />
 
 <PageHeader
-        eyebrow="Sedaia Designs"
-        title="Products"
-        description="Tools and assets for Blender creators and developers."
-        image="/creations/2025/renders/birthday-overlook/preview.webp"
-        credit="Birthday Overlook"
+    eyebrow="Sedaia Designs"
+    title="Products"
+    description="Tools and assets for Blender creators and developers."
+    image="/creations/2025/renders/birthday-overlook/preview.webp"
+    credit="Birthday Overlook"
 />
 
 <section aria-labelledby="products-title">

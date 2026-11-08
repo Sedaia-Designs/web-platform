@@ -3,11 +3,11 @@
     import { cdnUrl } from '@sedaia/ui-svelte';
 
     let {
-        eyebrow = "Sedaia Designs",
+        eyebrow = 'Sedaia Designs',
         title,
         description,
         image,
-        credit
+        credit,
     }: {
         eyebrow: string;
         title: string;
@@ -15,7 +15,7 @@
         /** Root-relative CDN path of the background image, or direct url */
         image: string;
         /** Credit to the image */
-        credit: string
+        credit: string;
     } = $props();
 </script>
 
@@ -50,11 +50,11 @@
             position: absolute;
             inset: 0;
             background: linear-gradient(
-                    to top,
-                    var(--color-surface-0) 0%,
-                    hsl(from var(--color-surface-0) h s l / 85%) 10%,
-                    hsl(from var(--color-surface-0) h s l / 20%) 25%,
-                    transparent 100%
+                to top,
+                var(--color-surface-0) 0%,
+                hsl(from var(--color-surface-0) h s l / 85%) 10%,
+                hsl(from var(--color-surface-0) h s l / 20%) 25%,
+                transparent 100%
             );
         }
     }
@@ -93,8 +93,8 @@
             display: block;
             content: '';
             width: 4rem;
-            height: .15rem;
-            margin-block: .5rem;
+            height: 0.15rem;
+            margin-block: 0.5rem;
             background-color: var(--color-accent-0);
             inset: 0;
         }
@@ -124,5 +124,4 @@
             color: var(--color-text-1);
         }
     }
-
 </style>
