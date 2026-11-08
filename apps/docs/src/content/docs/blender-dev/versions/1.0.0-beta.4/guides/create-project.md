@@ -2,7 +2,7 @@
 title: Create a Blender project
 description: Configure and generate a Blender add-on or extension with PyCharm's project wizard.
 sidebar:
-  order: 1
+    order: 1
 ---
 
 The **Blender Project** generator creates a Python project with Blender-specific metadata, dependencies, and source files.
@@ -18,6 +18,7 @@ The **Blender Project** generator creates a Python project with Blender-specific
 7. Create the project.
 
 Notes:
+
 - The add-on ID must be a valid Python module name, meaning no special characters and `_` instead of spaces and `-`. The Plugin will automatically generate a valid ID from the name and warn of invalid IDs.
 - Website fields require an `https://` URL, and the maximum Blender version cannot be lower than the minimum.
 
@@ -32,7 +33,7 @@ Extension projects additionally receive `blender_manifest.toml` with the metadat
 The optional stub installer adds the version-matched `fake-bpy-module` package to the selected interpreter and records it in the `dev` dependency group in `pyproject.toml`.
 
 | Blender target | Stub requirement         |
-|----------------|--------------------------|
+| -------------- | ------------------------ |
 | 4.2            | `fake-bpy-module-4.2`    |
 | 4.5            | `fake-bpy-module-4.5`    |
 | 5.2            | `fake-bpy-module-latest` |

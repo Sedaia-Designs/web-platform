@@ -6,12 +6,12 @@ Product documentation for Sakura Character Rig (SACR), Blender Dev, and Sakura R
 
 Install dependencies once with `pnpm install` at the repository root; this app has no lockfile of its own. Run tasks through Nx from the root:
 
-| Task | Command |
-| --- | --- |
-| Dev server (http://localhost:4321) | `npx nx run @sedaia/docs:dev` |
-| Production build to `dist/` | `npx nx run @sedaia/docs:build` |
-| Type and content diagnostics (`astro check`) | `npx nx run @sedaia/docs:typecheck` |
-| Lint | `npx nx run @sedaia/docs:eslint:lint` |
+| Task                                         | Command                               |
+| -------------------------------------------- | ------------------------------------- |
+| Dev server (http://localhost:4321)           | `npx nx run @sedaia/docs:dev`         |
+| Production build to `dist/`                  | `npx nx run @sedaia/docs:build`       |
+| Type and content diagnostics (`astro check`) | `npx nx run @sedaia/docs:typecheck`   |
+| Lint                                         | `npx nx run @sedaia/docs:eslint:lint` |
 
 `typecheck` depends on `build` in Nx because both regenerate `.astro/` and collide when run in parallel. After a build, `npx wrangler dev --config dist/server/wrangler.json` from this directory runs the built Worker locally. Do not use `preview` to check Worker specific routing.
 
@@ -49,13 +49,13 @@ To add a version, create `src/content/docs/<product>/versions/<id>/index.md`, th
 
 ## Routing
 
-| Path | Behavior |
-| --- | --- |
-| `/v1/*` | Proxies methods, bodies, query strings, and upstream responses to `https://api.sedaia-designs.org/v1/*` in local development and production. |
-| `/images/*` | Temporary 307 redirect to `https://assets.sedaia-designs.org/images/*`. |
-| `/downloads/*` | Temporary 307 redirect to `https://assets.sedaia-designs.org/downloads/*`. |
-| `/<product>/latest/*` | Temporary 302 redirect to the same page in the product's latest version, preserving the query; 404 for unknown or unversioned products. |
-| `/creations/<four-digit-year>/*` | Permanent 308 redirect to the same path on `https://assets.sedaia-designs.org`; other paths return 404. |
+| Path                             | Behavior                                                                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/v1/*`                          | Proxies methods, bodies, query strings, and upstream responses to `https://api.sedaia-designs.org/v1/*` in local development and production. |
+| `/images/*`                      | Temporary 307 redirect to `https://assets.sedaia-designs.org/images/*`.                                                                      |
+| `/downloads/*`                   | Temporary 307 redirect to `https://assets.sedaia-designs.org/downloads/*`.                                                                   |
+| `/<product>/latest/*`            | Temporary 302 redirect to the same page in the product's latest version, preserving the query; 404 for unknown or unversioned products.      |
+| `/creations/<four-digit-year>/*` | Permanent 308 redirect to the same path on `https://assets.sedaia-designs.org`; other paths return 404.                                      |
 
 These are on demand Astro routes. `wrangler.jsonc` keeps the Worker first for the four API and CDN prefixes even if an asset shares a path. The API origin is always the public production API, including during local development. `rss.xml` is a minimal valid feed; add items when publish dates and update policy are available.
 

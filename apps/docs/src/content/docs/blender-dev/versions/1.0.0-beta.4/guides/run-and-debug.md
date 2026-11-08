@@ -2,7 +2,7 @@
 title: Run and debug in Blender
 description: Launch Blender from PyCharm, attach the debugger, and control an active runtime session.
 sidebar:
-  order: 2
+    order: 2
 ---
 
 Blender Development provides a **Blender** run configuration for lightweight launches and full debug sessions.

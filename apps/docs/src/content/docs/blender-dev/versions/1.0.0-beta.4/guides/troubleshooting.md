@@ -2,7 +2,7 @@
 title: Troubleshooting
 description: Diagnose Blender discovery, launch, debugging, runtime, and extension reload problems.
 sidebar:
-  order: 3
+    order: 3
 ---
 
 Start with the symptom below, then review the plugin log when the suggested fix does not resolve it.

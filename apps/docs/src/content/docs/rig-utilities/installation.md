@@ -2,7 +2,7 @@
 title: Installation
 description: Install Sedaia Rig Interfaces in Blender.
 sidebar:
-  order: 1
+    order: 1
 ---
 
 ## Requirements

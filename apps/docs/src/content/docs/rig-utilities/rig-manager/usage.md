@@ -2,7 +2,7 @@
 title: Usage
 description: Manage rigs in the Sedaia Rig Interface.
 sidebar:
-  order: 1
+    order: 1
 ---
 
 # Using the Rig Manager module

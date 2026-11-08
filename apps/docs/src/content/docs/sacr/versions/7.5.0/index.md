@@ -2,8 +2,8 @@
 title: SACR 7.5.0 (upcoming)
 description: In-progress documentation for the upcoming SACR 7.5.0 release.
 sidebar:
-  label: Overview
-  order: 0
+    label: Overview
+    order: 0
 ---
 
 <div class="sacr-logo-slot">

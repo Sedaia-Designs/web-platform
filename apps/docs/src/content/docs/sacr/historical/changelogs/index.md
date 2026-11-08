@@ -2,8 +2,8 @@
 title: SACR historical changelogs
 description: Release notes for SACR versions before 7.4.1 and its predecessor SAMR.
 sidebar:
-  label: All changelogs
-  order: 0
+    label: All changelogs
+    order: 0
 ---
 
 These changelogs record SACR versions before 7.4.1 and its predecessor SAMR.

@@ -2,7 +2,7 @@
 title: Blender Dev
 description: Development status and release history for Blender Dev.
 sidebar:
-  label: Overview
+    label: Overview
 ---
 
 Blender Dev is still in development and has no stable release.

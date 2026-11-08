@@ -2,8 +2,8 @@
 title: SACR 7.4.1 Changelog
 description: SACR 7.4.1 release notes.
 sidebar:
-  label: Changelog
-  order: 3
+    label: Changelog
+    order: 3
 ---
 
 **Released:** 2025-12-20

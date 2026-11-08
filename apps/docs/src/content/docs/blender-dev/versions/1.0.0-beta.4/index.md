@@ -2,8 +2,8 @@
 title: Blender Dev 1.0.0-beta.4 (upcoming)
 description: In-development Blender Dev beta release.
 sidebar:
-  label: Overview
-  order: 0
+    label: Overview
+    order: 0
 ---
 
 Blender Dev 1.0.0-beta.4 is in development. Blender Dev has no stable release. Follow the [getting started guide](/blender-dev/versions/1.0.0-beta.4/getting-started/) to install the plugin and create an extension project.

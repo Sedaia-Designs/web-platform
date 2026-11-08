@@ -2,8 +2,8 @@
 title: Rig panels
 description: The SACR Config tab in the 3D Viewport sidebar and the controls in each of its panels.
 sidebar:
-  label: Rig panels
-  order: 1
+    label: Rig panels
+    order: 1
 ---
 
 :::caution[Beta]
@@ -37,19 +37,19 @@ A new copy of the SACR R7.5 rig that ships with the extension is added to the ac
 
 Some controls depend on which version of the rig you are using:
 
-| Rig | Effect on the panels |
-|---|---|
-| Standard | All controls are shown. |
-| Lite | Hides long hair, deformations, armor, eyelashes, and eyesparkle. |
-| Python | Adds a **Python Config** toggle that shows the rig's Python bones. |
+| Rig      | Effect on the panels                                               |
+| -------- | ------------------------------------------------------------------ |
+| Standard | All controls are shown.                                            |
+| Lite     | Hides long hair, deformations, armor, eyelashes, and eyesparkle.   |
+| Python   | Adds a **Python Config** toggle that shows the rig's Python bones. |
 
 ## Main Panel
 
 - **Reset Rig Scale.** Turns rig scale normalization off or on.
 - **Skin Texture.** Shows the skin image used by the rig's skin material, with three controls:
-  - Pack or unpack the image. Packing keeps the skin inside the `.blend` file. Save the `.blend` file before unpacking. Otherwise the image is written to the folder Blender was started from instead of next to your file.
-  - Edit the image's file path. Disabled while the image is packed.
-  - Reload the image from disk. Disabled while the image is packed.
+    - Pack or unpack the image. Packing keeps the skin inside the `.blend` file. Save the `.blend` file before unpacking. Otherwise the image is written to the folder Blender was started from instead of next to your file.
+    - Edit the image's file path. Disabled while the image is packed.
+    - Reload the image from disk. Disabled while the image is packed.
 - **Show Jacket Layer** and **Show Extrude Heads.** Show or hide the jacket (outer skin layer) and extruded head meshes, in both the viewport and renders.
 
 ### Extras

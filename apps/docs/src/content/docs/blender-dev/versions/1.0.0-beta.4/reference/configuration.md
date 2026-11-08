@@ -9,18 +9,18 @@ Blender Development separates settings that belong to one project from settings 
 
 Open **Project Blender Manager** to edit these values.
 
-| Setting                   | Purpose                                                             |
-|---------------------------|---------------------------------------------------------------------|
-| Blender installation      | Detected executable or application bundle used for launches.        |
-| Custom installation path  | Executable or application bundle outside the detected list.         |
-| Add-on symlink name       | Runtime identity; spaces and hyphens are normalized to underscores. |
-| Project source folder     | Source root loaded by Blender.                                      |
-| Run arguments             | Additional Blender command-line arguments.                          |
-| Log level                 | Value passed to Blender's `--log-level` option.                     |
-| Reload on save            | Reloads the add-on after file saves during Debug sessions.          |
-| Just my code              | Limits debugger stepping to project code.                           |
-| Environment variables     | Project launch variables; these override global duplicates.         |
-| Script directories        | Additional add-on roots or directories containing add-on roots.     |
+| Setting                  | Purpose                                                             |
+| ------------------------ | ------------------------------------------------------------------- |
+| Blender installation     | Detected executable or application bundle used for launches.        |
+| Custom installation path | Executable or application bundle outside the detected list.         |
+| Add-on symlink name      | Runtime identity; spaces and hyphens are normalized to underscores. |
+| Project source folder    | Source root loaded by Blender.                                      |
+| Run arguments            | Additional Blender command-line arguments.                          |
+| Log level                | Value passed to Blender's `--log-level` option.                     |
+| Reload on save           | Reloads the add-on after file saves during Debug sessions.          |
+| Just my code             | Limits debugger stepping to project code.                           |
+| Environment variables    | Project launch variables; these override global duplicates.         |
+| Script directories       | Additional add-on roots or directories containing add-on roots.     |
 
 The manager groups installation selection under **Executable Settings**, launch behavior under **Run and Debug**, and
 project-scoped paths and variables under **Environment**. Changes are saved to the project configuration as you edit them;
@@ -37,7 +37,7 @@ The project records the API-stub requirement installed during project creation. 
 Open **Settings > Tools > Blender Development** to edit settings shared across projects.
 
 | Setting                      | Purpose                                                                   |
-|------------------------------|---------------------------------------------------------------------------|
+| ---------------------------- | ------------------------------------------------------------------------- |
 | Blender installation root    | Destination for managed Blender applications and an extra discovery root. |
 | Download path                | Directory used to cache downloaded Blender archives.                      |
 | Minimum Blender version      | Oldest minor release checked when discovering versions online.            |

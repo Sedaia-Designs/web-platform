@@ -2,8 +2,8 @@
 title: Blender Dev historical changelogs
 description: Release notes for Blender Dev builds before 1.0.0-beta.4.
 sidebar:
-  label: All changelogs
-  order: 0
+    label: All changelogs
+    order: 0
 ---
 
 These release notes record Blender Dev builds before 1.0.0-beta.4. See the [historical archive overview](/blender-dev/historical/) for context or the [Blender Dev overview](/blender-dev/) for current development status.

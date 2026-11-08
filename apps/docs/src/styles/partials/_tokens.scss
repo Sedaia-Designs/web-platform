@@ -2,86 +2,86 @@ $layout-max-width: 90rem;
 
 // Keep the business site's semantic color names. Starlight consumes the --sl-* aliases below.
 :root {
-  --color-surface-0: var(--color-zinc-50);
-  --color-surface-1: var(--color-zinc-100);
-  --color-surface-2: var(--color-zinc-200);
-  --color-surface-3: var(--color-zinc-300);
+    --color-surface-0: var(--color-zinc-50);
+    --color-surface-1: var(--color-zinc-100);
+    --color-surface-2: var(--color-zinc-200);
+    --color-surface-3: var(--color-zinc-300);
 
-  --color-text-0: var(--color-zinc-950);
-  --color-text-1: var(--color-zinc-900);
-  --color-text-2: var(--color-zinc-800);
-  --color-text-3: var(--color-zinc-600);
+    --color-text-0: var(--color-zinc-950);
+    --color-text-1: var(--color-zinc-900);
+    --color-text-2: var(--color-zinc-800);
+    --color-text-3: var(--color-zinc-600);
 
-  --color-accent-0: #f9d3ea;
-  --color-accent-1: #db6abc;
-  --color-accent-2: #9e5f96;
+    --color-accent-0: #f9d3ea;
+    --color-accent-1: #db6abc;
+    --color-accent-2: #9e5f96;
 
-  --color-text-link: var(--color-fuchsia-700);
-  --color-text-link-hover: var(--color-fuchsia-900);
+    --color-text-link: var(--color-fuchsia-700);
+    --color-text-link-hover: var(--color-fuchsia-900);
 
-  --sl-color-accent-low: var(--color-accent-0);
-  --sl-color-accent: var(--color-text-link);
-  --sl-color-accent-high: var(--color-text-link-hover);
-  --sl-color-white: var(--color-text-0);
-  --sl-color-gray-1: var(--color-text-1);
-  --sl-color-gray-2: var(--color-text-2);
-  --sl-color-gray-3: var(--color-text-3);
-  --sl-color-gray-4: var(--color-zinc-500);
-  --sl-color-gray-5: var(--color-surface-3);
-  --sl-color-gray-6: var(--color-surface-2);
-  --sl-color-black: var(--color-surface-0);
-  --sl-color-bg: var(--color-surface-0);
-  --sl-color-bg-nav: var(--color-surface-0);
-  --sl-color-bg-sidebar: var(--color-surface-1);
-  --sl-color-bg-inline-code: var(--color-surface-1);
-  --sl-color-hairline: var(--color-surface-2);
-  --sl-color-hairline-light: var(--color-surface-2);
-  --sl-color-hairline-shade: var(--color-surface-2);
-  --sl-sidebar-width: 19rem;
-  --sl-content-width: 46rem;
-  --sl-nav-height: 4rem;
-  --sl-font:
-    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --sl-color-accent-low: var(--color-accent-0);
+    --sl-color-accent: var(--color-text-link);
+    --sl-color-accent-high: var(--color-text-link-hover);
+    --sl-color-white: var(--color-text-0);
+    --sl-color-gray-1: var(--color-text-1);
+    --sl-color-gray-2: var(--color-text-2);
+    --sl-color-gray-3: var(--color-text-3);
+    --sl-color-gray-4: var(--color-zinc-500);
+    --sl-color-gray-5: var(--color-surface-3);
+    --sl-color-gray-6: var(--color-surface-2);
+    --sl-color-black: var(--color-surface-0);
+    --sl-color-bg: var(--color-surface-0);
+    --sl-color-bg-nav: var(--color-surface-0);
+    --sl-color-bg-sidebar: var(--color-surface-1);
+    --sl-color-bg-inline-code: var(--color-surface-1);
+    --sl-color-hairline: var(--color-surface-2);
+    --sl-color-hairline-light: var(--color-surface-2);
+    --sl-color-hairline-shade: var(--color-surface-2);
+    --sl-sidebar-width: 19rem;
+    --sl-content-width: 46rem;
+    --sl-nav-height: 4rem;
+    --sl-font:
+        system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-:root[data-theme="dark"] {
-  --color-surface-0: var(--color-zinc-950);
-  --color-surface-1: var(--color-zinc-900);
-  --color-surface-2: var(--color-zinc-800);
-  --color-surface-3: var(--color-zinc-600);
+:root[data-theme='dark'] {
+    --color-surface-0: var(--color-zinc-950);
+    --color-surface-1: var(--color-zinc-900);
+    --color-surface-2: var(--color-zinc-800);
+    --color-surface-3: var(--color-zinc-600);
 
-  --color-text-0: var(--color-zinc-50);
-  --color-text-1: var(--color-zinc-100);
-  --color-text-2: var(--color-zinc-200);
-  --color-text-3: var(--color-zinc-300);
+    --color-text-0: var(--color-zinc-50);
+    --color-text-1: var(--color-zinc-100);
+    --color-text-2: var(--color-zinc-200);
+    --color-text-3: var(--color-zinc-300);
 
-  --color-text-link: var(--color-fuchsia-300);
-  --color-text-link-hover: var(--color-fuchsia-200);
+    --color-text-link: var(--color-fuchsia-300);
+    --color-text-link-hover: var(--color-fuchsia-200);
 
-  --sl-color-accent-low: color-mix(
-    in srgb,
-    var(--color-accent-2) 25%,
-    var(--color-surface-1)
-  );
-  --sl-color-accent: var(--color-accent-1);
-  --sl-color-accent-high: var(--color-text-link);
-  --sl-color-white: var(--color-text-0);
-  --sl-color-gray-1: var(--color-text-1);
-  --sl-color-gray-2: var(--color-text-2);
-  --sl-color-gray-3: var(--color-text-3);
-  --sl-color-gray-4: var(--color-zinc-400);
-  --sl-color-gray-5: var(--color-surface-2);
-  --sl-color-gray-6: var(--color-surface-1);
-  --sl-color-black: var(--color-surface-0);
-  --sl-color-bg: var(--color-surface-0);
-  --sl-color-bg-nav: var(--color-surface-0);
-  --sl-color-bg-sidebar: var(--color-surface-1);
-  --sl-color-bg-inline-code: var(--color-surface-2);
-  --sl-color-hairline: var(--color-surface-2);
-  --sl-color-hairline-light: var(--color-surface-2);
-  --sl-color-hairline-shade: var(--color-surface-2);
+    --sl-color-accent-low: color-mix(
+        in srgb,
+        var(--color-accent-2) 25%,
+        var(--color-surface-1)
+    );
+    --sl-color-accent: var(--color-accent-1);
+    --sl-color-accent-high: var(--color-text-link);
+    --sl-color-white: var(--color-text-0);
+    --sl-color-gray-1: var(--color-text-1);
+    --sl-color-gray-2: var(--color-text-2);
+    --sl-color-gray-3: var(--color-text-3);
+    --sl-color-gray-4: var(--color-zinc-400);
+    --sl-color-gray-5: var(--color-surface-2);
+    --sl-color-gray-6: var(--color-surface-1);
+    --sl-color-black: var(--color-surface-0);
+    --sl-color-bg: var(--color-surface-0);
+    --sl-color-bg-nav: var(--color-surface-0);
+    --sl-color-bg-sidebar: var(--color-surface-1);
+    --sl-color-bg-inline-code: var(--color-surface-2);
+    --sl-color-hairline: var(--color-surface-2);
+    --sl-color-hairline-light: var(--color-surface-2);
+    --sl-color-hairline-shade: var(--color-surface-2);
 }
 
 :root {
-  --sl-line-height: 1.7;
+    --sl-line-height: 1.7;
 }

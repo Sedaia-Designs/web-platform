@@ -2,7 +2,7 @@
 title: Setting up
 description: Report issues and contribute to Sedaia Rig Interfaces.
 sidebar:
-  order: 1
+    order: 1
 ---
 
 Contributions to Sedaia Rig Interfaces can include bug reports, feature
