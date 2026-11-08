@@ -9,7 +9,7 @@
         image,
         credit,
     }: {
-        eyebrow: string;
+        eyebrow?: string;
         title: string;
         description?: string;
         /** Root-relative CDN path of the background image, or direct url */

@@ -23,9 +23,11 @@
 <PageMeta {title} {description} />
 
 <PageHeader
+    eyebrow="Legal"
     {title}
     description={updated ? `Last updated: ${updated}` : undefined}
     image="/images/headers/about-preview.avif"
+    credit="Birthday Overlook"
 />
 
 <article class="legal-document">

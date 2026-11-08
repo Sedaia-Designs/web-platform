@@ -17,9 +17,11 @@
 </svelte:head>
 
 <PageHeader
+    eyebrow="Not Found"
     {title}
     description={`Error ${page.status}`}
     image="/images/headers/about-preview.avif"
+    credit="Birthday Overlook"
 />
 
 <section class="error" aria-labelledby="error-title">
