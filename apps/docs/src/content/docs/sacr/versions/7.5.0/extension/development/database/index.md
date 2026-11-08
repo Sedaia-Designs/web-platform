@@ -19,7 +19,7 @@ Each layer only talks to the one below it:
 | Feature operators   | for example `features/skin_manager/` | Open a session, call a table set, and apply the result to Blender.       |
 | Table sets          | `core/databases/<feature>.py` | One Facade class per feature, such as `SkinDatabase`. The only code that writes SQL. |
 | Schema versions     | `core/databases/schema.py`    | Creates each feature's tables and records their version.                       |
-| Connections         | `core/sql.py`                 | The `SQLite` connection factory. See [SQLite connections](/sacr/versions/7.5.0/extension/database/sqlite/). |
+| Connections         | `core/sql.py`                 | The `SQLite` connection factory. See [SQLite connections](/sacr/versions/7.5.0/extension/development/database/sqlite/). |
 | Blender path lookup | `preferences/access.py`       | Finds `sakura.sqlite3` in the extension's storage and opens sessions on it.    |
 
 Operators never build SQL or resolve the database path themselves:
@@ -40,7 +40,7 @@ A table set works on the connection it is given and never opens one itself. Seve
 
 | Module                       | Tables                                    | Page                                                                |
 |------------------------------|-------------------------------------------|---------------------------------------------------------------------|
-| `core/databases/skins.py`    | `skin_players`, `skin_skins`, `skin_capes` | [Skin tables](/sacr/versions/7.5.0/extension/database/skins/)      |
+| `core/databases/skins.py`    | `skin_players`, `skin_skins`, `skin_capes` | [Skin tables](/sacr/versions/7.5.0/extension/development/database/skins/)      |
 
 Every table name starts with its feature's prefix, such as `skin_`, so features cannot collide in the shared file.
 

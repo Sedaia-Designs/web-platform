@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-`SkinManager` in `core/skin_manager.py` is the one API the Skin Manager operators use. It combines the [skin tables](/sacr/versions/7.5.0/extension/database/skins/), the [Mojang adapter](/sacr/versions/7.5.0/extension/skin-system/mojang/), and the player data folder. An operator gathers what it needs from Blender, makes one call, and applies the result to the rig.
+`SkinManager` in `core/skin_manager.py` is the one API the Skin Manager operators use. It combines the [skin tables](/sacr/versions/7.5.0/extension/development/database/skins/), the [Mojang adapter](/sacr/versions/7.5.0/extension/development/skin-manager/mojang/), and the player data folder. An operator gathers what it needs from Blender, makes one call, and applies the result to the rig.
 
 `SkinManager` does not use `bpy`. Everything that depends on Blender is passed in:
 
@@ -107,7 +107,7 @@ The Skin Manager operators in `features/skin_manager/operators/` are thin wrappe
 When `ADD` is run from the UI, the download happens in the background:
 
 - `sync()` runs on a worker thread through a [`BackgroundTask`](#background-tasks), so Blender stays responsive.
-- A modal operator checks the worker every 0.1 seconds. It shows progress in the status bar, for example *Skin Manager: Downloading Notch's skin... (Esc to cancel)*, and redraws the Skin Manager panel.
+- A modal operator checks the worker every 0.1 seconds. It shows progress in the status bar, for example *Skin Manager: Downloading MamaKitty19's skin... (Esc to cancel)*, and redraws the Skin Manager panel.
 - **Esc** cancels the download. Nothing is written, and no files are left behind.
 - When the download finishes, the skin is applied to the rig it was started on, even if the selection changed meanwhile. If that rig was deleted, or its username changed, the skin is saved but not applied.
 - Only one download runs at a time. While one runs, `ROUTER`, `ADD`, and `PURGE` are disabled, and their tooltip says why. `LOAD` stays available.
@@ -121,7 +121,7 @@ Applying a skin with `LOAD`:
 
 1. The image in the rig target's skin node is pointed at the stored file, reloaded, and packed, so a shared `.blend` file keeps the skin. The old packed copy is dropped without being written to disk.
 2. If the rig has Arm Type syncing and its toggle is on, Arm Type is set from the skin's model.
-3. If the rig has name syncing and its toggle is on, the rig is renamed to `<player> - <rig label>`, for example `Notch - SACR R7.5.0`. Its collection is renamed too, but only if its name already ends in ` - <rig label>`.
+3. If the rig has name syncing and its toggle is on, the rig is renamed to `<player> - <rig label>`, for example `MamaKitty19 - SACR R7.5.0`. Its collection is renamed too, but only if its name already ends in ` - <rig label>`.
 
 Every bone and node is checked before anything changes, so a rig with a missing bone never ends up half updated. A skin image linked from a library cannot be changed, and `LOAD` reports that instead.
 
@@ -133,7 +133,7 @@ Every bone and node is checked before anything changes, so a rig with a missing 
 unsubscribe = manager.subscribe(lambda stage, name: print(stage, name))
 ```
 
-`stage_progress(stage)` turns a stage into a value from 0 to 1 for a progress bar, and `stage_text(stage, name)` gives a short message such as *Downloading Notch's skin*.
+`stage_progress(stage)` turns a stage into a value from 0 to 1 for a progress bar, and `stage_text(stage, name)` gives a short message such as *Downloading MamaKitty19's skin*.
 
 `sync(name, should_cancel=...)` takes an optional function that is checked before each stage and before anything is saved. Once it returns `True`, the sync stops with `SyncCancelledError`, writes no rows, and removes any files it downloaded.
 
@@ -175,7 +175,7 @@ A thread that is waiting on a network request cannot be stopped from outside, so
 | `SyncCancelledError` | A sync was cancelled, for example with Esc |
 | `SkinNotStoredError` | `selection()` asks for a skin that is not stored |
 | `MissingTextureError` | A stored skin's file is gone. Syncing again downloads it |
-| `PlayerNotFoundError`, `MojangFormatError`, `NetworkError` | See the [Mojang adapter](/sacr/versions/7.5.0/extension/skin-system/mojang/#errors) |
+| `PlayerNotFoundError`, `MojangFormatError`, `NetworkError` | See the [Mojang adapter](/sacr/versions/7.5.0/extension/development/skin-manager/mojang/#errors) |
 | `SchemaVersionError` | The database was written by a newer version of the extension |
 | `OSError` | A file could not be written, moved, or deleted |
 

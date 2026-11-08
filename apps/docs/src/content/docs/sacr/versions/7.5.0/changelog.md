@@ -12,6 +12,8 @@ sidebar:
 SACR 7.5.0 focuses on corrective maintenance, general rig improvements, and
 additional backend integration with the Rig UI.
 
+## SACR rig 7.5.0
+
 ### Added
 
 - Added purpose metadata to every material for Rig UI integration.
@@ -28,8 +30,9 @@ additional backend integration with the Rig UI.
   a native enum property.
 - Converted the Eyelash property to a native enum property.
 - Standardized mesh data names across all objects.
-- Renamed `Sedaia.SkinUtilityBone` to `PythonConfig.Objects` and moved skin settings
-  to the scene for the new Skin Manager utility.
+- Renamed `Sedaia.SkinUtilityBone` to `PythonConfig.Objects`, and moved the skin
+  settings (`Username`, `SyncArms`, and `SyncName`) to the `PythonConfig.Skin`
+  bone for the new Skin Manager.
 - Increased bone wire thickness to improve selection in wireframe mode.
 - Disabled Show Lattices and Wireframe Bones by default.
 - Renamed the Boneshape Master collection to Boneshapes.
@@ -55,3 +58,39 @@ additional backend integration with the Rig UI.
 ### Removed
 
 - Removed redundant add-on custom properties from all objects.
+
+## Blender extension 4.0.0
+
+The **Sakura Character Rig Interface** extension that ships with SACR 7.5.0.
+
+### Added
+
+- Added controls for SACR R7.5 rigs in the **SACR Config** sidebar, including main body, face, material, skin texture, and control-group options.
+- Added R7.5 face controls for eyebrows, irises, scleras, and mouth settings.
+- Added R7.5 control-group visibility controls for face and body rig collections.
+- Added the **Skin Manager** in a new **Skins** tab of the 3D Viewport sidebar. Enter a Minecraft Java Edition username and click **Change Skin** to download and apply that player's skin.
+  - Skins download in the background with a progress bar, so Blender stays responsive. Press Esc to cancel.
+  - A skin that is already saved is never downloaded again. When a saved player is entered, a menu offers **Load Saved Skin**, **Check for New Skin**, **Back Up and Purge**, and **Purge**.
+  - Saved skins load without Online Access.
+  - **Saved Skins** lists every skin saved for a player, and loads any of them.
+  - **Sync Arm Type** sets the rig's Arm Type from the skin's model, and **Set Rig Name to Username** renames the rig, and its default collection, to `<username> - SACR R7.5.0`.
+  - The applied skin is packed into the `.blend` file.
+- Added **Import Legacy Player Data** to the preferences, which imports player files saved by the legacy SR GUI skin utility.
+- Added a SQLite database, `sakura.sqlite3`, in the extension's storage folder. The Skin Manager keeps its player and skin records there instead of one `<name>_Data.json` file per player. Downloaded skins are stored in `playerdata/`, one folder per player, so a player who changes their name keeps their saved skins.
+- Added the Skin Manager operators under a new `sedaia_rigs_skins_ot.*` namespace: `skin_router`, `skin_add`, `skin_load`, `skin_purge`, and `skin_import_legacy`.
+
+### Changed
+
+- Renamed the extension to **Sakura Character Rig Interface** and updated its product website.
+- The extension now supports SACR R7.5.0 only. See **Removed** for earlier rigs.
+- Raised the minimum supported Blender version to 5.2.
+- Updated the extension permissions to describe skin-data downloads and extension-local storage.
+- Rewrote skin management with a new backend. Players are identified by their Minecraft UUID, and every request has a timeout.
+- **Prompt to Regen Player Data** now controls whether **Change Skin** asks what to do with a player who is already saved.
+- Renamed the file, image, and rig operator identifiers from `sedaia_utils_ot.*` to `sedaia_rigs_utils_ot.*`, for example `bpy.ops.sedaia_rigs_utils_ot.image_pack()`. Update keymaps and scripts that call them.
+
+### Removed
+
+- Removed the SACR R7 UI1 and SACR R7.4.1 (UI2) interfaces. To use SACR R7.4.1 or earlier, download the legacy SR GUI extension.
+- Removed the `ArmType` and `Eyelashes` properties that the R7.4.1 interface added to every pose bone.
+- Removed the `sedaia_prefs_ot.file_open` operator. Use `bpy.ops.sedaia_rigs_utils_ot.file_open()` instead.

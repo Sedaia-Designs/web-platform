@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-The [skin manager](/sacr/versions/7.5.0/extension/skin-system/) keeps its records in the extension's shared [database](/sacr/versions/7.5.0/extension/database/). All access goes through `SkinDatabase` in `core/databases/skins.py`, so skin manager code never writes SQL itself.
+The [skin manager](/sacr/versions/7.5.0/extension/skin-manager/) keeps its records in the extension's shared [database](/sacr/versions/7.5.0/extension/development/database/). All access goes through `SkinDatabase` in `core/databases/skins.py`, so skin manager code never writes SQL itself.
 
 ## Tables
 
@@ -84,7 +84,7 @@ Joining an absolute path returns it unchanged, so absolute paths imported from l
 
 ## Schema versions
 
-The skin tables are recorded as schema `skin_manager`, version 1. If the database was written by a newer version of the extension, `create_schema()` raises `SchemaVersionError`. See [Schema versions](/sacr/versions/7.5.0/extension/database/#schema-versions).
+The skin tables are recorded as schema `skin_manager`, version 1. If the database was written by a newer version of the extension, `create_schema()` raises `SchemaVersionError`. See [Schema versions](/sacr/versions/7.5.0/extension/development/database/#schema-versions).
 
 ## Importing legacy player files
 

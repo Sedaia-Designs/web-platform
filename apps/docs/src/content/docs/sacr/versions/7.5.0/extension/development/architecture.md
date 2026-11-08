@@ -46,9 +46,9 @@ The extension lives at the root of the [Advanced-Character-Rig repository](https
 | `core/skin_manager.py` | `Route`, the router's possible decisions. The Skin Manager workflow is being written.                  |
 | `core/images.py`   | `is_packed()`, whether an image has packed data.                                                           |
 | `core/lookup.py`   | `lookup_name()`, the first item whose name contains a string.                                              |
-| `core/sql.py`      | The `SQLite` connection factory. See [SQLite connections](/sacr/versions/7.5.0/extension/database/sqlite/). |
-| `core/network.py`  | `HTTPClient`, for HTTPS JSON lookups and file downloads. See [Network client](/sacr/versions/7.5.0/extension/skin-system/network/). |
-| `core/databases/`  | One table-set module per feature, plus shared schema versioning. See [Database](/sacr/versions/7.5.0/extension/database/). |
+| `core/sql.py`      | The `SQLite` connection factory. See [SQLite connections](/sacr/versions/7.5.0/extension/development/database/sqlite/). |
+| `core/network.py`  | `HTTPClient`, for HTTPS JSON lookups and file downloads. See [Network client](/sacr/versions/7.5.0/extension/development/skin-manager/network/). |
+| `core/databases/`  | One table-set module per feature, plus shared schema versioning. See [Database](/sacr/versions/7.5.0/extension/development/database/). |
 
 ### Design patterns
 
@@ -130,7 +130,7 @@ Code anywhere in the extension reads preferences through `preferences/access.py`
 - `get_prefs(context=None)` returns the extension's preferences, or `None` if it is not enabled.
 - `storage_dir(folder=StorageDir.ROOT)` returns a folder in the extension's user storage, creating it if needed.
 - `database_path()` returns the path of the extension's SQLite database, `sakura.sqlite3`, in the storage root.
-- `database()` returns a new `SQLite` factory for that database. See [SQLite connections](/sacr/versions/7.5.0/extension/database/sqlite/#using-it-from-blender).
+- `database()` returns a new `SQLite` factory for that database. See [SQLite connections](/sacr/versions/7.5.0/extension/development/database/sqlite/#using-it-from-blender).
 - `db_session()` opens a session on that database for a `with` block.
 
 Import from `preferences.access`, never from `preferences.addon_preferences`. The preferences panel imports `operators.constants`, so importing it from an operator would be circular.
