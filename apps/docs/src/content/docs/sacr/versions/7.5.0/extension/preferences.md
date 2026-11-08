@@ -13,7 +13,8 @@ Open the extension's preferences from **Edit › Preferences › Get Extensions*
 | Control                         | What it does                                                                                     |
 |---------------------------------|--------------------------------------------------------------------------------------------------|
 | **Open**                        | Opens the extension's storage folder in your file browser.                                       |
-| **Prompt to Regen Player Data** | On by default. Stored for the skin manager, which will use it once it is released. It has no effect yet. |
+| **Prompt to Regen Player Data** | On by default. When **Change Skin** finds a player who is already saved, and Online Access is on, a menu asks whether to load the saved skin, check for a new one, or purge. Turn it off to always load the saved skin. |
+| **Import Legacy Player Data** | Imports player files saved by the legacy SR GUI skin utility (`<name>/<name>_Data.json`). Choose the legacy `playerdata` folder in the file browser. The report says how many players were imported and which files were skipped. |
 
 ## Storage folder
 
@@ -21,12 +22,11 @@ The extension keeps user data in the per-extension folder Blender provides (`bpy
 
 The extension reserves these subfolders:
 
-| Folder        | Planned contents                         |
-|---------------|------------------------------------------|
-| `rigs/`       | Downloaded rig files.                    |
-| `playerdata/` | Downloaded Minecraft player skin data.   |
-
-Neither subfolder is written to by the current build.
+| Folder               | Contents |
+|----------------------|----------|
+| `rigs/`              | Planned: downloaded rig files. Not written to by the current build. |
+| `playerdata/`        | Downloaded skins and capes, in one folder per player UUID. See [Skin Manager service](/sacr/versions/7.5.0/extension/skin-system/service/#where-files-go). |
+| `playerdata_purged/` | Backups made by **Back Up and Purge**. Created the first time a backup is made. |
 
 The extension's SQLite database, `sakura.sqlite3`, is kept in the root of the storage folder and shared by every feature that stores records. It is created the first time the extension opens it. See [Database](/sacr/versions/7.5.0/extension/database/).
 
