@@ -6,6 +6,10 @@ sidebar:
   order: 0
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 The extension lives at the root of the [Advanced-Character-Rig repository](https://github.com/Sedaia-Designs/Advanced-Character-Rig), next to the rig's `.blend` files. This page describes its layout and the conventions new code must follow.
 
 ## Layout
@@ -39,7 +43,6 @@ The extension lives at the root of the [Advanced-Character-Rig repository](https
 | Module             | Provides                                                                                                   |
 |--------------------|------------------------------------------------------------------------------------------------------------|
 | `core/ids.py`      | `ID_PREFIX` and the `ID` class that builds operator, panel, menu, and UI-list idnames.                     |
-| `core/manifest.py` | `read_manifest()` reads `blender_manifest.toml`; `addon_package()` finds the extension's full module name. |
 | `core/rigs.py`     | `matches_rig_id()`, used by panel `poll()` methods to recognize a rig.                                     |
 | `core/skin_targets.py` | `SkinTarget` and the shared `registry` that tell the Skin Manager where each rig keeps its skin data. See [Rig targets](/sacr/versions/7.5.0/extension/development/skin-targets/). |
 | `core/mojang.py`   | `MojangURL` endpoints and the allowed texture host. The Mojang API adapter is being written.               |
@@ -59,7 +62,7 @@ Code in `core/` is built from seven design patterns, and each class or module na
 | Builder   | Objects with many options, set through chained `set_*` methods.                  | `HTTPClient`, `SQLite`                              |
 | Factory   | One place that creates configured objects, connections, or IDs.                  | `SQLite.connect()` and `session()`, `ID`            |
 | Facade    | A small, task-shaped API in front of SQL, HTTP, or a file format.                | `SkinDatabase`                                      |
-| Adapter   | Converting outside data and errors into project types at the boundary.           | `parse_legacy()`, `read_manifest()`, `urlopen_opener()` |
+| Adapter   | Converting outside data and errors into project types at the boundary.           | `parse_legacy()`, `urlopen_opener()`                 |
 | Strategy  | Swappable behaviour passed in as a callable or `Protocol`, instead of type flags. | `HTTPClient.set_opener()`                           |
 | Observer  | Notifying subscribers through callbacks instead of calling the consumer.         | none yet                                            |
 | Singleton | State that must exist once per process. A module-level instance, never a metaclass. | `skin_targets.registry`                         |
@@ -135,7 +138,13 @@ Code anywhere in the extension reads preferences through `preferences/access.py`
 
 Import from `preferences.access`, never from `preferences.addon_preferences`. The preferences panel imports `operators.constants`, so importing it from an operator would be circular.
 
-`preferences/constants.py` reads the manifest when the package loads and exposes `ADDON_PACKAGE`, the full module name Blender registered the extension under (for example `bl_ext.user_default.Sakura_Character_Rig`). That name is the preferences `bl_idname` and the argument `extension_path_user` expects.
+The root `constants.py` holds the constants more than one package uses. They are plain Python, not settings in `blender_manifest.toml`, so loading the extension never reads the manifest:
+
+- `ADDON_PACKAGE` is the full module name Blender registered the extension under (for example `bl_ext.user_default.Sakura_Rig_GUI`). It is the root package's own name, so it always matches what Blender loaded. It is the preferences `bl_idname` and the argument `extension_path_user` expects.
+- `StorageDir` and `StorageFile` name the folders and files in the extension's user storage.
+- `Sidebar` is where panels appear: the 3D Viewport sidebar (`VIEW_3D`, `UI`). Each feature picks its own tab.
+
+Values only one package uses stay in that package's `constants.py`. `core/` can't import the root module, because its tests import `core` on its own, so it keeps its own constants such as `ID_PREFIX`. When the extension version is needed, for example in the Skin Manager's HTTP user agent, it comes from Blender through `addon_utils.module_bl_info()`.
 
 ## Operators
 

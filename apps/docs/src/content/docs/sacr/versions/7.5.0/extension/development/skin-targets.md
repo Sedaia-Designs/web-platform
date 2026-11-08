@@ -6,6 +6,10 @@ sidebar:
   order: 2
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 The Skin Manager is not tied to one rig. Each rig feature describes where its rig keeps skin data with a **rig target**, and the Skin Manager reads and writes only the bones, properties, and nodes that target names. Supporting a new rig means writing one target in that rig's feature; the Skin Manager does not change.
 
 The layer lives in `core/skin_targets.py`. It does not import `bpy`, so targets are tested in plain Python.

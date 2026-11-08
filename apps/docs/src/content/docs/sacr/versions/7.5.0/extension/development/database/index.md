@@ -6,6 +6,10 @@ sidebar:
   order: 0
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 The extension keeps all of its stored records in one SQLite database, `sakura.sqlite3`, in the root of its [storage folder](/sacr/versions/7.5.0/extension/preferences/). Every feature shares this one file and the same database layers in `core/`. The skin manager is the first feature to use it, and others, such as a rig manager, will add their own tables beside it.
 
 None of these layers import `bpy`, so they are tested in plain Python.

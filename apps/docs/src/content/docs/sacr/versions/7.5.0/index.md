@@ -10,6 +10,10 @@ sidebar:
   <img src="https://assets.sedaia-designs.org/images/graphics/character-rig-dev.avif" alt="Sakura Character Rig Dev logo" loading="eager" fetchpriority="high" />
 </div>
 
+:::caution[Beta]
+SACR 7.5.0 is in beta and still under development. Features may change before release.
+:::
+
 SACR 7.5.0 is upcoming. The [changelog](/sacr/versions/7.5.0/changelog/) contains changes currently planned for this release.
 
 Version-specific setup and reference guides can be added here as they are verified.

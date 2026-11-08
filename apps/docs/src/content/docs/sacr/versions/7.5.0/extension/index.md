@@ -6,11 +6,11 @@ sidebar:
   order: 0
 ---
 
-SACR 7.5.0 comes with its own Blender extension, the **Sakura Character Rig Interface**. It replaces the separate SR GUI add-on that earlier releases used.
-
-:::caution[In development]
-The extension is being rebuilt alongside the 7.5.0 rig, so some names and controls may change before release.
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
 :::
+
+SACR 7.5.0 comes with its own Blender extension, the **Sakura Character Rig Interface**. It replaces the separate SR GUI add-on that earlier releases used.
 
 ## At a glance
 

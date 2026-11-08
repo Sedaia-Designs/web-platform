@@ -6,6 +6,10 @@ sidebar:
   order: 2
 ---
 
+:::caution[Beta]
+This module is in beta and still under development. Its features may change before release.
+:::
+
 The [skin manager](/sacr/versions/7.5.0/extension/skin-manager/) keeps its records in the extension's shared [database](/sacr/versions/7.5.0/extension/development/database/). All access goes through `SkinDatabase` in `core/databases/skins.py`, so skin manager code never writes SQL itself.
 
 ## Tables

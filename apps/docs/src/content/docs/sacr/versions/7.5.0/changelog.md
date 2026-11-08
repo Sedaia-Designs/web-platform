@@ -6,6 +6,10 @@ sidebar:
   order: 1
 ---
 
+:::caution[Beta]
+SACR 7.5.0 is in beta and still under development. Features may change before release.
+:::
+
 > Target release: SACR 7.5.0 RC3
 > Blender 5.1 (stated)
 
@@ -66,6 +70,7 @@ The **Sakura Character Rig Interface** extension that ships with SACR 7.5.0.
 ### Added
 
 - Added controls for SACR R7.5 rigs in the **SACR Config** sidebar, including main body, face, material, skin texture, and control-group options.
+- Added **Add SACR Rig** to a new **Add Rig** panel in the **SACR Config** sidebar. It adds a new copy of the bundled SACR R7.5 rig to the active collection at the 3D Cursor, and selects it. The panel shows even when no rig is selected.
 - Added R7.5 face controls for eyebrows, irises, scleras, and mouth settings.
 - Added R7.5 control-group visibility controls for face and body rig collections.
 - Added the **Skin Manager** in a new **Skins** tab of the 3D Viewport sidebar. Enter a Minecraft Java Edition username and click **Change Skin** to download and apply that player's skin.
@@ -76,8 +81,9 @@ The **Sakura Character Rig Interface** extension that ships with SACR 7.5.0.
   - **Sync Arm Type** sets the rig's Arm Type from the skin's model, and **Set Rig Name to Username** renames the rig, and its default collection, to `<username> - SACR R7.5.0`.
   - The applied skin is packed into the `.blend` file.
 - Added **Import Legacy Player Data** to the preferences, which imports player files saved by the legacy SR GUI skin utility.
+- Added **Copy Debug Info** to the preferences. It copies the extension, rig, Blender, render engine, database, Python, and system versions to the clipboard as a JSON block, ready to paste into a bug report. It includes no file paths or personal data.
 - Added a SQLite database, `sakura.sqlite3`, in the extension's storage folder. The Skin Manager keeps its player and skin records there instead of one `<name>_Data.json` file per player. Downloaded skins are stored in `playerdata/`, one folder per player, so a player who changes their name keeps their saved skins.
-- Added the Skin Manager operators under a new `sedaia_rigs_skins_ot.*` namespace: `skin_router`, `skin_add`, `skin_load`, `skin_purge`, and `skin_import_legacy`.
+- Added the Skin Manager operators under a new `sedaia_rigs_skins.*` namespace: `skin_router`, `skin_add`, `skin_load`, `skin_purge`, and `skin_import_legacy`.
 
 ### Changed
 
@@ -87,10 +93,10 @@ The **Sakura Character Rig Interface** extension that ships with SACR 7.5.0.
 - Updated the extension permissions to describe skin-data downloads and extension-local storage.
 - Rewrote skin management with a new backend. Players are identified by their Minecraft UUID, and every request has a timeout.
 - **Prompt to Regen Player Data** now controls whether **Change Skin** asks what to do with a player who is already saved.
-- Renamed the file, image, and rig operator identifiers from `sedaia_utils_ot.*` to `sedaia_rigs_utils_ot.*`, for example `bpy.ops.sedaia_rigs_utils_ot.image_pack()`. Update keymaps and scripts that call them.
+- Renamed the file, image, and rig operator identifiers from `sedaia_utils_ot.*` to `sedaia_rigs_utils.*`, for example `bpy.ops.sedaia_rigs_utils.image_pack()`. Update keymaps and scripts that call them.
 
 ### Removed
 
 - Removed the SACR R7 UI1 and SACR R7.4.1 (UI2) interfaces. To use SACR R7.4.1 or earlier, download the legacy SR GUI extension.
 - Removed the `ArmType` and `Eyelashes` properties that the R7.4.1 interface added to every pose bone.
-- Removed the `sedaia_prefs_ot.file_open` operator. Use `bpy.ops.sedaia_rigs_utils_ot.file_open()` instead.
+- Removed the `sedaia_prefs_ot.file_open` operator. Use `bpy.ops.sedaia_rigs_utils.file_open()` instead.
