@@ -2,8 +2,8 @@
 title: Rig extension
 description: The Blender extension that provides the SACR 7.5.0 rig controls, Skin Manager, and preferences.
 sidebar:
-  label: Overview
-  order: 0
+    label: Overview
+    order: 0
 ---
 
 :::caution[Beta]
@@ -14,13 +14,13 @@ SACR 7.5.0 comes with its own Blender extension, the **Sakura Character Rig Inte
 
 ## At a glance
 
-| Field | Value |
-|---|---|
-| Name | Sakura Character Rig Interface |
-| Version | 7.5.0 |
-| Minimum Blender | 5.2.0 |
-| License | GPL-3.0-or-later |
-| Supported rig | SACR R7.5 |
+| Field           | Value                          |
+| --------------- | ------------------------------ |
+| Name            | Sakura Character Rig Interface |
+| Version         | 7.5.0                          |
+| Minimum Blender | 5.2.0                          |
+| License         | GPL-3.0-or-later               |
+| Supported rig   | SACR R7.5                      |
 
 This extension doesn't support older SACR releases. Use the legacy SR GUI download with those.
 
@@ -34,10 +34,10 @@ This extension doesn't support older SACR releases. Use the legacy SR GUI downlo
 
 Blender asks for these permissions when you install the extension:
 
-| Permission | Why |
-|---|---|
-| Network | Downloads Minecraft skins from Mojang. Only used when Online Access is on in Blender's preferences. |
-| Files | Saves downloaded skins in the extension's storage folder. |
+| Permission | Why                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| Network    | Downloads Minecraft skins from Mojang. Only used when Online Access is on in Blender's preferences. |
+| Files      | Saves downloaded skins in the extension's storage folder.                                           |
 
 ## For developers
 

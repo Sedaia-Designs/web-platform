@@ -2,7 +2,7 @@
 title: Legacy feature-gap audit
 description: Capability comparison between the current Blender Development plugin and its legacy implementation.
 sidebar:
-  order: 3
+    order: 3
 ---
 
 import TechnicalTooltip from '../../../../components/TechnicalTooltip.astro';
@@ -20,7 +20,7 @@ Technical terms with a dotted underline include source evidence. Focus or hover 
 ## Summary
 
 | Result               | Count | Main themes                                                                                                  |
-|----------------------|------:|--------------------------------------------------------------------------------------------------------------|
+| -------------------- | ----: | ------------------------------------------------------------------------------------------------------------ |
 | High-priority gaps   |     3 | Managed Blender installations, isolated launches, and extension packaging workflows                          |
 | Medium-priority gaps |     7 | Project variants, generated configurations, multi-source operation, Run-mode reloading, and manifest options |
 | Low-priority gaps    |     6 | IDE affordances, optional scaffolding, and consolidated diagnostics                                          |
@@ -30,7 +30,7 @@ The current plugin already has the stronger core run/debug architecture. It prov
 ## Capability matrix
 
 | ID    | Legacy capability                                                                      | Current status                                                                                     | Result  |
-|-------|----------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|---------|
+| ----- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------- |
 | FG-01 | Download, verify, extract, cache, and delete managed Blender versions                  | Settings can download, extract, detect, and delete managed versions; checksum verification remains | Partial |
 | FG-02 | Project-local Blender sandbox, optional user-config import, custom splash, and cleanup | No managed sandbox                                                                                 | Gap     |
 | FG-03 | Build, validate, and arbitrary Blender CLI run-configuration modes                     | Blender launch configuration only                                                                  | Gap     |
@@ -147,7 +147,7 @@ The current plugin has more focused scanner, launch, command, and Blender runtim
 The following legacy outcomes already exist or have been superseded:
 
 | Capability                                | Current result                                                                                                    |
-|-------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Cross-platform Blender discovery          | Current scanner provides the same outcome with richer diagnostics and cached application-level results            |
 | Launching and synchronizing project code  | Run and Debug both launch Blender and refresh or load the configured project                                      |
 | Blender Python debugging                  | Dedicated Debug runner, session coordination, automatic PyCharm attachment, and **Just my code** support          |

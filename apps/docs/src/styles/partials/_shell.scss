@@ -1,37 +1,37 @@
-@use "tokens";
+@use 'tokens';
 
 .site-title {
-  font-size: 1rem;
-  font-weight: 750;
-  letter-spacing: -0.025em;
+    font-size: 1rem;
+    font-weight: 750;
+    letter-spacing: -0.025em;
 }
 .site-title::before {
-  content: "S";
-  display: grid;
-  place-items: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  margin-inline-end: 0.65rem;
-  border-radius: 0.35rem;
-  background: linear-gradient(
-    145deg,
-    var(--color-accent-0) 0%,
-    var(--color-accent-1) 52%,
-    var(--color-accent-2) 100%
-  );
-  color: var(--color-zinc-950);
-  font-size: 1.15rem;
-  font-weight: 850;
-  box-shadow:
-    inset 0 1px 1px var(--color-accent-0),
-    0 2px 10px color-mix(in srgb, var(--color-accent-2) 25%, transparent);
-  transform: rotate(-8deg);
+    content: 'S';
+    display: grid;
+    place-items: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    margin-inline-end: 0.65rem;
+    border-radius: 0.35rem;
+    background: linear-gradient(
+        145deg,
+        var(--color-accent-0) 0%,
+        var(--color-accent-1) 52%,
+        var(--color-accent-2) 100%
+    );
+    color: var(--color-zinc-950);
+    font-size: 1.15rem;
+    font-weight: 850;
+    box-shadow:
+        inset 0 1px 1px var(--color-accent-0),
+        0 2px 10px color-mix(in srgb, var(--color-accent-2) 25%, transparent);
+    transform: rotate(-8deg);
 }
 
 .header {
-  border-color: var(--sl-color-hairline);
+    border-color: var(--sl-color-hairline);
 }
 .header .header {
-  max-width: tokens.$layout-max-width;
-  margin-inline: auto;
+    max-width: tokens.$layout-max-width;
+    margin-inline: auto;
 }

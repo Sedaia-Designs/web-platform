@@ -2,8 +2,8 @@
 title: Getting started with SACR 7.4.1
 description: Starting point for Sakura Character Rig 7.4.1 users.
 sidebar:
-  label: Getting started
-  order: 1
+    label: Getting started
+    order: 1
 ---
 
 This page is reserved for verified setup instructions.

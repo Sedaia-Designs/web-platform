@@ -2,8 +2,8 @@
 title: SQLite connections
 description: How the extension opens SQLite connections, and how to use the connection factory in core/sql.py.
 sidebar:
-  label: SQLite connections
-  order: 1
+    label: SQLite connections
+    order: 1
 ---
 
 :::caution[Beta]
@@ -20,17 +20,17 @@ A `SQLite` object stores a set of connection options and opens new connections w
 
 The database path is passed when the factory is created, so linters and IDEs warn about a missing database before the code runs. Every other option starts at the same default as Python's `sqlite3.connect` and has a setter to change it.
 
-| Option              | Setter                    | Default                              | What it controls                                                                                                  |
-|---------------------|---------------------------|--------------------------------------|-------------------------------------------------------------------------------------------------------------------|
-| `database`          | none (constructor)        | none (required)                      | The database file to open, or `":memory:"` for a temporary in-memory database.                                    |
-| `timeout`           | `set_timeout()`           | `5.0`                                | Seconds to wait for a locked database before raising an error.                                                    |
-| `detect_types`      | `set_detect_types()`      | `0`                                  | Type detection flags, such as `sqlite3.PARSE_DECLTYPES` or `sqlite3.PARSE_COLNAMES`.                              |
-| `isolation_level`   | `set_isolation_level()`   | `"DEFERRED"`                         | When a transaction locks the database: `"DEFERRED"`, `"IMMEDIATE"`, `"EXCLUSIVE"`, or `None`.                     |
-| `check_same_thread` | `set_check_same_thread()` | `True`                               | Whether only the thread that opened a connection may use it.                                                      |
-| `factory`           | `set_factory()`           | `sqlite3.Connection`                 | The connection class to create.                                                                                   |
-| `cached_statements` | `set_cached_statements()` | `128`                                | How many compiled statements each connection keeps cached.                                                        |
-| `uri`               | `set_uri()`               | `False`                              | Whether `database` is read as a `file:` URI, which allows options such as `?mode=ro`.                             |
-| `autocommit`        | `set_autocommit()`        | `sqlite3.LEGACY_TRANSACTION_CONTROL` | How transactions are handled. See [Transactions](#transactions).                                                  |
+| Option              | Setter                    | Default                              | What it controls                                                                              |
+| ------------------- | ------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `database`          | none (constructor)        | none (required)                      | The database file to open, or `":memory:"` for a temporary in-memory database.                |
+| `timeout`           | `set_timeout()`           | `5.0`                                | Seconds to wait for a locked database before raising an error.                                |
+| `detect_types`      | `set_detect_types()`      | `0`                                  | Type detection flags, such as `sqlite3.PARSE_DECLTYPES` or `sqlite3.PARSE_COLNAMES`.          |
+| `isolation_level`   | `set_isolation_level()`   | `"DEFERRED"`                         | When a transaction locks the database: `"DEFERRED"`, `"IMMEDIATE"`, `"EXCLUSIVE"`, or `None`. |
+| `check_same_thread` | `set_check_same_thread()` | `True`                               | Whether only the thread that opened a connection may use it.                                  |
+| `factory`           | `set_factory()`           | `sqlite3.Connection`                 | The connection class to create.                                                               |
+| `cached_statements` | `set_cached_statements()` | `128`                                | How many compiled statements each connection keeps cached.                                    |
+| `uri`               | `set_uri()`               | `False`                              | Whether `database` is read as a `file:` URI, which allows options such as `?mode=ro`.         |
+| `autocommit`        | `set_autocommit()`        | `sqlite3.LEGACY_TRANSACTION_CONTROL` | How transactions are handled. See [Transactions](#transactions).                              |
 
 Each setter returns the factory, so setters can be chained:
 
@@ -105,11 +105,11 @@ With `check_same_thread` at its default of `True`, a connection can only be used
 
 Code in `core/` must not look up Blender paths itself. `preferences/access.py` resolves the database path in the extension's user storage and builds the factory, so operators never need to:
 
-| Function          | Returns                                                                                   |
-|-------------------|-------------------------------------------------------------------------------------------|
+| Function          | Returns                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
 | `database_path()` | The path of `sakura.sqlite3` in the extension's storage folder, creating the folder if needed. |
-| `database()`      | A new `SQLite` factory for that path.                                                     |
-| `db_session()`    | A session on that database, the same as `database().session()`.                           |
+| `database()`      | A new `SQLite` factory for that path.                                                          |
+| `db_session()`    | A session on that database, the same as `database().session()`.                                |
 
 Most operators only need `db_session()`:
 

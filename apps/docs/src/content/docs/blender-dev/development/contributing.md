@@ -2,7 +2,7 @@
 title: Contributing
 description: Report issues or build, test, and submit changes to Blender Development.
 sidebar:
-  order: 1
+    order: 1
 ---
 
 Contributions can include bug reports, feature proposals, translations, documentation, tests, and source-code changes.
@@ -24,8 +24,8 @@ For feature proposals, describe the workflow the feature would improve rather th
 - Network access for the first Gradle dependency resolution
 - IntelliJ IDEA 2026 with the Plugin DevKit installed
 - One of the following environments for working with the bundled Python runtime:
-  - PyCharm 2026
-  - IntelliJ IDEA 2026 with both **Python** and **Python Community Edition** installed
+    - PyCharm 2026
+    - IntelliJ IDEA 2026 with both **Python** and **Python Community Edition** installed
 - Git and a [Codeberg](https://codeberg.org/) account
 - Blender 4.2 or newer for changes that require live integration testing
 

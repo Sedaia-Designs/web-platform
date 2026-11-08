@@ -2,8 +2,8 @@
 title: Network client
 description: How the skin system downloads player profiles and textures with HTTPClient in core/network.py.
 sidebar:
-  label: Network client
-  order: 2
+    label: Network client
+    order: 2
 ---
 
 :::caution[Beta]
@@ -35,7 +35,7 @@ client = HTTPClient().set_user_agent("SakuraCharacterRig/4.0.0").set_timeout(5)
 ```
 
 | Option               | Setter                     | Default                | What it controls                                                    |
-|----------------------|----------------------------|------------------------|---------------------------------------------------------------------|
+| -------------------- | -------------------------- | ---------------------- | ------------------------------------------------------------------- |
 | `user_agent`         | `set_user_agent()`         | `"SakuraCharacterRig"` | The `User-Agent` header sent with each request.                     |
 | `timeout`            | `set_timeout()`            | `10.0`                 | Seconds to wait to connect, or for each read, before failing.       |
 | `max_json_bytes`     | `set_max_json_bytes()`     | 1 MiB                  | The largest JSON response `fetch_json()` accepts.                   |
@@ -61,10 +61,10 @@ uuid = asyncio.run(lookup(HTTPClient(), "Steve"))
 
 `asyncio.run()` blocks until the requests finish, so Blender's interface waits while an operator runs it.
 
-| Method                   | What it does                                                                                     |
-|--------------------------|--------------------------------------------------------------------------------------------------|
-| `fetch_json(url)`        | Returns the decoded JSON body of `url`.                                                          |
-| `download(url, dest)`    | Saves `url` to the file `dest`, creating its folder if needed.                                   |
+| Method                | What it does                                                   |
+| --------------------- | -------------------------------------------------------------- |
+| `fetch_json(url)`     | Returns the decoded JSON body of `url`.                        |
+| `download(url, dest)` | Saves `url` to the file `dest`, creating its folder if needed. |
 
 `download()` writes to a temporary file and only replaces `dest` once the whole file has arrived. If the download fails, any existing file at `dest` is left untouched and no partial file is left behind.
 
@@ -72,11 +72,11 @@ The Mojang endpoints are in `MojangURL` in `features/skin_manager/constants.py`.
 
 ## Errors
 
-| Error           | When it is raised                                                                                     |
-|-----------------|-------------------------------------------------------------------------------------------------------|
-| `NotFoundError` | The server has nothing at the URL (HTTP 404 or 204), for example a username that does not exist.     |
+| Error           | When it is raised                                                                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NotFoundError` | The server has nothing at the URL (HTTP 404 or 204), for example a username that does not exist.                                                                        |
 | `NetworkError`  | Any other failure: a non-HTTPS URL, a timeout, a connection error, another status code, a response over the size limit, or invalid JSON. `NotFoundError` is a subclass. |
-| `OSError`       | `download()` could not write `dest`.                                                                  |
+| `OSError`       | `download()` could not write `dest`.                                                                                                                                    |
 
 Only HTTPS URLs are accepted, so a URL from a server response or a user field cannot read local files. Error messages name only the host, never the full URL, so they are safe to show with `self.report()`.
 

@@ -2,8 +2,8 @@
 title: Skin Manager internals
 description: How the Skin Manager is split into Blender-free core layers and a thin Blender feature package.
 sidebar:
-  label: Overview
-  order: 0
+    label: Overview
+    order: 0
 ---
 
 :::caution[Beta]
@@ -16,15 +16,15 @@ This section covers how the [Skin Manager](/sacr/versions/7.5.0/extension/skin-m
 
 Each player is stored once, keyed by their Minecraft UUID, with their current username. Every skin or cape downloaded for that player is added as a numbered entry, so earlier skins stay available after a player changes theirs.
 
-| Layer | Code | Page |
-|---|---|---|
-| Storage | `core/databases/skins.py` (`SkinDatabase`) | [Skin tables](/sacr/versions/7.5.0/extension/development/database/skins/) |
-| Workflow | `core/skin_manager.py` (`SkinManager`) | [Skin Manager service](/sacr/versions/7.5.0/extension/development/skin-manager/service/) |
-| Background work | `core/background.py` (`BackgroundTask`) | [Background tasks](/sacr/versions/7.5.0/extension/development/skin-manager/service/#background-tasks) |
-| Downloads | `core/network.py` (`HTTPClient`) | [Network client](/sacr/versions/7.5.0/extension/development/skin-manager/network/) |
-| Mojang | `core/mojang.py` (`MojangClient`) | [Mojang adapter](/sacr/versions/7.5.0/extension/development/skin-manager/mojang/) |
-| Rig description | `core/skin_targets.py` (`SkinTarget`) | [Rig targets](/sacr/versions/7.5.0/extension/development/skin-targets/) |
-| Blender | `features/skin_manager/` | [Blender IDs](/sacr/versions/7.5.0/extension/development/blender-ids/#skin-manager) |
+| Layer           | Code                                       | Page                                                                                                  |
+| --------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Storage         | `core/databases/skins.py` (`SkinDatabase`) | [Skin tables](/sacr/versions/7.5.0/extension/development/database/skins/)                             |
+| Workflow        | `core/skin_manager.py` (`SkinManager`)     | [Skin Manager service](/sacr/versions/7.5.0/extension/development/skin-manager/service/)              |
+| Background work | `core/background.py` (`BackgroundTask`)    | [Background tasks](/sacr/versions/7.5.0/extension/development/skin-manager/service/#background-tasks) |
+| Downloads       | `core/network.py` (`HTTPClient`)           | [Network client](/sacr/versions/7.5.0/extension/development/skin-manager/network/)                    |
+| Mojang          | `core/mojang.py` (`MojangClient`)          | [Mojang adapter](/sacr/versions/7.5.0/extension/development/skin-manager/mojang/)                     |
+| Rig description | `core/skin_targets.py` (`SkinTarget`)      | [Rig targets](/sacr/versions/7.5.0/extension/development/skin-targets/)                               |
+| Blender         | `features/skin_manager/`                   | [Blender IDs](/sacr/versions/7.5.0/extension/development/blender-ids/#skin-manager)                   |
 
 None of the `core/` layers import `bpy`, so they are tested in plain Python. The skin tables live in the extension's shared [database](/sacr/versions/7.5.0/extension/development/database/), which handles connections and schema versions for every feature.
 
@@ -32,11 +32,11 @@ None of the `core/` layers import `bpy`, so they are tested in plain Python. The
 
 `features/skin_manager/` registers the Blender side, in this order:
 
-| Package | Contents |
-|---|---|
+| Package      | Contents                                                                                                                                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `operators/` | `skin_router` (**Change Skin**), `skin_add` (**Check for New Skin**, modal from the UI), `skin_load` (**Load Saved Skin**), `skin_purge`, and `skin_import_legacy`. `base.py` holds the shared poll, `build_manager()`, and `call_operator()`. |
-| `menus/` | `SEDAIA_RIGS_SKINS_MT_existing`, the **Player Already Saved** menu opened by `skin_router`. |
-| `panels/` | The **Skin Manager** panel and its **Saved Skins** sub-panel, in the sidebar's **Skins** tab. |
+| `menus/`     | `SEDAIA_RIGS_SKINS_MT_existing`, the **Player Already Saved** menu opened by `skin_router`.                                                                                                                                                    |
+| `panels/`    | The **Skin Manager** panel and its **Saved Skins** sub-panel, in the sidebar's **Skins** tab.                                                                                                                                                  |
 
 The operators stay thin: they read the rig through its registered `SkinTarget`, call `SkinManager`, and apply the result to Blender. See [Operators](/sacr/versions/7.5.0/extension/development/skin-manager/service/#operators) for which service methods each one calls.
 

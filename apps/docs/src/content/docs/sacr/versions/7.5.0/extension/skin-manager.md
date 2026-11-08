@@ -2,8 +2,8 @@
 title: Skin Manager
 description: Download a Minecraft player's skin and apply it to the rig, and switch between saved skins.
 sidebar:
-  label: Skin Manager
-  order: 2
+    label: Skin Manager
+    order: 2
 ---
 
 :::caution[Beta]
@@ -18,14 +18,14 @@ Select a SACR R7.5 rig, press <kbd>N</kbd> to open the 3D Viewport sidebar, and 
 
 ![The Skin Manager panel in the Skins tab, with MamaKitty19 entered as the username](../../../../../../assets/sacr/7.5.0/extension/panel.png)
 
-| Control | What it does |
-|---|---|
-| **Minecraft Username** | The player whose skin the rig uses. This is saved with the rig. |
-| **Change Skin** | Applies that player's skin. See [Change the skin](#change-the-skin). |
-| **Player Data** | Opens the folder where downloaded skins are kept. |
-| **Sync Arm Type** | Sets the rig's Arm Type to match the skin: Default for classic skins, Slim for slim skins. |
+| Control                      | What it does                                                                                                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Minecraft Username**       | The player whose skin the rig uses. This is saved with the rig.                                                                                                            |
+| **Change Skin**              | Applies that player's skin. See [Change the skin](#change-the-skin).                                                                                                       |
+| **Player Data**              | Opens the folder where downloaded skins are kept.                                                                                                                          |
+| **Sync Arm Type**            | Sets the rig's Arm Type to match the skin: Default for classic skins, Slim for slim skins.                                                                                 |
 | **Set Rig Name to Username** | Renames the rig to `<username> - SACR R7.5.0`, for example `MamaKitty19 - SACR R7.5.0`. The rig's collection is renamed too, if its name already ends in ` - SACR R7.5.0`. |
-| **Saved Skins** | Lists the skins saved for this player. See [Saved skins](#saved-skins). |
+| **Saved Skins**              | Lists the skins saved for this player. See [Saved skins](#saved-skins).                                                                                                    |
 
 ## Change the skin
 
@@ -54,12 +54,12 @@ If the player's skin is already saved and Online Access is on, **Change Skin** o
 
 ![The Player Already Saved menu with Load Saved Skin, Check for New Skin, Back Up and Purge, and Purge](../../../../../../assets/sacr/7.5.0/extension/menu.png)
 
-| Item | What it does |
-|---|---|
-| **Load Saved Skin** | Applies the saved copy of the player's current skin, without going online. |
+| Item                   | What it does                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Load Saved Skin**    | Applies the saved copy of the player's current skin, without going online.                                      |
 | **Check for New Skin** | Asks Mojang for the player's current skin. It is downloaded only if the player changed it since the last check. |
-| **Back Up and Purge** | Moves the player's saved skins to a backup folder, then downloads their current skin again. |
-| **Purge** | Deletes the player's saved skins, then downloads their current skin again. |
+| **Back Up and Purge**  | Moves the player's saved skins to a backup folder, then downloads their current skin again.                     |
+| **Purge**              | Deletes the player's saved skins, then downloads their current skin again.                                      |
 
 Both purge items ask you to confirm first:
 
@@ -93,9 +93,9 @@ Importing a player who is already in the Skin Manager replaces their saved skin 
 
 ## Troubleshooting
 
-| Message | What to do |
-|---|---|
-| Online Access is off | Turn on **Online Access** in **Edit › Preferences › System › Network**, or load a saved skin. |
-| No Minecraft player is named … | Check the spelling. Only Minecraft Java Edition usernames work. |
-| Wait for the current download to finish | Skin buttons are unavailable while a download runs. Wait for it, or press <kbd>Esc</kbd> to cancel it. |
-| Saved the skin, but the rig's username changed during the download | The skin was saved but not applied. Apply it with **Load Saved Skin** or from **Saved Skins**. |
+| Message                                                            | What to do                                                                                             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Online Access is off                                               | Turn on **Online Access** in **Edit › Preferences › System › Network**, or load a saved skin.          |
+| No Minecraft player is named …                                     | Check the spelling. Only Minecraft Java Edition usernames work.                                        |
+| Wait for the current download to finish                            | Skin buttons are unavailable while a download runs. Wait for it, or press <kbd>Esc</kbd> to cancel it. |
+| Saved the skin, but the rig's username changed during the download | The skin was saved but not applied. Apply it with **Load Saved Skin** or from **Saved Skins**.         |

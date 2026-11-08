@@ -2,7 +2,7 @@
 title: VS Code Import Troubleshooting
 description: Diagnose bpy import warnings, configure Blender API stubs, and choose the right validation environment for Sedaia Rig Interfaces.
 sidebar:
-  order: 2
+    order: 2
 ---
 
 import { LinkCard, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
@@ -22,7 +22,7 @@ Import "bpy" could not be resolved from source Pylance reportMissingModuleSource
 ## Understand the three environments
 
 | Environment       | What it provides                                           | Best use                                                                  |
-|-------------------|------------------------------------------------------------|---------------------------------------------------------------------------|
+| ----------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Blender           | The real `bpy` runtime and an interactive Blender context  | Extension registration, operators, panels, RNA properties, and UI testing |
 | `fake-bpy-module` | Static `.pyi` declarations without executable Blender code | Completion, documentation, and type analysis in an editor                 |
 | `bpy` from PyPI   | A large, compiled build of Blender as a Python module      | Headless pipelines and tests that genuinely need Blender data APIs        |
@@ -40,51 +40,51 @@ stub path is missing.
 
 1. **Confirm the selected interpreter**
 
-   In Visual Studio Code, run **Python: Select Interpreter** from the Command
-   Palette and select the repository's `.venv` interpreter.
+    In Visual Studio Code, run **Python: Select Interpreter** from the Command
+    Palette and select the repository's `.venv` interpreter.
 
-   Confirm it from the integrated terminal:
+    Confirm it from the integrated terminal:
 
-   ```shell
-   python -c "import sys; print(sys.executable)"
-   ```
+    ```shell
+    python -c "import sys; print(sys.executable)"
+    ```
 
-   The result should end with `.venv/bin/python` on macOS or Linux, or
-   `.venv\\Scripts\\python.exe` on Windows.
+    The result should end with `.venv/bin/python` on macOS or Linux, or
+    `.venv\\Scripts\\python.exe` on Windows.
 
 2. **Confirm the stub distribution is installed in that interpreter**
 
-   ```shell
-   python -m pip show fake-bpy-module-5.2
-   ```
+    ```shell
+    python -m pip show fake-bpy-module-5.2
+    ```
 
-   Replace `5.2` with the Blender version used by the project. If the command
-   reports that the package was not found, synchronize the project environment:
+    Replace `5.2` with the Blender version used by the project. If the command
+    reports that the package was not found, synchronize the project environment:
 
-   ```shell
-   uv sync --group dev
-   ```
+    ```shell
+    uv sync --group dev
+    ```
 
 3. **Identify which tool produced each message**
 
-   Pylance and Pylint perform different checks:
+    Pylance and Pylint perform different checks:
 
-   - Pylance reads the `.pyi` declarations and can provide completion, but
-     `reportMissingModuleSource` warns that no executable module accompanies them.
-   - Pylint attempts normal Python import discovery. Stub-only distributions do
-     not make `import bpy` executable, so Pylint reports `E0401` outside Blender.
+    - Pylance reads the `.pyi` declarations and can provide completion, but
+      `reportMissingModuleSource` warns that no executable module accompanies them.
+    - Pylint attempts normal Python import discovery. Stub-only distributions do
+      not make `import bpy` executable, so Pylint reports `E0401` outside Blender.
 
 4. **Verify the extension at the appropriate layer**
 
-   Compile the source without importing Blender:
+    Compile the source without importing Blender:
 
-   ```shell
-   uv run python -m compileall Extension/src
-   ```
+    ```shell
+    uv run python -m compileall Extension/src
+    ```
 
-   Then launch the extension in Blender to validate imports, registration, UI,
-   context access, and reload behavior. Static stubs and `compileall` cannot
-   prove those runtime behaviors.
+    Then launch the extension in Blender to validate imports, registration, UI,
+    context access, and reload behavior. Static stubs and `compileall` cannot
+    prove those runtime behaviors.
 
 </Steps>
 
@@ -96,13 +96,11 @@ source directories that are not otherwise discoverable.
 
 ```json title="Workspace settings"
 {
-  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
-  "python.analysis.extraPaths": [
-    "${workspaceFolder}/Extension/src"
-  ],
-  "python.analysis.diagnosticSeverityOverrides": {
-    "reportMissingModuleSource": "none"
-  }
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "python.analysis.extraPaths": ["${workspaceFolder}/Extension/src"],
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportMissingModuleSource": "none"
+    }
 }
 ```
 
@@ -162,7 +160,7 @@ disable `E0401` in the workspace configuration:
 
 ```json
 {
-  "pylint.args": ["--disable=E0401"]
+    "pylint.args": ["--disable=E0401"]
 }
 ```
 
@@ -225,13 +223,13 @@ Run extension code through Blender, or install a version-matched official `bpy`
 package only when a headless runtime is an intentional project requirement.
 
 <LinkCard
-  title="Blender Python API"
-  description="Use the API reference that matches the Blender version you are testing."
-  href="https://docs.blender.org/api/current/"
+    title="Blender Python API"
+    description="Use the API reference that matches the Blender version you are testing."
+    href="https://docs.blender.org/api/current/"
 />
 
 <LinkCard
-  title="Official bpy package"
-  description="Review supported Python versions and available Blender releases on PyPI."
-  href="https://pypi.org/project/bpy/"
+    title="Official bpy package"
+    description="Review supported Python versions and available Blender releases on PyPI."
+    href="https://pypi.org/project/bpy/"
 />

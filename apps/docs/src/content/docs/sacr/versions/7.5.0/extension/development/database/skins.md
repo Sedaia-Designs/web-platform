@@ -2,8 +2,8 @@
 title: Skin tables
 description: The tables the skin manager stores players, skins, and capes in, and the SkinDatabase API that reads and writes them.
 sidebar:
-  label: Skin tables
-  order: 2
+    label: Skin tables
+    order: 2
 ---
 
 :::caution[Beta]
@@ -20,12 +20,12 @@ Every skin manager table starts with `skin_`, so it cannot collide with tables f
 
 One row per Minecraft Java Edition profile.
 
-| Column       | Type | Notes                                                                       |
-|--------------|------|-----------------------------------------------------------------------------|
+| Column       | Type | Notes                                                                             |
+| ------------ | ---- | --------------------------------------------------------------------------------- |
 | `uuid`       | TEXT | Primary key. 32 lowercase hex digits, without dashes, as Mojang's API returns it. |
-| `name`       | TEXT | The player's username. Compared without regard to case.                     |
-| `created_at` | TEXT | When the player was first stored, in UTC.                                   |
-| `updated_at` | TEXT | When the username last changed, in UTC.                                     |
+| `name`       | TEXT | The player's username. Compared without regard to case.                           |
+| `created_at` | TEXT | When the player was first stored, in UTC.                                         |
+| `updated_at` | TEXT | When the username last changed, in UTC.                                           |
 
 Players can change their username, so the UUID is the key, and `upsert_player()` replaces the stored name each time it is called.
 
@@ -34,7 +34,7 @@ Players can change their username, so the UUID is the key, and `upsert_player()`
 One row per downloaded texture. Both tables have the same columns, except that only skins have a `model`.
 
 | Column        | Type    | Notes                                                                 |
-|---------------|---------|-----------------------------------------------------------------------|
+| ------------- | ------- | --------------------------------------------------------------------- |
 | `player_uuid` | TEXT    | The owning player. Deleting the player deletes their textures.        |
 | `idx`         | INTEGER | Counts up from 0 per player. The primary key is `(player_uuid, idx)`. |
 | `hash`        | TEXT    | The texture hash from Mojang's texture URL.                           |
@@ -62,17 +62,17 @@ with db_session() as conn:
 
 Every method runs inside the session's transaction, so if anything in the block fails, none of its changes are saved.
 
-| Method | Returns |
-|--------|---------|
-| `upsert_player(uuid, name)` | The stored `Player`, adding it or updating its name. UUIDs may include dashes. |
-| `player(uuid)` / `find_player(name)` | The matching `Player`, or `None`. Name lookups ignore case. |
-| `players()` | Every `Player`, sorted by name. |
-| `delete_player(uuid)` | Whether the player existed. Their skins and capes are deleted too, but not their image files. |
-| `add_skin(uuid, hash, path, model)` | The new `Skin`, numbered one past the player's newest. |
-| `skins(uuid)` / `skin(uuid, index)` / `latest_skin(uuid)` | The player's skins oldest first, one by index (`-1` for the newest), or the newest. |
-| `find_skin(uuid, hash)` | The newest skin with that texture hash, or `None`. Use it to skip a download that is already stored. |
-| `add_cape`, `capes`, `latest_cape`, `find_cape` | The same, for capes. |
-| `import_legacy(data)` | The `Player` stored from a legacy player file. See below. |
+| Method                                                    | Returns                                                                                              |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `upsert_player(uuid, name)`                               | The stored `Player`, adding it or updating its name. UUIDs may include dashes.                       |
+| `player(uuid)` / `find_player(name)`                      | The matching `Player`, or `None`. Name lookups ignore case.                                          |
+| `players()`                                               | Every `Player`, sorted by name.                                                                      |
+| `delete_player(uuid)`                                     | Whether the player existed. Their skins and capes are deleted too, but not their image files.        |
+| `add_skin(uuid, hash, path, model)`                       | The new `Skin`, numbered one past the player's newest.                                               |
+| `skins(uuid)` / `skin(uuid, index)` / `latest_skin(uuid)` | The player's skins oldest first, one by index (`-1` for the newest), or the newest.                  |
+| `find_skin(uuid, hash)`                                   | The newest skin with that texture hash, or `None`. Use it to skip a download that is already stored. |
+| `add_cape`, `capes`, `latest_cape`, `find_cape`           | The same, for capes.                                                                                 |
+| `import_legacy(data)`                                     | The `Player` stored from a legacy player file. See below.                                            |
 
 Records are frozen dataclasses: `Player`, `Skin`, and `Cape`. `Skin.model` is a `SkinModel` enum member.
 
@@ -98,8 +98,8 @@ The legacy SR GUI skin utility stored each player in `playerdata/<name>/<name>_D
 {
     "UUID": "069a79f444e94726a5befca90e38aaf5",
     "NAME": "Notch",
-    "SKINS": [{"index": 0, "path": "...", "hash": "...", "model": "0"}],
-    "CAPES": [{"index": 0, "path": "...", "hash": "...", "exists": true}]
+    "SKINS": [{ "index": 0, "path": "...", "hash": "...", "model": "0" }],
+    "CAPES": [{ "index": 0, "path": "...", "hash": "...", "exists": true }]
 }
 ```
 

@@ -2,8 +2,8 @@
 title: SACR 7.4.1
 description: Overview of SACR 7.4.1 documentation.
 sidebar:
-  label: Overview
-  order: 0
+    label: Overview
+    order: 0
 ---
 
 <div class="sacr-logo-slot">

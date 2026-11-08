@@ -2,8 +2,8 @@
 title: Sakura Rig Utilities
 description: Documentation for the Sedaia Rig Interfaces Blender extension.
 sidebar:
-  label: Overview
-  order: 0
+    label: Overview
+    order: 0
 ---
 
 Sedaia Rig Interfaces is a modular Blender extension for Sakura rig workflows, including rig management, skin tools, and rig-specific controls.

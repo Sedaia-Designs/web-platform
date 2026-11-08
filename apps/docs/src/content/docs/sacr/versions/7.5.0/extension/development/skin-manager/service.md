@@ -2,8 +2,8 @@
 title: Skin Manager service
 description: How core/skin_manager.py syncs, stores, loads, and purges player skins for the Skin Manager operators.
 sidebar:
-  label: Skin Manager service
-  order: 1
+    label: Skin Manager service
+    order: 1
 ---
 
 :::caution[Beta]
@@ -56,24 +56,24 @@ The database stores these paths relative to the player data folder. Players impo
 
 `route(has_local, online, prompt)` is a pure function that decides what the router operator does with the username on the rig:
 
-| Player stored | Online Access | Prompt preference | `Route` |
-|---|---|---|---|
-| Yes | On | On | `PROMPT`: ask whether to load, check for a new skin, or purge |
-| Yes | On | Off | `LOAD`: apply the newest stored skin |
-| Yes | Off | Either | `LOAD` |
-| No | On | Either | `DOWNLOAD`: sync and apply |
-| No | Off | Either | `OFFLINE_ERROR`: nothing can be done |
+| Player stored | Online Access | Prompt preference | `Route`                                                       |
+| ------------- | ------------- | ----------------- | ------------------------------------------------------------- |
+| Yes           | On            | On                | `PROMPT`: ask whether to load, check for a new skin, or purge |
+| Yes           | On            | Off               | `LOAD`: apply the newest stored skin                          |
+| Yes           | Off           | Either            | `LOAD`                                                        |
+| No            | On            | Either            | `DOWNLOAD`: sync and apply                                    |
+| No            | Off           | Either            | `OFFLINE_ERROR`: nothing can be done                          |
 
 `find_local(name)` gives `has_local`. It returns the stored player with that name if they have at least one skin. Names are matched as they were at the last sync.
 
 ## Methods
 
-| Method | What it does |
-|---|---|
-| `await sync(name)` | Fetches the player's current skin and cape, downloads only textures that are not stored yet, and stores the player, skin, and cape. Returns a `SyncResult(player, skin, cape, downloaded)` |
-| `selection(uuid, index=-1)` | Returns a `Selection(path, model)` for the stored skin at `index`, or the newest skin for `-1` |
-| `purge(uuid, backup)` | Deletes the player's rows, then moves their folders to the purged folder (`backup=True`) or deletes them. Returns whether the player was stored |
-| `import_legacy_dir(folder)` | Imports every legacy `<name>/<name>_Data.json` file under `folder`. Returns an `ImportReport(imported, failed)` |
+| Method                      | What it does                                                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `await sync(name)`          | Fetches the player's current skin and cape, downloads only textures that are not stored yet, and stores the player, skin, and cape. Returns a `SyncResult(player, skin, cape, downloaded)` |
+| `selection(uuid, index=-1)` | Returns a `Selection(path, model)` for the stored skin at `index`, or the newest skin for `-1`                                                                                             |
+| `purge(uuid, backup)`       | Deletes the player's rows, then moves their folders to the purged folder (`backup=True`) or deletes them. Returns whether the player was stored                                            |
+| `import_legacy_dir(folder)` | Imports every legacy `<name>/<name>_Data.json` file under `folder`. Returns an `ImportReport(imported, failed)`                                                                            |
 
 ### Syncing
 
@@ -98,20 +98,20 @@ Each file is imported in its own transaction, so one bad file never blocks the r
 
 The Skin Manager operators in `features/skin_manager/operators/` are thin wrappers around these methods. See [Blender IDs](/sacr/versions/7.5.0/extension/development/blender-ids/#skin-manager) for their idnames and properties.
 
-| Operator | Calls |
-|---|---|
-| `ROUTER` | `find_local()` and `route()`, then `LOAD` or `ADD` |
-| `ADD` | `sync()`, then `LOAD` with the synced skin's index |
-| `LOAD` | `find_local()` and `selection()`, then applies the skin |
-| `PURGE` | `find_local()` and `purge()`, then `ADD` |
-| `IMPORT_LEGACY` | `import_legacy_dir()` |
+| Operator        | Calls                                                   |
+| --------------- | ------------------------------------------------------- |
+| `ROUTER`        | `find_local()` and `route()`, then `LOAD` or `ADD`      |
+| `ADD`           | `sync()`, then `LOAD` with the synced skin's index      |
+| `LOAD`          | `find_local()` and `selection()`, then applies the skin |
+| `PURGE`         | `find_local()` and `purge()`, then `ADD`                |
+| `IMPORT_LEGACY` | `import_legacy_dir()`                                   |
 
 ### Downloading without freezing Blender
 
 When `ADD` is run from the UI, the download happens in the background:
 
 - `sync()` runs on a worker thread through a [`BackgroundTask`](#background-tasks), so Blender stays responsive.
-- A modal operator checks the worker every 0.1 seconds. It shows progress in the status bar, for example *Skin Manager: Downloading MamaKitty19's skin... (Esc to cancel)*, and redraws the Skin Manager panel.
+- A modal operator checks the worker every 0.1 seconds. It shows progress in the status bar, for example _Skin Manager: Downloading MamaKitty19's skin... (Esc to cancel)_, and redraws the Skin Manager panel.
 - **Esc** cancels the download. Nothing is written, and no files are left behind.
 - When the download finishes, the skin is applied to the rig it was started on, even if the selection changed meanwhile. If that rig was deleted, or its username changed, the skin is saved but not applied.
 - Only one download runs at a time. While one runs, `ROUTER`, `ADD`, and `PURGE` are disabled, and their tooltip says why. `LOAD` stays available.
@@ -137,7 +137,7 @@ Every bone and node is checked before anything changes, so a rig with a missing 
 unsubscribe = manager.subscribe(lambda stage, name: print(stage, name))
 ```
 
-`stage_progress(stage)` turns a stage into a value from 0 to 1 for a progress bar, and `stage_text(stage, name)` gives a short message such as *Downloading MamaKitty19's skin*.
+`stage_progress(stage)` turns a stage into a value from 0 to 1 for a progress bar, and `stage_text(stage, name)` gives a short message such as _Downloading MamaKitty19's skin_.
 
 `sync(name, should_cancel=...)` takes an optional function that is checked before each stage and before anything is saved. Once it returns `True`, the sync stops with `SyncCancelledError`, writes no rows, and removes any files it downloaded.
 
@@ -160,28 +160,28 @@ if task.done():
     result = task.result()  # Returns the SyncResult or re-raises the worker's error
 ```
 
-| Method | What it does |
-|---|---|
-| `start(make_coro)` | Runs `make_coro()` on a new daemon thread |
-| `publish(event)` | Queues an event for the main thread. Safe to call from any thread |
-| `drain()` | Returns every queued event, oldest first |
-| `cancel()`, `cancelled()` | Sets and reads the cancel flag |
-| `done()`, `wait(timeout)` | Checks, or waits for, the end of the work |
-| `result()` | Returns the value, or raises the worker's exception on the calling thread |
+| Method                    | What it does                                                              |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `start(make_coro)`        | Runs `make_coro()` on a new daemon thread                                 |
+| `publish(event)`          | Queues an event for the main thread. Safe to call from any thread         |
+| `drain()`                 | Returns every queued event, oldest first                                  |
+| `cancel()`, `cancelled()` | Sets and reads the cancel flag                                            |
+| `done()`, `wait(timeout)` | Checks, or waits for, the end of the work                                 |
+| `result()`                | Returns the value, or raises the worker's exception on the calling thread |
 
 A thread that is waiting on a network request cannot be stopped from outside, so `cancel()` only takes effect at the work's next check. The request timeout limits how long that can take.
 
 ## Errors
 
-| Error | Raised when |
-|---|---|
-| `DefaultSkinError` | The player uses a default skin, so there is nothing to download |
-| `SyncCancelledError` | A sync was cancelled, for example with Esc |
-| `SkinNotStoredError` | `selection()` asks for a skin that is not stored |
-| `MissingTextureError` | A stored skin's file is gone. Syncing again downloads it |
+| Error                                                      | Raised when                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `DefaultSkinError`                                         | The player uses a default skin, so there is nothing to download                                  |
+| `SyncCancelledError`                                       | A sync was cancelled, for example with Esc                                                       |
+| `SkinNotStoredError`                                       | `selection()` asks for a skin that is not stored                                                 |
+| `MissingTextureError`                                      | A stored skin's file is gone. Syncing again downloads it                                         |
 | `PlayerNotFoundError`, `MojangFormatError`, `NetworkError` | See the [Mojang adapter](/sacr/versions/7.5.0/extension/development/skin-manager/mojang/#errors) |
-| `SchemaVersionError` | The database was written by a newer version of the extension |
-| `OSError` | A file could not be written, moved, or deleted |
+| `SchemaVersionError`                                       | The database was written by a newer version of the extension                                     |
+| `OSError`                                                  | A file could not be written, moved, or deleted                                                   |
 
 The first four share the base class `SkinManagerError`, so an operator can catch them together.
 

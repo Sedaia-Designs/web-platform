@@ -2,8 +2,8 @@
 title: Architecture
 description: How the rig extension's source is organized, and the rules each package follows.
 sidebar:
-  label: Architecture
-  order: 0
+    label: Architecture
+    order: 0
 ---
 
 :::caution[Beta]
@@ -14,18 +14,18 @@ The extension lives at the root of the [Advanced-Character-Rig repository](https
 
 ## Layout
 
-| Path                     | Contents                                                                                       |
-|--------------------------|------------------------------------------------------------------------------------------------|
-| `blender_manifest.toml`  | The extension's identity, permissions, and build exclusions. The source of truth for its ID.   |
-| `__init__.py`            | Entry point. Calls `modules.register()` and `modules.unregister()`.                            |
-| `modules.py`             | Loads and registers the top-level packages in dependency order.                                |
-| `core/`                  | Python that does not use Blender. Never imports `bpy`.                                         |
-| `preferences/`           | Add-on preferences, the extension's package name, and its storage paths.                       |
-| `operators/`             | Operators shared by more than one feature.                                                     |
-| `panels/`                | Panels and draw helpers shared by more than one feature.                                       |
-| `features/`              | Complete features, one subpackage each.                                                        |
-| `tests/`                 | Tests for `core/` that run without Blender.                                                    |
-| `lib/`                   | The rig `.blend` file and its source assets.                                                   |
+| Path                    | Contents                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `blender_manifest.toml` | The extension's identity, permissions, and build exclusions. The source of truth for its ID. |
+| `__init__.py`           | Entry point. Calls `modules.register()` and `modules.unregister()`.                          |
+| `modules.py`            | Loads and registers the top-level packages in dependency order.                              |
+| `core/`                 | Python that does not use Blender. Never imports `bpy`.                                       |
+| `preferences/`          | Add-on preferences, the extension's package name, and its storage paths.                     |
+| `operators/`            | Operators shared by more than one feature.                                                   |
+| `panels/`               | Panels and draw helpers shared by more than one feature.                                     |
+| `features/`             | Complete features, one subpackage each.                                                      |
+| `tests/`                | Tests for `core/` that run without Blender.                                                  |
+| `lib/`                  | The rig `.blend` file and its source assets.                                                 |
 
 ### Registration order
 
@@ -40,32 +40,32 @@ The extension lives at the root of the [Advanced-Character-Rig repository](https
 
 `core/` holds logic that can run and be tested in plain Python. Blender-derived values, such as paths from `bpy.utils.extension_path_user`, are passed in as arguments rather than looked up inside `core/`.
 
-| Module             | Provides                                                                                                   |
-|--------------------|------------------------------------------------------------------------------------------------------------|
-| `core/ids.py`      | `ID_PREFIX` and the `ID` class that builds operator, panel, menu, and UI-list idnames.                     |
-| `core/rigs.py`     | `matches_rig_id()`, used by panel `poll()` methods to recognize a rig.                                     |
+| Module                 | Provides                                                                                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/ids.py`          | `ID_PREFIX` and the `ID` class that builds operator, panel, menu, and UI-list idnames.                                                                                             |
+| `core/rigs.py`         | `matches_rig_id()`, used by panel `poll()` methods to recognize a rig.                                                                                                             |
 | `core/skin_targets.py` | `SkinTarget` and the shared `registry` that tell the Skin Manager where each rig keeps its skin data. See [Rig targets](/sacr/versions/7.5.0/extension/development/skin-targets/). |
-| `core/mojang.py`   | `MojangURL` endpoints and the allowed texture host. The Mojang API adapter is being written.               |
-| `core/skin_manager.py` | `Route`, the router's possible decisions. The Skin Manager workflow is being written.                  |
-| `core/images.py`   | `is_packed()`, whether an image has packed data.                                                           |
-| `core/lookup.py`   | `lookup_name()`, the first item whose name contains a string.                                              |
-| `core/sql.py`      | The `SQLite` connection factory. See [SQLite connections](/sacr/versions/7.5.0/extension/development/database/sqlite/). |
-| `core/network.py`  | `HTTPClient`, for HTTPS JSON lookups and file downloads. See [Network client](/sacr/versions/7.5.0/extension/development/skin-manager/network/). |
-| `core/databases/`  | One table-set module per feature, plus shared schema versioning. See [Database](/sacr/versions/7.5.0/extension/development/database/). |
+| `core/mojang.py`       | `MojangURL` endpoints and the allowed texture host. The Mojang API adapter is being written.                                                                                       |
+| `core/skin_manager.py` | `Route`, the router's possible decisions. The Skin Manager workflow is being written.                                                                                              |
+| `core/images.py`       | `is_packed()`, whether an image has packed data.                                                                                                                                   |
+| `core/lookup.py`       | `lookup_name()`, the first item whose name contains a string.                                                                                                                      |
+| `core/sql.py`          | The `SQLite` connection factory. See [SQLite connections](/sacr/versions/7.5.0/extension/development/database/sqlite/).                                                            |
+| `core/network.py`      | `HTTPClient`, for HTTPS JSON lookups and file downloads. See [Network client](/sacr/versions/7.5.0/extension/development/skin-manager/network/).                                   |
+| `core/databases/`      | One table-set module per feature, plus shared schema versioning. See [Database](/sacr/versions/7.5.0/extension/development/database/).                                             |
 
 ### Design patterns
 
 Code in `core/` is built from seven design patterns, and each class or module names the one it follows in its docstring:
 
-| Pattern   | Use it for                                                                       | Example in `core/`                                  |
-|-----------|----------------------------------------------------------------------------------|-----------------------------------------------------|
-| Builder   | Objects with many options, set through chained `set_*` methods.                  | `HTTPClient`, `SQLite`                              |
-| Factory   | One place that creates configured objects, connections, or IDs.                  | `SQLite.connect()` and `session()`, `ID`            |
-| Facade    | A small, task-shaped API in front of SQL, HTTP, or a file format.                | `SkinDatabase`                                      |
-| Adapter   | Converting outside data and errors into project types at the boundary.           | `parse_legacy()`, `urlopen_opener()`                 |
-| Strategy  | Swappable behaviour passed in as a callable or `Protocol`, instead of type flags. | `HTTPClient.set_opener()`                           |
-| Observer  | Notifying subscribers through callbacks instead of calling the consumer.         | none yet                                            |
-| Singleton | State that must exist once per process. A module-level instance, never a metaclass. | `skin_targets.registry`                         |
+| Pattern   | Use it for                                                                          | Example in `core/`                       |
+| --------- | ----------------------------------------------------------------------------------- | ---------------------------------------- |
+| Builder   | Objects with many options, set through chained `set_*` methods.                     | `HTTPClient`, `SQLite`                   |
+| Factory   | One place that creates configured objects, connections, or IDs.                     | `SQLite.connect()` and `session()`, `ID` |
+| Facade    | A small, task-shaped API in front of SQL, HTTP, or a file format.                   | `SkinDatabase`                           |
+| Adapter   | Converting outside data and errors into project types at the boundary.              | `parse_legacy()`, `urlopen_opener()`     |
+| Strategy  | Swappable behaviour passed in as a callable or `Protocol`, instead of type flags.   | `HTTPClient.set_opener()`                |
+| Observer  | Notifying subscribers through callbacks instead of calling the consumer.            | none yet                                 |
+| Singleton | State that must exist once per process. A module-level instance, never a metaclass. | `skin_targets.registry`                  |
 
 Pick the pattern that fits the problem; never add classes or layers only to use one. Code that genuinely fits none is allowed: pure functions, constants, enums, and dataclasses need no justification, and anything else says why in its docstring. Blender code (operators, panels, menus) is outside this rule.
 
@@ -121,10 +121,10 @@ A feature is a complete piece of functionality in `features/<feature>/`, such as
 
 Rig-specific names (bones, properties, materials, nodes, and the rig ID) live as `StrEnum`s in the rig feature's own `constants.py`, for example `features/SACR_R7_UI3/constants.py`. Other features never hard-code them. A rig feature that supports the Skin Manager registers a [rig target](/sacr/versions/7.5.0/extension/development/skin-targets/) built from those enums instead.
 
-| Feature                    | Status                                                                                  |
-|----------------------------|-----------------------------------------------------------------------------------------|
-| `features/SACR_R7_UI3/`    | Registered. The [rig panels](/sacr/versions/7.5.0/extension/rig-panels/) for SACR R7.5, and the rig's Skin Manager target. |
-| `features/skin_manager/`   | Registered, namespace `SKINS`. Works with any rig that registers a target. Its operators are placeholders while the skin manager is written. |
+| Feature                  | Status                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `features/SACR_R7_UI3/`  | Registered. The [rig panels](/sacr/versions/7.5.0/extension/rig-panels/) for SACR R7.5, and the rig's Skin Manager target.                   |
+| `features/skin_manager/` | Registered, namespace `SKINS`. Works with any rig that registers a target. Its operators are placeholders while the skin manager is written. |
 
 ## Preferences
 

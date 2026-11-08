@@ -2,8 +2,8 @@
 title: Database
 description: The extension's shared SQLite database, the core layers every feature uses to store data in it, and how to add tables for a new feature.
 sidebar:
-  label: Overview
-  order: 0
+    label: Overview
+    order: 0
 ---
 
 :::caution[Beta]
@@ -18,13 +18,13 @@ None of these layers import `bpy`, so they are tested in plain Python.
 
 Each layer only talks to the one below it:
 
-| Layer               | Code                          | What it does                                                                   |
-|---------------------|-------------------------------|--------------------------------------------------------------------------------|
-| Feature operators   | for example `features/skin_manager/` | Open a session, call a table set, and apply the result to Blender.       |
-| Table sets          | `core/databases/<feature>.py` | One Facade class per feature, such as `SkinDatabase`. The only code that writes SQL. |
-| Schema versions     | `core/databases/schema.py`    | Creates each feature's tables and records their version.                       |
-| Connections         | `core/sql.py`                 | The `SQLite` connection factory. See [SQLite connections](/sacr/versions/7.5.0/extension/development/database/sqlite/). |
-| Blender path lookup | `preferences/access.py`       | Finds `sakura.sqlite3` in the extension's storage and opens sessions on it.    |
+| Layer               | Code                                 | What it does                                                                                                            |
+| ------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Feature operators   | for example `features/skin_manager/` | Open a session, call a table set, and apply the result to Blender.                                                      |
+| Table sets          | `core/databases/<feature>.py`        | One Facade class per feature, such as `SkinDatabase`. The only code that writes SQL.                                    |
+| Schema versions     | `core/databases/schema.py`           | Creates each feature's tables and records their version.                                                                |
+| Connections         | `core/sql.py`                        | The `SQLite` connection factory. See [SQLite connections](/sacr/versions/7.5.0/extension/development/database/sqlite/). |
+| Blender path lookup | `preferences/access.py`              | Finds `sakura.sqlite3` in the extension's storage and opens sessions on it.                                             |
 
 Operators never build SQL or resolve the database path themselves:
 
@@ -42,9 +42,9 @@ A table set works on the connection it is given and never opens one itself. Seve
 
 ## Table sets
 
-| Module                       | Tables                                    | Page                                                                |
-|------------------------------|-------------------------------------------|---------------------------------------------------------------------|
-| `core/databases/skins.py`    | `skin_players`, `skin_skins`, `skin_capes` | [Skin tables](/sacr/versions/7.5.0/extension/development/database/skins/)      |
+| Module                    | Tables                                     | Page                                                                      |
+| ------------------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
+| `core/databases/skins.py` | `skin_players`, `skin_skins`, `skin_capes` | [Skin tables](/sacr/versions/7.5.0/extension/development/database/skins/) |
 
 Every table name starts with its feature's prefix, such as `skin_`, so features cannot collide in the shared file.
 
@@ -52,10 +52,10 @@ Every table name starts with its feature's prefix, such as `skin_`, so features 
 
 Each feature's tables have their own version, stored as one row of a shared `schema_versions` table:
 
-| Column    | Type    | Notes                                         |
-|-----------|---------|-----------------------------------------------|
+| Column    | Type    | Notes                                                           |
+| --------- | ------- | --------------------------------------------------------------- |
 | `name`    | TEXT    | Primary key. The feature's schema name, such as `skin_manager`. |
-| `version` | INTEGER | The version of that feature's tables.         |
+| `version` | INTEGER | The version of that feature's tables.                           |
 
 Because each feature is versioned separately, one feature's tables can change without touching another's.
 

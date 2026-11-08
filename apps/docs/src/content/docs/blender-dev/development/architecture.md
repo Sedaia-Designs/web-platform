@@ -2,7 +2,7 @@
 title: Architecture overview
 description: Learn how Blender Development connects PyCharm services, persisted state, and its bundled Blender runtime.
 sidebar:
-  order: 2
+    order: 2
 ---
 
 Blender Development combines IntelliJ Platform extension points with project services and a bundled Python runtime executed inside Blender.
@@ -18,7 +18,7 @@ Blender Development combines IntelliJ Platform extension points with project ser
 ## Service boundaries
 
 | Responsibility                                    | Scope                                              |
-|---------------------------------------------------|----------------------------------------------------|
+| ------------------------------------------------- | -------------------------------------------------- |
 | Build commands and launch Blender                 | Project                                            |
 | Discover Blender installations                    | Project scan with application-level cached results |
 | Persist launch and runtime settings               | Project                                            |
@@ -41,10 +41,10 @@ The state-flow refactor uses three configuration interfaces with distinct lifeti
 The following matrix is the ownership contract for UI surfaces. **Read and write** means the surface may issue mutations
 through the owning service; **read only** means it may observe snapshots but must not change that backend.
 
-| Surface                 | `PluginConfig`                  | `ProjectConfig` | `BlenderVersionCache` |
-|-------------------------|---------------------------------|-----------------|-----------------------|
+| Surface                 | `PluginConfig`                   | `ProjectConfig` | `BlenderVersionCache` |
+| ----------------------- | -------------------------------- | --------------- | --------------------- |
 | Project Blender Manager | Read detected installations only | Read and write  | No direct access      |
-| Global Settings         | Read and write                  | No access       | Read and write        |
+| Global Settings         | Read and write                   | No access       | Read and write        |
 
 Project Blender Manager may use application configuration to present detected executable choices, but global paths and
 installation policy remain owned by Settings. Project-specific executable selection, launch behavior, and source-layout

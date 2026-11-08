@@ -2,8 +2,8 @@
 title: Blender Dev 1.0.0-beta.4 changelog (upcoming)
 description: Planned changes for Blender Dev 1.0.0-beta.4.
 sidebar:
-  label: Changelog
-  order: 2
+    label: Changelog
+    order: 2
 ---
 
 > Target release: Blender Dev 1.0.0-beta.4

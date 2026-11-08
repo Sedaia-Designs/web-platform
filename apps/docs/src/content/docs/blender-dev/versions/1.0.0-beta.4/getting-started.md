@@ -2,8 +2,8 @@
 title: Getting Started
 description: How to install Blender Development for PyCharm and begin a new project
 sidebar:
-  label: Getting Started
-  order: 1
+    label: Getting Started
+    order: 1
 ---
 
 ## Prerequisites
@@ -40,9 +40,9 @@ To Create a Blender Extension project, ensure that you've followed [Installation
 1. Open PyCharm and create a new project.
 2. Choose the **Blender Project** project type in the left sidebar.
 3. Choose whether you want an Add-on or Extension
-   - Extension generates the `blender-manifest` required for the extension platform post Blender 4.2
+    - Extension generates the `blender-manifest` required for the extension platform post Blender 4.2
 4. Configure the project's Python environment and Blender SDK. The Plugin will recommend the appropriate Interpreter version based on your selected Blender SDK.
-   - For Advanced options such as addon_id, min/max blender version, tags, website, and permissions, scroll all the way down to the bottom of the Wizard and expand `Advanced Settings`
+    - For Advanced options such as addon_id, min/max blender version, tags, website, and permissions, scroll all the way down to the bottom of the Wizard and expand `Advanced Settings`
 5. Once configured, create the project and begin development
 
 ## Project Structure

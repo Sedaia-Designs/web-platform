@@ -2,7 +2,7 @@
 title: Sakura Character Rig
 description: Find the current SACR release, in-development documentation, and historical release notes.
 sidebar:
-  label: Overview
+    label: Overview
 ---
 
 Start with the current release or follow the version in development. Each version keeps its own guides and changelog.

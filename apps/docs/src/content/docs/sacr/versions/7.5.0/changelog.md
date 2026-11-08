@@ -2,8 +2,8 @@
 title: SACR 7.5.0 changelog (upcoming)
 description: Unreleased SACR 7.5.0 release notes.
 sidebar:
-  label: Changelog
-  order: 1
+    label: Changelog
+    order: 1
 ---
 
 :::caution[Beta]
@@ -43,12 +43,12 @@ additional backend integration with the Rig UI.
 - Remodeled the head bone shape with thinner, fully three-dimensional wires.
 - Simplified armor material names to identify only their armor section.
 - Made the eyebrow Thickness shape key pixel-consistent.
-  - Changed its range to `0.1`–`1.0`.
-  - Made a value of `1.0` produce a one-pixel-thick eyebrow.
-  - Changed the associated custom property to represent pixels.
+    - Changed its range to `0.1`–`1.0`.
+    - Made a value of `1.0` produce a one-pixel-thick eyebrow.
+    - Changed the associated custom property to represent pixels.
 - Made the eyebrow Depth shape key pixel-consistent.
-  - Set its upper limit to `0.5`.
-  - Updated its custom property and aligned the mesh state to pixels.
+    - Set its upper limit to `0.5`.
+    - Updated its custom property and aligned the mesh state to pixels.
 - Subdivided the No Face head and updated its UVs to support extrusion.
 - Replaced the eyebrow shader's legacy SACR BSDF with the Sakura Minecraft BSDF.
 
@@ -74,12 +74,12 @@ The **Sakura Character Rig Interface** extension that ships with SACR 7.5.0.
 - Added R7.5 face controls for eyebrows, irises, scleras, and mouth settings.
 - Added R7.5 control-group visibility controls for face and body rig collections.
 - Added the **Skin Manager** in a new **Skins** tab of the 3D Viewport sidebar. Enter a Minecraft Java Edition username and click **Change Skin** to download and apply that player's skin.
-  - Skins download in the background with a progress bar, so Blender stays responsive. Press Esc to cancel.
-  - A skin that is already saved is never downloaded again. When a saved player is entered, a menu offers **Load Saved Skin**, **Check for New Skin**, **Back Up and Purge**, and **Purge**.
-  - Saved skins load without Online Access.
-  - **Saved Skins** lists every skin saved for a player, and loads any of them.
-  - **Sync Arm Type** sets the rig's Arm Type from the skin's model, and **Set Rig Name to Username** renames the rig, and its default collection, to `<username> - SACR R7.5.0`.
-  - The applied skin is packed into the `.blend` file.
+    - Skins download in the background with a progress bar, so Blender stays responsive. Press Esc to cancel.
+    - A skin that is already saved is never downloaded again. When a saved player is entered, a menu offers **Load Saved Skin**, **Check for New Skin**, **Back Up and Purge**, and **Purge**.
+    - Saved skins load without Online Access.
+    - **Saved Skins** lists every skin saved for a player, and loads any of them.
+    - **Sync Arm Type** sets the rig's Arm Type from the skin's model, and **Set Rig Name to Username** renames the rig, and its default collection, to `<username> - SACR R7.5.0`.
+    - The applied skin is packed into the `.blend` file.
 - Added **Import Legacy Player Data** to the preferences, which imports player files saved by the legacy SR GUI skin utility.
 - Added **Copy Debug Info** to the preferences. It copies the extension, rig, Blender, render engine, database, Python, and system versions to the clipboard as a JSON block, ready to paste into a bug report. It includes no file paths or personal data.
 - Added a SQLite database, `sakura.sqlite3`, in the extension's storage folder. The Skin Manager keeps its player and skin records there instead of one `<name>_Data.json` file per player. Downloaded skins are stored in `playerdata/`, one folder per player, so a player who changes their name keeps their saved skins.
