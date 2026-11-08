@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { redirectToCdn } from '../../lib/cdn-redirect';
+import { redirectToCdn } from '~/lib/cdn-redirect.ts';
 
 export const prerender = false;
 
