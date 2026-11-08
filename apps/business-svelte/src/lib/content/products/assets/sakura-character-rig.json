@@ -13,7 +13,10 @@
         "body": [
             [
                 "Sakura's Character Rig, better known as SACR, is a lightweight, advanced, mesh-deform based Minecraft Character Rig that offers great customizability while also being light enough to run on lower end systems. Started as a small project in 2020, SACR has grown into a very capable animation rig, used by ",
-                { "text": "Frostlight Studios", "href": "https://www.youtube.com/@frostlightstudios1081" },
+                {
+                    "text": "Frostlight Studios",
+                    "href": "https://www.youtube.com/@frostlightstudios1081"
+                },
                 " and my own projects."
             ]
         ]
@@ -42,7 +45,10 @@
                 "href": "https://docs.sedaia-designs.org/sacr/versions/7-4-1/getting-started/"
             },
             " or browse the ",
-            { "text": "Sakura Character Rig documentation", "href": "https://docs.sedaia-designs.org/sacr/" },
+            {
+                "text": "Sakura Character Rig documentation",
+                "href": "https://docs.sedaia-designs.org/sacr/"
+            },
             "."
         ]
     ],

@@ -10,7 +10,7 @@
         description,
         image = '/creations/2025/renders/birthday-overlook/preview.webp',
         releaseDate,
-        credit = "Birthday Overlook"
+        credit = 'Birthday Overlook',
     }: {
         eyebrow: string;
         title: string;
@@ -19,7 +19,7 @@
         image?: string;
         /** Planned publishing date as `YYYY-MM-DD` */
         releaseDate?: string;
-        credit?: string,
+        credit?: string;
     } = $props();
 
     const formattedDate = $derived(
