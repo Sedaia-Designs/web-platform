@@ -9,7 +9,7 @@ sidebar:
 SACR's skin system is a robust, asynchronous system backed by SQLite. The SQLite database stores text records of all skins and usernames.
 
 :::note
-The skin manager is still being written. Its storage and network layers exist and are tested, but it has no panel yet.
+The skin manager is still being written. Its storage, network, Mojang, and service layers exist and are tested, but it has no panel yet.
 :::
 
 ## How it fits together
@@ -19,7 +19,9 @@ Each player is stored once, keyed by their Minecraft UUID, with their current us
 | Layer    | Code                                       | Page                                                                 |
 |----------|--------------------------------------------|----------------------------------------------------------------------|
 | Storage  | `core/databases/skins.py` (`SkinDatabase`) | [Skin tables](/sacr/versions/7.5.0/extension/database/skins/) |
+| Workflow | `core/skin_manager.py` (`SkinManager`)   | [Skin Manager service](/sacr/versions/7.5.0/extension/skin-system/service/) |
 | Downloads | `core/network.py` (`HTTPClient`)          | [Network client](/sacr/versions/7.5.0/extension/skin-system/network/) |
+| Mojang   | `core/mojang.py` (`MojangClient`)          | [Mojang adapter](/sacr/versions/7.5.0/extension/skin-system/mojang/) |
 | Blender  | `features/skin_manager/`                   | [Blender IDs](/sacr/versions/7.5.0/extension/development/blender-ids/#skin-manager) |
 
 None of the `core/` layers import `bpy`, so they are tested in plain Python. The operators in `features/skin_manager/` connect them to the rig.
