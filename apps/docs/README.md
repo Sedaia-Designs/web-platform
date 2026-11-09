@@ -1,6 +1,6 @@
 # Sedaia Docs
 
-Product documentation for Sakura Character Rig (SACR), Blender Dev, and Sakura Rig Utilities, built with Astro 7 and Starlight for Cloudflare Workers. It is the `@sedaia/docs` project in this Nx workspace. The public site is `https://docs.sedaia-designs.org`.
+Product documentation for Sakura Character Rig (SACR), Blender Dev, and Sakura Rig Utilities, built with Astro 7 and Starlight and deployed on Vercel. It is the `@sedaia/docs` project in this Nx workspace. The public site is `https://docs.sedaia-designs.org`.
 
 ## Local development
 
@@ -13,22 +13,15 @@ Install dependencies once with `pnpm install` at the repository root; this app h
 | Type and content diagnostics (`astro check`) | `npx nx run @sedaia/docs:typecheck`   |
 | Lint                                         | `npx nx run @sedaia/docs:eslint:lint` |
 
-`typecheck` depends on `build` in Nx because both regenerate `.astro/` and collide when run in parallel. After a build, `npx wrangler dev --config dist/server/wrangler.json` from this directory runs the built Worker locally. Do not use `preview` to check Worker specific routing.
+`typecheck` depends on `build` in Nx because both regenerate `.astro/` and collide when run in parallel. The build writes the Vercel Build Output to `.vercel/output/` (static pages, the Pagefind index, and one function); Nx caches that folder. The redirects and the `/v1` proxy in `vercel.json` only run on Vercel, so check them on a preview deployment, or with `vercel dev` from this directory once the project is linked. `preview` does not apply them.
 
-### MDX and the Worker build
-
-Rendering `.mdx` pages pulls Sätteri, Astro's Markdown processor, into the Worker bundle through its browser entry, which imports `@bruits/satteri-wasm32-wasi`. Two settings keep that working:
-
-- The root `pnpm-workspace.yaml` sets `supportedArchitectures.cpu` to include `wasm32`, so pnpm installs the WASI package; without it the server build fails to resolve the import.
-- `astro.config.mjs` sets the Cloudflare adapter's `prerenderEnvironment: 'node'`, because the WASI build cannot run inside workerd during prerendering.
-
-Remove both only after confirming an MDX page still builds without them.
+The root `pnpm-workspace.yaml` overrides `@emnapi/core` and `@emnapi/runtime` to 1.x. Without that, the 2.0 beta that `@astrojs/vercel` brings in reaches `@astrojs/check` and crashes `typecheck`.
 
 ## Write documentation
 
 Pages live in `src/content/docs/` as Markdown. Each file needs a `title` and should have a `description` in its frontmatter. The root page is `src/pages/index.astro`. Add SACR pages under `src/content/docs/sacr/`, Blender Dev pages under `src/content/docs/blender-dev/`, and Sakura Rig Utilities pages under `src/content/docs/rig-utilities/`. Version-specific pages go in the product's `versions/<version>/` folder; Blender Dev contributor material that does not belong to one release goes in `blender-dev/development/`. File paths become URLs: `sacr/example.md` becomes `/sacr/example/`.
 
-Edit sidebar groups, labels, and order in `astro.config.mjs`. Use `sidebar.label` in a page's frontmatter to shorten its navigation label. Headings at levels 2 and 3 appear in the right hand “On this page” outline. Starlight generates canonical URLs from the `site` setting and builds a local Pagefind search index during the production build; search needs no hosted service. Test search in a built Worker rather than the Astro dev server.
+Edit sidebar groups, labels, and order in `astro.config.mjs`. Use `sidebar.label` in a page's frontmatter to shorten its navigation label. Headings at levels 2 and 3 appear in the right hand “On this page” outline. Starlight generates canonical URLs from the `site` setting and builds a local Pagefind search index during the production build; search needs no hosted service. Test search in a production build or a Vercel preview rather than the Astro dev server.
 
 Use Markdown by default and MDX only when a page imports a component. `src/components/TechnicalTooltip.astro` shows a term's technical name on hover and focus. Interactive islands are Svelte 5 components under `src/components/`, such as `ProjectFinder.svelte` on the home page, hydrated with the least eager suitable `client:` directive.
 
@@ -49,18 +42,26 @@ To add a version, create `src/content/docs/<product>/versions/<id>/index.md`, th
 
 ## Routing
 
-| Path                             | Behavior                                                                                                                                     |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/v1/*`                          | Proxies methods, bodies, query strings, and upstream responses to `https://api.sedaia-designs.org/v1/*` in local development and production. |
-| `/images/*`                      | Temporary 307 redirect to `https://assets.sedaia-designs.org/images/*`.                                                                      |
-| `/downloads/*`                   | Temporary 307 redirect to `https://assets.sedaia-designs.org/downloads/*`.                                                                   |
-| `/<product>/latest/*`            | Temporary 302 redirect to the same page in the product's latest version, preserving the query; 404 for unknown or unversioned products.      |
-| `/creations/<four-digit-year>/*` | Permanent 308 redirect to the same path on `https://assets.sedaia-designs.org`; other paths return 404.                                      |
+| Path                             | Behavior                                                                                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `/v1/*`                          | `vercel.json` rewrite (proxy) to `https://api.sedaia-designs.org/v1/*`, preserving the method, body, and query string.                   |
+| `/images/*`                      | `vercel.json` temporary (307) redirect to `https://assets.sedaia-designs.org/images/*`.                                                  |
+| `/downloads/*`                   | `vercel.json` temporary (307) redirect to `https://assets.sedaia-designs.org/downloads/*`.                                               |
+| `/creations/<four-digit-year>/*` | `vercel.json` permanent (308) redirect to the same path on `https://assets.sedaia-designs.org`; other paths get the 404 page.            |
+| `/<product>/latest/*`            | Astro route run as a Vercel Function: 302 to the same page in the product's latest version, keeping the query; 404 for unknown products. |
 
-These are on demand Astro routes. `wrangler.jsonc` keeps the Worker first for the four API and CDN prefixes even if an asset shares a path. The API origin is always the public production API, including during local development. `rss.xml` is a minimal valid feed; add items when publish dates and update policy are available.
+Vercel applies `vercel.json` redirects before static files, and rewrites when no static file matches; no page lives under those prefixes. The API origin is always the public production API. `rss.xml` is a minimal valid feed; add items when publish dates and update policy are available.
 
 ## Deployment
 
-`npx nx run @sedaia/docs:build`, then `npx wrangler deploy --config dist/server/wrangler.json` from this directory, use the Cloudflare adapter and `wrangler.jsonc`. If Cloudflare Workers Builds is connected to this site, set its root directory to `apps/docs` in the monorepo and its build command to run from the repository root. Configure the `docs.sedaia-designs.org` custom domain on the Worker in Cloudflare and point its DNS record to the Worker. Confirm the public API and asset domains are reachable. No deployment is performed by this repository's build command.
+The site is a Vercel project using the `@astrojs/vercel` adapter, set up like the Business and Portfolio projects:
+
+- **Root Directory:** `apps/docs`. Leave "Include files outside the root directory" enabled so the build can reach the workspace root.
+- **Framework, build command:** set by `apps/docs/vercel.json` (`astro`, `npx nx run @sedaia/docs:build`). Vercel installs from the root `pnpm-lock.yaml`.
+- **Node.js:** 24.x. The function runs on Node 24.
+- **Domain:** add `docs.sedaia-designs.org` to the project, then change its DNS record from the Cloudflare Worker to the record Vercel shows. Remove the Worker's custom domain afterwards.
+- **Skipping builds:** Vercel's monorepo support skips a deployment when nothing in `apps/docs` or its workspace dependencies changed. For an explicit check, set the Ignored Build Step to `npx nx-ignore @sedaia/docs`.
+
+Confirm the public API and asset domains are reachable from the deployment.
 
 Keep fonts, images, and other public assets in this repository or on approved Sedaia domains. Follow `CLAUDE.md` and the repository root `CLAUDE.md`, and use the root `add-project-font` skill when adding fonts.

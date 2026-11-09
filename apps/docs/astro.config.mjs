@@ -1,14 +1,15 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import cloudflare from '@astrojs/cloudflare';
 import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
+import vercel from '@astrojs/vercel';
 import { versionSidebarGroups } from './src/lib/products.ts';
 
 export default defineConfig({
     site: 'https://docs.sedaia-designs.org',
-    // Prerender in Node: MDX rendering needs satteri, whose WASI build cannot run in workerd.
-    adapter: cloudflare({ prerenderEnvironment: 'node' }),
+    // Pages are prerendered; only /<product>/latest/* runs as a Vercel Function. The /v1 proxy and
+    // the CDN redirects live in vercel.json.
+    adapter: vercel(),
     integrations: [
         svelte(),
         starlight({

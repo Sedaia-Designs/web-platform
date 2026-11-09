@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "version": "0.0.1",
-    "description": "Sedaia product documentation (Astro Starlight on Cloudflare Workers)",
+    "description": "Sedaia product documentation (Astro Starlight on Vercel)",
     "license": "MIT",
     "engines": {
         "node": ">=22.22.0"
@@ -13,16 +13,14 @@
         "build": "astro build",
         "preview": "astro preview",
         "typecheck": "astro check",
-        "astro": "astro",
-        "generate-types": "wrangler types"
+        "astro": "astro"
     },
     "dependencies": {
-        "@astrojs/cloudflare": "^14.4.0",
         "@astrojs/starlight": "^0.42.6",
         "@astrojs/svelte": "^9.1.2",
+        "@astrojs/vercel": "^11.0.20",
         "astro": "^7.4.0",
-        "svelte": "^5.57.2",
-        "wrangler": "^4.151.1"
+        "svelte": "^5.57.2"
     },
     "devDependencies": {
         "@astrojs/check": "^0.9.12",
@@ -35,6 +33,12 @@
             "typecheck": {
                 "dependsOn": [
                     "build"
+                ]
+            },
+            "build": {
+                "outputs": [
+                    "{projectRoot}/dist",
+                    "{projectRoot}/.vercel/output"
                 ]
             }
         }
