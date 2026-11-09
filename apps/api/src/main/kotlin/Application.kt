@@ -13,8 +13,11 @@ import org.sedaiadesigns.api.lib.projects.RenderCatalogSource
 import org.sedaiadesigns.api.lib.projects.SacrCatalog
 import org.sedaiadesigns.api.lib.projects.SacrCatalogSource
 import org.sedaiadesigns.api.response.HealthResponse
+import org.sedaiadesigns.api.routes.openApiRoute
 import org.sedaiadesigns.api.routes.portfolio.creationRoutes
 import org.sedaiadesigns.api.routes.products.productRoutes
+import org.sedaiadesigns.api.lib.ApiTags
+import org.sedaiadesigns.api.lib.operation
 
 fun Application.module() {
     configureApi()
@@ -35,12 +38,18 @@ fun Application.configureApi(
 
     routing {
         route("/v1") {
+            /**
+             * Check that the API is running.
+             *
+             * Response: 200 The API is accepting requests.
+             */
             get("/health") {
                 call.respond(HealthResponse("ok"))
-            }
+            }.operation("get-health", ApiTags.HEALTH)
 
             productRoutes(sacrCatalog, blenderDevelopmentCatalog)
             creationRoutes(renderCatalog)
+            openApiRoute()
         }
     }
 }

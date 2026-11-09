@@ -23,6 +23,15 @@
                 "{projectRoot}/build/reports/tests"
             ]
         },
+        "openapi": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "UPDATE_OPENAPI=1 ./gradlew --no-daemon test --tests 'org.sedaiadesigns.api.OpenApiTest'",
+                "cwd": "apps/api"
+            },
+            "outputs": ["{projectRoot}/openapi.json"],
+            "cache": false
+        },
         "serve": {
             "executor": "nx:run-commands",
             "options": {

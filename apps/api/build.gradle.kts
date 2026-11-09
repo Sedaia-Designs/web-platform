@@ -16,6 +16,12 @@ ktor {
   fatJar {
     archiveFileName.set("sedaia-api-all.jar")
   }
+  // Compiler plugin: records routes, parameters, typed bodies and KDoc annotations
+  // so the OpenAPI document can be assembled from the routing tree at runtime.
+  openApi {
+    enabled = true
+    codeInferenceEnabled = true
+  }
 }
 
 appengine {
@@ -40,6 +46,7 @@ dependencies {
   implementation(ktorLibs.server.cors)
   implementation(ktorLibs.server.core)
   implementation(ktorLibs.server.netty)
+  implementation(ktorLibs.server.routingOpenapi)
   implementation(ktorLibs.server.statusPages)
   implementation(libs.logback.classic)
   implementation("org.postgresql:postgresql:42.7.14")
@@ -54,4 +61,8 @@ dependencies {
 
 tasks.test {
   useJUnitPlatform()
+  // OpenApiTest compares the generated document with this snapshot, or rewrites it when
+  // UPDATE_OPENAPI=1, so both must invalidate the task's up-to-date check.
+  inputs.files("openapi.json")
+  inputs.property("updateOpenapi", providers.environmentVariable("UPDATE_OPENAPI").orElse(""))
 }
