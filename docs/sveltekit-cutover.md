@@ -41,7 +41,7 @@ Then in each project:
 2. Match `web-platform`'s **Deployment Protection**. `dev.*` is a preview branch domain, so Vercel Authentication on preview deployments puts it behind a Vercel login.
 3. Leave the environment variables empty. The apps need none; `VERCEL_ENV` is set by Vercel.
 
-Both projects build on every push to the repository. If that becomes a problem, add an Ignored Build Step later.
+Each project builds only when the app, a workspace package it uses, or its dependency entry in `pnpm-lock.yaml` changed; the `ignoreCommand` in its `vercel.json` runs `scripts/vercel-ignore-build.sh`.
 
 ## 2. Deploy the `dev` branch
 

@@ -2,6 +2,7 @@
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "framework": "sveltekit",
     "buildCommand": "npx nx run @sedaia/portfolio-svelte:build",
+    "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/portfolio-svelte packages/icons packages/seoHelpers packages/ui-svelte",
     "headers": [
         {
             "source": "/(.*)",
