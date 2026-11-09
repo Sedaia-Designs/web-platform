@@ -37,6 +37,8 @@ The pages are not written by hand. Their text comes from the Ktor API: the docum
 
 `src/route-middleware.ts` gives API pages a sidebar of Home and the API reference group, and adds an API reference link to the home sidebar. The plugin's own middleware runs after it and fills in that group.
 
+Changes to `apps/api/openapi.json` on `main` redeploy the docs; see **Skipping builds** under Deployment.
+
 ## Versions
 
 Each product is browsed as its own doc set, one version at a time, like docs.blender.org's manual. `src/lib/products.ts` lists the products and their versions and drives all of it:
@@ -68,7 +70,7 @@ The site is a Vercel project using the `@astrojs/vercel` adapter, set up like th
 - **Framework, build command:** set by `apps/docs/vercel.json` (`astro`, `npx nx run @sedaia/docs:build`). Vercel installs from the root `pnpm-lock.yaml`.
 - **Node.js:** 24.x. The function runs on Node 24.
 - **Domain:** add `docs.sedaia-designs.org` to the project, then change its DNS record from the Cloudflare Worker to the record Vercel shows. Remove the Worker's custom domain afterwards.
-- **Skipping builds:** Vercel's monorepo support skips a deployment when nothing in `apps/docs` or its workspace dependencies changed. For an explicit check, set the Ignored Build Step to `npx nx-ignore @sedaia/docs`.
+- **Skipping builds:** the `ignoreCommand` in `vercel.json` runs `scripts/vercel-ignore-build.sh` (at the repository root), which deploys only when `apps/docs`, `apps/api/openapi.json`, or the docs app's dependency entry in `pnpm-lock.yaml` changed since the last successful deployment. It overrides the dashboard's Ignored Build Step setting. Use Redeploy in the Vercel dashboard to ship anything else, such as a transitive-only dependency patch.
 
 Confirm the public API and asset domains are reachable from the deployment.
 

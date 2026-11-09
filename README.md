@@ -12,7 +12,7 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, a Ktor API, and
 | Icons (`@sedaia/icons`)                | `packages/icons`        | SVG icon set with Svelte and SolidJS components | —                     |
 | SEO helpers (`@sedaia/seoHelpers`)     | `packages/seoHelpers`   | Sitemap and link-preview metadata helpers       | —                     |
 
-The business and portfolio sites use SvelteKit, Svelte 5, Sass, and Vitest, and deploy to Vercel with `@sveltejs/adapter-vercel`. Each app has its own Vercel project and `vercel.json`. The API uses Kotlin, Ktor, Gradle, and Java 21. It serves health and project download catalog routes under `/v1`.
+The business and portfolio sites use SvelteKit, Svelte 5, Sass, and Vitest, and deploy to Vercel with `@sveltejs/adapter-vercel`. Each app has its own Vercel project and `vercel.json`. The API uses Kotlin, Ktor, Gradle, and Java 21. It serves health and project download catalog routes under `/v1`. Each app deploys from `main` only when it, or something it is built from, changes: the API through the **Deploy API** GitHub workflow (`apps/api/**`), and the Vercel projects through `scripts/vercel-ignore-build.sh`.
 
 The original SolidJS apps and packages were retired after the SvelteKit cutover. Their source is in `archive/solidjs-2026-11-05.tar.gz` and in Git history.
 

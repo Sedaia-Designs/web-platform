@@ -6,12 +6,11 @@ on:
     push:
         branches:
             - main
+        # Only changes to the API itself deploy it. The Gradle build takes its dependencies from
+        # apps/api, so root Node files never change the deployed jar. Use workflow_dispatch to
+        # redeploy after editing this workflow.
         paths:
             - apps/api/**
-            - .github/workflows/api-deploy.yml
-            - nx.json
-            - package.json
-            - pnpm-lock.yaml
 
 permissions:
     contents: read
