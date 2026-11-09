@@ -5,20 +5,41 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import org.sedaiadesigns.api.lib.projects.SacrArtifact
+import org.sedaiadesigns.api.lib.projects.SacrBranch
+import org.sedaiadesigns.api.lib.projects.SacrBuild
 import org.sedaiadesigns.api.lib.projects.SacrCatalog
+import org.sedaiadesigns.api.lib.projects.SacrCatalogResponse
 import org.sedaiadesigns.api.lib.projects.SacrCatalogSource
+import org.sedaiadesigns.api.lib.projects.SacrRelease
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 class ProjectRoutesTest {
     private val catalog = object : SacrCatalogSource {
-        override suspend fun downloadCatalog(): JsonObject = Json.parseToJsonElement(
-            """{"name":"Sakura Character Rig","software":"Blender","branches":{"release":{"description":"Stable releases","versions":[{"version":"R7.4.1","builds":[{"buildKey":"Standard","label":"Standard"},{"buildKey":"Lite","label":"Lite"}]},{"version":"R6.0.0","builds":[]}]}}}""",
-        ) as JsonObject
+        private fun build(key: String) = SacrBuild(
+            buildKey = key,
+            label = key,
+            fileName = "SACR.R7.4.1-$key.zip",
+            path = "blender/sakura-character-rig/release/R7/7.4.1/SACR.R7.4.1-$key.zip",
+            sizeBytes = 1024,
+            sha256 = "abc123",
+        )
+
+        override suspend fun downloadCatalog() = SacrCatalogResponse(
+            name = "Sakura Character Rig",
+            software = "Blender",
+            branches = mapOf(
+                "release" to SacrBranch(
+                    description = "Stable releases",
+                    versions = listOf(
+                        SacrRelease(version = "R7.4.1", builds = listOf(build("Standard"), build("Lite"))),
+                        SacrRelease(version = "R6.0.0"),
+                    ),
+                ),
+            ),
+        )
 
         override suspend fun artifact(branch: String, version: String, build: String): SacrArtifact? =
             if (branch == "release" && version == "R7.4.1" && build in listOf("Lite", "Standard")) {
@@ -35,7 +56,11 @@ class ProjectRoutesTest {
         val base = "/v1/products/sakura-character-rig"
         assertContains(client.get(base).bodyAsText(), "Sakura Character Rig")
         assertEquals("[\"R7.4.1\",\"R6.0.0\"]", client.get("$base/release").bodyAsText())
-        assertContains(client.get("$base/release/latest").bodyAsText(), "\"version\":\"R7.4.1\"")
+        val latest = client.get("$base/release/latest").bodyAsText()
+        assertContains(latest, "\"version\":\"R7.4.1\"")
+        // Absent database values stay explicit nulls, matching the frontend's `string | null` fields.
+        assertContains(latest, "\"date\":null")
+        assertContains(latest, "\"notes\":null")
         assertContains(client.get("$base/release/R7").bodyAsText(), "R7.4.1")
         assertContains(client.get("$base/release/R7/4.1").bodyAsText(), "Lite")
         assertContains(client.get("$base/release/R7/7.4.1").bodyAsText(), "Lite")

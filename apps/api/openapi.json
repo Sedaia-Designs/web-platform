@@ -1,0 +1,1270 @@
+{
+    "openapi": "3.1.1",
+    "info": {
+        "title": "Sedaia API",
+        "version": "1.0.0",
+        "description": "Public, read-only catalogs for Sedaia Designs products and creations. No authentication is required.\n\nEvery path is versioned under `/v1`. Catalog data is cached by the API for up to five minutes,\nso a newly published release can take that long to appear.\n\nDownload routes answer `302 Found` with a `Location` on `assets.sedaia-designs.org`; the\nmatching `/sha` routes return the archive's SHA-256 checksum as plain text.\n\nErrors use one JSON shape, `ErrorResponse`, whose `code` is one of `invalid_request` (400),\n`not_found` (404), `internal_error` (500), `not_implemented` (501) or `upstream_error` (502).\n\nBrowsers may call the API cross-origin only from Sedaia sites (`sedaia-designs.org`,\n`sakura-sedaia.com` and their `dev.` subdomains) and local development on ports 3000 and 3001."
+    },
+    "servers": [
+        {
+            "url": "https://api.sedaia-designs.org",
+            "description": "Production"
+        }
+    ],
+    "paths": {
+        "/v1/health": {
+            "get": {
+                "operationId": "get-health",
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Check that the API is running.",
+                "responses": {
+                    "200": {
+                        "description": "The API is accepting requests.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/sakura-character-rig": {
+            "get": {
+                "operationId": "get-sacr-catalog",
+                "tags": [
+                    "Sakura Character Rig"
+                ],
+                "summary": "Get the full SACR download catalog.",
+                "responses": {
+                    "200": {
+                        "description": "Every branch with its releases and builds.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SacrCatalogResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/sakura-character-rig/{branch}": {
+            "get": {
+                "operationId": "list-sacr-versions",
+                "tags": [
+                    "Sakura Character Rig"
+                ],
+                "summary": "List the versions published on a branch, newest first.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `release`, `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Version strings such as R7.4.1, newest first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The branch has no catalog entry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/sakura-character-rig/{branch}/latest": {
+            "get": {
+                "operationId": "get-latest-sacr-release",
+                "tags": [
+                    "Sakura Character Rig"
+                ],
+                "summary": "Get the newest release on a branch.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `release`, `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The newest release with its builds.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SacrRelease"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The branch has no releases.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/sakura-character-rig/{branch}/{major}": {
+            "get": {
+                "operationId": "list-sacr-major-releases",
+                "tags": [
+                    "Sakura Character Rig"
+                ],
+                "summary": "List the releases of one major version on a branch, newest first.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `release`, `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "major",
+                        "in": "path",
+                        "description": "Major version with or without the branch letter, e.g. R7 or 7.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Releases of the major version, newest first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SacrRelease"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch or malformed major version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The branch has no catalog entry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/sakura-character-rig/{branch}/{major}/{semver}": {
+            "get": {
+                "operationId": "get-sacr-release",
+                "tags": [
+                    "Sakura Character Rig"
+                ],
+                "summary": "Get one release.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `release`, `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "major",
+                        "in": "path",
+                        "description": "Major version with or without the branch letter, e.g. R7 or 7.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "semver",
+                        "in": "path",
+                        "description": "Version as `minor.patch` or `major.minor.patch`, e.g. 4.1 or 7.4.1.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The release with its builds.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SacrRelease"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch or malformed version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The release does not exist.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/sakura-character-rig/{branch}/{major}/{semver}/{build}": {
+            "get": {
+                "operationId": "download-sacr-build",
+                "tags": [
+                    "Sakura Character Rig"
+                ],
+                "summary": "Download a build.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `release`, `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "major",
+                        "in": "path",
+                        "description": "Major version with or without the branch letter, e.g. R7 or 7.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "semver",
+                        "in": "path",
+                        "description": "Version as `minor.patch` or `major.minor.patch`, e.g. 4.1 or 7.4.1.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "build",
+                        "in": "path",
+                        "description": "Build key, e.g. Standard or Lite.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Redirect to the build archive on the CDN."
+                    },
+                    "400": {
+                        "description": "Unknown branch or malformed version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The build does not exist.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/sakura-character-rig/{branch}/{major}/{semver}/{build}/sha": {
+            "get": {
+                "operationId": "get-sacr-build-checksum",
+                "tags": [
+                    "Sakura Character Rig"
+                ],
+                "summary": "Get the SHA-256 checksum of a build archive.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `release`, `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "major",
+                        "in": "path",
+                        "description": "Major version with or without the branch letter, e.g. R7 or 7.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "semver",
+                        "in": "path",
+                        "description": "Version as `minor.patch` or `major.minor.patch`, e.g. 4.1 or 7.4.1.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "build",
+                        "in": "path",
+                        "description": "Build key, e.g. Standard or Lite.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lowercase hex SHA-256 of the archive, as plain text.",
+                        "content": {
+                            "text/plain": {}
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch or malformed version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The build does not exist.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/blender-development": {
+            "get": {
+                "operationId": "get-blender-development-catalog",
+                "tags": [
+                    "Blender Dev"
+                ],
+                "summary": "Get the full Blender Development download catalog.",
+                "responses": {
+                    "200": {
+                        "description": "Artifacts grouped by branch and major version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BlenderDevelopmentCatalogResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/blender-development/{branch}": {
+            "get": {
+                "operationId": "list-blender-development-versions",
+                "tags": [
+                    "Blender Dev"
+                ],
+                "summary": "List the versions published on a branch.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Distinct version strings on the branch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/blender-development/{branch}/latest": {
+            "get": {
+                "operationId": "get-latest-blender-development-artifact",
+                "tags": [
+                    "Blender Dev"
+                ],
+                "summary": "Get the newest artifact on a branch.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The artifact with the highest version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BlenderDevelopmentArtifact"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The branch has no artifacts.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/blender-development/{branch}/{major}": {
+            "get": {
+                "operationId": "list-blender-development-major-artifacts",
+                "tags": [
+                    "Blender Dev"
+                ],
+                "summary": "List the artifacts of one major version on a branch.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "major",
+                        "in": "path",
+                        "description": "Major version with its branch letter, e.g. B1 or C0.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Artifacts of the major version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/BlenderDevelopmentArtifact"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch or malformed major version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/blender-development/{branch}/{major}/{semver}": {
+            "get": {
+                "operationId": "get-blender-development-artifact",
+                "tags": [
+                    "Blender Dev"
+                ],
+                "summary": "Get one version's artifact.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "major",
+                        "in": "path",
+                        "description": "Major version with its branch letter, e.g. B1 or C0.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "semver",
+                        "in": "path",
+                        "description": "Full version, e.g. 1.0.0-beta.3 or 0.10.0-SNAPSHOT.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The artifact.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BlenderDevelopmentArtifact"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch or malformed version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The version does not exist.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/blender-development/{branch}/{major}/{semver}/{fileName}": {
+            "get": {
+                "operationId": "download-blender-development-artifact",
+                "tags": [
+                    "Blender Dev"
+                ],
+                "summary": "Download an artifact.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "major",
+                        "in": "path",
+                        "description": "Major version with its branch letter, e.g. B1 or C0.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "semver",
+                        "in": "path",
+                        "description": "Full version, e.g. 1.0.0-beta.3 or 0.10.0-SNAPSHOT.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "fileName",
+                        "in": "path",
+                        "description": "Archive file name, e.g. BlenderPythonDevelopment-1.0.0-beta.3.zip.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Redirect to the archive on the CDN."
+                    },
+                    "400": {
+                        "description": "Unknown branch or malformed version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The artifact does not exist.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/blender-development/{branch}/{major}/{semver}/{fileName}/sha": {
+            "get": {
+                "operationId": "get-blender-development-artifact-checksum",
+                "tags": [
+                    "Blender Dev"
+                ],
+                "summary": "Get the SHA-256 checksum of an artifact archive.",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "description": "One of `beta` or `canary`.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "major",
+                        "in": "path",
+                        "description": "Major version with its branch letter, e.g. B1 or C0.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "semver",
+                        "in": "path",
+                        "description": "Full version, e.g. 1.0.0-beta.3 or 0.10.0-SNAPSHOT.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "fileName",
+                        "in": "path",
+                        "description": "Archive file name, e.g. BlenderPythonDevelopment-1.0.0-beta.3.zip.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lowercase hex SHA-256 of the archive, as plain text.",
+                        "content": {
+                            "text/plain": {}
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown branch or malformed version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The artifact does not exist.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/creations/renders": {
+            "get": {
+                "operationId": "list-renders",
+                "tags": [
+                    "Creations"
+                ],
+                "summary": "List every published render, newest first.",
+                "responses": {
+                    "200": {
+                        "description": "Every render, newest publish date first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RenderCatalogEntry"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/creations/renders/latest/{n}": {
+            "get": {
+                "operationId": "list-latest-renders",
+                "tags": [
+                    "Creations"
+                ],
+                "summary": "List the newest renders.",
+                "parameters": [
+                    {
+                        "name": "n",
+                        "in": "path",
+                        "description": "Maximum number of renders to return; zero or greater.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Up to n renders, newest publish date first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RenderCatalogEntry"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The n parameter is not a nonnegative integer.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "HealthResponse": {
+                "type": "object",
+                "title": "HealthResponse",
+                "description": "Service status.",
+                "required": [
+                    "status"
+                ],
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "description": "Always `ok` when the API answers."
+                    }
+                }
+            },
+            "SacrBuild": {
+                "type": "object",
+                "title": "SacrBuild",
+                "description": "One downloadable build of a SACR release.",
+                "required": [
+                    "buildKey",
+                    "label",
+                    "fileName",
+                    "path",
+                    "sizeBytes",
+                    "sha256"
+                ],
+                "properties": {
+                    "buildKey": {
+                        "type": "string",
+                        "description": "Build identifier used in download paths, e.g. `Standard`, `Lite` or `Pack`."
+                    },
+                    "label": {
+                        "type": "string",
+                        "description": "Name shown to readers."
+                    },
+                    "fileName": {
+                        "type": "string"
+                    },
+                    "path": {
+                        "type": "string",
+                        "description": "Path of the archive under `https://assets.sedaia-designs.org/downloads/`, e.g. `blender/sakura-character-rig/release/R7/7.4.1/SACR.R7.4.1-Lite.zip`."
+                    },
+                    "sizeBytes": {
+                        "type": "integer",
+                        "description": "Archive size in bytes."
+                    },
+                    "sha256": {
+                        "type": "string",
+                        "description": "Lowercase hex SHA-256 of the archive.",
+                        "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                }
+            },
+            "SacrRelease": {
+                "type": "object",
+                "title": "SacrRelease",
+                "description": "One SACR release and its builds.",
+                "required": [
+                    "version"
+                ],
+                "properties": {
+                    "version": {
+                        "type": "string",
+                        "description": "Branch letter (`R`, `B` or `C`) followed by the semantic version, e.g. `R7.4.1`."
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Release date.",
+                        "format": "date"
+                    },
+                    "blenderVersion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Blender version the release targets, e.g. `5.0`."
+                    },
+                    "blenderVersionBasis": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "How blenderVersion was determined: `stated` in the release, or the Blender version `current at release`. Present exactly when blenderVersion is."
+                    },
+                    "changelogRef": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Version the changelog is filed under, e.g. `7.4.1`."
+                    },
+                    "changelog": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Changelog sections, such as `Added` or `Fixed`, each mapped to a Markdown list.",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "builds": {
+                        "type": "array",
+                        "description": "Downloadable builds, in display order.",
+                        "items": {
+                            "$ref": "#/components/schemas/SacrBuild"
+                        }
+                    }
+                }
+            },
+            "SacrBranch": {
+                "type": "object",
+                "title": "SacrBranch",
+                "description": "A release channel and its releases.",
+                "required": [
+                    "description"
+                ],
+                "properties": {
+                    "description": {
+                        "type": "string"
+                    },
+                    "versions": {
+                        "type": "array",
+                        "description": "Releases on the branch, newest first.",
+                        "items": {
+                            "$ref": "#/components/schemas/SacrRelease"
+                        }
+                    }
+                }
+            },
+            "SacrCatalogResponse": {
+                "type": "object",
+                "title": "SacrCatalogResponse",
+                "description": "Every SACR branch with its releases and builds.",
+                "required": [
+                    "name",
+                    "software",
+                    "branches"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "software": {
+                        "type": "string",
+                        "description": "Host application of the product."
+                    },
+                    "branches": {
+                        "type": "object",
+                        "description": "Branches keyed by `release`, `beta` or `canary`.",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/SacrBranch"
+                        }
+                    }
+                }
+            },
+            "ErrorResponse": {
+                "type": "object",
+                "title": "ErrorResponse",
+                "description": "The body of every error response.",
+                "required": [
+                    "code",
+                    "message"
+                ],
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "Machine-readable error kind: `invalid_request` (400), `not_found` (404), `internal_error` (500), `not_implemented` (501) or `upstream_error` (502)."
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "Human-readable explanation. Do not parse it; it can change."
+                    }
+                }
+            },
+            "BlenderDevelopmentArtifact": {
+                "type": "object",
+                "title": "BlenderDevelopmentArtifact",
+                "description": "One downloadable Blender Dev plugin archive.",
+                "required": [
+                    "version",
+                    "fileName",
+                    "path",
+                    "sizeBytes",
+                    "sha256",
+                    "branch",
+                    "major"
+                ],
+                "properties": {
+                    "version": {
+                        "type": "string",
+                        "description": "Semantic version with a `beta.N` or `SNAPSHOT` pre-release label, e.g. `1.0.0-beta.3`."
+                    },
+                    "fileName": {
+                        "type": "string"
+                    },
+                    "path": {
+                        "type": "string",
+                        "description": "Path of the archive under `https://assets.sedaia-designs.org/downloads/`."
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Release date.",
+                        "format": "date"
+                    },
+                    "size": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Archive size for display, e.g. `3.5 MB`."
+                    },
+                    "sizeBytes": {
+                        "type": "integer",
+                        "description": "Archive size in bytes."
+                    },
+                    "sha256": {
+                        "type": "string",
+                        "description": "Lowercase hex SHA-256 of the archive.",
+                        "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Release notes."
+                    },
+                    "license": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "branch": {
+                        "type": "string",
+                        "description": "`beta` or `canary`."
+                    },
+                    "major": {
+                        "type": "string",
+                        "description": "Major version with its branch letter: `B` for beta, `C` for canary."
+                    }
+                }
+            },
+            "BlenderDevelopmentCatalogResponse": {
+                "type": "object",
+                "title": "BlenderDevelopmentCatalogResponse",
+                "description": "Every Blender Dev artifact, grouped by branch and then by major version.",
+                "required": [
+                    "branches"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "branches": {
+                        "type": "object",
+                        "description": "Branch (`beta` or `canary`) mapped to major version (e.g. `B1`) mapped to its artifacts.",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/BlenderDevelopmentArtifact"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "RenderCatalogEntry": {
+                "type": "object",
+                "title": "RenderCatalogEntry",
+                "description": "One render in the portfolio gallery.",
+                "required": [
+                    "slug",
+                    "displayName",
+                    "publishDate",
+                    "basePath",
+                    "originalImage",
+                    "imagePath",
+                    "description",
+                    "tags",
+                    "uploadTimestamp",
+                    "contentHash"
+                ],
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "description": "URL-safe identifier; also the last segment of basePath."
+                    },
+                    "displayName": {
+                        "type": "string",
+                        "description": "Title shown in the gallery."
+                    },
+                    "publishDate": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "basePath": {
+                        "type": "string",
+                        "description": "Folder of the render on the asset CDN, relative to `https://assets.sedaia-designs.org/creations`. Starts with the publish year and ends with a slash, e.g. `/2020/renders/andreas-actavious/`."
+                    },
+                    "originalImage": {
+                        "type": "string",
+                        "description": "File name of the full-resolution image inside basePath."
+                    },
+                    "imagePath": {
+                        "type": "string",
+                        "description": "basePath joined with originalImage."
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "uploadTimestamp": {
+                        "type": "string",
+                        "description": "When the image was uploaded.",
+                        "format": "date-time"
+                    },
+                    "contentHash": {
+                        "type": "string",
+                        "description": "Lowercase hex SHA-256 of the original image.",
+                        "pattern": "^[0-9a-f]{64}$"
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Health",
+            "description": "Service status."
+        },
+        {
+            "name": "Sakura Character Rig",
+            "description": "Releases and downloads of the Sakura Character Rig (SACR) on the `release`, `beta` and `canary` branches."
+        },
+        {
+            "name": "Blender Dev",
+            "description": "Releases and downloads of the Blender Development (Blender Dev) PyCharm plugin on the `beta` and `canary` branches."
+        },
+        {
+            "name": "Creations",
+            "description": "Published renders, with the location of each image on the asset CDN."
+        }
+    ]
+}

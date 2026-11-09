@@ -1,45 +1,47 @@
 package org.sedaiadesigns.api.routes.portfolio
 
-import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
-import io.ktor.server.response.respondText
+import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import org.sedaiadesigns.api.lib.exceptions.InvalidRequestException
 import org.sedaiadesigns.api.lib.projects.RenderCatalog
 import org.sedaiadesigns.api.lib.projects.RenderCatalogSource
+import org.sedaiadesigns.api.lib.ApiTags
+import org.sedaiadesigns.api.lib.operation
 
 /**
- * Registers the creation routes under `/creations`.
+ * Registers the creation routes under `/creations`, mounted by the application at
+ * `/v1/creations`.
  *
- * `GET /renders` returns the render catalog as JSON. The application mounts these
- * routes under `/v1`, making the public path `/v1/creations/renders`.
- * `GET /renders/latest/{n}` returns up to `n` renders by publish date, newest first.
+ * The KDoc on each route is read by the Ktor OpenAPI compiler plugin and becomes the
+ * operation's summary, tag, parameters and responses in `/v1/openapi.json`.
  *
  * @param catalog source of the render catalog; defaults to the database-backed source.
  */
 fun Route.creationRoutes(catalog: RenderCatalogSource = RenderCatalog()) {
     route("/creations") {
+        /**
+         * List every published render, newest first.
+         *
+         * Response: 200 Every render, newest publish date first.
+         */
         get("/renders") {
-            // The catalog source supplies JSON text, so return it with the JSON content type.
-            call.respondText(catalog.renders(), ContentType.Application.Json)
-        }
+            call.respond(catalog.renders())
+        }.operation("list-renders", ApiTags.CREATIONS)
+
+        /**
+         * List the newest renders.
+         *
+         * Path: n [Int] Maximum number of renders to return; zero or greater.
+         *
+         * Response: 200 Up to n renders, newest publish date first.
+         * Response: 400 [org.sedaiadesigns.api.lib.exceptions.ErrorResponse] The n parameter is not a nonnegative integer.
+         */
         get("/renders/latest/{n}") {
-            val n = call.parameters["n"]?.toIntOrNull()
-            if (n == null || n < 0) {
-                call.respondText("n must be a nonnegative integer", status = HttpStatusCode.BadRequest)
-                return@get
-            }
-            val renders = Json.parseToJsonElement(catalog.renders()).jsonArray
-            val latest = renders.sortedWith(
-                compareByDescending { it.jsonObject.getValue("publishDate").jsonPrimitive.content }
-            ).take(n)
-            call.respondText(JsonArray(latest).toString(), ContentType.Application.Json)
-        }
+            val n = call.parameters["n"]?.toIntOrNull()?.takeIf { it >= 0 }
+                ?: throw InvalidRequestException("n must be a nonnegative integer")
+            call.respond(catalog.renders().sortedByDescending { it.publishDate }.take(n))
+        }.operation("list-latest-renders", ApiTags.CREATIONS)
     }
 }

@@ -15,7 +15,29 @@ description: Add a Ktor v1 API route and its typed Business or Portfolio fronten
 
 - Add the endpoint to the appropriate route group under the application's `/v1` routing tree. Register a new group from `Application.module()` if the group does not exist.
 - Keep the HTTP method and path consistent with neighboring routes. Return the intended JSON content type and status. Use the existing data source pattern for the resource and inject it when a route test needs a controlled response.
-- Document the public path and behavior with KDoc where it helps callers. Add a focused route test for the method, path, status, and representative response.
+- Add a focused route test for the method, path, status, and representative response.
+
+## OpenAPI document
+
+The Ktor OpenAPI compiler plugin builds `/v1/openapi.json` from the routing tree, and `OpenApiTest` requires every operation to be documented. For each new route:
+
+- Respond with a `@Serializable` type through `call.respond(...)` so the plugin can infer the response schema. Avoid `respondText` with raw JSON or `JsonElement` responses, which produce no schema.
+- Throw the exceptions in `lib/exceptions/` for errors instead of responding with plain text, so every error body is an `ErrorResponse`.
+- Put a comment block directly above the route call. Use the existing routes as the pattern:
+  ```kotlin
+  /**
+   * Summary sentence.
+   *
+   * Path: name [String] Description.
+   *
+   * Response: 200 Description of the success body.
+   * Response: 400 [org.sedaiadesigns.api.lib.exceptions.ErrorResponse] When it is returned.
+   */
+  ```
+  Then chain `.operation("kebab-case-id", ApiTags.<GROUP>)` onto the route call (`lib/OpenApi.kt`). It sets the `operationId`, which becomes the page URL in the docs app's API reference, and the tag, which becomes its sidebar group. Don't use `Tag:` comment lines: the parser splits tag names on spaces.
+  Write one `Response:` line per status code. A grouped `Responses:` list is ignored. Give `[Type]` links a fully qualified name, because short names do not resolve even when imported. Keep colons out of annotation descriptions, because the parser reads everything up to the last colon as the keyword. Start descriptions with a capital letter; the docs app capitalizes them anyway.
+- Describe new response fields with `@JsonSchema.Description`, and use `@JsonSchema.Format` and `@JsonSchema.Pattern` where they apply. Don't use `@JsonSchema.Example` or `@JsonSchema.Enum`: in Ktor 3.6 they make each use of the class a separate, numbered schema. Put examples and allowed values in the description instead.
+- Run `npx nx run api:openapi` to regenerate `apps/api/openapi.json`, review its diff, and commit it with the route. The docs app renders its API reference from this file.
 
 ## Business or Portfolio frontend
 
