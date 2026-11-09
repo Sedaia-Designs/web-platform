@@ -1,6 +1,6 @@
 # Sedaia Docs
 
-Product documentation for Sakura Character Rig (SACR), Blender Dev, and Sakura Rig Utilities, built with Astro 7 and Starlight and deployed on Vercel. It is the `@sedaia/docs` project in this Nx workspace. The public site is `https://docs.sedaia-designs.org`.
+Product documentation for Sakura Character Rig (SACR), Blender Dev, and Sakura Rig Utilities, plus the reference for the public Sedaia API, built with Astro 7 and Starlight and deployed on Vercel. It is the `@sedaia/docs` project in this Nx workspace. The public site is `https://docs.sedaia-designs.org`.
 
 ## Local development
 
@@ -27,7 +27,15 @@ Use Markdown by default and MDX only when a page imports a component. `src/compo
 
 Theme styles start at `src/styles/docs.scss`, which loads the SCSS partials in `src/styles/partials/`. Edit tokens, shell, sidebar, article, home, and responsive rules in their matching partials. The business palette is mapped in `_tokens.scss` from the imported Tailwind color values to Starlight’s existing `--sl-*` tokens for light and dark themes. Astro compiles the entry stylesheet with the `sass` development dependency.
 
-The initial pages deliberately mark unverified project details **Content needed**. Replace those notices only after confirming the facts. Do not add Business or Portfolio site documentation here.
+The initial pages deliberately mark unverified project details **Content needed**. Replace those notices only after confirming the facts. Do not document the Business or Portfolio apps: they are presentation-only frontends, and the API, documented in the API reference below, is the project's only data interface.
+
+## API reference
+
+`/api/` documents the public Sedaia API (`https://api.sedaia-designs.org/v1`): an overview, one page per tag, and one page per operation at `/api/operations/<operationId>/`, each with its parameters, response schemas, and request snippets. The `starlight-openapi` plugin generates these pages at build time from the API's committed OpenAPI document, `apps/api/openapi.json`, which is listed as an input of this app's Nx `build` target.
+
+The pages are not written by hand. Their text comes from the Ktor API: the document description, server, and tag descriptions in `apps/api/src/main/kotlin/routes/OpenApiRoutes.kt`, the comment annotations on each route, and the `@JsonSchema` annotations on the response classes. After changing any of them, run `npx nx run api:openapi` and commit the regenerated `openapi.json`. The API's tests fail when it is out of date.
+
+`src/route-middleware.ts` gives API pages a sidebar of Home and the API reference group, and adds an API reference link to the home sidebar. The plugin's own middleware runs after it and fills in that group.
 
 ## Versions
 

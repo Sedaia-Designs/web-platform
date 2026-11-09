@@ -3,7 +3,15 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
 import vercel from '@astrojs/vercel';
+import starlightOpenAPI, { createOpenAPISidebarGroup } from 'starlight-openapi';
+import {
+    API_REFERENCE_BASE,
+    API_REFERENCE_LABEL,
+} from './src/lib/apiReference.ts';
 import { versionSidebarGroups } from './src/lib/products.ts';
+
+// Placeholder that starlight-openapi fills with the API reference pages; see src/lib/apiReference.ts.
+const apiReferenceSidebarGroup = createOpenAPISidebarGroup();
 
 export default defineConfig({
     site: 'https://docs.sedaia-designs.org',
@@ -18,6 +26,22 @@ export default defineConfig({
                 'Project documentation for Sakura Character Rig, Blender Dev, and Sakura Rig Utilities.',
             favicon: '/favicon.svg',
             customCss: ['./src/styles/docs.scss'],
+            plugins: [
+                // Renders the API reference at build time from the committed OpenAPI document.
+                // Regenerate it with `npx nx run api:openapi` after changing the API.
+                starlightOpenAPI([
+                    {
+                        base: API_REFERENCE_BASE,
+                        schema: '../api/openapi.json',
+                        sidebar: {
+                            label: API_REFERENCE_LABEL,
+                            group: apiReferenceSidebarGroup,
+                            collapsed: false,
+                            operations: { badges: true },
+                        },
+                    },
+                ]),
+            ],
             components: {
                 Footer: './src/components/DocsFooter.astro',
                 MarkdownContent: './src/components/DocsMarkdownContent.astro',
@@ -128,6 +152,7 @@ export default defineConfig({
                         },
                     ],
                 },
+                apiReferenceSidebarGroup,
             ],
         }),
     ],

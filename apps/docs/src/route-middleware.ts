@@ -3,7 +3,10 @@
 // - On a product page, the sidebar becomes that product's group from astro.config.mjs, with only
 //   the version being read (or the latest one, outside `versions/`) left in it. The version
 //   picker in DocsSidebar.astro switches to the others.
-// - Elsewhere (home, 404), the sidebar lists the products' overview pages.
+// - On API reference pages, the sidebar keeps Home and the API reference group. That group is
+//   still starlight-openapi's placeholder here; the plugin's own middleware runs after this one
+//   and fills it in, then recomputes previous/next links within it.
+// - Elsewhere (home, 404), the sidebar lists the products' overview pages and the API reference.
 //
 // Previous/next links are recomputed from the narrowed sidebar so they never cross into another
 // product or version.
@@ -13,6 +16,11 @@
 
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
+import {
+    API_REFERENCE_BASE,
+    API_REFERENCE_LABEL,
+    isApiReferencePath,
+} from './lib/apiReference.ts';
 import {
     getLatestVersion,
     locateEntry,
@@ -28,6 +36,14 @@ type PrevNextConfig = StarlightRouteData['entry']['data']['prev'];
 export const onRequest = defineRouteMiddleware((context) => {
     const route = context.locals.starlightRoute;
     const location = locateEntry(route.id);
+
+    if (isApiReferencePath(context.url.pathname)) {
+        const productLabels = new Set(products.map((product) => product.label));
+        route.sidebar = route.sidebar.filter(
+            (entry) => entry.type === 'link' || !productLabels.has(entry.label),
+        );
+        return;
+    }
 
     if (!location) {
         route.sidebar = productOverviewSidebar(route.sidebar);
@@ -67,7 +83,7 @@ function labelFolderGroups(entry: SidebarEntry): SidebarEntry {
     return { ...entry, label, entries: entry.entries.map(labelFolderGroups) };
 }
 
-/** Home and other pages outside a product: Home plus one link per product overview. */
+/** Home and other pages outside a product: Home, one link per product overview, and the API reference. */
 function productOverviewSidebar(sidebar: SidebarEntry[]): SidebarEntry[] {
     const home = sidebar.filter((entry) => entry.type === 'link');
     const overviews = products.flatMap((product) => {
@@ -78,7 +94,15 @@ function productOverviewSidebar(sidebar: SidebarEntry[]): SidebarEntry[] {
         const overview = group && flatten(group.entries)[0];
         return overview ? [{ ...overview, label: product.label }] : [];
     });
-    return [...home, ...overviews];
+    const apiReference: SidebarLink = {
+        type: 'link',
+        label: API_REFERENCE_LABEL,
+        href: `/${API_REFERENCE_BASE}/`,
+        isCurrent: false,
+        badge: undefined,
+        attrs: {},
+    };
+    return [...home, ...overviews, apiReference];
 }
 
 function flatten(entries: SidebarEntry[]): SidebarLink[] {
