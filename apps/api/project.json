@@ -26,7 +26,7 @@
         "openapi": {
             "executor": "nx:run-commands",
             "options": {
-                "command": "UPDATE_OPENAPI=1 ./gradlew --no-daemon test --tests 'org.sedaiadesigns.api.OpenApiTest'",
+                "command": "UPDATE_OPENAPI=1 ./gradlew --no-daemon test --tests 'org.sedaiadesigns.api.v1.OpenApiTest'",
                 "cwd": "apps/api"
             },
             "outputs": ["{projectRoot}/openapi.json"],

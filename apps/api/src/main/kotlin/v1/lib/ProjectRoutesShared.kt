@@ -1,8 +1,9 @@
-package org.sedaiadesigns.api.lib
+package org.sedaiadesigns.api.v1.lib
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import java.net.URI
+import org.sedaiadesigns.api.lib.readSecret
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.minutes
 

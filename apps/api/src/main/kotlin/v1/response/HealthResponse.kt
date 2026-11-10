@@ -1,4 +1,4 @@
-package org.sedaiadesigns.api.response
+package org.sedaiadesigns.api.v1.response
 
 import io.ktor.openapi.JsonSchema
 import kotlinx.serialization.Serializable

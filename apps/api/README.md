@@ -6,13 +6,19 @@ The API began from the [Ktor Maven App Engine sample](https://github.com/ktorio/
 
 ## Source layout
 
-`Application.kt` assembles the server and mounts versioned routes under `/v1`.
-`routes/projects/Routes.kt` mounts the project catalogs. Each catalog has its own
-route file, with database access in `lib/projects/` and shared connection setup in
-`lib/ProjectRoutesShared.kt`. `lib/ConfigureServerPlugins.kt`
-installs CORS and the plugin configuration in `lib/plugins/`: request logging, JSON
-serialization, and structured error responses. `lib/exceptions/` defines the
-error types for API routes. The API is a standalone service and does not
+`Application.kt` assembles the server and mounts the versioned route trees.
+Helpers shared by every API version live in `src/main/kotlin/lib/` (package
+`org.sedaiadesigns.api.lib`): `ConfigureServerPlugins.kt` installs CORS and the
+plugin configuration in `lib/plugins/` (request logging, JSON serialization and
+structured error responses), `lib/exceptions/` defines the error types routes
+throw, and `CachedValue.kt` and `SecretManager.kt` are general utilities.
+
+All `/v1` code lives in `src/main/kotlin/v1/` (package `org.sedaiadesigns.api.v1`),
+with its tests in `src/test/kotlin/v1/`. `v1/Routes.kt` mounts the health, product
+and creation routes. Each catalog has its own route file under `v1/routes/`, with
+database access in `v1/lib/projects/` and shared connection setup in
+`v1/lib/ProjectRoutesShared.kt`. `/v2` is written by hand in `src/main/kotlin/v2/`.
+The API is a standalone service and does not
 serve the site's frontend.
 
 The API permits browser requests from the business and portfolio sites at

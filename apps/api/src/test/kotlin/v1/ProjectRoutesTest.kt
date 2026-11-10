@@ -1,17 +1,19 @@
-package org.sedaiadesigns.api
+package org.sedaiadesigns.api.v1
+
+import org.sedaiadesigns.api.configureApi
 
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
-import org.sedaiadesigns.api.lib.projects.SacrArtifact
-import org.sedaiadesigns.api.lib.projects.SacrBranch
-import org.sedaiadesigns.api.lib.projects.SacrBuild
-import org.sedaiadesigns.api.lib.projects.SacrCatalog
-import org.sedaiadesigns.api.lib.projects.SacrCatalogResponse
-import org.sedaiadesigns.api.lib.projects.SacrCatalogSource
-import org.sedaiadesigns.api.lib.projects.SacrRelease
+import org.sedaiadesigns.api.v1.lib.projects.SacrArtifact
+import org.sedaiadesigns.api.v1.lib.projects.SacrBranch
+import org.sedaiadesigns.api.v1.lib.projects.SacrBuild
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalog
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalogResponse
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalogSource
+import org.sedaiadesigns.api.v1.lib.projects.SacrRelease
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals

@@ -1,4 +1,6 @@
-package org.sedaiadesigns.api
+package org.sedaiadesigns.api.v1
+
+import org.sedaiadesigns.api.module
 
 import io.ktor.client.request.get
 import io.ktor.client.request.options

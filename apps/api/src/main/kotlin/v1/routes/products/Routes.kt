@@ -1,11 +1,11 @@
-package org.sedaiadesigns.api.routes.products
+package org.sedaiadesigns.api.v1.routes.products
 
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
-import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalog
-import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalogSource
-import org.sedaiadesigns.api.lib.projects.SacrCatalog
-import org.sedaiadesigns.api.lib.projects.SacrCatalogSource
+import org.sedaiadesigns.api.v1.lib.projects.BlenderDevelopmentCatalog
+import org.sedaiadesigns.api.v1.lib.projects.BlenderDevelopmentCatalogSource
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalog
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalogSource
 
 fun Route.productRoutes(
     sacrCatalog: SacrCatalogSource = SacrCatalog(),

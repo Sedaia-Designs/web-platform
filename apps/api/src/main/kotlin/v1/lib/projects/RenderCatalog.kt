@@ -1,11 +1,11 @@
-package org.sedaiadesigns.api.lib.projects
+package org.sedaiadesigns.api.v1.lib.projects
 
 import io.ktor.openapi.JsonSchema
 import kotlinx.serialization.Serializable
-import org.sedaiadesigns.api.lib.CATALOG_CACHE_TTL
+import org.sedaiadesigns.api.v1.lib.CATALOG_CACHE_TTL
 import org.sedaiadesigns.api.lib.CachedValue
-import org.sedaiadesigns.api.lib.ProjectDatabase
-import org.sedaiadesigns.api.lib.catalogJson
+import org.sedaiadesigns.api.v1.lib.ProjectDatabase
+import org.sedaiadesigns.api.v1.lib.catalogJson
 
 /** One published render, as built by the `render_catalog` database view. */
 @Serializable

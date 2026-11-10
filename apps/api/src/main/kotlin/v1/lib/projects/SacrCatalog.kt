@@ -1,14 +1,14 @@
-package org.sedaiadesigns.api.lib.projects
+package org.sedaiadesigns.api.v1.lib.projects
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.ktor.openapi.JsonSchema
 import kotlinx.serialization.Serializable
-import org.sedaiadesigns.api.lib.CATALOG_CACHE_TTL
+import org.sedaiadesigns.api.v1.lib.CATALOG_CACHE_TTL
 import org.sedaiadesigns.api.lib.CachedValue
-import org.sedaiadesigns.api.lib.ProjectDatabase
-import org.sedaiadesigns.api.lib.catalogJson
-import org.sedaiadesigns.api.lib.projectDownloadUrl
+import org.sedaiadesigns.api.v1.lib.ProjectDatabase
+import org.sedaiadesigns.api.v1.lib.catalogJson
+import org.sedaiadesigns.api.v1.lib.projectDownloadUrl
 
 /** The published download path and checksum for one build. */
 data class SacrArtifact(val path: String, val sha256: String)

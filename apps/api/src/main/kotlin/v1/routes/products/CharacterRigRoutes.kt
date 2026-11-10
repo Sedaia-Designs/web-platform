@@ -1,4 +1,4 @@
-package org.sedaiadesigns.api.routes.products
+package org.sedaiadesigns.api.v1.routes.products
 
 import io.ktor.http.ContentType
 import io.ktor.http.Parameters
@@ -10,11 +10,11 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import org.sedaiadesigns.api.lib.exceptions.InvalidRequestException
 import org.sedaiadesigns.api.lib.exceptions.ResourceNotFoundException
-import org.sedaiadesigns.api.lib.projects.SacrCatalog
-import org.sedaiadesigns.api.lib.projects.SacrCatalogSource
-import org.sedaiadesigns.api.lib.projects.SacrRelease
-import org.sedaiadesigns.api.lib.ApiTags
-import org.sedaiadesigns.api.lib.operation
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalog
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalogSource
+import org.sedaiadesigns.api.v1.lib.projects.SacrRelease
+import org.sedaiadesigns.api.v1.lib.ApiTags
+import org.sedaiadesigns.api.v1.lib.operation
 
 private val branchPrefixes = mapOf("release" to "R", "beta" to "B", "canary" to "C")
 private val majorPattern = Regex("^[0-9]+$")

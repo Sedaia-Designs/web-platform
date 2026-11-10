@@ -1,4 +1,4 @@
-package org.sedaiadesigns.api.lib
+package org.sedaiadesigns.api.v1.lib
 
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.openapi.describe

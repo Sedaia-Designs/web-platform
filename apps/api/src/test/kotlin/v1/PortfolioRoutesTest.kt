@@ -1,4 +1,6 @@
-package org.sedaiadesigns.api
+package org.sedaiadesigns.api.v1
+
+import org.sedaiadesigns.api.configureApi
 
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -8,8 +10,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.sedaiadesigns.api.lib.projects.RenderCatalogEntry
-import org.sedaiadesigns.api.lib.projects.RenderCatalogSource
+import org.sedaiadesigns.api.v1.lib.projects.RenderCatalogEntry
+import org.sedaiadesigns.api.v1.lib.projects.RenderCatalogSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

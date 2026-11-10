@@ -1,23 +1,16 @@
 package org.sedaiadesigns.api
 
 import io.ktor.server.application.Application
-import io.ktor.server.response.respond
-import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import org.sedaiadesigns.api.lib.configureServerPlugins
-import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalog
-import org.sedaiadesigns.api.lib.projects.BlenderDevelopmentCatalogSource
-import org.sedaiadesigns.api.lib.projects.RenderCatalog
-import org.sedaiadesigns.api.lib.projects.RenderCatalogSource
-import org.sedaiadesigns.api.lib.projects.SacrCatalog
-import org.sedaiadesigns.api.lib.projects.SacrCatalogSource
-import org.sedaiadesigns.api.response.HealthResponse
-import org.sedaiadesigns.api.routes.openApiRoute
-import org.sedaiadesigns.api.routes.portfolio.creationRoutes
-import org.sedaiadesigns.api.routes.products.productRoutes
-import org.sedaiadesigns.api.lib.ApiTags
-import org.sedaiadesigns.api.lib.operation
+import org.sedaiadesigns.api.v1.lib.projects.BlenderDevelopmentCatalog
+import org.sedaiadesigns.api.v1.lib.projects.BlenderDevelopmentCatalogSource
+import org.sedaiadesigns.api.v1.lib.projects.RenderCatalog
+import org.sedaiadesigns.api.v1.lib.projects.RenderCatalogSource
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalog
+import org.sedaiadesigns.api.v1.lib.projects.SacrCatalogSource
+import org.sedaiadesigns.api.v1.v1Routes
 
 fun Application.module() {
     configureApi()
@@ -38,18 +31,10 @@ fun Application.configureApi(
 
     routing {
         route("/v1") {
-            /**
-             * Check that the API is running.
-             *
-             * Response: 200 The API is accepting requests.
-             */
-            get("/health") {
-                call.respond(HealthResponse("ok"))
-            }.operation("get-health", ApiTags.HEALTH)
-
-            productRoutes(sacrCatalog, blenderDevelopmentCatalog)
-            creationRoutes(renderCatalog)
-            openApiRoute()
+            v1Routes(sacrCatalog, blenderDevelopmentCatalog, renderCatalog)
+        }
+        route("/v2") {
+            // HANDWRITTEN API ONLY, NO LLM ASSISTANCE
         }
     }
 }

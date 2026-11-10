@@ -1,4 +1,4 @@
-package org.sedaiadesigns.api.routes
+package org.sedaiadesigns.api.v1
 
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
@@ -10,7 +10,7 @@ import io.ktor.openapi.OpenApiInfo
 import io.ktor.openapi.Server
 import io.ktor.openapi.Tag
 import io.ktor.utils.io.ExperimentalKtorApi
-import org.sedaiadesigns.api.lib.ApiTags
+import org.sedaiadesigns.api.v1.lib.ApiTags
 
 /**
  * Base document that the routing tree's operations and schemas are merged into. Its

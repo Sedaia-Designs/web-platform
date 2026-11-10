@@ -8,7 +8,7 @@ description: Add a Ktor v1 API route and its typed Business or Portfolio fronten
 ## Locate the route and response shape
 
 - Follow the repository's CLAUDE.md instructions. Load `nx-workspace` before exploring projects; use `nx-run-tasks` when running project checks.
-- Inspect `apps/api/src/main/kotlin/Application.kt` and neighboring files in `apps/api/src/main/kotlin/routes/`. Choose the route group that fits the resource and check its actual `/v1` mount path. Do not infer the URL from a directory name.
+- Inspect `apps/api/src/main/kotlin/Application.kt` and neighboring files in `apps/api/src/main/kotlin/v1/routes/`. Choose the route group that fits the resource and check its actual `/v1` mount path. Do not infer the URL from a directory name.
 - Identify the response shape from the server DTO, serializer, or data source. Check nullability, arrays, and field names against the JSON actually returned.
 
 ## Ktor API
