@@ -27,16 +27,14 @@ const render = (
 afterEach(() => vi.unstubAllGlobals());
 
 describe('getRenderCatalog', () => {
-    test('fetches the full catalog without caching', async () => {
+    test('fetches the full catalog with default HTTP caching', async () => {
         const fetch = vi
             .fn()
             .mockResolvedValue({ ok: true, json: async () => [] });
         vi.stubGlobal('fetch', fetch);
 
         await expect(getRenderCatalog()).resolves.toEqual([]);
-        expect(fetch).toHaveBeenCalledWith('/v1/creations/renders', {
-            cache: 'no-store',
-        });
+        expect(fetch).toHaveBeenCalledWith('/v1/creations/renders');
     });
 
     test('rejects when the API responds with an error', async () => {

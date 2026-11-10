@@ -52,10 +52,7 @@ describe('getDownloadCatalog', () => {
 
         const catalog = await getDownloadCatalog('sakura-character-rig');
 
-        expect(fetch).toHaveBeenCalledWith(
-            '/v1/products/sakura-character-rig',
-            { cache: 'no-store' },
-        );
+        expect(fetch).toHaveBeenCalledWith('/v1/products/sakura-character-rig');
         expect(catalog.map((channel) => channel.key)).toEqual([
             'release',
             'beta',

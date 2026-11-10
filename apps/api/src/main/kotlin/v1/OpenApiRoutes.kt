@@ -1,5 +1,6 @@
 package org.sedaiadesigns.api.v1
 
+import io.ktor.server.application.install
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -10,6 +11,7 @@ import io.ktor.openapi.OpenApiInfo
 import io.ktor.openapi.Server
 import io.ktor.openapi.Tag
 import io.ktor.utils.io.ExperimentalKtorApi
+import org.sedaiadesigns.api.lib.plugins.PublicCacheHeaders
 import org.sedaiadesigns.api.v1.lib.ApiTags
 
 /**
@@ -24,8 +26,11 @@ private val baseDocument = OpenApiDoc(
         description = """
             Public, read-only catalogs for Sedaia Designs products and creations. No authentication is required.
 
-            Every path is versioned under `/v1`. Catalog data is cached by the API for up to five minutes,
-            so a newly published release can take that long to appear.
+            Every path is versioned under `/v1`. Catalog data is cached by the API for up to five minutes.
+            Successful catalog, download and document responses also send `Cache-Control: public, max-age=60`
+            and a `CDN-Cache-Control` that lets the CDN reuse them for five minutes and serve them stale for up
+            to a day while it refreshes them, so a newly published release can take about ten minutes to appear.
+            `/v1/health` and error responses are never cached.
 
             Download routes answer `302 Found` with a `Location` on `assets.sedaia-designs.org`; the
             matching `/sha` routes return the archive's SHA-256 checksum as plain text.
@@ -58,7 +63,8 @@ private val baseDocument = OpenApiDoc(
  * The Ktor compiler plugin (enabled in `build.gradle.kts`) records each route's path,
  * parameters, typed responses and KDoc annotations at compile time; this route assembles
  * them into one document. The routing tree is fixed after startup, so the document is
- * built on the first request and reused. The route hides itself from the document.
+ * built on the first request and reused, and the CDN may cache it like the catalogs.
+ * The route hides itself from the document.
  */
 @OptIn(ExperimentalKtorApi::class)
 fun Route.openApiRoute() {
@@ -68,5 +74,5 @@ fun Route.openApiRoute() {
             .read(call.application, baseDocument)
             .also { cachedDocument = it }
         call.respondText(document.content, document.contentType)
-    }.hide()
+    }.apply { install(PublicCacheHeaders) }.hide()
 }

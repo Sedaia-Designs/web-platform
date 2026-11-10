@@ -21,7 +21,9 @@ export interface RenderCatalogEntry {
 export type RenderCatalog = RenderCatalogEntry[];
 
 async function fetchJson<T>(url: string, errorMessage: string): Promise<T> {
-    const res = await fetch(url, { cache: 'no-store' });
+    // Default caching: the API's Cache-Control lets the browser reuse a response briefly, and
+    // Vercel's CDN serves cached catalogs while it revalidates them against the API.
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`${errorMessage}: ${res.status}`);
     return (await res.json()) as T;
 }

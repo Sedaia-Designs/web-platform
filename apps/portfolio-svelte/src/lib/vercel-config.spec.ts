@@ -14,6 +14,7 @@ interface Condition {
 interface HeaderRule {
     source: string;
     has?: Condition[];
+    missing?: Condition[];
     headers: { key: string; value: string }[];
 }
 
@@ -72,6 +73,36 @@ describe('vercel.json', () => {
             headers.some(({ key }) => key === 'X-Robots-Tag'),
         );
         expect(noindex.map(hosts)).toEqual([[devHost]]);
+    });
+
+    it('caches production /v1 rewrites on the CDN, but never the dev API', () => {
+        // Vercel caches an external rewrite only when this header opts the project in; the API's
+        // CDN-Cache-Control then decides what is cached. The tag lets `vercel cache invalidate
+        // --tag api-v1` refresh every cached API response at once.
+        const caching = config.headers
+            .filter(({ source }) => source === '/v1/(.*)')
+            .map(({ has, missing, headers }) => ({
+                has: hosts({ has }),
+                missing: hosts({ has: missing }),
+                headers: Object.fromEntries(
+                    headers.map(({ key, value }) => [key, value]),
+                ),
+            }));
+        expect(caching).toEqual([
+            {
+                has: [],
+                missing: [devHost],
+                headers: {
+                    'x-vercel-enable-rewrite-caching': '1',
+                    'Vercel-Cache-Tag': 'api-v1',
+                },
+            },
+            {
+                has: [devHost],
+                missing: [],
+                headers: { 'x-vercel-enable-rewrite-caching': '0' },
+            },
+        ]);
     });
 
     it('sends /v1 to the dev API on the dev host, and to the production API elsewhere', () => {

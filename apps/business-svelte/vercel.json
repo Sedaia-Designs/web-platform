@@ -39,6 +39,40 @@
                     "value": "noindex"
                 }
             ]
+        },
+        {
+            "source": "/v1/(.*)",
+            "missing": [
+                {
+                    "type": "host",
+                    "value": "dev.sedaia-designs.org"
+                }
+            ],
+            "headers": [
+                {
+                    "key": "x-vercel-enable-rewrite-caching",
+                    "value": "1"
+                },
+                {
+                    "key": "Vercel-Cache-Tag",
+                    "value": "api-v1"
+                }
+            ]
+        },
+        {
+            "source": "/v1/(.*)",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "dev.sedaia-designs.org"
+                }
+            ],
+            "headers": [
+                {
+                    "key": "x-vercel-enable-rewrite-caching",
+                    "value": "0"
+                }
+            ]
         }
     ],
     "redirects": [

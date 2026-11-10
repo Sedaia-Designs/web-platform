@@ -27,6 +27,27 @@ subdomains, and the local Vite servers on ports 3000 and 3001. Other origins
 are rejected. Update the allowlist in `lib/ConfigureServerPlugins.kt` when a
 frontend moves to a different origin.
 
+## Response caching
+
+The sites reach the API through Vercel rewrites of `/v1/*`, and Vercel's CDN caches
+those responses so readers rarely wait on an App Engine cold start. The
+`PublicCacheHeaders` route plugin (`lib/plugins/PublicCacheHeaders.kt`) is installed on
+`/v1/products`, `/v1/creations` and `/v1/openapi.json`. Their successful `GET` responses
+and download redirects send `Cache-Control: public, max-age=60` for browsers and
+`CDN-Cache-Control: public, max-age=300, stale-while-revalidate=86400` for the CDN, which
+serves a stale copy for up to a day while it fetches a fresh one in the background.
+`/v1/health` and error responses send no cache headers. New routes that serve public,
+rarely changing data should sit under a route that installs the plugin.
+
+Each site's `vercel.json` opts its production host into caching external rewrites
+(`x-vercel-enable-rewrite-caching: 1`) and tags the responses `api-v1`; the dev hosts opt
+out so `api:deploy-dev` changes show up at once. Together with the API's five-minute
+in-memory catalog cache, a database change can take about ten minutes to reach readers.
+To publish one sooner, run `vercel cache invalidate --tag api-v1` in each site's Vercel
+project, or invalidate the tag under **CDN → Caches** in the dashboard, after the API's
+cache has expired. Requests sent straight to `api.sedaia-designs.org`, such as the
+deploy smoke check, bypass the Vercel cache.
+
 ## Public project routes
 
 `GET /v1/project/sakura-character-rig` returns the full SACR catalog. Branch,
