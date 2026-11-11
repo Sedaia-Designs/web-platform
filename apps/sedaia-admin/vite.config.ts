@@ -13,7 +13,7 @@ export default defineConfig({
         fileRoutes({ types: true }),
     ],
     server: {
-        port: 3000,
+        port: 3004,
     },
     test: {
         environment: 'jsdom',

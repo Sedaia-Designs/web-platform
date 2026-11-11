@@ -23,7 +23,10 @@ serve the site's frontend.
 
 The API permits browser requests from the business and portfolio sites at
 `https://sedaia-designs.org` and `https://sakura-sedaia.com`, their `dev`
-subdomains, and the local Vite servers on ports 3000 and 3001. Other origins
+subdomains, the docs at `https://docs.sedaia-designs.org`, the admin panel at
+`https://admin.sedaia-designs.org`, and the local
+dev servers on `localhost` and `127.0.0.1`: Business (3002), Portfolio (3003),
+Admin (3004), and Docs (4321). Other origins
 are rejected. Update the allowlist in `lib/ConfigureServerPlugins.kt` when a
 frontend moves to a different origin.
 
