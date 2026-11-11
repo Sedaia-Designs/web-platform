@@ -1,13 +1,13 @@
 ## Solid `with-sass` template
 
-This is `basic` plus [Sass](https://sass-lang.com) — same routes, same demo, same tests; `src/App.css` becomes `src/App.scss`, re-expressed with variables and nesting. The diff against `basic` is the documentation of what Sass changes.
+This is `basic` plus [Sass](https://sass-lang.com) — same routes, same demo, same tests; `src/App.css` becomes `src/styles/app.scss`, re-expressed with variables and nesting. The diff against `basic` is the documentation of what Sass changes.
 
 **Deployment contract** (inherited from `basic`): zero server dependencies — `vite build` emits a purely static site; deploy `dist/client` anywhere. No server, no `start` script: Node hosts that run `npm start` after building (Firebase App Hosting, most buildpacks) need either the platform's static product or the SSR flip — see `basic`'s README.
 
 ## How Sass fits this stack
 
 - Vite compiles `.scss` files natively once the `sass` package is installed — there is no plugin and no config; the delta is one devDependency and the file extension.
-- `src/App.scss` stays imported by `src/App.tsx`, so it flows into the prerendered document shell exactly like any app CSS; nothing about the turnkey setup changes. Everything Sass compiles to plain CSS at build time and ships zero runtime.
+- `src/styles/app.scss` stays imported by `src/App.tsx`, so it flows into the prerendered document shell exactly like any app CSS; nothing about the turnkey setup changes. Everything Sass compiles to plain CSS at build time and ships zero runtime.
 - Scoped styles work the same way: name a file `*.module.scss` and import it for CSS-modules class objects.
 - If an `.scss` import fails, the `sass` package is missing — Vite names the fix in its error.
 

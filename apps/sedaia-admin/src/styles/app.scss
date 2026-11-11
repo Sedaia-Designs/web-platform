@@ -1,0 +1,97 @@
+// basic's App.css, expressed as Sass: variables for the palette, nesting
+// for scope. Vite compiles it because the file ends in .scss — no config.
+@use 'tailwind';
+
+:root {
+    --surface-color-0: var(--color-mauve-900);
+    --surface-color-1: var(--color-mauve-600);
+}
+
+* {
+    transition-duration: 150ms;
+}
+
+@media (prefers-reduced-motion) {
+    * {
+        transition-duration: 0ms;
+    }
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family:
+        system-ui,
+        -apple-system,
+        sans-serif;
+    text-align: center;
+    background-color: var(--surface-color-0);
+    color: white;
+}
+
+main {
+    height: 100%;
+}
+
+a.link {
+    $color: pink;
+    color: $color;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid $color;
+    transition: color 150ms ease;
+
+    &:hover {
+        color: #c77684;
+    }
+}
+
+a.link:focus-visible {
+    outline: 3px solid #0284c7;
+    outline-offset: 3px;
+    border-radius: 0.2rem;
+}
+article#signOnArticle {
+    position: absolute;
+    bottom: 0;
+    top: 0;
+    right: 0;
+    left: 0;
+    align-content: center;
+
+    .container {
+        background-color: var(--surface-color-1);
+        // height: 20rem;
+        width: fit-content;
+        margin: 0 auto;
+        padding: 1rem;
+        border-radius: 1.5rem;
+
+        h1 {
+            margin: 0 0 1rem 0;
+        }
+
+        button {
+            background-color: #440c2e;
+            color: white;
+            border: none;
+            border-radius: 1rem;
+            padding: 1rem 2rem;
+            font-size: 1.5rem;
+            font-weight: 500;
+            letter-spacing: 0;
+
+            &:hover {
+                background-color: #5e0a3d;
+                cursor: pointer;
+            }
+        }
+    }
+
+    .notice {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        left: 0;
+    }
+}
