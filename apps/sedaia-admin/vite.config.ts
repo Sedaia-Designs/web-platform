@@ -14,6 +14,18 @@ export default defineConfig({
     ],
     server: {
         port: 3004,
+        proxy: {
+            // The public (/v1) and admin (/v2) APIs on the local Ktor server,
+            // matching the rewrites in vercel.json
+            '/v1/': {
+                target: 'http://localhost:8080',
+                changeOrigin: true,
+            },
+            '/v2/': {
+                target: 'http://localhost:8080',
+                changeOrigin: true,
+            },
+        },
     },
     test: {
         environment: 'jsdom',

@@ -29,5 +29,9 @@ fun Route.adminRoutes() {
             call.respond("Not Implemented")
         }
 
+        get("/auth") {
+            call.respond("Authentication Requested")
+        }
+
     }
 }
