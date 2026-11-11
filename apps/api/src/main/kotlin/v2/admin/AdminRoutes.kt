@@ -1,8 +1,14 @@
 package org.sedaiadesigns.api.v2.admin
 
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.server.application.install
+import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.route
+
 
 /**
  * Configures the admin-related routes for the application.
@@ -16,7 +22,12 @@ import io.ktor.server.routing.get
  * For future development, this must pass through 2 authentication layers. A Passkey and
  */
 fun Route.adminRoutes() {
-    get("/admin") {
-        call.respond("Route not implemented")
+    route("/admin") {
+        configureAdminOrigin()
+
+        get("/") {
+            call.respond("Not Implemented")
+        }
+
     }
 }

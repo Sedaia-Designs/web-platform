@@ -1,7 +1,6 @@
 package org.sedaiadesigns.api.lib
 
 import io.ktor.server.application.Application
-import org.sedaiadesigns.api.lib.plugins.configureCrossOrigin
 import org.sedaiadesigns.api.lib.plugins.configureMonitoring
 import org.sedaiadesigns.api.lib.plugins.configureSerialization
 import org.sedaiadesigns.api.lib.plugins.configureStatusPages
@@ -14,7 +13,6 @@ import org.sedaiadesigns.api.lib.plugins.configureStatusPages
  * the server-wide plugin setup that should be applied before routes are installed.
  */
 fun Application.configureServerPlugins() {
-    configureCrossOrigin()
     configureStatusPages()
     configureSerialization()
     configureMonitoring()

@@ -2,7 +2,7 @@ package org.sedaiadesigns.api.lib.plugins
 
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
-import io.ktor.server.application.Application
+import io.ktor.server.routing.Route
 import io.ktor.server.application.install
 import io.ktor.server.plugins.cors.routing.CORS
 
@@ -16,7 +16,7 @@ import io.ktor.server.plugins.cors.routing.CORS
  *
  * Also allows HTTP requests from local development hosts on the configured service ports.
  */
-fun Application.configureCrossOrigin() {
+fun Route.configureCrossOrigin() {
     install(CORS) {
         listOf("sedaia-designs.org", "dev.sedaia-designs.org")
             .forEach { allowHost(it, schemes = listOf("https")) }
@@ -24,6 +24,7 @@ fun Application.configureCrossOrigin() {
             .forEach { allowHost(it, schemes = listOf("https")) }
         listOf("docs.sedaia-designs.org")
             .forEach { allowHost(it, schemes = listOf("https")) }
+
         listOf("admin.sedaia-designs.org")
             .forEach {
                 allowHost(it, schemes = listOf("https"))

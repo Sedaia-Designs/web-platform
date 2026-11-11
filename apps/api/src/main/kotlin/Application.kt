@@ -4,6 +4,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import org.sedaiadesigns.api.lib.configureServerPlugins
+import org.sedaiadesigns.api.lib.plugins.configureCrossOrigin
 import org.sedaiadesigns.api.v1.lib.projects.BlenderDevelopmentCatalog
 import org.sedaiadesigns.api.v1.lib.projects.BlenderDevelopmentCatalogSource
 import org.sedaiadesigns.api.v1.lib.projects.RenderCatalog
@@ -31,6 +32,8 @@ fun Application.configureApi(
     configureServerPlugins()
 
     routing {
+        configureCrossOrigin()
+        
         route("/v1") {
             v1Routes(sacrCatalog, blenderDevelopmentCatalog, renderCatalog)
         }
