@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { IconBundle } from '@sedaia/icons/solid';
 
 export default function Home() {
     function authenticate() {
@@ -13,7 +14,10 @@ export default function Home() {
                 <div class={'container'}>
                     <h1>Admin Sign in</h1>
 
-                    <button onClick={authenticate}>Sign in with Passkey</button>
+                    <button onClick={authenticate}>
+                        <IconBundle name="passkey" />
+                        Sign in with Passkey
+                    </button>
                 </div>
 
                 <div class={'notice'}>
