@@ -34,13 +34,20 @@ import { IconBundle } from '@sedaia/icons/solid';
 Both components accept any SVG attributes. Icons are decorative (`aria-hidden`) unless you pass `label`, which gives them `role="img"` and an accessible name. They draw in `currentColor`.
 
 - **Svelte** renders `<span class="icon"><svg>…</svg></span>`. The wrapper defaults to `1.25em` square; resize it from a parent with `:global(.icon)`.
-- **Solid** renders `<div class="icon"><svg>…</svg></div>`, the same markup as `@sedaia/ui`, so existing `.icon` styles keep working.
+- **Solid** renders the same `<span class="icon"><svg>…</svg></span>` markup, unstyled; size it from the app's own `.icon` styles.
 
 The framework-agnostic registry (`IconName`, `iconNames`, `getIconMarkup`) is exported from the package root and from both entry points.
 
 ## Adding icons
 
-Use the `add-project-icon` skill. In short: put a normalized 24×24 SVG in `src/assets/` and register it in `src/registry.ts`.
+Use the `add-project-icon` skill. In short: put a normalized 24×24 SVG in the right category folder and register it in `src/registry.ts` as `<category>/<file>`.
+
+- `src/assets/logos/`: platform and social brand logos (GitHub, Discord, YouTube, …).
+- `src/assets/software/`: software and tool logos (Blender, Python, Git, …).
+- `src/assets/ui/`: interface glyphs (arrows, menus, envelope, passkey, …).
+- `src/assets/features/`: icons for Sedaia products and tool features (image management, rig renaming, …).
+
+Add a new category folder when an icon fits none of these.
 
 ## Checks
 

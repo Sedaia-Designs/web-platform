@@ -19,7 +19,7 @@ describe('Solid IconBundle', () => {
         const { container, dispose } = mount(() => (
             <IconBundle name="github" class="brand" />
         ));
-        const svg = container.querySelector('div.icon > svg');
+        const svg = container.querySelector('span.icon > svg');
 
         expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
         expect(svg?.getAttribute('class')).toBe('brand');

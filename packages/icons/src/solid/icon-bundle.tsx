@@ -9,15 +9,15 @@ export interface IconBundleProps extends JSX.SvgSVGAttributes<SVGSVGElement> {
     label?: string;
 }
 
-// Same markup as the original packages/ui IconBundle (a `div.icon` around the SVG), so existing
-// app styles for `.icon` keep working when they switch to this package.
+// A `span.icon` around the SVG, matching the Svelte component; a span keeps it valid inside
+// phrasing-only parents such as <button> and <a>.
 export function IconBundle(props: IconBundleProps) {
     const others = omit(props, 'name', 'class', 'label');
     const markup = () => getIconMarkup(props.name);
 
     return (
         <Show when={markup()}>
-            <div class={'icon'}>
+            <span class={'icon'}>
                 <svg
                     viewBox={iconViewBox}
                     fill="currentColor"
@@ -28,7 +28,7 @@ export function IconBundle(props: IconBundleProps) {
                     {...others}
                     innerHTML={markup()}
                 />
-            </div>
+            </span>
         </Show>
     );
 }
