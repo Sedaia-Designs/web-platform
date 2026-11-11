@@ -11,6 +11,7 @@ import org.sedaiadesigns.api.v1.lib.projects.RenderCatalogSource
 import org.sedaiadesigns.api.v1.lib.projects.SacrCatalog
 import org.sedaiadesigns.api.v1.lib.projects.SacrCatalogSource
 import org.sedaiadesigns.api.v1.v1Routes
+import org.sedaiadesigns.api.v2.v2routes
 
 fun Application.module() {
     configureApi()
@@ -35,6 +36,7 @@ fun Application.configureApi(
         }
         route("/v2") {
             // HANDWRITTEN API ONLY, NO LLM ASSISTANCE
+            v2routes()
         }
     }
 }

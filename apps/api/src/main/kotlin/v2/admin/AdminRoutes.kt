@@ -1,4 +1,4 @@
-package org.sedaiadesigns.api.v1.routes.admin
+package org.sedaiadesigns.api.v2.admin
 
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route

@@ -39,6 +39,9 @@ kotlin {
 }
 
 dependencies {
+  implementation("io.ktor:ktor-client-apache:3.6.0")
+  implementation("io.ktor:ktor-client-core:3.6.0")
+  implementation("io.ktor:ktor-server-auth:3.6.0")
   implementation(ktorLibs.serialization.kotlinx.json)
   implementation(ktorLibs.server.config.yaml)
   implementation(ktorLibs.server.callLogging)
