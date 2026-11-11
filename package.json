@@ -48,6 +48,7 @@
         "apps/business-svelte",
         "apps/docs",
         "apps/portfolio-svelte",
+        "apps/sedaia-admin",
         "packages/*"
     ],
     "packageManager": "pnpm@12.8.1"

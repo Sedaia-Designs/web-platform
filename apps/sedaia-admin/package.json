@@ -1,0 +1,45 @@
+{
+    "name": "@sedaia/sedaia-admin",
+    "private": true,
+    "version": "0.0.0",
+    "description": "Sedaia admin panel (SolidJS 2)",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "serve": "vite preview",
+        "test": "vitest --run",
+        "lint": "oxlint src",
+        "typecheck": "tsc --noEmit"
+    },
+    "license": "MIT",
+    "devDependencies": {
+        "@solidjs/diagnostics": "^2.0.0-rc.21",
+        "@solidjs/testing-library": "^1.0.0-rc.2",
+        "@solidjs/vite-plugin": "^3.0.0-next.57",
+        "@testing-library/jest-dom": "^7.0.0",
+        "eslint-plugin-solid": "~0.19.0",
+        "filesystem-routing": "0.5.0",
+        "jsdom": "^31.0.0",
+        "oxlint": "~1.92.0",
+        "sass": "^1.107.1",
+        "typescript": "^7.0.2",
+        "vite": "^8.3.5",
+        "vitest": "^5.1.0"
+    },
+    "dependencies": {
+        "@solidjs/meta": "^1.0.0-next.2",
+        "@solidjs/router": "^2.0.0-next.44",
+        "@solidjs/web": "^2.0.0-rc.21",
+        "solid-js": "^2.0.0-rc.21"
+    },
+    "nx": {
+        "targets": {
+            "build": {
+                "outputs": [
+                    "{projectRoot}/dist"
+                ]
+            }
+        }
+    }
+}
