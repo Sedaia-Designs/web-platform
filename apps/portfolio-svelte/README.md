@@ -1,6 +1,6 @@
 # Sakura Sedaia portfolio (SvelteKit)
 
-SvelteKit 3 and Svelte 5 rewrite of Sakura Sedaia's portfolio on the personal domain, replacing the SolidJS app in `apps/portfolio`. Run commands from the repository root:
+Sakura Sedaia's portfolio on the personal domain, built with SvelteKit 3 and Svelte 5. Run commands from the repository root:
 
 ```sh
 npx nx run @sedaia/portfolio-svelte:dev

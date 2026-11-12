@@ -1,6 +1,6 @@
 # Sedaia business (SvelteKit)
 
-SvelteKit 3 and Svelte 5 rewrite of the Sedaia Designs business site, replacing the SolidJS app in `apps/business`. Run commands from the repository root:
+The Sedaia Designs business site, built with SvelteKit 3 and Svelte 5. Run commands from the repository root:
 
 ```sh
 npx nx run @sedaia/business-svelte:dev

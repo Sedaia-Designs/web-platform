@@ -93,7 +93,7 @@ not a database field or an import blocker.
 
 ## Rights and publication
 
-The business site's [Render Use Terms](../../apps/business/src/routes/terms-and-conditions.tsx)
+The business site's [Render Use Terms](../../apps/business-svelte/src/routes/legal/terms/+page.svelte)
 allow noncommercial reposting and redistribution with credit to Sedaia Designs,
 a link to the original page when sharing online, and retention of existing
 notices. Commercial use requires permission. Sedaia Designs does not authorize
