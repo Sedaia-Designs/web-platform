@@ -40,10 +40,10 @@ Before acting on a trigger, redo the cost comparison with real numbers from both
 
 At current traffic the saving is about $15–20/month. Sources: [Vercel pricing](https://vercel.com/pricing), [Vercel Pro docs](https://vercel.com/docs/plans/pro), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/).
 
-## Do these first
+## Do this first
 
-1. **Move `sakura-sedaia.com` onto Cloudflare.** A Worker custom domain needs its zone on Cloudflare. Doing this also makes a CDN on a `sakura-sedaia.com` subdomain possible with R2. It's worth doing anyway: point the domain at Vercel with DNS-only (grey-cloud) records and nothing breaks.
-2. **Delete the SolidJS apps.** The SolidJS apps (`apps/business`, `apps/portfolio`) and the root `web-platform` Vercel project are removed after the production cutover (`docs/sveltekit-cutover.md`). Migrating after that means there's nothing on Vercel left to keep running.
+**Move `sakura-sedaia.com` onto Cloudflare.** A Worker custom domain needs its zone on Cloudflare. Doing this also makes a CDN on a `sakura-sedaia.com` subdomain possible with R2. It's worth doing anyway: point the domain at Vercel with DNS-only (grey-cloud) records and nothing breaks.
+The other prerequisite, removing the SolidJS apps and the root `web-platform` Vercel project, was done on 2026-11-05 (see [the cutover record](../records/sveltekit-cutover.md)). Only the two SvelteKit projects remain on Vercel.
 
 ## What depends on Vercel today
 
@@ -75,7 +75,7 @@ Most routes are prerendered (`export const prerender = true` in the business lay
 
 ## Steps
 
-1. Make the two dependencies above (the `sakura-sedaia.com` move and the SolidJS removal) true.
+1. Move `sakura-sedaia.com` onto Cloudflare (see "Do this first").
 2. On a branch, switch both apps to `adapter-cloudflare`, add the `wrangler.jsonc` files, and move every row of the table above to its replacement. Update the specs. `npx nx run-many -t build test lint` must pass.
 3. Create the two Workers with Workers Builds, building from the repo root with the same Nx build commands. Deploy the `dev` branch to `workers.dev` URLs first.
 4. Check on the `workers.dev` URLs:
@@ -85,7 +85,7 @@ Most routes are prerendered (`export const prerender = true` in the business lay
     - cross-site links point at the `dev.*` hosts.
 5. Move `dev.*` to the Workers, put Cloudflare Access in front of them, and check them again.
 6. Move the apex and `www` production domains to the Workers. Keep the Vercel projects deployable as a rollback: switching back means pointing the DNS records at Vercel again.
-7. After two weeks without problems, remove `vercel.json`, the Vercel dependencies and the Vercel projects. Then downgrade or cancel Vercel Pro and update the README files and `docs/sveltekit-cutover.md`.
+7. After two weeks without problems, remove `vercel.json`, the Vercel dependencies and the Vercel projects. Then downgrade or cancel Vercel Pro and update the README files.
 
 ## Rollback
 

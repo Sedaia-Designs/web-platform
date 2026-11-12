@@ -1,6 +1,6 @@
 # Production readiness: remaining work
 
-The business and portfolio sites and shared API were deployed on 2026-10-16. The [apex rollout record](docs/apex-rollout-2026-10-16.md) contains the release evidence, serving versions, and rollback targets. This file tracks work that remains open; it is not a fresh production audit.
+The business and portfolio sites and shared API were deployed on 2026-10-16. The [apex rollout record](docs/records/apex-rollout-2026-10-16.md) contains the release evidence, serving versions, and rollback targets. This file tracks work that remains open; it is not a fresh production audit.
 
 ## Public experience
 

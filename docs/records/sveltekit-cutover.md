@@ -2,6 +2,8 @@
 
 This runbook moves both sites from the SolidJS apps to the SvelteKit apps, each in its own Vercel project. It covers both production and dev.
 
+**Status: completed.** Both sites run on the SvelteKit projects. The SolidJS code and the `web-platform` Vercel project were deleted on 2026-11-05. This file is kept as a record. The present tense below describes the state before the cutover.
+
 ## Where things stand
 
 | Site                            | Today                                                                   | After the cutover                                                 |
@@ -142,4 +144,4 @@ Before the deletion, rollback meant moving each `www` domain, with its apex redi
 
 2. Delete the root `vercel.json` and the `web-platform` Vercel project. Both done on 2026-11-05.
 3. Update `READINESS_REPORT.md` and anything else that still describes the services in `web-platform`.
-4. Record the cutover like `docs/apex-rollout-2026-10-16.md`: the deployments, the verification results, and the rollback targets.
+4. Record the cutover like [the apex rollout record](apex-rollout-2026-10-16.md): the deployments, the verification results, and the rollback targets.
