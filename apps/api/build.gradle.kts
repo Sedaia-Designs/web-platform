@@ -51,7 +51,7 @@ dependencies {
   implementation(libs.logback.classic)
   implementation("org.postgresql:postgresql:42.7.14")
   implementation("com.zaxxer:HikariCP:7.1.0")
-  implementation(platform("com.google.cloud:libraries-bom:26.90.0"))
+  implementation(platform("com.google.cloud:libraries-bom:26.93.0"))
   implementation("com.google.cloud:google-cloud-secretmanager")
 
   testImplementation(kotlin("test-junit5"))
