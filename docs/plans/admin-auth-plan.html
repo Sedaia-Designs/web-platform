@@ -1,215 +1,417 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin Auth Plan</title>
-<style>
-  :root {
-    --bg: #fbfaf8;
-    --surface: #ffffff;
-    --text: #1d1b19;
-    --muted: #6a645d;
-    --border: #e4dfd8;
-    --accent: #8a3ffc;
-    --accent-soft: #f1e8ff;
-    --warn: #a3470b;
-    --warn-soft: #fff1e6;
-    --code-bg: #f3f0ec;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #151413;
-      --surface: #1e1c1b;
-      --text: #ece8e3;
-      --muted: #a39c94;
-      --border: #34302c;
-      --accent: #b78bff;
-      --accent-soft: #2a2139;
-      --warn: #ffb27a;
-      --warn-soft: #33241a;
-      --code-bg: #262321;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #151413;
-    --surface: #1e1c1b;
-    --text: #ece8e3;
-    --muted: #a39c94;
-    --border: #34302c;
-    --accent: #b78bff;
-    --accent-soft: #2a2139;
-    --warn: #ffb27a;
-    --warn-soft: #33241a;
-    --code-bg: #262321;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  .page { max-width: 860px; margin: 0 auto; padding: 48px 16px 96px; }
-  header { border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 32px; }
-  header p { color: var(--muted); margin: 8px 0 0; }
-  h1 { font-size: 2rem; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
-  h2 { font-size: 1.35rem; margin: 56px 0 12px; padding-top: 8px; }
-  h2 .num { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 8px; }
-  h3 { font-size: 1.05rem; margin: 28px 0 8px; }
-  p, li { max-width: 72ch; }
-  ul, ol { padding-left: 1.3em; }
-  li { margin: 4px 0; }
-  a { color: var(--accent); }
-  code {
-    font: 0.88em/1.4 ui-monospace, "SF Mono", Menlo, monospace;
-    background: var(--code-bg);
-    padding: 1px 5px;
-    border-radius: 4px;
-  }
-  pre {
-    background: var(--code-bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px;
-    overflow-x: auto;
-    font: 0.85rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  pre code { background: none; padding: 0; }
-  nav.toc {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px 20px;
-  }
-  nav.toc ol { margin: 0; columns: 2; column-gap: 32px; }
-  @media (max-width: 600px) { nav.toc ol { columns: 1; } }
-  .table-wrap { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.95rem; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 4px 20px 12px;
-    margin: 16px 0;
-  }
-  .callout {
-    border-left: 4px solid var(--accent);
-    background: var(--accent-soft);
-    padding: 12px 16px;
-    border-radius: 0 8px 8px 0;
-    margin: 16px 0;
-  }
-  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
-  .callout p { margin: 4px 0; }
-  .steps { counter-reset: step; list-style: none; padding: 0; }
-  .steps > li {
-    counter-increment: step;
-    position: relative;
-    padding: 12px 0 12px 48px;
-    border-bottom: 1px solid var(--border);
-  }
-  .steps > li::before {
-    content: counter(step);
-    position: absolute; left: 0; top: 12px;
-    width: 30px; height: 30px; border-radius: 50%;
-    background: var(--accent-soft); color: var(--accent);
-    display: grid; place-items: center; font-weight: 700; font-size: 0.9rem;
-  }
-  .theme-toggle {
-    float: right;
-    background: var(--surface); color: var(--text);
-    border: 1px solid var(--border); border-radius: 6px;
-    padding: 4px 10px; font: inherit; font-size: 0.85rem; cursor: pointer;
-  }
-  @media print {
-    .theme-toggle { display: none; }
-    h2 { break-after: avoid; }
-  }
-</style>
-</head>
-<body>
-<div class="page">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Admin Auth Plan</title>
+        <style>
+            :root {
+                --bg: #fbfaf8;
+                --surface: #ffffff;
+                --text: #1d1b19;
+                --muted: #6a645d;
+                --border: #e4dfd8;
+                --accent: #8a3ffc;
+                --accent-soft: #f1e8ff;
+                --warn: #a3470b;
+                --warn-soft: #fff1e6;
+                --code-bg: #f3f0ec;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #151413;
+                    --surface: #1e1c1b;
+                    --text: #ece8e3;
+                    --muted: #a39c94;
+                    --border: #34302c;
+                    --accent: #b78bff;
+                    --accent-soft: #2a2139;
+                    --warn: #ffb27a;
+                    --warn-soft: #33241a;
+                    --code-bg: #262321;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #151413;
+                --surface: #1e1c1b;
+                --text: #ece8e3;
+                --muted: #a39c94;
+                --border: #34302c;
+                --accent: #b78bff;
+                --accent-soft: #2a2139;
+                --warn: #ffb27a;
+                --warn-soft: #33241a;
+                --code-bg: #262321;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                font:
+                    16px/1.65 system-ui,
+                    -apple-system,
+                    'Segoe UI',
+                    sans-serif;
+            }
+            .page {
+                max-width: 860px;
+                margin: 0 auto;
+                padding: 48px 16px 96px;
+            }
+            header {
+                border-bottom: 1px solid var(--border);
+                padding-bottom: 24px;
+                margin-bottom: 32px;
+            }
+            header p {
+                color: var(--muted);
+                margin: 8px 0 0;
+            }
+            h1 {
+                font-size: 2rem;
+                line-height: 1.2;
+                margin: 0;
+                letter-spacing: -0.01em;
+            }
+            h2 {
+                font-size: 1.35rem;
+                margin: 56px 0 12px;
+                padding-top: 8px;
+            }
+            h2 .num {
+                color: var(--accent);
+                font-variant-numeric: tabular-nums;
+                margin-right: 8px;
+            }
+            h3 {
+                font-size: 1.05rem;
+                margin: 28px 0 8px;
+            }
+            p,
+            li {
+                max-width: 72ch;
+            }
+            ul,
+            ol {
+                padding-left: 1.3em;
+            }
+            li {
+                margin: 4px 0;
+            }
+            a {
+                color: var(--accent);
+            }
+            code {
+                font:
+                    0.88em/1.4 ui-monospace,
+                    'SF Mono',
+                    Menlo,
+                    monospace;
+                background: var(--code-bg);
+                padding: 1px 5px;
+                border-radius: 4px;
+            }
+            pre {
+                background: var(--code-bg);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 16px;
+                overflow-x: auto;
+                font:
+                    0.85rem/1.5 ui-monospace,
+                    'SF Mono',
+                    Menlo,
+                    monospace;
+            }
+            pre code {
+                background: none;
+                padding: 0;
+            }
+            nav.toc {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 16px 20px;
+            }
+            nav.toc ol {
+                margin: 0;
+                columns: 2;
+                column-gap: 32px;
+            }
+            @media (max-width: 600px) {
+                nav.toc ol {
+                    columns: 1;
+                }
+            }
+            .table-wrap {
+                overflow-x: auto;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                margin: 12px 0;
+                font-size: 0.95rem;
+            }
+            th,
+            td {
+                text-align: left;
+                padding: 10px 12px;
+                border-bottom: 1px solid var(--border);
+                vertical-align: top;
+            }
+            th {
+                color: var(--muted);
+                font-weight: 600;
+                font-size: 0.85rem;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+            }
+            .card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 4px 20px 12px;
+                margin: 16px 0;
+            }
+            .callout {
+                border-left: 4px solid var(--accent);
+                background: var(--accent-soft);
+                padding: 12px 16px;
+                border-radius: 0 8px 8px 0;
+                margin: 16px 0;
+            }
+            .callout.warn {
+                border-color: var(--warn);
+                background: var(--warn-soft);
+            }
+            .callout p {
+                margin: 4px 0;
+            }
+            .steps {
+                counter-reset: step;
+                list-style: none;
+                padding: 0;
+            }
+            .steps > li {
+                counter-increment: step;
+                position: relative;
+                padding: 12px 0 12px 48px;
+                border-bottom: 1px solid var(--border);
+            }
+            .steps > li::before {
+                content: counter(step);
+                position: absolute;
+                left: 0;
+                top: 12px;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                background: var(--accent-soft);
+                color: var(--accent);
+                display: grid;
+                place-items: center;
+                font-weight: 700;
+                font-size: 0.9rem;
+            }
+            .theme-toggle {
+                float: right;
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 4px 10px;
+                font: inherit;
+                font-size: 0.85rem;
+                cursor: pointer;
+            }
+            @media print {
+                .theme-toggle {
+                    display: none;
+                }
+                h2 {
+                    break-after: avoid;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="page">
+            <header>
+                <button class="theme-toggle" type="button" id="themeToggle">
+                    Toggle theme
+                </button>
+                <h1>Admin Panel Authentication Plan</h1>
+                <p>
+                    Password → passkey sign-in, server-side sessions, a
+                    mandatory idle timeout, and Unix-style roles for
+                    <code>apps/sedaia-admin</code> (SolidJS 2) on the Ktor API
+                    (<code>/v2/admin</code>). Written 2026-11-12.
+                </p>
+            </header>
 
-<header>
-  <button class="theme-toggle" type="button" id="themeToggle">Toggle theme</button>
-  <h1>Admin Panel Authentication Plan</h1>
-  <p>Password → passkey sign-in, server-side sessions, a mandatory idle timeout, and Unix-style roles for <code>apps/sedaia-admin</code> (SolidJS 2) on the Ktor API (<code>/v2/admin</code>). Written 2026-11-12.</p>
-</header>
+            <nav class="toc" aria-label="Contents">
+                <ol>
+                    <li><a href="#model">The mental model</a></li>
+                    <li><a href="#schema">Database tables</a></li>
+                    <li><a href="#flow">The login flow</a></li>
+                    <li><a href="#enroll">Getting the first passkey</a></li>
+                    <li><a href="#session">Sessions and the cookie</a></li>
+                    <li><a href="#idle">The inactivity timeout</a></li>
+                    <li><a href="#roles">Roles and sudo</a></li>
+                    <li><a href="#order">Build order</a></li>
+                    <li><a href="#decisions">Decisions made</a></li>
+                </ol>
+            </nav>
 
-<nav class="toc" aria-label="Contents">
-  <ol>
-    <li><a href="#model">The mental model</a></li>
-    <li><a href="#schema">Database tables</a></li>
-    <li><a href="#flow">The login flow</a></li>
-    <li><a href="#enroll">Getting the first passkey</a></li>
-    <li><a href="#session">Sessions and the cookie</a></li>
-    <li><a href="#idle">The inactivity timeout</a></li>
-    <li><a href="#roles">Roles and sudo</a></li>
-    <li><a href="#order">Build order</a></li>
-    <li><a href="#decisions">Decisions made</a></li>
-  </ol>
-</nav>
+            <section id="model">
+                <h2>
+                    <span class="num">1</span>The mental model: three separate
+                    problems
+                </h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Problem</th>
+                                <th>Question it answers</th>
+                                <th>Your answer</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Authentication</strong></td>
+                                <td>"Who are you?"</td>
+                                <td>Password, then passkey</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Session</strong></td>
+                                <td>"Is it still you?" (after login)</td>
+                                <td>
+                                    A random token in a cookie, checked against
+                                    a DB row on every request
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Authorization</strong></td>
+                                <td>"What may you do?"</td>
+                                <td>
+                                    root / sudoer / user, plus temporary
+                                    elevation
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    Most auth bugs come from mixing these up. For example, a
+                    route checks "is there a session?" when it should check "is
+                    there a <strong>fully authenticated</strong> session with
+                    the right role?" Keep them as separate pieces of code.
+                </p>
+            </section>
 
-<section id="model">
-  <h2><span class="num">1</span>The mental model: three separate problems</h2>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Problem</th><th>Question it answers</th><th>Your answer</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Authentication</strong></td><td>"Who are you?"</td><td>Password, then passkey</td></tr>
-      <tr><td><strong>Session</strong></td><td>"Is it still you?" (after login)</td><td>A random token in a cookie, checked against a DB row on every request</td></tr>
-      <tr><td><strong>Authorization</strong></td><td>"What may you do?"</td><td>root / sudoer / user, plus temporary elevation</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p>Most auth bugs come from mixing these up. For example, a route checks "is there a session?" when it should check "is there a <strong>fully authenticated</strong> session with the right role?" Keep them as separate pieces of code.</p>
-</section>
+            <section id="schema">
+                <h2><span class="num">2</span>Database tables</h2>
 
-<section id="schema">
-  <h2><span class="num">2</span>Database tables</h2>
+                <div class="card">
+                    <h3><code>admin_users</code></h3>
+                    <ul>
+                        <li>
+                            <code>id</code> (uuid),
+                            <code>username</code> (unique, stored lowercased)
+                        </li>
+                        <li>
+                            <code>password_hash</code>: the full Argon2id
+                            string, like
+                            <code>$argon2id$v=19$m=…,t=…,p=…$salt$hash</code>.
+                            The settings and salt are stored inside the string,
+                            so they need no columns of their own.
+                        </li>
+                        <li>
+                            <code>role</code> (<code>root</code> |
+                            <code>sudoer</code> | <code>user</code>)
+                        </li>
+                        <li>
+                            <code>webauthn_user_handle</code>: 64 random bytes.
+                            WebAuthn needs a user ID; never use the DB id or the
+                            username for it.
+                        </li>
+                        <li>
+                            <code>disabled_at</code>,
+                            <code>failed_attempts</code>,
+                            <code>locked_until</code>, <code>created_at</code>
+                        </li>
+                    </ul>
+                </div>
 
-  <div class="card">
-    <h3><code>admin_users</code></h3>
-    <ul>
-      <li><code>id</code> (uuid), <code>username</code> (unique, stored lowercased)</li>
-      <li><code>password_hash</code>: the full Argon2id string, like <code>$argon2id$v=19$m=…,t=…,p=…$salt$hash</code>. The settings and salt are stored inside the string, so they need no columns of their own.</li>
-      <li><code>role</code> (<code>root</code> | <code>sudoer</code> | <code>user</code>)</li>
-      <li><code>webauthn_user_handle</code>: 64 random bytes. WebAuthn needs a user ID; never use the DB id or the username for it.</li>
-      <li><code>disabled_at</code>, <code>failed_attempts</code>, <code>locked_until</code>, <code>created_at</code></li>
-    </ul>
-  </div>
+                <div class="card">
+                    <h3><code>admin_passkeys</code></h3>
+                    <ul>
+                        <li>
+                            <code>credential_id</code> (bytea, PK),
+                            <code>user_id</code> → users,
+                            <code>public_key_cose</code> (bytea),
+                            <code>sign_count</code> (bigint)
+                        </li>
+                        <li>
+                            <code>backup_eligible</code> (bool): tells synced
+                            passkeys (iCloud, Proton) apart from device-bound
+                            ones (YubiKey)
+                        </li>
+                        <li>
+                            <code>nickname</code>, <code>created_at</code>,
+                            <code>last_used_at</code>
+                        </li>
+                    </ul>
+                </div>
 
-  <div class="card">
-    <h3><code>admin_passkeys</code></h3>
-    <ul>
-      <li><code>credential_id</code> (bytea, PK), <code>user_id</code> → users, <code>public_key_cose</code> (bytea), <code>sign_count</code> (bigint)</li>
-      <li><code>backup_eligible</code> (bool): tells synced passkeys (iCloud, Proton) apart from device-bound ones (YubiKey)</li>
-      <li><code>nickname</code>, <code>created_at</code>, <code>last_used_at</code></li>
-    </ul>
-  </div>
+                <div class="card">
+                    <h3><code>admin_sessions</code></h3>
+                    <ul>
+                        <li>
+                            <code>token_hash</code> (PK): the
+                            <strong
+                                >SHA-256 of the token, never the token
+                                itself</strong
+                            >, so a leaked DB can't be used to take over live
+                            sessions
+                        </li>
+                        <li>
+                            <code>user_id</code>, <code>stage</code> (<code
+                                >password_verified</code
+                            >
+                            | <code>authenticated</code>)
+                        </li>
+                        <li>
+                            <code>pending_challenge</code>: the WebAuthn request
+                            JSON, single-use
+                        </li>
+                        <li>
+                            <code>created_at</code>,
+                            <code>last_activity_at</code>,
+                            <code>absolute_expires_at</code>,
+                            <code>elevated_until</code>,
+                            <code>revoked_at</code>, <code>ip</code>,
+                            <code>user_agent</code>
+                        </li>
+                    </ul>
+                </div>
 
-  <div class="card">
-    <h3><code>admin_sessions</code></h3>
-    <ul>
-      <li><code>token_hash</code> (PK): the <strong>SHA-256 of the token, never the token itself</strong>, so a leaked DB can't be used to take over live sessions</li>
-      <li><code>user_id</code>, <code>stage</code> (<code>password_verified</code> | <code>authenticated</code>)</li>
-      <li><code>pending_challenge</code>: the WebAuthn request JSON, single-use</li>
-      <li><code>created_at</code>, <code>last_activity_at</code>, <code>absolute_expires_at</code>, <code>elevated_until</code>, <code>revoked_at</code>, <code>ip</code>, <code>user_agent</code></li>
-    </ul>
-  </div>
+                <div class="card">
+                    <h3><code>admin_audit_log</code></h3>
+                    <p>
+                        Who, what, when, IP, result. Log every login attempt,
+                        elevation and publish.
+                    </p>
+                </div>
+            </section>
 
-  <div class="card">
-    <h3><code>admin_audit_log</code></h3>
-    <p>Who, what, when, IP, result. Log every login attempt, elevation and publish.</p>
-  </div>
-</section>
-
-<section id="flow">
-  <h2><span class="num">3</span>The login flow</h2>
-<pre><code>Browser                                   Ktor
+            <section id="flow">
+                <h2><span class="num">3</span>The login flow</h2>
+                <pre><code>Browser                                   Ktor
   │ POST /v2/admin/auth/password {u, p}     │ verify Argon2 → create session row
   │ ◄── Set-Cookie (stage=password_verified, │   with stage=password_verified, 5-min expiry
   │     5 min)  {next:"passkey"}             │
@@ -223,172 +425,513 @@
   │ ◄── Set-Cookie (new token)  {user, role, │
   │     idleExpiresAt}                        │</code></pre>
 
-  <h3>Password step</h3>
-  <ul>
-    <li>Return the same generic "Invalid credentials" whether the username exists or not. Also <strong>run an Argon2 verify against a dummy hash when the user doesn't exist</strong>. Skip it and the response comes back faster, so an attacker can tell which usernames exist just by timing it.</li>
-    <li>Argon2id settings: OWASP's minimum is m=19 MiB, t=2, p=1. Raise them until a hash takes roughly 0.3–0.5 s on the server. Library choices: <code>de.mkammerer:argon2-jvm</code> uses native libargon2. Bouncy Castle's <code>Argon2BytesGenerator</code> is pure JVM, which is safer on App Engine.</li>
-    <li>Throttle failures per username and per IP: back off longer after each failure, and lock out temporarily, never permanently. A permanent lockout lets anyone lock you out of your own panel.</li>
-  </ul>
+                <h3>Password step</h3>
+                <ul>
+                    <li>
+                        Return the same generic "Invalid credentials" whether
+                        the username exists or not. Also
+                        <strong
+                            >run an Argon2 verify against a dummy hash when the
+                            user doesn't exist</strong
+                        >. Skip it and the response comes back faster, so an
+                        attacker can tell which usernames exist just by timing
+                        it.
+                    </li>
+                    <li>
+                        Argon2id settings: OWASP's minimum is m=19 MiB, t=2,
+                        p=1. Raise them until a hash takes roughly 0.3–0.5 s on
+                        the server. Library choices:
+                        <code>de.mkammerer:argon2-jvm</code> uses native
+                        libargon2. Bouncy Castle's
+                        <code>Argon2BytesGenerator</code> is pure JVM, which is
+                        safer on App Engine.
+                    </li>
+                    <li>
+                        Throttle failures per username and per IP: back off
+                        longer after each failure, and lock out temporarily,
+                        never permanently. A permanent lockout lets anyone lock
+                        you out of your own panel.
+                    </li>
+                </ul>
 
-  <h3>Passkey step</h3>
-  <ul>
-    <li>Use Yubico <code>webauthn-server-core</code>. You implement its <code>CredentialRepository</code> interface, which is five lookup methods against <code>admin_passkeys</code>, and build one <code>RelyingParty</code>.</li>
-    <li>Set <code>userVerification = REQUIRED</code>. That forces a PIN or biometric on the key itself.</li>
-    <li>Update <code>sign_count</code> after each verify. If the stored count goes <em>backwards</em>, the key may have been cloned. Synced passkeys always report 0, so only enforce this for credentials with a non-zero count.</li>
-  </ul>
-  <div class="callout warn">
-    <p><strong>The critical check:</strong> the passkey must belong to the same user who passed the password step. Without it, someone with user A's password and user B's passkey gets in.</p>
-  </div>
-  <div class="callout warn">
-    <p><strong>Issue a new token when the stage changes.</strong> Never "upgrade" the existing row. Otherwise, anyone who planted or saw the pre-login cookie now holds a fully authenticated session. This attack is called <em>session fixation</em>.</p>
-  </div>
+                <h3>Passkey step</h3>
+                <ul>
+                    <li>
+                        Use Yubico <code>webauthn-server-core</code>. You
+                        implement its
+                        <code>CredentialRepository</code> interface, which is
+                        five lookup methods against <code>admin_passkeys</code>,
+                        and build one <code>RelyingParty</code>.
+                    </li>
+                    <li>
+                        Set <code>userVerification = REQUIRED</code>. That
+                        forces a PIN or biometric on the key itself.
+                    </li>
+                    <li>
+                        Update <code>sign_count</code> after each verify. If the
+                        stored count goes <em>backwards</em>, the key may have
+                        been cloned. Synced passkeys always report 0, so only
+                        enforce this for credentials with a non-zero count.
+                    </li>
+                </ul>
+                <div class="callout warn">
+                    <p>
+                        <strong>The critical check:</strong> the passkey must
+                        belong to the same user who passed the password step.
+                        Without it, someone with user A's password and user B's
+                        passkey gets in.
+                    </p>
+                </div>
+                <div class="callout warn">
+                    <p>
+                        <strong
+                            >Issue a new token when the stage changes.</strong
+                        >
+                        Never "upgrade" the existing row. Otherwise, anyone who
+                        planted or saw the pre-login cookie now holds a fully
+                        authenticated session. This attack is called
+                        <em>session fixation</em>.
+                    </p>
+                </div>
 
-  <h3>RP ID (WebAuthn's name for your site)</h3>
-  <ul>
-    <li>Production: <code>admin.sedaia-designs.org</code>. Dev: <code>localhost</code> with origin <code>http://localhost:3004</code>.</li>
-    <li>Passkeys are tied to the RP ID, so <strong>dev and prod need separate enrollments</strong>. That's expected, not a bug.</li>
-  </ul>
+                <h3>RP ID (WebAuthn's name for your site)</h3>
+                <ul>
+                    <li>
+                        Production: <code>admin.sedaia-designs.org</code>. Dev:
+                        <code>localhost</code> with origin
+                        <code>http://localhost:3004</code>.
+                    </li>
+                    <li>
+                        Passkeys are tied to the RP ID, so
+                        <strong>dev and prod need separate enrollments</strong>.
+                        That's expected, not a bug.
+                    </li>
+                </ul>
 
-  <h3>Browser side</h3>
-  <ul>
-    <li><code>PublicKeyCredential.parseRequestOptionsFromJSON(opts)</code> → <code>navigator.credentials.get({ publicKey })</code> → <code>credential.toJSON()</code> → POST it.</li>
-    <li>Yubico's <code>toCredentialsGetJson()</code> wraps the options in <code>{ publicKey: … }</code>, so unwrap it before parsing.</li>
-    <li>If Safari is missing the JSON helpers, <code>@simplewebauthn/browser</code> fills the gap.</li>
-  </ul>
-</section>
+                <h3>Browser side</h3>
+                <ul>
+                    <li>
+                        <code
+                            >PublicKeyCredential.parseRequestOptionsFromJSON(opts)</code
+                        >
+                        →
+                        <code>navigator.credentials.get({ publicKey })</code> →
+                        <code>credential.toJSON()</code> → POST it.
+                    </li>
+                    <li>
+                        Yubico's <code>toCredentialsGetJson()</code> wraps the
+                        options in <code>{ publicKey: … }</code>, so unwrap it
+                        before parsing.
+                    </li>
+                    <li>
+                        If Safari is missing the JSON helpers,
+                        <code>@simplewebauthn/browser</code> fills the gap.
+                    </li>
+                </ul>
+            </section>
 
-<section id="enroll">
-  <h2><span class="num">4</span>Getting the first passkey</h2>
-  <p>A brand-new account has no passkey, and the rule "no passkey means skip 2FA" must <strong>never</strong> exist. Use a one-time <strong>enrollment token</strong> instead:</p>
-  <ol class="steps">
-    <li>You create a random token, store its hash with a short expiry on the user, and apply the SQL yourself.</li>
-    <li>Log in with your password. The server sees zero passkeys and asks for the enrollment token.</li>
-    <li>Valid token → <code>rp.startRegistration</code> / <code>finishRegistration</code> → the token is used up → normal login from then on.</li>
-  </ol>
-  <p>Use the same mechanism later to add a backup key or onboard a friend. Don't hardcode passwords in Kotlin either. "Hardcoded accounts" should mean seeded rows, with secrets set through this flow.</p>
-</section>
+            <section id="enroll">
+                <h2><span class="num">4</span>Getting the first passkey</h2>
+                <p>
+                    A brand-new account has no passkey, and the rule "no passkey
+                    means skip 2FA" must <strong>never</strong> exist. Use a
+                    one-time <strong>enrollment token</strong> instead:
+                </p>
+                <ol class="steps">
+                    <li>
+                        You create a random token, store its hash with a short
+                        expiry on the user, and apply the SQL yourself.
+                    </li>
+                    <li>
+                        Log in with your password. The server sees zero passkeys
+                        and asks for the enrollment token.
+                    </li>
+                    <li>
+                        Valid token → <code>rp.startRegistration</code> /
+                        <code>finishRegistration</code> → the token is used up →
+                        normal login from then on.
+                    </li>
+                </ol>
+                <p>
+                    Use the same mechanism later to add a backup key or onboard
+                    a friend. Don't hardcode passwords in Kotlin either.
+                    "Hardcoded accounts" should mean seeded rows, with secrets
+                    set through this flow.
+                </p>
+            </section>
 
-<section id="session">
-  <h2><span class="num">5</span>Sessions and the cookie</h2>
-  <ul>
-    <li>Token: 32 bytes from <code>SecureRandom</code>, base64url-encoded.</li>
-    <li>Cookie: <code>__Host-sedaia_admin</code>, with <code>Secure; HttpOnly; SameSite=Strict; Path=/</code>.
-      <ul>
-        <li>The <code>__Host-</code> prefix makes the browser refuse the cookie unless it's Secure, has no Domain and uses Path=/.</li>
-        <li><code>HttpOnly</code> means JavaScript, and so any injected script, can't read the cookie.</li>
-      </ul>
-    </li>
-    <li>CSRF (another site tricking the browser into sending a request): because of the same-origin proxy, SameSite=Strict does most of the work. Also reject state-changing requests whose <code>Origin</code> header isn't the admin origin.</li>
-  </ul>
-  <h3>The guard</h3>
-  <p>Write one route-scoped Ktor plugin (<code>createRouteScopedPlugin</code>) or a <code>call.requireAdminSession()</code> extension. On every request it should:</p>
-  <ol class="steps">
-    <li>Read the cookie and hash it.</li>
-    <li>Load the row and check, in order: not revoked → stage is <code>authenticated</code> → not past <code>absolute_expires_at</code> → <code>now - last_activity_at &lt; idleTimeout</code>.</li>
-    <li>If all pass, bump <code>last_activity_at</code>. If any fail, revoke the row and return 401.</li>
-  </ol>
-</section>
+            <section id="session">
+                <h2><span class="num">5</span>Sessions and the cookie</h2>
+                <ul>
+                    <li>
+                        Token: 32 bytes from <code>SecureRandom</code>,
+                        base64url-encoded.
+                    </li>
+                    <li>
+                        Cookie: <code>__Host-sedaia_admin</code>, with
+                        <code>Secure; HttpOnly; SameSite=Strict; Path=/</code>.
+                        <ul>
+                            <li>
+                                The <code>__Host-</code> prefix makes the
+                                browser refuse the cookie unless it's Secure,
+                                has no Domain and uses Path=/.
+                            </li>
+                            <li>
+                                <code>HttpOnly</code> means JavaScript, and so
+                                any injected script, can't read the cookie.
+                            </li>
+                        </ul>
+                    </li>
+                    <li>
+                        CSRF (another site tricking the browser into sending a
+                        request): because of the same-origin proxy,
+                        SameSite=Strict does most of the work. Also reject
+                        state-changing requests whose <code>Origin</code> header
+                        isn't the admin origin.
+                    </li>
+                </ul>
+                <h3>The guard</h3>
+                <p>
+                    Write one route-scoped Ktor plugin
+                    (<code>createRouteScopedPlugin</code>) or a
+                    <code>call.requireAdminSession()</code> extension. On every
+                    request it should:
+                </p>
+                <ol class="steps">
+                    <li>Read the cookie and hash it.</li>
+                    <li>
+                        Load the row and check, in order: not revoked → stage is
+                        <code>authenticated</code> → not past
+                        <code>absolute_expires_at</code> →
+                        <code>now - last_activity_at &lt; idleTimeout</code>.
+                    </li>
+                    <li>
+                        If all pass, bump <code>last_activity_at</code>. If any
+                        fail, revoke the row and return 401.
+                    </li>
+                </ol>
+            </section>
 
-<section id="idle">
-  <h2><span class="num">6</span>The 15-minute inactivity timeout</h2>
-  <div class="callout">
-    <p><strong>The server decides; the client only displays it.</strong> A timer that only runs in the browser isn't security.</p>
-  </div>
-  <ul>
-    <li><strong>Config:</strong> <code>admin.session.idleTimeout: 15m</code> in <code>application.yaml</code>. At startup, reject values outside <strong>5–60 minutes</strong> by failing to boot, not by silently clamping, so a typo can't weaken the timeout unnoticed.</li>
-    <li><strong>Absolute lifetime: 4 hours</strong>, fixed. Set <code>absolute_expires_at = created_at + 4h</code> when the authenticated session is created, and never extend it. After 4 hours you sign in again, however active you've been. The client warns 1 minute before this deadline too.</li>
-    <li><strong>What counts as activity:</strong> actively interacting with page elements, meaning clicking and typing. In the browser, that's <code>pointerdown</code> and <code>keydown</code>. Hovering, mouse movement and scrolling don't count. Since this activity doesn't always call the API, the client sends a throttled <code>POST /session/keepalive</code>, at most once a minute while you're active.</li>
-    <li>Ignore synthetic events: check <code>event.isTrusted</code>, so a script dispatching fake clicks can't keep a session alive.</li>
-    <li><strong>Background requests must not count</strong>, or a polling widget keeps the session alive forever. Use a separate endpoint or a header that skips the bump.</li>
-    <li><strong>Client timers:</strong> every authenticated response returns <code>idleExpiresAt</code>.
-      <ul>
-        <li>Schedule the warning modal for <code>idleExpiresAt - 60s</code> and the sign-out for <code>idleExpiresAt</code>.</li>
-        <li>Store <strong>deadlines, not countdowns</strong>, because browsers throttle timers in background tabs. Recompute on <code>visibilitychange</code>.</li>
-      </ul>
-    </li>
-    <li><strong>Multiple tabs:</strong> use a <code>BroadcastChannel</code>, so activity, "Stay signed in" and sign-out in one tab update all of them.</li>
-  </ul>
-</section>
+            <section id="idle">
+                <h2>
+                    <span class="num">6</span>The 15-minute inactivity timeout
+                </h2>
+                <div class="callout">
+                    <p>
+                        <strong
+                            >The server decides; the client only displays
+                            it.</strong
+                        >
+                        A timer that only runs in the browser isn't security.
+                    </p>
+                </div>
+                <ul>
+                    <li>
+                        <strong>Config:</strong>
+                        <code>admin.session.idleTimeout: 15m</code> in
+                        <code>application.yaml</code>. At startup, reject values
+                        outside <strong>5–60 minutes</strong> by failing to
+                        boot, not by silently clamping, so a typo can't weaken
+                        the timeout unnoticed.
+                    </li>
+                    <li>
+                        <strong>Absolute lifetime: 4 hours</strong>, fixed. Set
+                        <code>absolute_expires_at = created_at + 4h</code> when
+                        the authenticated session is created, and never extend
+                        it. After 4 hours you sign in again, however active
+                        you've been. The client warns 1 minute before this
+                        deadline too.
+                    </li>
+                    <li>
+                        <strong>What counts as activity:</strong> actively
+                        interacting with page elements, meaning clicking and
+                        typing. In the browser, that's
+                        <code>pointerdown</code> and <code>keydown</code>.
+                        Hovering, mouse movement and scrolling don't count.
+                        Since this activity doesn't always call the API, the
+                        client sends a throttled
+                        <code>POST /session/keepalive</code>, at most once a
+                        minute while you're active.
+                    </li>
+                    <li>
+                        Ignore synthetic events: check
+                        <code>event.isTrusted</code>, so a script dispatching
+                        fake clicks can't keep a session alive.
+                    </li>
+                    <li>
+                        <strong>Background requests must not count</strong>, or
+                        a polling widget keeps the session alive forever. Use a
+                        separate endpoint or a header that skips the bump.
+                    </li>
+                    <li>
+                        <strong>Client timers:</strong> every authenticated
+                        response returns <code>idleExpiresAt</code>.
+                        <ul>
+                            <li>
+                                Schedule the warning modal for
+                                <code>idleExpiresAt - 60s</code> and the
+                                sign-out for <code>idleExpiresAt</code>.
+                            </li>
+                            <li>
+                                Store
+                                <strong>deadlines, not countdowns</strong>,
+                                because browsers throttle timers in background
+                                tabs. Recompute on
+                                <code>visibilitychange</code>.
+                            </li>
+                        </ul>
+                    </li>
+                    <li>
+                        <strong>Multiple tabs:</strong> use a
+                        <code>BroadcastChannel</code>, so activity, "Stay signed
+                        in" and sign-out in one tab update all of them.
+                    </li>
+                </ul>
+            </section>
 
-<section id="roles">
-  <h2><span class="num">7</span>Roles and sudo</h2>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Role</th><th>Unix analogy</th><th>Behaviour</th></tr></thead>
-    <tbody>
-      <tr><td><strong>root</strong></td><td><code>PermitRootLogin no</code></td><td><strong>Break-glass only.</strong> Nobody signs in as root day to day. It exists to recover access if every sudoer is locked out. It has its own YubiKey, stored offline, and every sign-in is audit-logged.</td></tr>
-      <tr><td><strong>sudoer</strong></td><td><code>sudo</code></td><td>Your daily account, with enough privileges to run the platform day to day without root. For a root-level action, you invoke root privileges by re-verifying <strong>your own</strong> credential, not root's, using the device-bound YubiKey (<code>backup_eligible = false</code>). Success sets <code>elevated_until = now + 5 min</code>, like sudo's <code>timestamp_timeout</code>. Elevation is dropped on idle timeout and on logout.</td></tr>
-      <tr><td><strong>user</strong></td><td>regular user</td><td>Drafts, publishes and deletes content in their own space.</td></tr>
-    </tbody>
-  </table>
-  </div>
+            <section id="roles">
+                <h2><span class="num">7</span>Roles and sudo</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Role</th>
+                                <th>Unix analogy</th>
+                                <th>Behaviour</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>root</strong></td>
+                                <td><code>PermitRootLogin no</code></td>
+                                <td>
+                                    <strong>Break-glass only.</strong> Nobody
+                                    signs in as root day to day. It exists to
+                                    recover access if every sudoer is locked
+                                    out. It has its own YubiKey, stored offline,
+                                    and every sign-in is audit-logged.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>sudoer</strong></td>
+                                <td><code>sudo</code></td>
+                                <td>
+                                    Your daily account, with enough privileges
+                                    to run the platform day to day without root.
+                                    For a root-level action, you invoke root
+                                    privileges by re-verifying
+                                    <strong>your own</strong> credential, not
+                                    root's, using the device-bound YubiKey
+                                    (<code>backup_eligible = false</code>).
+                                    Success sets
+                                    <code>elevated_until = now + 5 min</code>,
+                                    like sudo's <code>timestamp_timeout</code>.
+                                    Elevation is dropped on idle timeout and on
+                                    logout.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>user</strong></td>
+                                <td>regular user</td>
+                                <td>
+                                    Drafts, publishes and deletes content in
+                                    their own space.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-  <h3>Three levels of action</h3>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Level</th><th>Examples</th><th>What it takes</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Own space</strong></td><td>Delete your own blog post, edit your own drafts</td><td>A signed-in session, plus a confirmation prompt in the UI for deletes</td></tr>
-      <tr><td><strong>Day to day</strong></td><td>Platform management that isn't destructive to the platform as a whole</td><td><code>requireRole(SUDOER)</code>, with no elevation</td></tr>
-      <tr><td><strong>Root-level</strong></td><td>Making a user a sudoer, overriding critical safety features (for example the idle-timeout bounds or the passkey requirement), anything destructive to the platform as a whole</td><td><code>requireRole(SUDOER)</code> + <code>requireElevated()</code>: a fresh YubiKey step-up within the last 5 minutes. Root itself can do these, but only in a break-glass situation.</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p><strong>Authorization checks</strong> are small functions: <code>requireRole(SUDOER)</code>, <code>requireElevated()</code>, <code>requireOwner(content)</code>. Enforce them on the server. The confirmation prompt is a UI courtesy against misclicks, not a security check.</p>
-  <div class="callout">
-    <p><strong>Tip:</strong> keep the list of root-level actions in one place in code, such as an enum of permissions mapped to the level they need. A new feature then has to choose a level instead of quietly getting none.</p>
-  </div>
-</section>
+                <h3>Three levels of action</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Level</th>
+                                <th>Examples</th>
+                                <th>What it takes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Own space</strong></td>
+                                <td>
+                                    Delete your own blog post, edit your own
+                                    drafts
+                                </td>
+                                <td>
+                                    A signed-in session, plus a confirmation
+                                    prompt in the UI for deletes
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Day to day</strong></td>
+                                <td>
+                                    Platform management that isn't destructive
+                                    to the platform as a whole
+                                </td>
+                                <td>
+                                    <code>requireRole(SUDOER)</code>, with no
+                                    elevation
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Root-level</strong></td>
+                                <td>
+                                    Making a user a sudoer, overriding critical
+                                    safety features (for example the
+                                    idle-timeout bounds or the passkey
+                                    requirement), anything destructive to the
+                                    platform as a whole
+                                </td>
+                                <td>
+                                    <code>requireRole(SUDOER)</code> +
+                                    <code>requireElevated()</code>: a fresh
+                                    YubiKey step-up within the last 5 minutes.
+                                    Root itself can do these, but only in a
+                                    break-glass situation.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    <strong>Authorization checks</strong> are small functions:
+                    <code>requireRole(SUDOER)</code>,
+                    <code>requireElevated()</code>,
+                    <code>requireOwner(content)</code>. Enforce them on the
+                    server. The confirmation prompt is a UI courtesy against
+                    misclicks, not a security check.
+                </p>
+                <div class="callout">
+                    <p>
+                        <strong>Tip:</strong> keep the list of root-level
+                        actions in one place in code, such as an enum of
+                        permissions mapped to the level they need. A new feature
+                        then has to choose a level instead of quietly getting
+                        none.
+                    </p>
+                </div>
+            </section>
 
-<section id="order">
-  <h2><span class="num">8</span>Suggested build order</h2>
-  <p>Each phase can be tested with curl before the next one starts.</p>
-  <ol class="steps">
-    <li>Migration for the four tables, plus seed rows for root and your account.</li>
-    <li>Password hashing utility, with unit tests (hash → verify, wrong password fails).</li>
-    <li><code>POST /auth/password</code>, session token and cookie, <code>GET /session</code>, <code>POST /logout</code>.</li>
-    <li>Passkey enrollment with the enrollment token.</li>
-    <li>Passkey login step, plus the guard plugin with idle and absolute expiry.</li>
-    <li>SolidJS: two-step login page, session store, route guard, idle warning modal, BroadcastChannel.</li>
-    <li>Roles and sudo elevation.</li>
-    <li>Hardening: rate limiting (<code>ktor-server-rate-limit</code>), audit log, lockouts, then a vulnerability audit pass.</li>
-  </ol>
-  <div class="callout">
-    <p><strong>Tests as a spec:</strong> for each phase, Claude can write the tests first, for example "password step with an unknown user returns 401 in about the same time as a wrong password", or "a pre-auth cookie can't reach <code>/admin/</code>". You write the code until they pass, so the <code>/v2</code> code stays handwritten.</p>
-  </div>
-</section>
+            <section id="order">
+                <h2><span class="num">8</span>Suggested build order</h2>
+                <p>
+                    Each phase can be tested with curl before the next one
+                    starts.
+                </p>
+                <ol class="steps">
+                    <li>
+                        Migration for the four tables, plus seed rows for root
+                        and your account.
+                    </li>
+                    <li>
+                        Password hashing utility, with unit tests (hash →
+                        verify, wrong password fails).
+                    </li>
+                    <li>
+                        <code>POST /auth/password</code>, session token and
+                        cookie, <code>GET /session</code>,
+                        <code>POST /logout</code>.
+                    </li>
+                    <li>Passkey enrollment with the enrollment token.</li>
+                    <li>
+                        Passkey login step, plus the guard plugin with idle and
+                        absolute expiry.
+                    </li>
+                    <li>
+                        SolidJS: two-step login page, session store, route
+                        guard, idle warning modal, BroadcastChannel.
+                    </li>
+                    <li>Roles and sudo elevation.</li>
+                    <li>
+                        Hardening: rate limiting
+                        (<code>ktor-server-rate-limit</code>), audit log,
+                        lockouts, then a vulnerability audit pass.
+                    </li>
+                </ol>
+                <div class="callout">
+                    <p>
+                        <strong>Tests as a spec:</strong> for each phase, Claude
+                        can write the tests first, for example "password step
+                        with an unknown user returns 401 in about the same time
+                        as a wrong password", or "a pre-auth cookie can't reach
+                        <code>/admin/</code>". You write the code until they
+                        pass, so the <code>/v2</code> code stays handwritten.
+                    </p>
+                </div>
+            </section>
 
-<section id="decisions">
-  <h2><span class="num">9</span>Decisions made</h2>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Question</th><th>Decision (2026-11-12)</th></tr></thead>
-    <tbody>
-      <tr><td>Which actions need root privileges?</td><td>Anything destructive to the platform as a whole, such as making a user a sudoer or overriding critical safety features. Deleting content in your own space needs only a confirmation prompt.</td></tr>
-      <tr><td>Can root sign in day to day?</td><td>No, break-glass only. Sudoers have enough privileges to run the platform day to day.</td></tr>
-      <tr><td>What counts as activity?</td><td>Actively interacting with page elements: clicking and typing. Hovering doesn't count.</td></tr>
-      <tr><td>Timeout limits</td><td>Idle timeout configurable from 5 to 60 minutes (default 15). Absolute session lifetime of 4 hours.</td></tr>
-    </tbody>
-  </table>
-  </div>
-</section>
-
-</div>
-<script>
-  (function () {
-    var root = document.documentElement;
-    try {
-      var saved = localStorage.getItem('theme');
-      if (saved) root.setAttribute('data-theme', saved);
-    } catch (e) {}
-    document.getElementById('themeToggle').addEventListener('click', function () {
-      var current = root.getAttribute('data-theme') ||
-        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      var next = current === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      try { localStorage.setItem('theme', next); } catch (e) {}
-    });
-  })();
-</script>
-</body>
+            <section id="decisions">
+                <h2><span class="num">9</span>Decisions made</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Question</th>
+                                <th>Decision (2026-11-12)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Which actions need root privileges?</td>
+                                <td>
+                                    Anything destructive to the platform as a
+                                    whole, such as making a user a sudoer or
+                                    overriding critical safety features.
+                                    Deleting content in your own space needs
+                                    only a confirmation prompt.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Can root sign in day to day?</td>
+                                <td>
+                                    No, break-glass only. Sudoers have enough
+                                    privileges to run the platform day to day.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>What counts as activity?</td>
+                                <td>
+                                    Actively interacting with page elements:
+                                    clicking and typing. Hovering doesn't count.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Timeout limits</td>
+                                <td>
+                                    Idle timeout configurable from 5 to 60
+                                    minutes (default 15). Absolute session
+                                    lifetime of 4 hours.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <script>
+            (function () {
+                var root = document.documentElement;
+                try {
+                    var saved = localStorage.getItem('theme');
+                    if (saved) root.setAttribute('data-theme', saved);
+                } catch (e) {}
+                document
+                    .getElementById('themeToggle')
+                    .addEventListener('click', function () {
+                        var current =
+                            root.getAttribute('data-theme') ||
+                            (matchMedia('(prefers-color-scheme: dark)').matches
+                                ? 'dark'
+                                : 'light');
+                        var next = current === 'dark' ? 'light' : 'dark';
+                        root.setAttribute('data-theme', next);
+                        try {
+                            localStorage.setItem('theme', next);
+                        } catch (e) {}
+                    });
+            })();
+        </script>
+    </body>
 </html>

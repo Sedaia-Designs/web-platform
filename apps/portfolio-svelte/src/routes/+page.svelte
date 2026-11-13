@@ -2,12 +2,7 @@
     // Sakura Sedaia's personal portfolio, ported from apps/portfolio. It has its own look, with the
     // business navbar sticky to the top so visitors can reach the business site.
     import { onMount } from 'svelte';
-    import {
-        Navbar,
-        RenderModal,
-        Anchor,
-        PageMeta,
-    } from '@sedaia/ui/svelte';
+    import { Navbar, RenderModal, Anchor, PageMeta } from '@sedaia/ui/svelte';
     import {
         getLatestRenders,
         type RenderCatalog,

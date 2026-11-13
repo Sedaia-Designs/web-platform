@@ -1,10 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import {
-        Anchor,
-        PageMeta,
-        RenderModal,
-    } from '@sedaia/ui/svelte';
+    import { Anchor, PageMeta, RenderModal } from '@sedaia/ui/svelte';
     import {
         getRenderCatalog,
         groupRendersByYear,

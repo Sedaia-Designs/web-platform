@@ -1,7 +1,7 @@
-import {Title} from '@solidjs/meta';
-import {createSignal, Show} from 'solid-js';
-import {createRequest, errorMessage} from '@sedaia/api/solid';
-import {fetchAdminStatus} from '../../api/admin';
+import { Title } from '@solidjs/meta';
+import { createSignal, Show } from 'solid-js';
+import { createRequest, errorMessage } from '@sedaia/api/solid';
+import { fetchAdminStatus } from '../../api/admin';
 
 export default function Login() {
     const auth = createRequest(fetchAdminStatus);
@@ -11,8 +11,8 @@ export default function Login() {
         return cause === undefined ? undefined : errorMessage(cause);
     };
 
-    const [username, setUsername] = createSignal("");
-    const [password, setPassword] = createSignal("");
+    const [username, setUsername] = createSignal('');
+    const [password, setPassword] = createSignal('');
 
     function submitAuth(e: SubmitEvent) {
         e.preventDefault();
@@ -20,7 +20,7 @@ export default function Login() {
     }
 
     return (
-        <main id={"login"}>
+        <main id={'login'}>
             <Title>Sedaia Designs - Management</Title>
 
             <article id={'signOnArticle'}>
@@ -28,35 +28,39 @@ export default function Login() {
                     <h1>Sedaia Designs - Login</h1>
 
                     <form onSubmit={submitAuth}>
-                        <div class={"text-contain"}>
-                            <label for={"username"}>Username: </label>
+                        <div class={'text-contain'}>
+                            <label for={'username'}>Username: </label>
                             <input
-                                type={"text"}
-                                name={"username"}
-                                id={"username"}
-                                placeholder={"Username"}
-                                autocomplete={"username"}
+                                type={'text'}
+                                name={'username'}
+                                id={'username'}
+                                placeholder={'Username'}
+                                autocomplete={'username'}
                                 value={username()}
                                 required={true}
-                                onInput={(e) => setUsername(e.currentTarget.value)}
+                                onInput={(e) =>
+                                    setUsername(e.currentTarget.value)
+                                }
                             />
                         </div>
 
-                        <div class={"text-contain"}>
-                            <label for={"password"}>Password: </label>
+                        <div class={'text-contain'}>
+                            <label for={'password'}>Password: </label>
                             <input
-                                type={"password"}
-                                name={"password"}
-                                id={"password"}
-                                placeholder={"Password"}
-                                autocomplete={"current-password"}
+                                type={'password'}
+                                name={'password'}
+                                id={'password'}
+                                placeholder={'Password'}
+                                autocomplete={'current-password'}
                                 value={password()}
                                 required={true}
-                                onInput={(e) => setPassword(e.currentTarget.value)}
+                                onInput={(e) =>
+                                    setPassword(e.currentTarget.value)
+                                }
                             />
                         </div>
 
-                        <input type={"submit"} value={"Login"} />
+                        <input type={'submit'} value={'Login'} />
                     </form>
 
                     <p role="status" aria-live="polite">
@@ -69,8 +73,9 @@ export default function Login() {
 
                 <div class={'notice'}>
                     <p>
-                        <strong>Restricted area.</strong> This system is for authorized
-                        Sedaia Designs staff and partners only. Sign-in attempts are logged.
+                        <strong>Restricted area.</strong> This system is for
+                        authorized Sedaia Designs staff and partners only.
+                        Sign-in attempts are logged.
                     </p>
                     <p>
                         Looking for the public site? Visit{' '}
