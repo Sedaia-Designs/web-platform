@@ -1,6 +1,11 @@
 @use '@sedaia/ui/styles/mixins';
 
 main#login {
+    min-height: 100dvh;
+    background-image: url("/creations/2024/renders/sakura-atm9/preview.webp");
+    background-size: cover;
+    background-position: center;
+
     h1 {
         max-width: 20rem;
         font-size: 1.75rem;
@@ -15,6 +20,7 @@ main#login {
         left: 0;
         align-content: center;
         text-align: center;
+        backdrop-filter: blur(10px) brightness(50%);
 
         .container {
             $inner-width: 240px;
@@ -22,7 +28,8 @@ main#login {
             width: fit-content;
             margin: 0 auto;
             padding: 1rem;
-            border-radius: 1.5rem;
+            border-radius: 8px;
+            border: .125rem solid hsla(from var(--accent-color-0) h s l / 50%);
 
             h1 {
                 margin: 0 0 1rem 0;
@@ -35,23 +42,26 @@ main#login {
                 text-align: center;
 
                 input {
+                    @include mixins.glass();
                     $inline-pad: 10px;
 
                     background-color: var(--surface-color-input);
-                    width: calc($inner-width - ( $inline-pad * 2 ) );
+                    width: calc($inner-width - ($inline-pad * 2));
                     padding-inline: calc($inline-pad);
                     height: 30px;
                     border: none;
-                    border-radius: 8px;
+                    border-radius: 15px;
                 }
             }
 
             // The shared glass button from @sedaia/ui, as on the sites' `.button` links
-            input[type="submit"] {
+            input[type='submit'] {
                 @include mixins.glass-button;
 
                 // The mixin reads the sites' --color-text-0, which this app names --text-color-0
                 color: var(--text-color-0);
+                min-height: initial;
+                height: 30px;
             }
         }
 
