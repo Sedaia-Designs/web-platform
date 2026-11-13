@@ -1,7 +1,5 @@
 package org.sedaiadesigns.api.lib.plugins
 
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpMethod
 import io.ktor.server.routing.Route
 import io.ktor.server.application.install
 import io.ktor.server.plugins.cors.routing.CORS
@@ -10,9 +8,8 @@ import io.ktor.server.plugins.cors.routing.CORS
  * Installs and configures the Ktor CORS plugin for the application.
  *
  * Allows HTTPS cross-origin requests from the configured production and development
- * Sedaia Designs, Sakura Sedaia, documentation, and admin hosts. The admin origin is
- * additionally permitted to send credentials, use the `Content-Type` header, and issue
- * `DELETE` and `PUT` requests.
+ * Sedaia Designs, Sakura Sedaia, and documentation hosts. Credentialed admin requests are
+ * handled by the route-scoped CORS configuration in `v2/admin`.
  *
  * Also allows HTTP requests from local development hosts on the configured service ports.
  */
@@ -24,15 +21,6 @@ fun Route.configureCrossOrigin() {
             .forEach { allowHost(it, schemes = listOf("https")) }
         listOf("docs.sedaia-designs.org")
             .forEach { allowHost(it, schemes = listOf("https")) }
-
-        listOf("admin.sedaia-designs.org")
-            .forEach {
-                allowHost(it, schemes = listOf("https"))
-                allowCredentials = true
-                allowHeader(HttpHeaders.ContentType)
-                allowMethod(HttpMethod.Delete)
-                allowMethod(HttpMethod.Put)
-            }
 
         listOf(
             "3002", // Business
