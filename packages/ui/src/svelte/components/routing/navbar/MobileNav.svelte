@@ -1,8 +1,8 @@
 <script lang="ts">
     // The navbar's phone layout: a hamburger menu listing every ribbon route. A route with subroutes
     // expands and collapses on tap to show its links underneath it; the subroute previews are left out.
-    import Anchor from '#lib/components/routing/Anchor.svelte';
-    import NavItem from '#lib/components/routing/navbar/NavItem.svelte';
+    import Anchor from '#lib/svelte/components/routing/Anchor.svelte';
+    import NavItem from '#lib/svelte/components/routing/navbar/NavItem.svelte';
     import { IconBundle } from '@sedaia/icons/svelte';
     import { page } from '$app/state';
     import { SvelteSet } from 'svelte/reactivity';
@@ -12,7 +12,7 @@
         isExternalHref,
         siteHref,
         subrouteGroups,
-    } from '#lib/components/routing/navbar/subroutes.ts';
+    } from '#lib/svelte/components/routing/navbar/subroutes.ts';
     import { siteOrigins } from '#lib/sites.ts';
 
     let {
@@ -196,7 +196,7 @@
 </div>
 
 <style lang="scss">
-    @use '../../../styles/mixins';
+    @use '../../../../styles/mixins';
 
     .mobile-nav {
         display: contents;

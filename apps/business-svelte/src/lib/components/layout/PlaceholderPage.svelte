@@ -2,7 +2,8 @@
     // Stand-in for a page that is not built yet: the page header, then an under-construction
     // notice with the planned publishing date when one is known.
     import PageHeader from './PageHeader.svelte';
-    import { PageMeta, cdnUrl } from '@sedaia/ui-svelte';
+    import { PageMeta } from '@sedaia/ui/svelte';
+    import { cdnUrl } from '@sedaia/ui';
 
     let {
         eyebrow,

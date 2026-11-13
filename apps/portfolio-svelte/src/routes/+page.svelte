@@ -5,13 +5,15 @@
     import {
         Navbar,
         RenderModal,
+        Anchor,
+        PageMeta,
+    } from '@sedaia/ui/svelte';
+    import {
         getLatestRenders,
         type RenderCatalog,
-        Anchor,
         cdnUrl,
-        PageMeta,
         siteOrigins,
-    } from '@sedaia/ui-svelte';
+    } from '@sedaia/ui';
     import { IconBundle } from '@sedaia/icons/svelte';
     import ProjectCard from '#lib/components/ProjectCard.svelte';
     import RenderCard from '#lib/components/RenderCard.svelte';

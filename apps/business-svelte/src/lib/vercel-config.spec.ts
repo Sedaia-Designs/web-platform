@@ -1,8 +1,8 @@
 // Checks this app's vercel.json, which configures its own Vercel project: the dev host it treats
-// specially has to be the dev origin in @sedaia/ui-svelte's sites.ts, so the two can't drift apart.
+// specially has to be the dev origin in @sedaia/ui's sites.ts, so the two can't drift apart.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CDN_ORIGIN, deploymentOrigins } from '@sedaia/ui-svelte';
+import { CDN_ORIGIN, deploymentOrigins } from '@sedaia/ui';
 
 const SITE = 'business';
 

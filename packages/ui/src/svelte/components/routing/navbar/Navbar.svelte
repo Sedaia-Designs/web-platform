@@ -1,13 +1,13 @@
 <script lang="ts">
-    import NavItem from '#lib/components/routing/navbar/NavItem.svelte';
-    import Subrouter from '#lib/components/routing/navbar/Subrouter.svelte';
-    import MobileNav from '#lib/components/routing/navbar/MobileNav.svelte';
+    import NavItem from '#lib/svelte/components/routing/navbar/NavItem.svelte';
+    import Subrouter from '#lib/svelte/components/routing/navbar/Subrouter.svelte';
+    import MobileNav from '#lib/svelte/components/routing/navbar/MobileNav.svelte';
     import {
         siteHref,
         subrouteGroups,
-    } from '#lib/components/routing/navbar/subroutes.ts';
+    } from '#lib/svelte/components/routing/navbar/subroutes.ts';
     import logo from '#lib/assets/sedaia-logo.svg';
-    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import Anchor from '#lib/svelte/components/routing/Anchor.svelte';
     import { IconBundle, type IconName } from '@sedaia/icons/svelte';
     import { socialLinks, type ExternalLink } from '#lib/content/links.ts';
     import { tick } from 'svelte';
@@ -203,7 +203,7 @@
 </nav>
 
 <style lang="scss">
-    @use '../../../styles/mixins';
+    @use '../../../../styles/mixins';
 
     nav {
         // Overlay the page content; +layout.svelte offsets <main> by the ribbon height

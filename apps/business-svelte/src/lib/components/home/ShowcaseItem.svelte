@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Anchor } from '@sedaia/ui-svelte';
+    import { Anchor } from '@sedaia/ui/svelte';
     import type { Snippet } from 'svelte';
 
     let {

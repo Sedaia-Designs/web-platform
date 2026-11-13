@@ -1,5 +1,6 @@
-// Global styles for both Sedaia sites, imported once in each app's `src/routes/+layout.svelte` as
-// `@sedaia/ui-svelte/styles/app.scss`.
+// Global styles for the Sedaia sites, imported once in each SvelteKit app's
+// `src/routes/+layout.svelte` as `@sedaia/ui/styles/app.scss`. Apps with their own look, such as the
+// admin panel, can `@use` just the `tailwind`, `fonts`, and `mixins` partials instead.
 @use 'mixins';
 @use 'tailwind';
 @use 'fonts';
@@ -80,8 +81,8 @@ samp {
     outline-offset: 0.125rem;
 }
 
-// Default looks for the classes Anchor (#lib/components/routing/Anchor.svelte) adds to its link:
-// `.link` for text links and `.button` for `emboss` links. `.button` also styles <button> elements
+// Default looks for the classes the Svelte and Solid Anchor components add to their link (see
+// src/href.ts): `.link` for text links and `.button` for `emboss` links. `.button` also styles <button> elements
 // so they match embossed links. They sit inside :where() so they have zero specificity, and any
 // class a component styles overrides them.
 :where(a.link) {

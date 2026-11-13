@@ -1,19 +1,13 @@
-<script lang="ts" module>
-    const externalUrlPattern = /^(?:https?:)?\/\//i;
-
-    /** Whether an href points to another origin (`https://…`, `http://…`, or protocol-relative `//…`). */
-    export const isExternalHref = (href: string) =>
-        externalUrlPattern.test(href);
-</script>
-
 <script lang="ts">
-    // Port of packages/ui/src/lib/routing/anchor.tsx. Use it for every link in the app.
+    // Use it for every link in the app. The Solid counterpart is src/solid/anchor.tsx; both take their
+    // `target` and `rel` defaults from src/href.ts.
     //
     // Styling from a parent: Svelte scopes styles per component, so a class passed here is styled
     // with `:global(.my-class)` under one of the parent's own elements, e.g.
     // `.actions :global(.primary) { … }`. Markup passed as children stays scoped to the parent.
     // The default `.link` and `.button` looks live in #lib/styles/app.scss.
     import type { HTMLAnchorAttributes } from 'svelte/elements';
+    import { anchorTargetRel } from '#lib/href.ts';
 
     type Props = HTMLAnchorAttributes & {
         href: string;
@@ -34,14 +28,7 @@
         ...rest
     }: Props = $props();
 
-    const isExternal = $derived(external ?? isExternalHref(href));
-    const resolvedTarget = $derived(
-        target ?? (isExternal ? '_blank' : undefined),
-    );
-    const resolvedRel = $derived(
-        rel ??
-            (resolvedTarget === '_blank' ? 'noopener noreferrer' : undefined),
-    );
+    const defaults = $derived(anchorTargetRel({ href, external, target, rel }));
 </script>
 
 <!-- No whitespace around the children, so none is added around inline link text -->
@@ -50,8 +37,8 @@
 <a
     {...rest}
     {href}
-    target={resolvedTarget}
-    rel={resolvedRel}
+    target={defaults.target}
+    rel={defaults.rel}
     class={[className, emboss ? 'button' : 'link']}>{@render children?.()}</a
 >
 <!-- eslint-enable svelte/no-navigation-without-resolve -->

@@ -4,11 +4,13 @@
         Anchor,
         PageMeta,
         RenderModal,
+    } from '@sedaia/ui/svelte';
+    import {
         getRenderCatalog,
         groupRendersByYear,
         renderAssetUrl,
         type RenderCatalog,
-    } from '@sedaia/ui-svelte';
+    } from '@sedaia/ui';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
 
     const PLACEHOLDER_COUNT = 8;

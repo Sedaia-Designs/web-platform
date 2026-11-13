@@ -5,7 +5,7 @@
 // until it is added to `dynamicRoutes`.
 import { renderSitemap, routePathsFromFiles } from '@sedaia/seoHelpers';
 import { productsIn } from '#lib/content/products/index.ts';
-import { canonicalOrigins } from '@sedaia/ui-svelte';
+import { canonicalOrigins } from '@sedaia/ui';
 
 export const prerender = true;
 

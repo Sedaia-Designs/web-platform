@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Anchor, cdnUrl } from '@sedaia/ui-svelte';
+    import { Anchor } from '@sedaia/ui/svelte';
+    import { cdnUrl } from '@sedaia/ui';
     import type { Product } from '#lib/content/products/index.ts';
 
     // Full-bleed product header: the featured image dimmed behind the title, intro, and actions.

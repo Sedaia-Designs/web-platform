@@ -2,7 +2,7 @@
 # Vercel Ignored Build Step shared by the Business, Portfolio, and Docs projects. Each project's
 # vercel.json passes the repository paths its deployment is built from:
 #
-#   bash ../../scripts/vercel-ignore-build.sh apps/business-svelte packages/ui-svelte ...
+#   bash ../../scripts/vercel-ignore-build.sh apps/business-svelte packages/ui ...
 #
 # Exit 1 tells Vercel to build; exit 0 skips the deployment. The project builds when, since its
 # last successful deployment on this branch:

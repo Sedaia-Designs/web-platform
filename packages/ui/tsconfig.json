@@ -1,4 +1,6 @@
 {
+    // Checked by svelte-check: the framework-neutral modules and the Svelte entry point. The Solid
+    // entry point is checked by tsc with tsconfig.solid.json, as the two need different JSX settings.
     "extends": "../../tsconfig.base.json",
     "compilerOptions": {
         "composite": false,
@@ -14,6 +16,7 @@
         "lib": ["es2022", "dom", "dom.iterable"]
     },
     "include": ["src", "vite.config.ts", "svelte.config.js"],
+    "exclude": ["src/solid"],
     "references": [
         {
             "path": "../icons"

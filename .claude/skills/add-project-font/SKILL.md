@@ -14,10 +14,10 @@ Download upstream font files into the project rather than adding runtime depende
 ## Workflow
 
 1. Identify the target project and requested family, styles, and weights. Inspect its guidelines, existing font declarations, public directory, and relevant diffs. If the font is unspecified, ask for its name, source link, or files.
-2. Use the project's existing font storage and stylesheet conventions. In the SvelteKit apps (`apps/business-svelte` and `apps/portfolio-svelte`), the fonts are shared through `packages/ui-svelte`:
-   - Font entrypoint: `packages/ui-svelte/src/lib/styles/_fonts.scss`.
-   - Local font directory: `packages/ui-svelte/src/lib/assets/fonts/google/` for Google Fonts, not an app's `static/`.
-   - URLs: relative to the entrypoint, `url('../assets/fonts/google/<filename>')`, so Vite bundles each file with a hashed name under `_app/immutable/` and it is cached as immutable.
+2. Use the project's existing font storage and stylesheet conventions. The brand fonts are shared by every frontend app (`apps/business-svelte`, `apps/portfolio-svelte`, and `apps/sedaia-admin`) through `packages/ui`:
+   - Font entrypoint: `packages/ui/src/styles/_fonts.scss`.
+   - Local font directory: `packages/ui/src/assets/fonts/google/` for Google Fonts, not an app's `static/`.
+   - URLs: relative to the entrypoint, `url('../assets/fonts/google/<filename>')`, so Vite bundles each file with a hashed name (under `_app/immutable/` in the SvelteKit apps) and it is cached as immutable.
 3. Obtain actual font binaries and their license from the authoritative upstream source. For Google Fonts, inspect the family's `METADATA.pb` in the `google/fonts` repository to identify filenames, styles, and supported variable axes. Use URL-encoded filenames when upstream names contain brackets. Do not save a specimen page or CSS response as a font file.
 4. Download only the required styles and weight coverage. Variable fonts can cover an entire supported weight range in one file per style. Preserve the actual upstream format, use descriptive filenames, and retain a family-specific license file so existing licenses are not overwritten.
 5. Register each style with `@font-face` in the font entrypoint. Match the font family, style, weight or variable weight range, source URL, and format to the binary. Follow the existing `font-display: swap` convention. For example:

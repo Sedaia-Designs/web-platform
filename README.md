@@ -2,16 +2,16 @@
 
 This pnpm and Nx workspace contains the Sedaia Designs websites, a Ktor API, and shared frontend packages:
 
-| Project                                | Location                | Purpose                                         | Local development     |
-| -------------------------------------- | ----------------------- | ----------------------------------------------- | --------------------- |
-| Business (`@sedaia/business-svelte`)   | `apps/business-svelte`  | Sedaia Designs website                          | http://localhost:3002 |
-| Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte` | Portfolio website                               | http://localhost:3003 |
-| Docs (`@sedaia/docs`)                  | `apps/docs`             | Product documentation (Astro Starlight)         | http://localhost:4321 |
-| Admin (`@sedaia/sedaia-admin`)         | `apps/sedaia-admin`     | Admin panel (SolidJS 2)                         | http://localhost:3004 |
-| API (`api`)                            | `apps/api`              | GCloud Ktor service                             | http://localhost:8080 |
-| Svelte UI (`@sedaia/ui-svelte`)        | `packages/ui-svelte`    | Shared Svelte components, styles, and fonts     | —                     |
-| Icons (`@sedaia/icons`)                | `packages/icons`        | SVG icon set with Svelte and SolidJS components | —                     |
-| SEO helpers (`@sedaia/seoHelpers`)     | `packages/seoHelpers`   | Sitemap and link-preview metadata helpers       | —                     |
+| Project                                | Location                | Purpose                                                             | Local development     |
+| -------------------------------------- | ----------------------- | ------------------------------------------------------------------- | --------------------- |
+| Business (`@sedaia/business-svelte`)   | `apps/business-svelte`  | Sedaia Designs website                                              | http://localhost:3002 |
+| Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte` | Portfolio website                                                   | http://localhost:3003 |
+| Docs (`@sedaia/docs`)                  | `apps/docs`             | Product documentation (Astro Starlight)                             | http://localhost:4321 |
+| Admin (`@sedaia/sedaia-admin`)         | `apps/sedaia-admin`     | Admin panel (SolidJS 2)                                             | http://localhost:3004 |
+| API (`api`)                            | `apps/api`              | GCloud Ktor service                                                 | http://localhost:8080 |
+| UI (`@sedaia/ui`)                      | `packages/ui`           | Shared UI helpers, styles, fonts, and Svelte and SolidJS components | —                     |
+| Icons (`@sedaia/icons`)                | `packages/icons`        | SVG icon set with Svelte and SolidJS components                     | —                     |
+| SEO helpers (`@sedaia/seoHelpers`)     | `packages/seoHelpers`   | Sitemap and link-preview metadata helpers                           | —                     |
 
 The business and portfolio sites use SvelteKit, Svelte 5, Sass, and Vitest, and deploy to Vercel with `@sveltejs/adapter-vercel`. Each app has its own Vercel project and `vercel.json`. The API uses Kotlin, Ktor, Gradle, and Java 21. It serves health and project download catalog routes under `/v1`. Each app deploys from `main` only when it, or something it is built from, changes: the API through the **Deploy API** GitHub workflow (`apps/api/**`), and the Vercel projects through `scripts/vercel-ignore-build.sh`.
 

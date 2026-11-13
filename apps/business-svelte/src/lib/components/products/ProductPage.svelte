@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Anchor, PageMeta } from '@sedaia/ui-svelte';
+    import { Anchor, PageMeta } from '@sedaia/ui/svelte';
     import ProductDownloads from './ProductDownloads.svelte';
     import ProductFeatures from './ProductFeatures.svelte';
     import ProductHeader from './ProductHeader.svelte';

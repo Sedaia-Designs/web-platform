@@ -1,7 +1,7 @@
 <script lang="ts">
     // Full-image dialog for a render: the preview, its name and description, and a download link.
     // Open it with `bind:this` and `modal.open(render)`.
-    import Anchor from '#lib/components/routing/Anchor.svelte';
+    import Anchor from '#lib/svelte/components/routing/Anchor.svelte';
     import {
         renderAssetUrl,
         renderImageUrl,

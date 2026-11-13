@@ -1,6 +1,6 @@
 <script lang="ts">
     // Standard page header: a title card over a full-width background render.
-    import { cdnUrl } from '@sedaia/ui-svelte';
+    import { cdnUrl } from '@sedaia/ui';
 
     let {
         eyebrow = 'Sedaia Designs',

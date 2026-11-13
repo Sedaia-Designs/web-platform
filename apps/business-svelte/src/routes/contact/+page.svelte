@@ -1,10 +1,6 @@
 <script lang="ts">
-    import {
-        Anchor,
-        isExternalHref,
-        PageMeta,
-        contactLinks,
-    } from '@sedaia/ui-svelte';
+    import { Anchor, PageMeta } from '@sedaia/ui/svelte';
+    import { isExternalHref, contactLinks } from '@sedaia/ui';
     import { IconBundle } from '@sedaia/icons/svelte';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
 </script>

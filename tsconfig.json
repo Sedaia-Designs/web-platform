@@ -22,7 +22,7 @@
             "path": "./packages/seoHelpers"
         },
         {
-            "path": "./packages/ui-svelte"
+            "path": "./packages/ui"
         }
     ],
     "compilerOptions": {}

@@ -1,6 +1,7 @@
 <script lang="ts">
     // Site footer: link columns for every section of the site, then the copyright and legal links.
-    import { Anchor, siteOrigins, socialLinks } from '@sedaia/ui-svelte';
+    import { Anchor } from '@sedaia/ui/svelte';
+    import { siteOrigins, socialLinks } from '@sedaia/ui';
     import { products } from '#lib/content/products/index.ts';
 
     interface FooterLink {

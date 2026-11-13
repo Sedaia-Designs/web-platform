@@ -41,7 +41,7 @@ The Ktor OpenAPI compiler plugin builds `/v1/openapi.json` from the routing tree
 
 ## Business or Portfolio frontend
 
-- Create or update an API handler next to the other API utilities. Put handlers shared by both SvelteKit apps in `packages/ui-svelte/src/lib/api/`, and handlers used by one app in that app's `src/lib/`. Use `packages/ui-svelte/src/lib/api/renders.ts` as an example of the pattern, not as the source of every endpoint's path or shape.
+- Create or update an API handler next to the other API utilities. Put handlers shared by more than one frontend in `packages/ui/src/api/` (framework-neutral, exported from `@sedaia/ui`), and handlers used by one app in that app's `src/lib/`. Use `packages/ui/src/api/renders.ts` as an example of the pattern, not as the source of every endpoint's path or shape.
 - Fetch the exact same-origin path mounted by Ktor (for example `/v1/creations/renders`), throw an error with a descriptive message when the response is not OK, and set request options such as a cache policy only when the request needs them.
 - Export a TypeScript `interface` for each response object shape. Use an array or wrapper type when the endpoint returns a collection. Match server JSON field names and nullable fields; the cast to the response type is compile-time only and does not validate the response at runtime.
 - Add a spec next to the handler, like `renders.spec.ts`. Give the handler a descriptive function name and a `Promise<ResponseType>` return type. Update existing callers when replacing a handler.

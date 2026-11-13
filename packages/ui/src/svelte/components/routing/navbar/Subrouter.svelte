@@ -1,11 +1,11 @@
 <script lang="ts">
-    import Anchor from '#lib/components/routing/Anchor.svelte';
-    import SubroutePreview from '#lib/components/routing/navbar/SubroutePreview.svelte';
+    import Anchor from '#lib/svelte/components/routing/Anchor.svelte';
+    import SubroutePreview from '#lib/svelte/components/routing/navbar/SubroutePreview.svelte';
     import {
         isExternalHref,
         siteHref,
         type SubrouteGroup,
-    } from '#lib/components/routing/navbar/subroutes.ts';
+    } from '#lib/svelte/components/routing/navbar/subroutes.ts';
 
     let {
         group,
@@ -64,7 +64,7 @@
 </div>
 
 <style lang="scss">
-    @use '../../../styles/mixins';
+    @use '../../../../styles/mixins';
 
     // Container for the queries here and in SubroutePreview.svelte, so the layout responds to the
     // subrouter's own width rather than the viewport

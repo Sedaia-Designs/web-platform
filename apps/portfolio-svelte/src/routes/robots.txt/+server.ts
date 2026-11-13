@@ -1,6 +1,6 @@
 // The portfolio's robots.txt, prerendered to /robots.txt. It points crawlers at the sitemap on the
 // canonical domain.
-import { canonicalOrigins } from '@sedaia/ui-svelte';
+import { canonicalOrigins } from '@sedaia/ui';
 
 export const prerender = true;
 

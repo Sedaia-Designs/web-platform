@@ -1,7 +1,7 @@
 // The portfolio is this site's only page. Any other URL on the personal domain, such as an old
 // link or a business page typed on the wrong domain, goes to the same path on the business site.
 
-import { siteOrigins } from '@sedaia/ui-svelte';
+import { siteOrigins } from '@sedaia/ui';
 
 /** SvelteKit's files (`/_app/`) and Vercel's (`/_vercel/`, such as Web Analytics), which 404 instead. */
 const ownPaths = /^\/_(?:app|vercel)\//;

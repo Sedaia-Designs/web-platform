@@ -7,7 +7,7 @@
 
 <script lang="ts">
     // A row of text links separated by vertical rules, used by the portfolio's project cards.
-    import { Anchor } from '@sedaia/ui-svelte';
+    import { Anchor } from '@sedaia/ui/svelte';
 
     let { links, label }: { links: readonly RowLink[]; label: string } =
         $props();

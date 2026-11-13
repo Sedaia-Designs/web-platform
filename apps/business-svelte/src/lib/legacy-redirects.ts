@@ -3,7 +3,7 @@
 // to its own site, and the product category segments, which only organize product URLs and have no
 // page of their own.
 
-import { siteOrigins } from '@sedaia/ui-svelte';
+import { siteOrigins } from '@sedaia/ui';
 import { productCategories } from '#lib/content/products/index.ts';
 
 /** Moved pages, redirected permanently (308). */

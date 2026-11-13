@@ -1,6 +1,6 @@
 <script lang="ts">
-    import '@sedaia/ui-svelte/styles/app.scss';
-    import { sedaiaLogo as logo } from '@sedaia/ui-svelte';
+    import '@sedaia/ui/styles/app.scss';
+    import { sedaiaLogo as logo } from '@sedaia/ui';
     import type { LayoutProps } from './$types';
     import { onMount } from 'svelte';
     import { dev } from '$app/env';

@@ -1,6 +1,7 @@
 <script lang="ts">
-    import '@sedaia/ui-svelte/styles/app.scss';
-    import { Navbar, sedaiaLogo as logo } from '@sedaia/ui-svelte';
+    import '@sedaia/ui/styles/app.scss';
+    import { Navbar } from '@sedaia/ui/svelte';
+    import { sedaiaLogo as logo } from '@sedaia/ui';
     import Footer from '#lib/components/layout/Footer.svelte';
     import type { LayoutProps } from './$types';
     import { onMount } from 'svelte';

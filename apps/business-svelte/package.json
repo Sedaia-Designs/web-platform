@@ -20,7 +20,7 @@
         "@sedaia/api": "workspace:*",
         "@sedaia/icons": "workspace:*",
         "@sedaia/seoHelpers": "workspace:*",
-        "@sedaia/ui-svelte": "workspace:*",
+        "@sedaia/ui": "workspace:*",
         "@vercel/analytics": "^2.0.1"
     },
     "devDependencies": {

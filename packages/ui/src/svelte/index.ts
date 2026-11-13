@@ -1,0 +1,9 @@
+// Svelte 5 components shared by the Sedaia SvelteKit sites (apps/business-svelte and
+// apps/portfolio-svelte). The navbar and PageMeta read SvelteKit's `$app/state`, so this entry needs a
+// SvelteKit app. Site-specific components stay in their app; framework-neutral helpers are exported
+// from `@sedaia/ui`.
+
+export { default as Anchor } from './components/routing/Anchor.svelte';
+export { default as Navbar } from './components/routing/navbar/Navbar.svelte';
+export { default as RenderModal } from './components/creations/RenderModal.svelte';
+export { default as PageMeta } from './components/layout/PageMeta.svelte';

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Anchor } from '@sedaia/ui-svelte';
+    import { Anchor } from '@sedaia/ui/svelte';
     import type { RichText } from '#lib/content/products/index.ts';
 
     // Renders inline content only; the caller supplies the `<p>` or `<li>` around it.

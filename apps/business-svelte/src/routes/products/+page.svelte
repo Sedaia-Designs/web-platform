@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Anchor, PageMeta, cdnUrl } from '@sedaia/ui-svelte';
+    import { Anchor, PageMeta } from '@sedaia/ui/svelte';
+    import { cdnUrl } from '@sedaia/ui';
     import { onMount } from 'svelte';
     import { getDownloadCatalog } from '#lib/api/products.ts';
     import { products } from '#lib/content/products/index.ts';

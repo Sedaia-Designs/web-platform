@@ -1,6 +1,6 @@
 # Tailwind CSS theme attribution
 
-The theme values in `src/lib/styles/_tailwind.scss` are adapted from [Tailwind CSS's `theme.css`](https://github.com/tailwindlabs/tailwindcss/blob/main/packages/tailwindcss/theme.css).
+The theme values in `src/styles/_tailwind.scss` are adapted from [Tailwind CSS's `theme.css`](https://github.com/tailwindlabs/tailwindcss/blob/main/packages/tailwindcss/theme.css).
 
 MIT License
 

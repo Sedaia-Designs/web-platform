@@ -2,7 +2,7 @@
     // Error page for every route, including unknown URLs (404). It renders inside the root layout,
     // which adds the navbar and footer.
     import { page } from '$app/state';
-    import { Anchor } from '@sedaia/ui-svelte';
+    import { Anchor } from '@sedaia/ui/svelte';
     import PageHeader from '#lib/components/layout/PageHeader.svelte';
 
     const notFound = $derived(page.status === 404);

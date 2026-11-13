@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { PreviewContent } from '#lib/components/routing/navbar/subroutes.ts';
+    import type { PreviewContent } from '#lib/svelte/components/routing/navbar/subroutes.ts';
     import { cdnUrl } from '#lib/cdn.ts';
 
     let { preview }: { preview: PreviewContent } = $props();
