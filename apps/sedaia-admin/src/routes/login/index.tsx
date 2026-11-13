@@ -1,10 +1,9 @@
 import {Title} from '@solidjs/meta';
 import {createSignal, Show} from 'solid-js';
 import {createRequest, errorMessage} from '@sedaia/api/solid';
-import {IconBundle} from '@sedaia/icons/solid';
 import {fetchAdminStatus} from '../../api/admin';
 
-export default function Home() {
+export default function Login() {
     const auth = createRequest(fetchAdminStatus);
     const message = () => auth.data()?.message;
     const error = () => {
@@ -12,11 +11,12 @@ export default function Home() {
         return cause === undefined ? undefined : errorMessage(cause);
     };
 
-    const [username, setUsername] = createSignal("")
-    const [password, setPassword] = createSignal("")
+    const [username, setUsername] = createSignal("");
+    const [password, setPassword] = createSignal("");
 
-    function submitAuth() {
-        window.alert("Auth Submitted")
+    function submitAuth(e: SubmitEvent) {
+        e.preventDefault();
+        window.alert(`Username: ${username()}\nPassword: ${password()}`);
     }
 
     return (
@@ -27,20 +27,37 @@ export default function Home() {
                 <div class={'container'}>
                     <h1>Sedaia Designs - Login</h1>
 
-                    {/*
-                        TODO: Write the initial username/password gate here
-                    */}
-                    <div class={"text-contain"}>
-                        <label for={"username"}>Username: </label>
-                        <input type={"text"} name={"username"} id={"username"} placeholder={"Username"}/>
-                    </div>
+                    <form onSubmit={submitAuth}>
+                        <div class={"text-contain"}>
+                            <label for={"username"}>Username: </label>
+                            <input
+                                type={"text"}
+                                name={"username"}
+                                id={"username"}
+                                placeholder={"Username"}
+                                autocomplete={"username"}
+                                value={username()}
+                                required={true}
+                                onInput={(e) => setUsername(e.currentTarget.value)}
+                            />
+                        </div>
 
-                    <div class={"text-contain"}>
-                        <label for={"password"}>Password: </label>
-                        <input type={"password"} name={"password"} id={"password"} placeholder={"Password"}/>
-                    </div>
+                        <div class={"text-contain"}>
+                            <label for={"password"}>Password: </label>
+                            <input
+                                type={"password"}
+                                name={"password"}
+                                id={"password"}
+                                placeholder={"Password"}
+                                autocomplete={"current-password"}
+                                value={password()}
+                                required={true}
+                                onInput={(e) => setPassword(e.currentTarget.value)}
+                            />
+                        </div>
 
-                    <button>Login</button>
+                        <input type={"submit"} value={"Login"} />
+                    </form>
 
                     <p role="status" aria-live="polite">
                         <Show when={message()}>{(text) => text()}</Show>

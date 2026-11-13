@@ -47,7 +47,7 @@ main#login {
             }
 
             // The shared glass button from @sedaia/ui, as on the sites' `.button` links
-            button {
+            input[type="submit"] {
                 @include mixins.glass-button;
 
                 // The mixin reads the sites' --color-text-0, which this app names --text-color-0
