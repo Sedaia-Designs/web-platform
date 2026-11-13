@@ -54,9 +54,9 @@ export default defineConfig({
         ),
     },
     ssr: {
-        // A TypeScript source package: Vite has to transform it, as Node can't resolve its `.js`
+        // TypeScript source packages: Vite has to transform them, as Node can't resolve their `.js`
         // import specifiers to the `.ts` files in development
-        noExternal: ['@sedaia/seoHelpers'],
+        noExternal: ['@sedaia/api', '@sedaia/seoHelpers'],
     },
     css: {
         preprocessorOptions: {

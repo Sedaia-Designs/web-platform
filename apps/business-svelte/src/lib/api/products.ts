@@ -1,11 +1,15 @@
 // Typed handlers for the product download catalogs served by the Ktor API under `/v1/products`.
-// Ported from apps/business/util/{blender-development,sakura-character-rig}-api.ts. Both catalogs
-// are normalized into one `DownloadCatalog` shape so product pages share a download section.
+// Both catalogs are normalized into one `DownloadCatalog` shape so product pages share a download
+// section. Built on the shared fetch helpers in @sedaia/api.
 //
 // Download links use the API redirect routes (`.../{file|build}`), never a CDN URL built from
 // an artifact's bucket-relative `path`. The release-publishing POST API requires a repository
 // credential; never call it from here.
 
+import { fetchJson, joinPath } from '@sedaia/api';
+
+// Default caching: the API's Cache-Control lets the browser reuse a response briefly, and
+// Vercel's CDN serves cached catalogs while it revalidates them against the API.
 const API_URL = '/v1/products';
 
 export type DownloadSource = 'blender-development' | 'sakura-character-rig';
@@ -38,14 +42,6 @@ export interface DownloadChannel {
 }
 
 export type DownloadCatalog = DownloadChannel[];
-
-async function fetchJson<T>(url: string, errorMessage: string): Promise<T> {
-    // Default caching: the API's Cache-Control lets the browser reuse a response briefly, and
-    // Vercel's CDN serves cached catalogs while it revalidates them against the API.
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`${errorMessage}: ${res.status}`);
-    return (await res.json()) as T;
-}
 
 const formatSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 
@@ -95,13 +91,13 @@ const blenderDevelopmentChannels: {
 function blenderDevelopmentDownloadPath(
     artifact: BlenderDevelopmentArtifact,
 ): string {
-    const segments = [
+    return joinPath(
+        `${API_URL}/blender-development`,
         artifact.branch,
         artifact.major,
         artifact.version,
         artifact.fileName,
-    ];
-    return `${API_URL}/blender-development/${segments.map(encodeURIComponent).join('/')}`;
+    );
 }
 
 async function getBlenderDevelopmentDownloads(): Promise<DownloadCatalog> {
@@ -194,7 +190,13 @@ function sacrDownloadPath(
 ): string {
     const major = version.split('.')[0];
     const semver = version.slice(1);
-    return `${API_URL}/sakura-character-rig/${[branch, major, semver, buildKey].map(encodeURIComponent).join('/')}`;
+    return joinPath(
+        `${API_URL}/sakura-character-rig`,
+        branch,
+        major,
+        semver,
+        buildKey,
+    );
 }
 
 /** The changelog is a `{ title: summary }` object; anything else is ignored. */

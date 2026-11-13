@@ -3,7 +3,7 @@
     // beside the changes summary. The selection lives in `?branch=&version=&build=` so release
     // links can deep-link here.
     import { Anchor } from '@sedaia/ui-svelte';
-    import { onMount } from 'svelte';
+    import { createResource } from '@sedaia/api/svelte';
     import { browser } from '$app/env';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
@@ -21,28 +21,16 @@
     /** Releases with more builds than this pick them from a dropdown instead of wrapping pills */
     const MAX_BUILD_PILLS = 3;
 
-    // The page is prerendered, so the catalog is fetched in the browser only
-    let catalog = $state<DownloadCatalog>();
-    let failed = $state(false);
-
-    async function load() {
-        try {
-            catalog = await getDownloadCatalog(downloads.source);
-            failed = false;
-        } catch {
-            // Keep showing a previously loaded catalog when a background refresh fails
-            if (!catalog) failed = true;
-        }
-    }
-
-    onMount(() => {
-        void load();
-        const interval = window.setInterval(
-            () => void load(),
-            REFRESH_INTERVAL_MS,
-        );
-        return () => window.clearInterval(interval);
-    });
+    // The page is prerendered, so the catalog is fetched in the browser only. A failed background
+    // refresh keeps showing the previously loaded catalog.
+    const resource = createResource<DownloadCatalog>(
+        () => getDownloadCatalog(downloads.source),
+        { refreshInterval: REFRESH_INTERVAL_MS },
+    );
+    const catalog = $derived(resource.data);
+    const failed = $derived(
+        !resource.data && !resource.loading && resource.error !== undefined,
+    );
 
     // Search params are unavailable while prerendering, so they are read in the browser only
     const params = $derived(browser ? page.url.searchParams : null);
@@ -151,10 +139,7 @@
             <button
                 class="pill"
                 type="button"
-                onclick={() => {
-                    failed = false;
-                    void load();
-                }}
+                onclick={() => void resource.refresh()}
             >
                 Retry
             </button>

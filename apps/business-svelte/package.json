@@ -17,6 +17,7 @@
         "test": "npm run test:unit -- --run"
     },
     "dependencies": {
+        "@sedaia/api": "workspace:*",
         "@sedaia/icons": "workspace:*",
         "@sedaia/seoHelpers": "workspace:*",
         "@sedaia/ui-svelte": "workspace:*",
