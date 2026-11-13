@@ -23,8 +23,10 @@ class ApplicationTest {
             "https://dev.sedaia-designs.org",
             "https://sakura-sedaia.com",
             "https://dev.sakura-sedaia.com",
-            "http://localhost:3000",
-            "http://localhost:3001",
+            "http://localhost:3002",
+            "http://localhost:3003",
+            "http://localhost:3004",
+            "http://localhost:4321",
         )) {
             val response = client.get("/v1/health") { header(HttpHeaders.Origin, origin) }
             assertEquals(origin, response.headers[HttpHeaders.AccessControlAllowOrigin])
