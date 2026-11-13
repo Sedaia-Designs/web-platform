@@ -1,0 +1,16 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "out-tsc/lib",
+        "tsBuildInfoFile": "out-tsc/lib/tsconfig.lib.tsbuildinfo",
+        "emitDeclarationOnly": true,
+        "importHelpers": false,
+        "forceConsistentCasingInFileNames": true,
+        "types": ["vite/client", "vitest/globals"],
+        "lib": ["es2022", "dom", "dom.iterable"]
+    },
+    // The Svelte entry point is checked by svelte-check with tsconfig.svelte.json
+    "include": ["src/**/*.ts"],
+    "exclude": ["src/svelte/**"]
+}

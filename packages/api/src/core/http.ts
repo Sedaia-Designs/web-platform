@@ -1,0 +1,82 @@
+// Framework-agnostic fetch helpers shared by every Sedaia API handler. Handlers request
+// same-origin paths (`/v1/...`, `/v2/...`); each app's Vite proxy and vercel.json rewrite those to
+// the Ktor API, so session cookies belong to the requesting site.
+
+/** A non-2xx response from the API. `message` reads `<context>: <status>`. */
+export class ApiError extends Error {
+    readonly status: number;
+
+    constructor(context: string, status: number) {
+        super(`${context}: ${status}`);
+        this.name = 'ApiError';
+        this.status = status;
+    }
+}
+
+/** The body of a route that answers with a message, as JSON `{ message }` or plain text. */
+export interface ApiMessage {
+    message: string;
+}
+
+/**
+ * Returns a route builder for one API base path: `route()` is the base path itself and
+ * `route('/auth')` appends to it.
+ */
+export function createRoutes(baseUrl: string) {
+    return (route?: string) =>
+        route == undefined ? baseUrl : `${baseUrl}${route}`;
+}
+
+/** Joins path segments under a base path, URI-encoding each segment. */
+export function joinPath(baseUrl: string, ...segments: string[]): string {
+    return `${baseUrl}/${segments.map(encodeURIComponent).join('/')}`;
+}
+
+/**
+ * Fetches a URL and throws an `ApiError` on a non-2xx response. `context` describes the request
+ * for the error message, e.g. "Unable to load the catalog".
+ */
+export async function request(
+    url: string,
+    context: string,
+    init?: RequestInit,
+): Promise<Response> {
+    const res = await (init ? fetch(url, init) : fetch(url));
+    if (!res.ok) throw new ApiError(context, res.status);
+    return res;
+}
+
+/** Fetches a JSON body. The type is trusted, not validated. */
+export async function fetchJson<T>(
+    url: string,
+    context: string,
+    init?: RequestInit,
+): Promise<T> {
+    const res = await request(url, context, init);
+    return (await res.json()) as T;
+}
+
+/**
+ * Reads a response body as an `ApiMessage`. JSON bodies are returned as-is; plain-text bodies
+ * (Ktor sends `call.respond(String)` as `text/plain`) are wrapped in `{ message }`.
+ */
+export async function readMessage(res: Response): Promise<ApiMessage> {
+    if (res.headers.get('Content-Type')?.includes('application/json')) {
+        return (await res.json()) as ApiMessage;
+    }
+    return { message: await res.text() };
+}
+
+/** Fetches a route that answers with a message; see `readMessage`. */
+export async function fetchMessage(
+    url: string,
+    context: string,
+    init?: RequestInit,
+): Promise<ApiMessage> {
+    return readMessage(await request(url, context, init));
+}
+
+/** A displayable message for anything a request rejected with. */
+export function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}

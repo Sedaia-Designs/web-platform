@@ -13,6 +13,9 @@
             "path": "./apps/portfolio-svelte"
         },
         {
+            "path": "./packages/api"
+        },
+        {
             "path": "./packages/icons"
         },
         {
