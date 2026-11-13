@@ -25,6 +25,10 @@ export default defineConfig({
                 target: 'http://localhost:8080',
                 changeOrigin: true,
             },
+            '/creations/': {
+                target: 'https://assets.sedaia-designs.org',
+                changeOrigin: true,
+            }
         },
     },
     test: {
