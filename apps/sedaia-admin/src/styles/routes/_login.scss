@@ -1,0 +1,65 @@
+@use '@sedaia/ui/styles/mixins';
+
+main#login {
+    h1 {
+        max-width: 20rem;
+        font-size: 1.75rem;
+        color: var(--accent-color-0);
+    }
+
+    article#signOnArticle {
+        position: absolute;
+        bottom: 0;
+        top: 0;
+        right: 0;
+        left: 0;
+        align-content: center;
+        text-align: center;
+
+        .container {
+            $inner-width: 240px;
+            background-color: var(--surface-color-1);
+            width: fit-content;
+            margin: 0 auto;
+            padding: 1rem;
+            border-radius: 1.5rem;
+
+            h1 {
+                margin: 0 0 1rem 0;
+            }
+
+            .text-contain {
+                width: 240px;
+                margin: 0 auto;
+                padding-bottom: 1rem;
+                text-align: center;
+
+                input {
+                    $inline-pad: 10px;
+
+                    background-color: var(--surface-color-input);
+                    width: calc($inner-width - ( $inline-pad * 2 ) );
+                    padding-inline: calc($inline-pad);
+                    height: 30px;
+                    border: none;
+                    border-radius: 8px;
+                }
+            }
+
+            // The shared glass button from @sedaia/ui, as on the sites' `.button` links
+            button {
+                @include mixins.glass-button;
+
+                // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+                color: var(--text-color-0);
+            }
+        }
+
+        .notice {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            left: 0;
+        }
+    }
+}
