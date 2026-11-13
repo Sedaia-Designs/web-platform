@@ -410,6 +410,9 @@ importers:
 
   apps/sedaia-admin:
     dependencies:
+      '@sedaia/api':
+        specifier: workspace:*
+        version: link:../../packages/api
       '@sedaia/icons':
         specifier: workspace:*
         version: link:../../packages/icons
