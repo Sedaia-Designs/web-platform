@@ -17,5 +17,16 @@
         "strict": true,
         "skipLibCheck": true,
         "types": ["vite/client"]
-    }
+    },
+    "references": [
+        {
+            "path": "../../packages/icons"
+        },
+        {
+            "path": "../../packages/cookies"
+        },
+        {
+            "path": "../../packages/api"
+        }
+    ]
 }
