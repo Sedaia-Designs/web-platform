@@ -33,6 +33,7 @@
         "@solidjs/web": "^2.0.0-rc.21",
         "solid-js": "^2.0.0-rc.21",
         "@sedaia/api": "workspace:*",
+        "@sedaia/cookies": "workspace:*",
         "@sedaia/icons": "workspace:*",
         "@sedaia/ui": "workspace:*"
     },
