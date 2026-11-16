@@ -1,4 +1,5 @@
 import type { Client } from 'pg';
+import type { Catalogs } from './v1/catalogs/types.ts';
 
 /**
  * Hono environment shared by every router.
@@ -11,5 +12,7 @@ export interface AppEnv {
     Variables: {
         /** This request's database connection, opened on first use by `useDatabase`. */
         db?: Promise<Client>;
+        /** The catalog sources behind /v1, set for every request by `createApp`. */
+        catalogs: Catalogs;
     };
 }
