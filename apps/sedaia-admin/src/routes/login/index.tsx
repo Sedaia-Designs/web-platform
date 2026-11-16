@@ -2,6 +2,7 @@ import { Title } from '@solidjs/meta';
 import { createSignal, Show } from 'solid-js';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
 import { fetchAdminStatus } from '../../api/admin';
+import {createCookie, readCookie} from "@sedaia/cookies";
 
 export default function Login() {
     const auth = createRequest(fetchAdminStatus);
@@ -14,9 +15,13 @@ export default function Login() {
     const [username, setUsername] = createSignal('');
     const [password, setPassword] = createSignal('');
 
+    // Currently Written as a Test, making sure that the login page can submit a form.
     function submitAuth(e: SubmitEvent) {
         e.preventDefault();
-        window.alert(`Username: ${username()}\nPassword: ${password()}`);
+        const date = new Date()
+        createCookie({name: "commissioned", value:date.toUTCString()})
+        window.alert(`Username: ${username()}\nPassword: ${password()}\nCreated: ${readCookie("commissioned")}`);
+
     }
 
     return (
