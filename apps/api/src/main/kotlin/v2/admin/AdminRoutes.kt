@@ -33,5 +33,9 @@ fun Route.adminRoutes() {
             call.respond("Authentication Requested")
         }
 
+        get("/session") {
+            call.respond("Session Validated")
+        }
+
     }
 }
