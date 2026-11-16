@@ -15,6 +15,8 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 opener = build_opener(NoRedirect)
+# Cloudflare's Browser Integrity Check rejects Python's default `Python-urllib` agent (error 1010).
+opener.addheaders = [("User-Agent", "sedaia-api-smoke/1.0")]
 base = sys.argv[1].rstrip("/")
 
 

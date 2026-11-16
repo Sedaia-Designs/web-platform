@@ -15,12 +15,10 @@
     "placement": {
         "mode": "smart",
     },
-    // The first deployment is served at sedaia-api.<account>.workers.dev so the smoke check
-    // can run before DNS moves. Set this to false once the custom domain below is live.
-    "workers_dev": true,
-    // Uncomment after the App Engine mapping for api.sedaia-designs.org is removed. Wrangler
-    // then creates the DNS record and certificate on the next deploy.
-    // "routes": [{ "pattern": "api.sedaia-designs.org", "custom_domain": true }],
+    // Served only from the custom domain. Wrangler manages its DNS record and certificate;
+    // a manually created `api` record in the zone blocks the deploy.
+    "workers_dev": false,
+    "routes": [{ "pattern": "api.sedaia-designs.org", "custom_domain": true }],
     "vars": {
         // Origin of the asset CDN that download routes redirect to.
         "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",
@@ -28,10 +26,10 @@
     "hyperdrive": [
         {
             "binding": "HYPERDRIVE",
-            // Replace with the ID printed by `wrangler hyperdrive create` (see README).
+            // The `sedaia-neon` config (`wrangler hyperdrive get <id>` shows its origin).
             // `wrangler dev` ignores it and connects with
             // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE from .env instead.
-            "id": "00000000000000000000000000000000",
+            "id": "a432687392d245f9beef244e6c24866b",
         },
     ],
     // The frontends' dev proxies target port 8080, as they did for the Ktor API.
