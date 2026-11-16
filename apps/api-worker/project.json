@@ -31,6 +31,14 @@
             "outputs": ["{projectRoot}/worker-configuration.d.ts"],
             "cache": false
         },
+        "smoke": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "python3 scripts/smoke.py {args.url}",
+                "cwd": "apps/api-worker"
+            },
+            "cache": false
+        },
         "deploy": {
             "executor": "nx:run-commands",
             "dependsOn": ["test", "typecheck"],
