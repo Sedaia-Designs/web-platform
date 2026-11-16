@@ -1,6 +1,6 @@
 # @sedaia/api
 
-Universal helpers for calling the Sedaia Ktor API from any app, plus async request state for Svelte 5 and SolidJS 2.
+Universal helpers for calling the Sedaia API (`apps/api-worker`) from any app, plus async request state for Svelte 5 and SolidJS 2.
 
 Only code that every app can share lives here. Each app keeps its own handlers (routes, response types, normalization) and builds them on these helpers, e.g. `apps/business-svelte/src/lib/api/products.ts` and `apps/sedaia-admin/src/api/admin.ts`.
 
@@ -16,16 +16,16 @@ The package ships source and has no build step. Vite resolves the framework entr
 
 Framework-agnostic and safe on the server.
 
-| Export                              | Purpose                                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| `createRoutes(base)`                | Route builder: `route()` returns `base`, `route('/x')` returns `base/x`         |
-| `joinPath(base, ...segments)`       | Joins URI-encoded path segments under a base path                               |
-| `request(url, context, init?)`      | `fetch` that throws an `ApiError` on a non-2xx response                         |
-| `fetchJson<T>(url, context, init?)` | `request` followed by a JSON body (the type is trusted, not validated)          |
-| `fetchMessage(url, context, init?)` | `request` followed by an `ApiMessage`, from a JSON or plain-text body           |
-| `readMessage(res)`                  | Reads `{ message }` JSON, or wraps a `text/plain` body (Ktor `respond(String)`) |
-| `ApiError`                          | Carries `status`; its message reads `<context>: <status>`                       |
-| `errorMessage(error)`               | A displayable string for any rejection                                          |
+| Export                              | Purpose                                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| `createRoutes(base)`                | Route builder: `route()` returns `base`, `route('/x')` returns `base/x`                       |
+| `joinPath(base, ...segments)`       | Joins URI-encoded path segments under a base path                                             |
+| `request(url, context, init?)`      | `fetch` that throws an `ApiError` on a non-2xx response                                       |
+| `fetchJson<T>(url, context, init?)` | `request` followed by a JSON body (the type is trusted, not validated)                        |
+| `fetchMessage(url, context, init?)` | `request` followed by an `ApiMessage`, from a JSON or plain-text body                         |
+| `readMessage(res)`                  | Reads `{ message }` JSON, or wraps a `text/plain` body (such as the `/v2/admin` placeholders) |
+| `ApiError`                          | Carries `status`; its message reads `<context>: <status>`                                     |
+| `errorMessage(error)`               | A displayable string for any rejection                                                        |
 
 ```ts
 import { createRoutes, fetchMessage } from '@sedaia/api';

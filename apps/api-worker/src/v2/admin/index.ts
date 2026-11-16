@@ -1,0 +1,32 @@
+// HANDWRITTEN API ONLY, NO LLM ASSISTANCE
+// Ported from the handwritten Kotlin `v2/admin/AdminRoutes.kt` and `Extensions.kt` during the
+// Workers migration, with the user's permission. Keep further `/v2` changes handwritten.
+import { allowOrigins } from '../../lib/cors.ts';
+import { createRouter } from '../../lib/router.ts';
+
+/**
+ * Credentialed CORS for the admin app only (`configureAdminOrigin()` in Kotlin): its
+ * production host and its local dev server on port 3004.
+ */
+export const adminCors = allowOrigins({
+    hosts: ['admin.sedaia-designs.org'],
+    localPorts: [3004],
+    credentials: true,
+    allowHeaders: ['Content-Type'],
+    allowMethods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+});
+
+/**
+ * The admin routes under `/v2/admin`.
+ *
+ * Currently placeholders that answer with plain-text messages, as Ktor's `respond(String)`
+ * did. For future development, these must pass through two authentication layers: a
+ * password, then a passkey.
+ */
+export const admin = createRouter();
+
+admin.use('*', adminCors);
+
+admin.get('/', (c) => c.text('Not Implemented'));
+admin.get('/auth', (c) => c.text('Authentication Requested'));
+admin.get('/session', (c) => c.text('Session Validated'));

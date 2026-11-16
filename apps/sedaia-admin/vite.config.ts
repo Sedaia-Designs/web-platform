@@ -15,7 +15,7 @@ export default defineConfig({
     server: {
         port: 3004,
         proxy: {
-            // The public (/v1) and admin (/v2) APIs on the local Ktor server,
+            // The public (/v1) and admin (/v2) APIs on the local Worker (`npx nx run api-worker:dev`),
             // matching the rewrites in vercel.json
             '/v1/': {
                 target: 'http://localhost:8080',

@@ -1,4 +1,4 @@
-// Typed handlers for the product download catalogs served by the Ktor API under `/v1/products`.
+// Typed handlers for the product download catalogs served by the API under `/v1/products`.
 // Both catalogs are normalized into one `DownloadCatalog` shape so product pages share a download
 // section. Built on the shared fetch helpers in @sedaia/api.
 //

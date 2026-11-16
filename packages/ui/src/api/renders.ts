@@ -1,4 +1,4 @@
-// Typed handlers for the render catalog served by the Ktor API under `/v1/creations/renders`.
+// Typed handlers for the render catalog served by the API under `/v1/creations/renders`.
 // Ported from apps/business/util/render-api.ts.
 
 import { cdnUrl } from '#lib/cdn.ts';

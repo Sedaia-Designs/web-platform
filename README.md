@@ -1,6 +1,6 @@
 # Sedaia web platform
 
-This pnpm and Nx workspace contains the Sedaia Designs websites, a Ktor API, and shared frontend packages:
+This pnpm and Nx workspace contains the Sedaia Designs websites, the API, and shared frontend packages:
 
 | Project                                | Location                | Purpose                                                             | Local development     |
 | -------------------------------------- | ----------------------- | ------------------------------------------------------------------- | --------------------- |
@@ -8,12 +8,14 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, a Ktor API, and
 | Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte` | Portfolio website                                                   | http://localhost:3003 |
 | Docs (`@sedaia/docs`)                  | `apps/docs`             | Product documentation (Astro Starlight)                             | http://localhost:4321 |
 | Admin (`@sedaia/sedaia-admin`)         | `apps/sedaia-admin`     | Admin panel (SolidJS 2)                                             | http://localhost:3004 |
-| API (`api`)                            | `apps/api`              | GCloud Ktor service                                                 | http://localhost:8080 |
+| API (`api-worker`)                     | `apps/api-worker`       | Public API on Cloudflare Workers                                    | http://localhost:8080 |
 | UI (`@sedaia/ui`)                      | `packages/ui`           | Shared UI helpers, styles, fonts, and Svelte and SolidJS components | —                     |
 | Icons (`@sedaia/icons`)                | `packages/icons`        | SVG icon set with Svelte and SolidJS components                     | —                     |
 | SEO helpers (`@sedaia/seoHelpers`)     | `packages/seoHelpers`   | Sitemap and link-preview metadata helpers                           | —                     |
 
-The business and portfolio sites use SvelteKit, Svelte 5, Sass, and Vitest, and deploy to Vercel with `@sveltejs/adapter-vercel`. Each app has its own Vercel project and `vercel.json`. The API uses Kotlin, Ktor, Gradle, and Java 21. It serves health and project download catalog routes under `/v1`. Each app deploys from `main` only when it, or something it is built from, changes: the API through the **Deploy API** GitHub workflow (`apps/api/**`), and the Vercel projects through `scripts/vercel-ignore-build.sh`.
+The business and portfolio sites use SvelteKit, Svelte 5, Sass, and Vitest, and deploy to Vercel with `@sveltejs/adapter-vercel`. Each app has its own Vercel project and `vercel.json`. The API is a TypeScript Cloudflare Worker (Hono, `@hono/zod-openapi`) that reads Neon Postgres through Hyperdrive. It serves health, product download catalog, and render catalog routes under `/v1` at `api.sedaia-designs.org`, and deploys with `npx nx run api-worker:deploy`. The Vercel projects deploy from `main` only when they, or something they are built from, change, through `scripts/vercel-ignore-build.sh`.
+
+The API was previously a Kotlin Ktor service on Google App Engine. It was retired after the Workers migration; its source is in Git under the `archive/ktor-api` tag.
 
 The original SolidJS apps and packages were retired after the SvelteKit cutover. Their source is in `archive/solidjs-2026-11-05.tar.gz` and in Git history.
 
@@ -21,14 +23,14 @@ The Blog and Documentation Wiki's are currently undecided on the technology to b
 
 ## Getting started
 
-Install frontend dependencies at the repository root with `pnpm install`. Use the root lockfile for the frontend workspace. Java 21 is required for the API; its Gradle wrapper is included in `apps/api`.
+Install frontend dependencies at the repository root with `pnpm install`. Use the root lockfile for the whole workspace, including the API.
 
 Run these commands from the repository root:
 
 ```sh
 npx nx run @sedaia/business-svelte:dev
 npx nx run @sedaia/portfolio-svelte:dev
-npx nx run api:serve
+npx nx run api-worker:dev
 
 npx nx run-many -t build
 npx nx run-many -t test
@@ -36,11 +38,11 @@ npx nx run-many -t test
 
 Use `npx nx show projects` and `npx nx show project <name>` to inspect the available projects and targets.
 
-The API build writes `apps/api/build/libs/sedaia-api-all.jar`. See [the API README](apps/api/README.md) for service setup, App Engine staging, and deployment details.
+The API needs `apps/api-worker/.env` for local development. See [the API README](apps/api-worker/README.md) for setup, route conventions, and deployment.
 
 ## Content data
 
-The `database` directory contains SQL schemas for legacy content documents and the project catalog. Import scripts in `database/scripts` load data into Neon Postgres. See [the database README](database/README.md) for the schema and import commands. The API route contracts are described in [the API README](apps/api/README.md).
+The `database` directory contains SQL schemas for legacy content documents and the project catalog. Import scripts in `database/scripts` load data into Neon Postgres. See [the database README](database/README.md) for the schema and import commands. The API route contracts are published in the docs app's API reference at `/api/`.
 
 Both local Vite servers proxy `/v1/` to the local API on port 8080, and each app's `vercel.json` rewrites `/v1/` to `api.sedaia-designs.org`,
 so browser API calls can use same-origin paths. Images load directly from the CDN at `assets.sedaia-designs.org`.

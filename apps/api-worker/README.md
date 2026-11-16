@@ -1,0 +1,91 @@
+# Sedaia API (Cloudflare Workers)
+
+The public Sedaia API at `https://api.sedaia-designs.org`, running on Cloudflare Workers with [Hono](https://hono.dev), [`@hono/zod-openapi`](https://github.com/honojs/middleware/tree/main/packages/zod-openapi) and Postgres (Neon) through [Hyperdrive](https://developers.cloudflare.com/hyperdrive/).
+
+The `/v1` routes were ported from the retired Ktor API (archived under the `archive/ktor-api` Git tag) with the same paths, operation IDs, response bodies, errors and cache headers. `/v2` holds the admin app's routes (`/v2/health` and the `/v2/admin` placeholders with credentialed CORS); it was ported from the handwritten Kotlin code and stays handwritten only.
+
+## Layout
+
+| Path                        | Purpose                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------- |
+| `src/index.ts`              | Worker entry point                                                                            |
+| `src/app.ts`                | `createApp()`: logger, database cleanup, `/v1` CORS, the route trees and error handlers       |
+| `src/env.ts`                | `AppEnv`, the Hono environment (bindings and per-request variables)                           |
+| `src/v1/index.ts`           | The public `/v1` router: health, products and creations                                       |
+| `src/v1/routes/`            | `health.ts`, `products/sacr.ts`, `products/blender-development.ts` and `creations.ts`         |
+| `src/v1/schemas.ts`         | Zod response schemas; catalog rows are parsed through them                                    |
+| `src/v1/catalogs/`          | Catalog source interfaces and the database-view implementation                                |
+| `src/v2/index.ts`           | The `/v2` router. **Handwritten only, no LLM assistance.**                                    |
+| `src/v2/admin/`             | `/v2/admin` routes, their credentialed CORS policy (`adminCors`), and the `UserSession` types |
+| `src/lib/router.ts`         | `createRouter()`: an `OpenAPIHono` whose validation failures answer `invalid_request`         |
+| `src/lib/errors.ts`         | `ErrorResponseSchema` and the `ApiException` classes routes throw                             |
+| `src/lib/error-handler.ts`  | Maps exceptions and unknown routes to `ErrorResponse` JSON                                    |
+| `src/lib/cors.ts`           | `allowOrigins(policy)` and `publicCors` (Sedaia sites and local dev servers)                  |
+| `src/lib/cache-headers.ts`  | `publicCacheHeaders()`: `Cache-Control` and `CDN-Cache-Control` on successful GETs            |
+| `src/lib/database.ts`       | `useDatabase(c)`: a per-request `pg` client through Hyperdrive, closed after the response     |
+| `src/lib/openapi.ts`        | `ApiTags` and the document served at `/v1/openapi.json`                                       |
+| `src/lib/responses.ts`      | OpenAPI response helpers: JSON, `ErrorResponse`, plain text and redirects                     |
+| `src/test/fixtures.ts`      | Test-only fake catalogs and sample data, mirroring the Kotlin tests                           |
+| `scripts/smoke.py`          | Post-deployment contract check against a live URL                                             |
+| `openapi.json`              | Committed OpenAPI snapshot the docs app renders; regenerate with `nx run api-worker:openapi`  |
+| `wrangler.jsonc`            | Worker configuration and bindings                                                             |
+| `worker-configuration.d.ts` | Generated binding and runtime types; regenerate with `nx run api-worker:types`                |
+
+## Ported from Ktor
+
+| Ktor                              | Here                                                                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `StatusPages` + exception classes | `errorHandler`, `notFoundHandler` and `ApiException` subclasses (same codes)                                                  |
+| `configureCrossOrigin()`          | `publicCors` on `/v1/*`; build route-scoped policies with `allowOrigins()`                                                    |
+| `PublicCacheHeaders` plugin       | `publicCacheHeaders()` middleware (same defaults)                                                                             |
+| HikariCP + `readSecret(...)`      | `useDatabase(c)`; the connection string lives in the Hyperdrive config                                                        |
+| `configureApi(sacrCatalog = ...)` | `createApp({ catalogs })`; handlers read `c.var.catalogs`                                                                     |
+| `SACR_CDN_ORIGIN` etc.            | One `ASSETS_ORIGIN` var in `wrangler.jsonc`                                                                                   |
+| `.operation(id, tag)` + KDoc      | `createRoute({ operationId, tags, summary, description, ... })`                                                               |
+| `openApiRoute()`                  | `registerOpenApiDocument()`                                                                                                   |
+| `CachedValue` (in-memory, 5 min)  | Not ported. Worker memory is short-lived per isolate; use Hyperdrive's query cache, the CDN headers, or the Workers Cache API |
+
+## Writing a route
+
+Register routes with `openapi()` on a router from `createRouter()` so they are validated and documented, and mount that router from `src/v1/index.ts`. `src/v1/routes/creations.ts` is the shortest complete example. The pattern:
+
+- Define the route with `createRoute({ method, path, operationId, tags, summary, request, responses })`, using `jsonResponse`, `errorResponse`, `textResponse` and `redirectResponse` from `src/lib/responses.ts`. Operation IDs are stable kebab-case; the docs app uses them as page URLs.
+- Read data through a catalog source on `c.var.catalogs`, or through `useDatabase(c)` with parameterized queries, so tests can run without a database.
+- Throw `InvalidRequestException` or `ResourceNotFoundException` for 400s and 404s; the error handler writes the `ErrorResponse`.
+- Add `publicCacheHeaders()` (as router or route middleware) to cacheable responses.
+- Register a static segment such as `/{branch}/latest` before a parameter in the same position (`/{branch}/{major}`); Hono matches routes in registration order.
+
+Hyperdrive caches read queries for 60 seconds by default. Change `max_age` on the Hyperdrive config, or disable caching for queries that must be fresh.
+
+## Local development
+
+1. Copy `.env.example` to `.env` and point `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` at a local Postgres or a Neon dev branch. `wrangler dev` will not start without it.
+2. Run `npx nx run api-worker:dev`. The Worker listens on port 8080, where the Business, Portfolio and Admin dev proxies already point.
+
+## Checks
+
+```sh
+npx nx run api-worker:typecheck
+npx nx run api-worker:test        # Vitest in Node through app.request()
+npx nx run api-worker:eslint:lint
+npx nx run api-worker:build       # wrangler deploy --dry-run, bundles to dist/
+npx nx run api-worker:openapi     # regenerate openapi.json after changing a route
+```
+
+The tests do not use `@cloudflare/vitest-pool-workers`, because it supports only Vitest 4 and the workspace is on Vitest 5. Switch once it supports Vitest 5.
+
+## Deployment
+
+The Worker `sedaia-api` serves `api.sedaia-designs.org` as a Cloudflare custom domain; `workers.dev` is disabled. Wrangler owns the domain's DNS record and certificate, so do not add an `api` record to the zone by hand.
+
+```sh
+npx wrangler login                                          # once per machine
+npx nx run api-worker:deploy                                # runs test and typecheck first
+npx nx run api-worker:smoke --url=https://api.sedaia-designs.org
+```
+
+The smoke check covers health, both catalogs, the latest routes, download redirects and checksums against the production database. To undo a bad deploy, run `npx wrangler rollback` from this directory.
+
+Hyperdrive config `sedaia-neon` (ID in `wrangler.jsonc`) holds the Neon connection string. Point it at Neon's direct host, not the `-pooler` one, because Hyperdrive pools connections itself. Change it with `npx wrangler hyperdrive update <id> --connection-string="..."`; no redeploy is needed. After changing bindings or vars in `wrangler.jsonc`, run `npx nx run api-worker:types`.
+
+Still to do: a GitHub deploy workflow (Wrangler with a `CLOUDFLARE_API_TOKEN` secret).

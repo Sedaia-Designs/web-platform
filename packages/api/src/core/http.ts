@@ -1,6 +1,6 @@
 // Framework-agnostic fetch helpers shared by every Sedaia API handler. Handlers request
 // same-origin paths (`/v1/...`, `/v2/...`); each app's Vite proxy and vercel.json rewrite those to
-// the Ktor API, so session cookies belong to the requesting site.
+// the API (apps/api-worker), so session cookies belong to the requesting site.
 
 /** A non-2xx response from the API. `message` reads `<context>: <status>`. */
 export class ApiError extends Error {
@@ -58,7 +58,7 @@ export async function fetchJson<T>(
 
 /**
  * Reads a response body as an `ApiMessage`. JSON bodies are returned as-is; plain-text bodies
- * (Ktor sends `call.respond(String)` as `text/plain`) are wrapped in `{ message }`.
+ * (the `/v2/admin` placeholders answer `text/plain`) are wrapped in `{ message }`.
  */
 export async function readMessage(res: Response): Promise<ApiMessage> {
     if (res.headers.get('Content-Type')?.includes('application/json')) {

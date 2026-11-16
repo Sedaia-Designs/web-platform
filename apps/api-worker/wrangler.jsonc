@@ -1,0 +1,39 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "sedaia-api",
+    "main": "src/index.ts",
+    "compatibility_date": "2026-10-01",
+    // `pg` needs the Node.js compatibility layer for its sockets and crypto.
+    "compatibility_flags": ["nodejs_compat"],
+    "observability": {
+        "enabled": true,
+    },
+    // Lets the dashboard and `wrangler tail` show stack traces against the TypeScript sources.
+    "upload_source_maps": true,
+    // Runs the Worker near the database instead of the visitor when a request makes
+    // several round trips to it. Responses are still served from Cloudflare's edge.
+    "placement": {
+        "mode": "smart",
+    },
+    // Served only from the custom domain. Wrangler manages its DNS record and certificate;
+    // a manually created `api` record in the zone blocks the deploy.
+    "workers_dev": false,
+    "routes": [{ "pattern": "api.sedaia-designs.org", "custom_domain": true }],
+    "vars": {
+        // Origin of the asset CDN that download routes redirect to.
+        "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",
+    },
+    "hyperdrive": [
+        {
+            "binding": "HYPERDRIVE",
+            // The `sedaia-neon` config (`wrangler hyperdrive get <id>` shows its origin).
+            // `wrangler dev` ignores it and connects with
+            // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE from .env instead.
+            "id": "a432687392d245f9beef244e6c24866b",
+        },
+    ],
+    // The frontends' dev proxies target port 8080, as they did for the Ktor API.
+    "dev": {
+        "port": 8080,
+    },
+}

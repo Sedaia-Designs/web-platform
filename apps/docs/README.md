@@ -31,13 +31,13 @@ The initial pages deliberately mark unverified project details **Content needed*
 
 ## API reference
 
-`/api/` documents the public Sedaia API (`https://api.sedaia-designs.org/v1`): an overview, one page per tag, and one page per operation at `/api/operations/<operationId>/`, each with its parameters, response schemas, and request snippets. The `starlight-openapi` plugin generates these pages at build time from the API's committed OpenAPI document, `apps/api/openapi.json`, which is listed as an input of this app's Nx `build` target.
+`/api/` documents the public Sedaia API (`https://api.sedaia-designs.org/v1`): an overview, one page per tag, and one page per operation at `/api/operations/<operationId>/`, each with its parameters, response schemas, and request snippets. The `starlight-openapi` plugin generates these pages at build time from the API's committed OpenAPI document, `apps/api-worker/openapi.json`, which is listed as an input of this app's Nx `build` target.
 
-The pages are not written by hand. Their text comes from the Ktor API: the document description, server, and tag descriptions in `apps/api/src/main/kotlin/routes/OpenApiRoutes.kt`, the comment annotations on each route, and the `@JsonSchema` annotations on the response classes. After changing any of them, run `npx nx run api:openapi` and commit the regenerated `openapi.json`. The API's tests fail when it is out of date.
+The pages are not written by hand. Their text comes from the API: the document description, server, and tag descriptions in `apps/api-worker/src/lib/openapi.ts`, each route's `createRoute()` definition, and the `.openapi()` descriptions on the Zod schemas in `src/v1/schemas.ts`. After changing any of them, run `npx nx run api-worker:openapi` and commit the regenerated `openapi.json`. The API's tests fail when it is out of date.
 
 `src/route-middleware.ts` gives API pages a sidebar of Home and the API reference group, and adds an API reference link to the home sidebar. The plugin's own middleware runs after it and fills in that group.
 
-Changes to `apps/api/openapi.json` on `main` redeploy the docs; see **Skipping builds** under Deployment.
+Changes to `apps/api-worker/openapi.json` on `main` redeploy the docs; see **Skipping builds** under Deployment.
 
 ## Versions
 
@@ -70,7 +70,7 @@ The site is a Vercel project using the `@astrojs/vercel` adapter, set up like th
 - **Framework, build command:** set by `apps/docs/vercel.json` (`astro`, `npx nx run @sedaia/docs:build`). Vercel installs from the root `pnpm-lock.yaml`.
 - **Node.js:** 24.x. The function runs on Node 24.
 - **Domain:** add `docs.sedaia-designs.org` to the project, then change its DNS record from the Cloudflare Worker to the record Vercel shows. Remove the Worker's custom domain afterwards.
-- **Skipping builds:** the `ignoreCommand` in `vercel.json` runs `scripts/vercel-ignore-build.sh` (at the repository root), which deploys only when `apps/docs`, `apps/api/openapi.json`, or the docs app's dependency entry in `pnpm-lock.yaml` changed since the last successful deployment. It overrides the dashboard's Ignored Build Step setting. Use Redeploy in the Vercel dashboard to ship anything else, such as a transitive-only dependency patch.
+- **Skipping builds:** the `ignoreCommand` in `vercel.json` runs `scripts/vercel-ignore-build.sh` (at the repository root), which deploys only when `apps/docs`, `apps/api-worker/openapi.json`, or the docs app's dependency entry in `pnpm-lock.yaml` changed since the last successful deployment. It overrides the dashboard's Ignored Build Step setting. Use Redeploy in the Vercel dashboard to ship anything else, such as a transitive-only dependency patch.
 
 Confirm the public API and asset domains are reachable from the deployment.
 

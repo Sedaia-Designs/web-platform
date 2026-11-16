@@ -1,0 +1,65 @@
+{
+    "name": "api-worker",
+    "$schema": "../../node_modules/nx/schemas/project-schema.json",
+    "projectType": "application",
+    "sourceRoot": "apps/api-worker/src",
+    "targets": {
+        "dev": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "wrangler dev",
+                "cwd": "apps/api-worker"
+            },
+            "continuous": true,
+            "cache": false
+        },
+        "build": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "wrangler deploy --dry-run --outdir dist",
+                "cwd": "apps/api-worker"
+            },
+            "inputs": ["production", "^production"],
+            "outputs": ["{projectRoot}/dist"]
+        },
+        "types": {
+            "executor": "nx:run-commands",
+            "options": {
+                "commands": [
+                    "wrangler types --strict-vars=false --env-file=/dev/null",
+                    "prettier --write worker-configuration.d.ts"
+                ],
+                "parallel": false,
+                "cwd": "apps/api-worker"
+            },
+            "outputs": ["{projectRoot}/worker-configuration.d.ts"],
+            "cache": false
+        },
+        "openapi": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "UPDATE_OPENAPI=1 vitest run src/openapi.test.ts",
+                "cwd": "apps/api-worker"
+            },
+            "outputs": ["{projectRoot}/openapi.json"],
+            "cache": false
+        },
+        "smoke": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "python3 scripts/smoke.py {args.url}",
+                "cwd": "apps/api-worker"
+            },
+            "cache": false
+        },
+        "deploy": {
+            "executor": "nx:run-commands",
+            "dependsOn": ["test", "typecheck"],
+            "options": {
+                "command": "wrangler deploy",
+                "cwd": "apps/api-worker"
+            },
+            "cache": false
+        }
+    }
+}

@@ -45,7 +45,7 @@
                 "inputs": [
                     "production",
                     "^production",
-                    "{workspaceRoot}/apps/api/openapi.json"
+                    "{workspaceRoot}/apps/api-worker/openapi.json"
                 ]
             }
         }
