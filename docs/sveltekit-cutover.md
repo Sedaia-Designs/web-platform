@@ -15,7 +15,7 @@ This runbook moves both sites from the SolidJS apps to the SvelteKit apps, each 
 
 How each app is configured:
 
-- **`vercel.json`.** Each app's own `vercel.json` sets the framework and Nx build command, the security headers, `X-Robots-Tag: noindex` on its `dev.*` host, and the `/v1` rewrites. On the `dev.*` host, `/v1` goes to the dev App Engine version; on every other host it goes to `api.sedaia-designs.org`. The business app also has the legacy CDN redirects. `src/lib/vercel-config.spec.ts` in each app checks these rules.
+- **`vercel.json`.** Each app's own `vercel.json` sets the framework and Nx build command, the security headers, `X-Robots-Tag: noindex` on its `dev.*` host, and the `/v1` rewrites. `/v1` goes to `api.sedaia-designs.org` on every host, including `dev.*`; there is no separate dev API. The business app also has the legacy CDN redirects. `src/lib/vercel-config.spec.ts` in each app checks these rules.
 - **Cross-site links.** These come from `VERCEL_ENV` at build time (see `packages/ui-svelte/src/lib/sites.ts`).
     - Production deployments link to the `www` domains.
     - Preview deployments, including the `dev` branch, link to the `dev.*` domains.

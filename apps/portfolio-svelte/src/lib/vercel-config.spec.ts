@@ -74,15 +74,11 @@ describe('vercel.json', () => {
         expect(noindex.map(hosts)).toEqual([[devHost]]);
     });
 
-    it('sends /v1 to the dev API on the dev host, and to the production API elsewhere', () => {
+    it('sends /v1 to the production API on every host, including the dev host', () => {
         const api = config.rewrites.filter(({ source }) =>
             source.startsWith('/v1/'),
         );
         expect(api.map((rule) => [hosts(rule), rule.destination])).toEqual([
-            [
-                [devHost],
-                'https://dev-dot-sedaia-platform-api.uc.r.appspot.com/v1/:path*',
-            ],
             [[], 'https://api.sedaia-designs.org/v1/:path*'],
         ]);
     });
