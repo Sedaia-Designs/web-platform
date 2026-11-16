@@ -1,4 +1,4 @@
-// Typed handlers for the product download catalogs served by the Ktor API under `/v1/products`.
+// Typed handlers for the product download catalogs served by the API under `/v1/products`.
 // Ported from apps/business/util/{blender-development,sakura-character-rig}-api.ts. Both catalogs
 // are normalized into one `DownloadCatalog` shape so product pages share a download section.
 //

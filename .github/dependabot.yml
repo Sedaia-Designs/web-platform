@@ -11,15 +11,6 @@ updates:
           npm-patch:
               update-types:
                   - patch
-    - package-ecosystem: gradle
-      directory: /apps/api
-      schedule:
-          interval: weekly
-      open-pull-requests-limit: 0
-      groups:
-          gradle-patch:
-              update-types:
-                  - patch
     - package-ecosystem: github-actions
       directory: /
       schedule:
