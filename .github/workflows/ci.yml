@@ -22,15 +22,6 @@ jobs:
                   node-version: 24
                   cache: pnpm
                   cache-dependency-path: pnpm-lock.yaml
-            - uses: actions/setup-java@v6
-              with:
-                  distribution: temurin
-                  java-version: '21'
-                  cache: gradle
-                  cache-dependency-path: |
-                      apps/api/**/*.gradle.kts
-                      apps/api/gradle/libs.versions.toml
-                      apps/api/gradle/wrapper/gradle-wrapper.properties
             - run: pnpm install --frozen-lockfile
             - run: pnpm audit --audit-level high
             - run: pnpm --filter @sedaia/business-svelte exec playwright install --with-deps chromium
