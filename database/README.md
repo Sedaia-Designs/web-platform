@@ -227,12 +227,12 @@ licenses, and display size labels came from the existing project catalog rows.
 JSON payload. Its paths begin with `jetbrains/`, matching SACR's program-prefixed
 format. `013_project_catalog_cdn_paths.sql` converts existing catalogs
 to this format. Each version has one artifact, so there is no separate build table.
-The Ktor API reads this view. The retired
+The API reads this view. The retired
 `project_blender_development_artifacts` table is absent from the current
 database and is dropped by `015` only if empty.
 
 `content_documents` stores legacy JSON and Markdown files under their paths relative
-to `sedaia-portfolio-legacy/src/data`, except for the four project catalog files.
+to the source data directory given to the importer, except for the four project catalog files.
 `002_project_catalog.sql` historically created these project import tables:
 
 | Legacy file                               | Table                                    | Row                       |
@@ -253,8 +253,7 @@ not been assigned yet.
 The current `project_renders` table is defined by `008_render_catalog.sql`.
 The archived upgrade applies that file, then `009_render_catalog_proof.sql` for the proof record from
 `render-catalog/images/creations/2026/sherese-camping-with-friends/metadata.csv`,
-and `010_render_catalog_seed.sql` for the 57 converted legacy renders from
-`/Volumes/SandiskEPSSD/Scripts/combined-render-metadata.csv`.
+and `010_render_catalog_seed.sql` for the 57 converted legacy renders.
 The schema replacement removes the old render rows; their metadata has already
 been converted to the CSV format described in `render-catalog/README.md`.
 The legacy project importer no longer writes to `project_renders`.
@@ -269,8 +268,7 @@ table and upserts changed documents without
 removing records that are absent from the source directory:
 
 ```sh
-node --env-file=.env/neondb database/scripts/import-legacy-data.mjs \
-  /Volumes/SandiskEPSSD/CodeProjects/sedaia-portfolio-legacy/src/data
+node --env-file=.env/neondb database/scripts/import-legacy-data.mjs <source-data-dir>
 ```
 
 Run this command whenever records change; it does not require a site deployment.
@@ -284,8 +282,7 @@ would recreate retired project tables. It can still validate source files
 without a database connection:
 
 ```sh
-node database/scripts/import-project-catalog.mjs \
-  /Volumes/SandiskEPSSD/CodeProjects/sedaia-portfolio-legacy/src/data/json/projects --dry-run
+node database/scripts/import-project-catalog.mjs <source-data-dir>/json/projects --dry-run
 ```
 
 The retired import used to create legacy tables and upsert source fields other
@@ -298,6 +295,6 @@ The legacy JSON still contains old download paths such as
 their normalized catalog tables and views instead of those paths.
 
 `api.sedaia-designs.org` is the intended public API host. Do not use a Vercel
-Function on the business site as the published manifest endpoint. The Ktor
-service queries this database at runtime, so changing records does not require
-a site deployment. Its project routes are documented in `apps/api/README.md`.
+Function on the business site as the published manifest endpoint. The API
+queries this database at runtime through Hyperdrive, so changing records does not
+require a site deployment. Its routes are documented in the docs app's API reference.
