@@ -25,7 +25,11 @@
         "types": {
             "executor": "nx:run-commands",
             "options": {
-                "command": "wrangler types --strict-vars=false",
+                "commands": [
+                    "wrangler types --strict-vars=false --env-file=/dev/null",
+                    "prettier --write worker-configuration.d.ts"
+                ],
+                "parallel": false,
                 "cwd": "apps/api-worker"
             },
             "outputs": ["{projectRoot}/worker-configuration.d.ts"],
