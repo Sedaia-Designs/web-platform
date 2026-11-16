@@ -1,9 +1,12 @@
 version: 2
+# Paused during the API migration off Google Cloud: `open-pull-requests-limit: 0` stops new
+# version update PRs. Remove those lines to resume.
 updates:
     - package-ecosystem: npm
       directory: /
       schedule:
           interval: weekly
+      open-pull-requests-limit: 0
       groups:
           npm-patch:
               update-types:
@@ -12,6 +15,7 @@ updates:
       directory: /apps/api
       schedule:
           interval: weekly
+      open-pull-requests-limit: 0
       groups:
           gradle-patch:
               update-types:
@@ -20,3 +24,4 @@ updates:
       directory: /
       schedule:
           interval: weekly
+      open-pull-requests-limit: 0
