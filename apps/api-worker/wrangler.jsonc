@@ -13,6 +13,10 @@
     "placement": {
         "mode": "smart",
     },
+    "vars": {
+        // Origin of the asset CDN that download routes redirect to.
+        "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",
+    },
     "hyperdrive": [
         {
             "binding": "HYPERDRIVE",

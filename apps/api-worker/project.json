@@ -25,7 +25,7 @@
         "types": {
             "executor": "nx:run-commands",
             "options": {
-                "command": "wrangler types",
+                "command": "wrangler types --strict-vars=false",
                 "cwd": "apps/api-worker"
             },
             "outputs": ["{projectRoot}/worker-configuration.d.ts"],
