@@ -35,6 +35,15 @@
             "outputs": ["{projectRoot}/worker-configuration.d.ts"],
             "cache": false
         },
+        "openapi": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "UPDATE_OPENAPI=1 vitest run src/openapi.test.ts",
+                "cwd": "apps/api-worker"
+            },
+            "outputs": ["{projectRoot}/openapi.json"],
+            "cache": false
+        },
         "smoke": {
             "executor": "nx:run-commands",
             "options": {

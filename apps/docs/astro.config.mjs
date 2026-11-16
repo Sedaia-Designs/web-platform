@@ -28,11 +28,11 @@ export default defineConfig({
             customCss: ['./src/styles/docs.scss'],
             plugins: [
                 // Renders the API reference at build time from the committed OpenAPI document.
-                // Regenerate it with `npx nx run api:openapi` after changing the API.
+                // Regenerate it with `npx nx run api-worker:openapi` after changing the API.
                 starlightOpenAPI([
                     {
                         base: API_REFERENCE_BASE,
-                        schema: '../api/openapi.json',
+                        schema: '../api-worker/openapi.json',
                         sidebar: {
                             label: API_REFERENCE_LABEL,
                             group: apiReferenceSidebarGroup,
