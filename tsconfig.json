@@ -4,22 +4,13 @@
     "files": [],
     "references": [
         {
-            "path": "./apps/business-svelte"
-        },
-        {
-            "path": "./apps/docs"
-        },
-        {
-            "path": "./apps/portfolio-svelte"
-        },
-        {
             "path": "./packages/icons"
         },
         {
             "path": "./packages/seoHelpers"
         },
         {
-            "path": "./packages/ui-svelte"
+            "path": "./apps/api-worker"
         }
     ],
     "compilerOptions": {}

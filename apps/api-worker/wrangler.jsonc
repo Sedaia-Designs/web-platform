@@ -1,0 +1,27 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "sedaia-api",
+    "main": "src/index.ts",
+    "compatibility_date": "2026-10-01",
+    // `pg` needs the Node.js compatibility layer for its sockets and crypto.
+    "compatibility_flags": ["nodejs_compat"],
+    "observability": {
+        "enabled": true,
+    },
+    // Runs the Worker near the database instead of the visitor when a request makes
+    // several round trips to it. Responses are still served from Cloudflare's edge.
+    "placement": {
+        "mode": "smart",
+    },
+    "hyperdrive": [
+        {
+            "binding": "HYPERDRIVE",
+            // Replace with the ID printed by `wrangler hyperdrive create` (see README).
+            "id": "00000000000000000000000000000000",
+        },
+    ],
+    // The frontends' dev proxies target port 8080, as they did for the Ktor API.
+    "dev": {
+        "port": 8080,
+    },
+}

@@ -1,0 +1,22 @@
+import { defineConfig } from 'vitest/config';
+
+/**
+ * Tests call the Hono app directly with `app.request()` in Node. Cloudflare's
+ * `@cloudflare/vitest-pool-workers` would run them inside workerd, but it supports
+ * only Vitest 4 while the workspace is on Vitest 5.
+ */
+export default defineConfig(() => ({
+    root: import.meta.dirname,
+    cacheDir: '../../node_modules/.vite/apps/api-worker',
+    test: {
+        name: 'api-worker',
+        watch: false,
+        environment: 'node',
+        include: ['src/**/*.{test,spec}.ts'],
+        reporters: ['default'],
+        coverage: {
+            reportsDirectory: './test-output/vitest/coverage',
+            provider: 'v8' as const,
+        },
+    },
+}));
