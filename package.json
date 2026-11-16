@@ -45,6 +45,7 @@
         "vitest": "~5.0.5"
     },
     "workspaces": [
+        "apps/api-worker",
         "apps/business-svelte",
         "apps/docs",
         "apps/portfolio-svelte",

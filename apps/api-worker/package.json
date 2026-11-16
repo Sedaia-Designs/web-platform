@@ -1,0 +1,21 @@
+{
+    "name": "@sedaia/api-worker",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Sedaia API on Cloudflare Workers (Hono, Hyperdrive, Neon)",
+    "license": "MIT",
+    "dependencies": {
+        "@hono/zod-openapi": "^1.6.3",
+        "hono": "^4.13.18",
+        "pg": "^8.23.1",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@types/node": "^24.0.0",
+        "@types/pg": "^8.23.1",
+        "typescript": "~6.0.3",
+        "vitest": "~5.0.5",
+        "wrangler": "^4.162.0"
+    }
+}
