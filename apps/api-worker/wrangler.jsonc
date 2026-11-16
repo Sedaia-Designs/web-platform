@@ -8,11 +8,19 @@
     "observability": {
         "enabled": true,
     },
+    // Lets the dashboard and `wrangler tail` show stack traces against the TypeScript sources.
+    "upload_source_maps": true,
     // Runs the Worker near the database instead of the visitor when a request makes
     // several round trips to it. Responses are still served from Cloudflare's edge.
     "placement": {
         "mode": "smart",
     },
+    // The first deployment is served at sedaia-api.<account>.workers.dev so the smoke check
+    // can run before DNS moves. Set this to false once the custom domain below is live.
+    "workers_dev": true,
+    // Uncomment after the App Engine mapping for api.sedaia-designs.org is removed. Wrangler
+    // then creates the DNS record and certificate on the next deploy.
+    // "routes": [{ "pattern": "api.sedaia-designs.org", "custom_domain": true }],
     "vars": {
         // Origin of the asset CDN that download routes redirect to.
         "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",
@@ -21,6 +29,8 @@
         {
             "binding": "HYPERDRIVE",
             // Replace with the ID printed by `wrangler hyperdrive create` (see README).
+            // `wrangler dev` ignores it and connects with
+            // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE from .env instead.
             "id": "00000000000000000000000000000000",
         },
     ],
