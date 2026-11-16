@@ -44,16 +44,6 @@
     "rewrites": [
         {
             "source": "/v1/:path*",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "dev.sakura-sedaia.com"
-                }
-            ],
-            "destination": "https://dev-dot-sedaia-platform-api.uc.r.appspot.com/v1/:path*"
-        },
-        {
-            "source": "/v1/:path*",
             "destination": "https://api.sedaia-designs.org/v1/:path*"
         }
     ]
