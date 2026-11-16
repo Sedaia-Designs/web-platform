@@ -33,11 +33,19 @@ export const closeDatabase = createMiddleware<AppEnv>(async (c, next) => {
     } finally {
         const pending = c.get('db');
         if (pending) {
-            const closing = pending
-                .then((client) => client.end())
-                .catch((error: unknown) =>
-                    console.error('Could not close the database client', error),
-                );
+            const closing = pending.then(
+                (client) =>
+                    client
+                        .end()
+                        .catch((error: unknown) =>
+                            console.error(
+                                'Could not close the database client',
+                                error,
+                            ),
+                        ),
+                // The connection never opened; the route already reported that failure.
+                () => undefined,
+            );
             waitUntil(c, closing);
         }
     }
