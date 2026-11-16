@@ -194,4 +194,24 @@ describe('database lifecycle', () => {
         await app.request('/test/db', {}, env);
         await vi.waitFor(() => expect(end).toHaveBeenCalledOnce());
     });
+
+    it('reports a failed connection once, as the route error', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const app = createApp();
+        app.get('/test/db-down', async (c) => {
+            const failed = Promise.reject(new Error('connection refused'));
+            c.set('db', failed);
+            await failed;
+            return c.text('unreachable');
+        });
+
+        const res = await app.request('/test/db-down', {}, env);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(res.status).toBe(500);
+        expect(log).toHaveBeenCalledOnce();
+        expect(String(log.mock.calls[0]?.[0])).toContain(
+            'Unhandled request failure',
+        );
+    });
 });
