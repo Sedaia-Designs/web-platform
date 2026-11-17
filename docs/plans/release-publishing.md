@@ -93,7 +93,7 @@ can protect the publish job and its repository credential.
 ## Implementation prompt for this repository
 
 > Implement the release publishing API described in
-> `database/plans/release-publishing.md` in the `apps/api` Ktor service. First
+> `docs/plans/release-publishing.md` in the `apps/api` Ktor service. First
 > inspect `CLAUDE.md`, the existing `/v1/project` routes, `ProjectDatabase`,
 > `SecretManager`, catalog SQL/view definitions, and the App Engine deployment
 > workflow. Preserve the public read endpoints and unrelated working-tree edits.
