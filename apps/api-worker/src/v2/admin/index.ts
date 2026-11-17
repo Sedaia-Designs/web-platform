@@ -3,6 +3,7 @@
 // Workers migration, with the user's permission. Keep further `/v2` changes handwritten.
 import { allowOrigins } from '../../lib/cors.ts';
 import { createRouter } from '../../lib/router.ts';
+import { submit } from './auth.ts';
 
 /**
  * Credentialed CORS for the admin app only (`configureAdminOrigin()` in Kotlin): its
@@ -28,5 +29,6 @@ export const admin = createRouter();
 admin.use('*', adminCors);
 
 admin.get('/', (c) => c.text('Not Implemented'));
-admin.get('/auth', (c) => c.text('Authentication Requested'));
 admin.get('/session', (c) => c.text('Session Validated'));
+
+admin.route('/auth', submit);
