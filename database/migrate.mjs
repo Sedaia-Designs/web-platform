@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { URL } from 'node:url';
 import {
@@ -6,7 +5,6 @@ import {
     catalogChecks,
     ledgerSql,
     loadMigrations,
-    selectPath,
     splitSql,
     validateHistory,
 } from './migrations.mjs';
@@ -18,11 +16,10 @@ const option = (key) => {
     const index = args.indexOf(key);
     return index < 0 ? undefined : args[index + 1];
 };
-const path = option('--path');
 const directory = new URL('./', import.meta.url);
-const selected = selectPath(await loadMigrations(directory), path);
-if (!['check', 'apply', 'baseline', 'verify-catalog'].includes(command))
-    throw new Error('Use check, apply, baseline, or verify-catalog');
+if (!['check', 'apply', 'verify-catalog'].includes(command))
+    throw new Error('Use check, apply, or verify-catalog');
+const migrations = await loadMigrations(directory);
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
 const sql = await connectDatabase(process.env.DATABASE_URL);
 try {
@@ -36,7 +33,7 @@ try {
               'SELECT migration_name AS name, checksum FROM schema_migrations ORDER BY applied_at, migration_name',
           )
         : [];
-    let pending = validateHistory(selected, history);
+    let pending = validateHistory(migrations, history);
 
     async function verifyCatalog() {
         for (const [label, query, expected] of catalogChecks) {
@@ -61,71 +58,25 @@ try {
         if (pending.length)
             throw new Error('Cannot verify catalog with pending migrations');
         await verifyCatalog();
-    } else if (command === 'baseline') {
-        if (path === 'fresh')
-            throw new Error(
-                'Fresh databases must apply migrations, not baseline them',
-            );
-        if (ledgerExists)
-            throw new Error(
-                'Ledger already exists; baseline is a one-time operation',
-            );
-        const through = Number(option('--through'));
-        const prefix = selected.filter((item) => item.number <= through);
-        if (!prefix.length || prefix.at(-1).number !== through)
-            throw new Error('Choose a valid --through migration number');
-        if (path === 'existing-legacy' && through !== 2)
-            throw new Error('Legacy conversion baseline must stop at 002');
-        if (path === 'existing-current' && through < 4)
-            throw new Error(
-                'Current database baseline must start at 004 or later',
-            );
-        if (option('--reviewed') !== String(through))
-            throw new Error(
-                'Pass --reviewed with the same number after reviewing the schema and applied files',
-            );
-        // A baseline records an operator-reviewed history; it does not execute old SQL.
-        await sql.transaction(async (tx) => {
-            await tx.query(ledgerSql);
-            for (const item of prefix) {
-                await tx.query(
-                    'INSERT INTO schema_migrations (migration_name, checksum) VALUES ($1, $2)',
-                    [item.name, item.checksum],
-                );
-            }
-        });
-        console.log(`Baselined: ${prefix.map((item) => item.name).join(', ')}`);
     } else {
         if (option('--approved') !== 'apply')
             throw new Error('Explicit --approved apply is required');
-        if (!ledgerExists && path !== 'fresh')
-            throw new Error(
-                'Baseline the reviewed existing database before applying migrations',
-            );
         if (!ledgerExists) {
+            // A database without a ledger must be empty; it gets baseline.sql in place of 001–015.
             const existing = (
                 await sql.query(
                     "SELECT EXISTS (SELECT 1 FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'v', 'm', 'p')) AS exists",
                 )
             )[0].exists;
             if (existing)
-                throw new Error('Fresh path requires an empty database');
-            const manifest = JSON.parse(
-                await readFile(
-                    new URL('historical-migrations.json', directory),
-                    'utf8',
-                ),
-            );
+                throw new Error(
+                    'A database without a migration ledger must be empty',
+                );
             const baseline = await readFile(
                 new URL('baseline.sql', directory),
                 'utf8',
             );
-            if (
-                createHash('sha256').update(baseline).digest('hex') !==
-                manifest.baselineChecksum
-            )
-                throw new Error('Changed checksum for baseline.sql');
-            const historical = selected.filter((item) => item.number <= 15);
+            const historical = migrations.filter((item) => !item.statements);
             await sql.transaction(async (tx) => {
                 await tx.query(ledgerSql);
                 for (const statement of splitSql(baseline))
@@ -141,9 +92,9 @@ try {
                 ...historical.map(({ name, checksum }) => ({ name, checksum })),
             );
             console.log(
-                `Applied baseline.sql through 015 (${historical.length} ledger entries)`,
+                `Applied baseline.sql (${historical.length} ledger entries)`,
             );
-            pending = validateHistory(selected, history);
+            pending = validateHistory(migrations, history);
         }
         for (const item of pending) {
             await applyMigration(sql, item, history);
