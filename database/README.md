@@ -1,300 +1,120 @@
 # Content database
 
-## Directory layout
+PostgreSQL on Neon, queried at runtime by the API (`apps/api-worker`) through
+Hyperdrive. Changing rows does not require a site or API deployment.
 
-`baseline.sql` creates the accepted empty-database schema and catalog data.
-`historical-migrations.json` retains the original identities and SHA-256
-checksums for `001`–`015`, plus executable SQL for the older upgrade path.
-`015_retire_unused_project_tables.sql` remains a separate executable migration
-because production application is pending. Future migrations start at `016`.
-The legacy-only `003` conversion is never replayed on a fresh database.
+## Layout
 
-- [`render-catalog/`](render-catalog/) documents the render format
-- [`plans/release-publishing.md`](plans/release-publishing.md) describes the
-  separate artifact publishing project.
+| Path                         | Purpose                                                                       |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `baseline.sql`               | Full schema and catalog data, standing in for migrations `001`–`015`          |
+| `historical-migrations.json` | Names and checksums of the 14 production ledger entries `baseline.sql` covers |
+| `NNN_name.sql` (from `016`)  | Future migrations; none exist yet                                             |
+| `migrate.mjs`                | Migration runner (`check`, `apply`, `verify-catalog`)                         |
+| `migrations.mjs`             | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)        |
+| `pg-client.mjs`              | Minimal `pg` wrapper used by the runner                                       |
+| `dev/compose.yaml`           | Disposable local PostgreSQL                                                   |
+| `render-catalog.md`          | Render fields, CDN layout, and data entry rules                               |
 
-`migrate.mjs` records each historical identity, checksum, and application time
-in `schema_migrations`. A fresh database applies the checked baseline in one
-transaction and records `001`, `002`, and `004`–`015`; an existing database
-validates its original ledger against the historical manifest. The runner
-rejects changed checksums, missing history, and history in the wrong order.
-Each future numbered file and its ledger entry run in one transaction, so a
-failed file rolls back and can be retried. Keep future catalog changes in new
-numbered files; never edit an applied migration or the checked baseline.
+Earlier migration files, importers, rehearsal records, and the legacy upgrade
+path were removed on 2026-11-17 and remain in Git history.
 
-## Seed artifact retirement plan
+## How migrations work
 
-The database contents are the accepted state. This plan changes repository
-artifacts and the fresh-install process, not existing catalog rows. Remove each
-artifact only after its own retirement condition is met.
+The runner keeps a `schema_migrations` ledger of applied names and checksums.
 
-| Files                                                                       | Current role                                                           | Retirement condition                                                                                                                                                                                       |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sacr_catalog.csv`                                                          | Source used to generate immutable `005`                                | Retired on 2026-10-15 after confirming no active generator or import consumer. The tracked source remains recoverable from Git history.                                                                    |
-| `render-catalog/images/creations/2026/sherese-camping-with-friends/`        | Source image, generated variants, and metadata for the `009` proof row | Retain for now. The three documented CDN object URLs returned HTTP 404 on 2026-10-15. Confirm publication and an independent retained copy of the original image and metadata before removing local files. |
-| `001`–`014` individual SQL, including seed files `005`, `007`, `009`, `010` | Former fresh replay and existing upgrade source                        | Retired after building and testing `baseline.sql` and `historical-migrations.json`. The manifest retains the original checksums and executable SQL for `003`–`014`.                                        |
-| `test-run/`                                                                 | Rehearsal evidence and the legacy conversion fixture                   | Retain through the production baseline decision. Consolidate or archive only after the release record contains the required evidence.                                                                      |
+- **Empty database** (no ledger, no tables): `apply` runs `baseline.sql` and
+  records the 14 historical entries in one transaction, then applies any
+  numbered files.
+- **Existing database** (has a ledger): the ledger must match
+  `historical-migrations.json` in order, followed by the numbered files.
+  `apply` runs each pending file and its ledger entry in one transaction, so a
+  failed file rolls back and can be retried.
 
-The compact baseline was generated from a disposable PostgreSQL 16 fresh
-rehearsal, not from production data. A restore into a second disposable
-database produced an identical normalized schema and catalog dump. The
-standalone import scripts now require tables created by migrations instead of
-loading `001` or `002` themselves. The historical manifest preserves the
-legacy `003` conversion and subsequent upgrades. The synthetic legacy fixture
-still stops safely at `015` when its old Blender table contains rows; that
-table needs operator review before retirement. Production baseline or
-migration application remains a separate approved operation.
-
-## Release procedure
-
-Set `DATABASE_URL` for a **disposable database** (or an isolated production-like
-branch) before running these commands. Never point a rehearsal at production.
-The runner does not run during API or site deployment.
-Automated pull-request validation on disposable Neon branches remains future
-work; a CI job should create an isolated branch, run the same checks, and
-remove that branch when the pull request closes.
-
-### Fresh database
-
-The database must have no content tables and no migration ledger. The command
-applies `baseline.sql` and records `001`, `002`, then `004` through `015`.
-Migration `003` is excluded because its source table exists only in old
-databases:
+The runner rejects changed checksums, missing or reordered history, gaps in
+numbering, and numbered files at or below `015`. Never edit `baseline.sql`,
+the manifest, or an applied migration; add a new numbered file instead,
+starting at `016_<name>.sql`.
 
 ```sh
-DATABASE_URL=... node database/migrate.mjs apply --path fresh --approved apply
-NX_ISOLATE_PLUGINS=false npx nx run database:validate-migrations -- --path fresh
+DATABASE_URL=... node database/migrate.mjs check
+DATABASE_URL=... node database/migrate.mjs apply --approved apply
+DATABASE_URL=... node database/migrate.mjs verify-catalog
 ```
 
-### Existing database
+`apply` and `verify-catalog` finish with catalog checks: row counts (38 SACR
+releases, 89 SACR artifacts, 12 Blender artifacts, 58 renders), view JSON
+shapes, and duplicate CDN paths. Investigate a count difference instead of
+changing the expected value to make it pass. As of 2026-11-17, production has
+90 SACR artifacts (an added `beta / B7.5.0 / RC4` row), so these checks fail
+against it until that row is reviewed.
 
-First run **read-only** inventory against a copy or production-like branch:
-list current tables and views, `schema_migrations` if present, and row counts
-for `project_addon_artifacts`, both split artifact tables, SACR, Blender
-Development, and renders. Compare those objects and the applied history to
-the manifest and baseline before choosing a baseline. Historically, `008` drops and
-recreates `project_renders`; back up any render rows before crossing it.
-The production read-only check, when authorized, is:
+## Local development database
 
-```sql
-SELECT relname, relkind FROM pg_class
-WHERE relnamespace = 'public'::regnamespace
-  AND relname IN ('schema_migrations', 'project_addon_artifacts',
-                  'project_blender_development_artifacts',
-                  'project_sakura_rig_interface_artifacts', 'project_renders',
-                  'sacr_releases', 'sacr_artifacts',
-                  'blender_development_artifacts', 'sacr_download_catalog',
-                  'blender_development_download_catalog', 'render_catalog')
-ORDER BY relname;
--- Only if schema_migrations exists:
-SELECT migration_name, checksum, applied_at FROM schema_migrations
-ORDER BY applied_at, migration_name;
--- Count each existing table above separately; query each existing view's data.
-```
-
-If the old shared `project_addon_artifacts` table exists, use the
-`existing-legacy` path. After confirming `001` and `002` are already present,
-baseline **only** through `002`; the runner then executes and verifies `003`
-transactionally. Never mark `003` applied without confirming the conversion.
-Migration `015` refuses to drop a nonempty legacy Blender project table. A
-legacy database with converted rows will stop there until an operator has
-reviewed and archived or reconciled those rows; do not bypass the guard or
-claim that the entire legacy path has completed.
+`dev/compose.yaml` runs PostgreSQL 18 (Neon's major version) on
+`127.0.0.1:5432` with the dev-only login `sedaia:sedaia_dev`, database
+`sedaia`. Docker must be running.
 
 ```sh
-DATABASE_URL=... node database/migrate.mjs baseline --path existing-legacy --through 2 --reviewed 2
-DATABASE_URL=... node database/migrate.mjs apply --path existing-legacy --approved apply
-NX_ISOLATE_PLUGINS=false npx nx run database:validate-migrations -- --path existing-legacy
+npx nx run database:dev-migrate  # start it and build an empty database from the baseline
+npx nx run database:dev-down     # stop it, keeping its data
+npx nx run database:dev-reset    # stop it and delete its data
 ```
 
-If the database already has the current catalog tables and no shared table,
-use `existing-current`. Review the exact last applied migration and baseline
-through that number (at least `004`). This path permanently excludes `003`.
-The three retired tables from `002` may be absent: they are intentionally not
-part of the current schema. On the 2026-10-15 isolated Neon branch, they were
-absent, while the public catalog views and data matched `014`. The reviewed
-baseline stopped at `014`; `015` was then applied as a separate forward
-migration. Do not recreate the retired tables to make the baseline look like
-an old schema. For a database with the same reviewed state:
+`dev-migrate` hardcodes the local connection string, so it cannot reach Neon,
+and it is safe to rerun. To point `wrangler dev` at it, set
+`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in
+`apps/api-worker/.env` to the value in `.env.example`.
 
-```sh
-DATABASE_URL=... node database/migrate.mjs baseline --path existing-current --through 14 --reviewed 14
-DATABASE_URL=... node database/migrate.mjs check --path existing-current
-DATABASE_URL=... node database/migrate.mjs apply --path existing-current --approved apply
-NX_ISOLATE_PLUGINS=false npx nx run database:validate-migrations -- --path existing-current
-```
+To work with a copy of production instead, reset the container, start it with
+`dev-up`, and restore a `pg_dump --format=custom --no-owner --no-privileges`
+archive of production into it with `pg_restore`.
 
-Do not guess the baseline from a table's existence alone. If production state
-is unknown, the production baseline and application remain pending. A reviewed
-baseline records history without replaying SQL.
+## Releasing a migration
 
-### Pre-production and production gate
+1. Run the new migration against a disposable database first: the local
+   container (fresh, or restored from a production dump) or an isolated Neon
+   branch. Never rehearse against production.
+2. Take a fresh production backup:
+   `/opt/homebrew/bin/node ~/Documents/SedaiaBackups/backup-to-proton.mjs --force`.
+   Verify its SHA-256 and Proton Drive upload, and restore it to a disposable
+   database to confirm it works.
+3. Against production, run `check`, review the pending names, then
+   `apply --approved apply` and `verify-catalog`.
+4. Apply schema changes before deploying API code that depends on them.
+   Deployment workflows never run the runner.
 
-For each release, create a disposable empty database and run the fresh path.
-The 2026-10-15 fresh-path rehearsal on local PostgreSQL 16.15 passed; see
-[`test-run/rehearsal.md`](test-run/rehearsal.md). That result does not replace
-a new rehearsal for a later migration release.
-The same day, a synthetic `existing-legacy` fixture passed; see
-[`test-run/legacy-fixture-rehearsal.md`](test-run/legacy-fixture-rehearsal.md).
-It is not a substitute for a production-like copy.
-The 2026-10-15 existing-current rehearsal on an isolated Neon child branch
-passed; see [`test-run/production-like-rehearsal.md`](test-run/production-like-rehearsal.md).
-On 2026-10-16 UTC, the user approved the production `main` baseline through
-`014` and `015` application. A fresh restore-tested backup with a verified
-Proton copy preceded the write. The final production ledger has 14 entries,
-excludes `003`, and has no pending migrations; catalog checks and view digests
-matched the pre-release inventory. See the
-[`production release record`](test-run/production-release-decision.md).
-For later releases, rehearse the existing path again on an isolated copy or
-branch of the current schema and data. `validate-migrations` checks both API catalog views and the
-render view, the expected 38 SACR releases, 89 SACR artifacts, 12 Blender
-artifacts, 58 renders, JSON shape, and duplicate CDN paths. Investigate any
-count difference instead of changing the expected value to make a check pass.
-Run `check` twice to confirm no pending files after application. Keep the
-rehearsal database separate from production and destroy it after review.
+## Backups
 
-For production, obtain a backup and a deliberate release approval **after**
-reviewing the read-only inventory, exact baseline, pending IDs and checksums,
-and the relevant rehearsal results. An operator then runs `check` and, if approved,
-`apply --approved apply` manually with the correct path and production
-connection. Run `validate-migrations` afterward and capture the ledger and
-catalog counts in the release record. Apply required schema changes before
-deploying API code that depends on them. Deployment workflows do not call the
-runner. If the read-only production inventory has not been performed, stop
-before baselining or applying anything.
+The Mac LaunchAgent `com.sedaia.database-backup` checks hourly and, when the
+latest archive is at least 24 hours old, dumps production (unpooled
+connection) to `~/Documents/SedaiaBackups/` and copies it to Proton Drive
+`SedaiaBackups/`. It keeps the five newest Mac archives, removing an older one
+only after its Proton copy matches by SHA-256 and reports uploaded. Check
+`backup.log` and `backup-error.log` there. It needs the Mac awake, Docker
+running, the project's `.env/neondb` at the path the job expects, and Proton
+Drive syncing. It has no external failure alert.
 
-### Free-plan backup procedure
+## Catalog
 
-The production `main` PostgreSQL 18 dump and isolated restore test are recorded
-in [`test-run/production-backup-verification.md`](test-run/production-backup-verification.md).
-The Mac user LaunchAgent `com.sedaia.database-backup` checks hourly and, when
-the latest backup is at least 24 hours old, uses the unpooled production
-connection to write a custom-format archive to the FileVault-protected
-`~/Documents/SedaiaBackups/` folder and copy it to the active Proton Drive
-`SedaiaBackups/` folder. It keeps the five newest Mac archives, including
-named pre-migration archives. An older Mac archive is removed only after its
-Proton copy has the same SHA-256 and File Provider reports it uploaded; Proton
-copies are retained. Check
-`~/Documents/SedaiaBackups/backup.log` and `backup-error.log`, then verify the
-new Proton copy reports uploaded before relying on it. The job depends on the
-Mac being available, Docker running, the project SSD being mounted, and
-Proton Drive syncing. If an older Proton copy cannot be verified, the job
-keeps the Mac file and logs an error, so the local count can temporarily exceed
-five. It has no external failure alert.
+The API reads views, not tables:
 
-Immediately before an approved production migration, run
-`/opt/homebrew/bin/node ~/Documents/SedaiaBackups/backup-to-proton.mjs --force`
-to create a fresh archive even if the scheduled copy is recent. Verify its
-SHA-256, restore it
-to an isolated database, check catalog counts and views, and confirm its Proton
-Drive upload. Do not use an older scheduled archive as the release recovery
-point merely because the job is installed. Production restore or branch swap
-requires its own reviewed recovery decision.
+| View                                   | Payload                               | CDN path prefix                 |
+| -------------------------------------- | ------------------------------------- | ------------------------------- |
+| `sacr_download_catalog`                | SACR branches → versions → builds     | `blender/sakura-character-rig/` |
+| `blender_development_download_catalog` | Blender Development branches → majors | `jetbrains/blender-pycharm/`    |
+| `render_catalog`                       | Renders, newest first                 | See `render-catalog.md`         |
 
-## Sakura Character Rig catalog
+SACR artifacts (`sacr_artifacts`) and Blender Development artifacts
+(`blender_development_artifacts`) store each file's CDN path, byte size, and
+SHA-256. The API prepends the CDN origin and `/downloads/` to artifact paths.
+SACR builds display Pack, then Standard (including legacy `default`), then
+Lite, then any others. The business download component uses each artifact's
+`buildKey` with the API's redirect route; the display label is not always the
+key.
 
-The current SACR download catalog is defined by `004_sacr_catalog.sql` and
-populated by `005_sacr_catalog_seed.sql`, generated from the retired
-`sacr_catalog.csv` source retained in Git history.
-The archived upgrade applies those migrations in order; the fresh baseline
-contains their final result. The seed upserts 38
-releases and 89 artifacts, including their active Cloudflare R2 `cdn_path`,
-byte size, and SHA-256 digest. The `sacr_download_catalog` view returns the
-branch/version/build JSON payload. Its `path` values begin with `blender/`;
-the API prepends the CDN origin and `/downloads/` when returning download URLs.
-`011_sacr_catalog_build_key.sql` adds each
-artifact's `buildKey` to that view. The business download component uses this
-key with the API's redirect route; the display label is not always the key.
-`012_sacr_build_order.sql` displays Pack first, Standard (including
-legacy `default`) second, Lite third, and other builds in their existing order.
+`content_documents` and `project_sakura_rig_interface_artifacts` hold data from
+the retired legacy importers. No app currently reads them.
 
-The older `project_sacr_artifacts` table is absent from the current database.
-Migration `015` drops it only if it is empty; a nonempty table stops the
-migration for operator review. The public API uses `sacr_download_catalog`.
-
-## Blender Development catalog
-
-The archived upgrade applies `006_blender_development_catalog.sql`, then
-`007_blender_development_catalog_seed.sql`. The fresh baseline includes the
-resulting 12 published
-Blender Development archives: one beta and eleven canary versions. The disabled
-stable placeholder is excluded. The public ZIPs were downloaded to verify their
-exact byte sizes and SHA-256 digests; those values are stored in
-`blender_development_artifacts` alongside the CDN paths. Release dates, notes,
-licenses, and display size labels came from the existing project catalog rows.
-
-`blender_development_download_catalog` returns the public branch/major/artifact
-JSON payload. Its paths begin with `jetbrains/`, matching SACR's program-prefixed
-format. `013_project_catalog_cdn_paths.sql` converts existing catalogs
-to this format. Each version has one artifact, so there is no separate build table.
-The API reads this view. The retired
-`project_blender_development_artifacts` table is absent from the current
-database and is dropped by `015` only if empty.
-
-`content_documents` stores legacy JSON and Markdown files under their paths relative
-to the source data directory given to the importer, except for the four project catalog files.
-`002_project_catalog.sql` historically created these project import tables:
-
-| Legacy file                               | Table                                    | Row                       |
-| ----------------------------------------- | ---------------------------------------- | ------------------------- |
-| `addon-index.json` (`BlenderDevelopment`) | `project_blender_development_artifacts`  | Retired by `015` if empty |
-| `addon-index.json` (`SakuraRigUtilities`) | `project_sakura_rig_interface_artifacts` | One downloadable build    |
-| `code.json`                               | `project_code_cards`                     | Retired by `015` if empty |
-| `renders.json`                            | Retired legacy source                    | Not imported              |
-| `sacr-index.json`                         | `project_sacr_artifacts`                 | Retired by `015` if empty |
-
-The remaining rig interface artifact table retains source metadata as JSONB
-alongside typed keys and paths.
-`source_artifact_path` records the old branch path plus filename. Set
-`published_artifact_path` to the new path in the Sedaia CDN bucket; the import
-never overwrites it. A null published path means that the new location has
-not been assigned yet.
-
-The current `project_renders` table is defined by `008_render_catalog.sql`.
-The archived upgrade applies that file, then `009_render_catalog_proof.sql` for the proof record from
-`render-catalog/images/creations/2026/sherese-camping-with-friends/metadata.csv`,
-and `010_render_catalog_seed.sql` for the 57 converted legacy renders.
-The schema replacement removes the old render rows; their metadata has already
-been converted to the CSV format described in `render-catalog/README.md`.
-The legacy project importer no longer writes to `project_renders`.
-
-Existing databases with the former shared `project_addon_artifacts` table use
-`003_split_plugin_artifacts.sql` once through the `existing-legacy` path. The
-runner executes it transactionally. The migration preserves every row and drops the
-shared table only after its row count matches the two new tables.
-
-The generic content import command requires the migrated `content_documents`
-table and upserts changed documents without
-removing records that are absent from the source directory:
-
-```sh
-node --env-file=.env/neondb database/scripts/import-legacy-data.mjs <source-data-dir>
-```
-
-Run this command whenever records change; it does not require a site deployment.
-Keep `DATABASE_URL` out of Git and browser code. Projects such as SACR should read
-published manifests through a read-only HTTPS API rather than connecting to Postgres
-from a distributed client.
-
-The project catalog importer is a legacy utility. It refuses to run against a
-database with the current SACR or Blender catalog views, because running it
-would recreate retired project tables. It can still validate source files
-without a database connection:
-
-```sh
-node database/scripts/import-project-catalog.mjs <source-data-dir>/json/projects --dry-run
-```
-
-The retired import used to create legacy tables and upsert source fields other
-than renders. The four migrated JSON
-documents were removed from `content_documents` after their new rows were verified;
-the generic importer skips them on future runs.
-
-The legacy JSON still contains old download paths such as
-`assets/blender/SACR/Stable`. Public SACR and Blender Development routes read
-their normalized catalog tables and views instead of those paths.
-
-`api.sedaia-designs.org` is the intended public API host. Do not use a Vercel
-Function on the business site as the published manifest endpoint. The API
-queries this database at runtime through Hyperdrive, so changing records does not
-require a site deployment. Its routes are documented in the docs app's API reference.
+Keep `DATABASE_URL` out of Git and browser code. Distributed clients such as
+SACR read the public HTTPS API, never Postgres directly.

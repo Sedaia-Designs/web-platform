@@ -42,7 +42,7 @@ The API needs `apps/api-worker/.env` for local development. See [the API README]
 
 ## Content data
 
-The `database` directory contains SQL schemas for legacy content documents and the project catalog. Import scripts in `database/scripts` load data into Neon Postgres. See [the database README](database/README.md) for the schema and import commands. The API route contracts are published in the docs app's API reference at `/api/`.
+The `database` directory holds the Neon Postgres schema baseline, the migration runner, and a disposable local PostgreSQL for development. See [the database README](database/README.md) for migrations and the local database. The API route contracts are published in the docs app's API reference at `/api/`.
 
 Both local Vite servers proxy `/v1/` to the local API on port 8080, and each app's `vercel.json` rewrites `/v1/` to `api.sedaia-designs.org`,
 so browser API calls can use same-origin paths. Images load directly from the CDN at `assets.sedaia-designs.org`.
