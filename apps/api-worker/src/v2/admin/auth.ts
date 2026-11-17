@@ -34,3 +34,17 @@ submit.post('/login', async (c) => {
 
     return c.json({ next: 'mfa-check' });
 });
+
+// Passkey mfa auth
+// TEST STUB (AI-written, temporary): stands in for the passkey check so the frontend flow can be wired up.
+// Send { "code": "123456" } to pass; anything else returns 401.
+submit.post('/mfa-check', async (c) => {
+    const { mfaToken: mfaToken } = await c.req
+        .json<{ mfaToken?: string }>()
+        .catch(() => ({ mfaToken: undefined }));
+
+    if (mfaToken !== '123456')
+        return c.json({ error: 'Invalid MFA code' }, 401);
+
+    return c.json({ authenticated: true });
+});
