@@ -3,7 +3,12 @@
 // it to api.sedaia-designs.org, so requests stay same-origin and session cookies belong to the
 // admin site.
 
-import { createRoutes, fetchMessage, type ApiMessage } from '@sedaia/api';
+import {
+    createRoutes,
+    fetchMessage,
+    type ApiMessage,
+    fetchJson,
+} from '@sedaia/api';
 
 const api = createRoutes('/v2/admin');
 
@@ -13,6 +18,35 @@ export type AdminResponse = ApiMessage;
 export function fetchAdminStatus(): Promise<AdminResponse> {
     // Admin data must never come from a cache
     return fetchMessage(api('/auth'), 'Could not reach the admin API', {
+        cache: 'no-store',
+    });
+}
+
+export interface LoginResponse {
+    next: string;
+}
+
+export function postLogin(
+    username: string,
+    password: string,
+): Promise<LoginResponse> {
+    return fetchJson(api('/auth/login'), 'Could not sign in', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+        cache: 'no-store',
+    });
+}
+
+export interface MfaResponse {
+    authenticated: boolean;
+}
+
+export function postMfa(mfaToken: string): Promise<MfaResponse> {
+    return fetchJson(api('/auth/mfa-check'), 'MFA Failed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mfaToken }),
         cache: 'no-store',
     });
 }
