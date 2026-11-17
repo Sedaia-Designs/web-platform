@@ -247,8 +247,11 @@
                 <p>
                     Password → passkey sign-in, server-side sessions, a
                     mandatory idle timeout, and Unix-style roles for
-                    <code>apps/sedaia-admin</code> (SolidJS 2) on the Ktor API
-                    (<code>/v2/admin</code>). Written 2026-11-12.
+                    <code>apps/sedaia-admin</code> (SolidJS 2) on the Hono
+                    Workers API (<code>apps/api-worker</code>,
+                    <code>/v2/admin</code>), with PostgreSQL on Neon through
+                    Hyperdrive. Written 2026-11-12; updated 2026-11-16 to
+                    replace Ktor with Hono on Cloudflare Workers.
                 </p>
             </header>
 
@@ -259,6 +262,7 @@
                     <li><a href="#flow">The login flow</a></li>
                     <li><a href="#enroll">Getting the first passkey</a></li>
                     <li><a href="#session">Sessions and the cookie</a></li>
+                    <li><a href="#routes">Routes and middleware</a></li>
                     <li><a href="#idle">The inactivity timeout</a></li>
                     <li><a href="#roles">Roles and sudo</a></li>
                     <li><a href="#order">Build order</a></li>
@@ -324,11 +328,15 @@
                             <code>username</code> (unique, stored lowercased)
                         </li>
                         <li>
-                            <code>password_hash</code>: the full Argon2id
+                            <code>password_hash</code>: one self-describing
                             string, like
-                            <code>$argon2id$v=19$m=…,t=…,p=…$salt$hash</code>.
-                            The settings and salt are stored inside the string,
-                            so they need no columns of their own.
+                            <code>$scrypt$ln=17,r=8,p=1$salt$hash</code> (or
+                            <code>$argon2id$v=19$m=…,t=…,p=…$salt$hash</code>,
+                            see the <a href="#flow">password step</a>). The
+                            algorithm, settings and salt are stored inside the
+                            string, so they need no columns of their own, and
+                            you can change algorithms later by rehashing on the
+                            next successful login.
                         </li>
                         <li>
                             <code>role</code> (<code>root</code> |
@@ -351,10 +359,17 @@
                     <h3><code>admin_passkeys</code></h3>
                     <ul>
                         <li>
-                            <code>credential_id</code> (bytea, PK),
+                            <code>credential_id</code> (text, PK: the base64url
+                            ID exactly as SimpleWebAuthn returns it),
                             <code>user_id</code> → users,
                             <code>public_key_cose</code> (bytea),
                             <code>sign_count</code> (bigint)
+                        </li>
+                        <li>
+                            <code>transports</code> (text[]): hints such as
+                            <code>usb</code> or <code>internal</code>, passed
+                            back in <code>allowCredentials</code> so the browser
+                            offers the right authenticator
                         </li>
                         <li>
                             <code>backup_eligible</code> (bool): tells synced
@@ -386,8 +401,10 @@
                             | <code>authenticated</code>)
                         </li>
                         <li>
-                            <code>pending_challenge</code>: the WebAuthn request
-                            JSON, single-use
+                            <code>pending_challenge</code>: the base64url
+                            challenge from the last <code>…/options</code> call,
+                            single-use (clear it on every verify, success or
+                            failure)
                         </li>
                         <li>
                             <code>created_at</code>,
@@ -411,15 +428,19 @@
 
             <section id="flow">
                 <h2><span class="num">3</span>The login flow</h2>
-                <pre><code>Browser                                   Ktor
-  │ POST /v2/admin/auth/password {u, p}     │ verify Argon2 → create session row
+                <pre><code>Browser                                   Worker (Hono)
+  │ POST /v2/admin/auth/password {u, p}     │ verify password hash → create session row
   │ ◄── Set-Cookie (stage=password_verified, │   with stage=password_verified, 5-min expiry
-  │     5 min)  {next:"passkey"}             │
+  │     5 min)  {next:"passkey"|"enroll"}    │
   │ POST /auth/passkey/options               │ needs a password_verified session
-  │ ◄── publicKey request options            │ rp.startAssertion(username, UV=required)
-  │                                          │ save the request JSON on the session row
+  │ ◄── request options JSON                 │ generateAuthenticationOptions({ rpID,
+  │                                          │   allowCredentials: user's passkeys,
+  │                                          │   userVerification: 'required' })
+  │                                          │ save options.challenge on the session row
   │ navigator.credentials.get(...)           │ (YubiKey touch / Face ID)
-  │ POST /auth/passkey/verify {credential}   │ rp.finishAssertion(savedRequest, response)
+  │ POST /auth/passkey/verify {credential}   │ verifyAuthenticationResponse({ response,
+  │                                          │   expectedChallenge, expectedOrigin,
+  │                                          │   expectedRPID, credential: stored row })
   │                                          │ CHECK: passkey owner == session's user
   │                                          │ delete old row, create NEW token, stage=authenticated
   │ ◄── Set-Cookie (new token)  {user, role, │
@@ -431,20 +452,63 @@
                         Return the same generic "Invalid credentials" whether
                         the username exists or not. Also
                         <strong
-                            >run an Argon2 verify against a dummy hash when the
+                            >run a password verify against a dummy hash when the
                             user doesn't exist</strong
                         >. Skip it and the response comes back faster, so an
                         attacker can tell which usernames exist just by timing
                         it.
                     </li>
                     <li>
-                        Argon2id settings: OWASP's minimum is m=19 MiB, t=2,
-                        p=1. Raise them until a hash takes roughly 0.3–0.5 s on
-                        the server. Library choices:
-                        <code>de.mkammerer:argon2-jvm</code> uses native
-                        libargon2. Bouncy Castle's
-                        <code>Argon2BytesGenerator</code> is pure JVM, which is
-                        safer on App Engine.
+                        <strong
+                            >Hashing on Workers is the one real change from the
+                            JVM plan.</strong
+                        >
+                        Checked on 2026-11-16 against the local Workers runtime
+                        (workerd 1.20261113.1, <code>nodejs_compat</code>):
+                        <ul>
+                            <li>
+                                <code>node:crypto</code> has
+                                <strong>no Argon2</strong>
+                                (<code>argon2</code> is undefined).
+                            </li>
+                            <li>
+                                Libraries that compile WASM at runtime, such as
+                                <code>hash-wasm</code>, fail: "Wasm code
+                                generation disallowed by embedder". A WASM
+                                Argon2 only works if the <code>.wasm</code> file
+                                is imported as a module at build time.
+                            </li>
+                            <li>
+                                <code>node:crypto</code>
+                                <strong>scrypt works natively</strong>. OWASP's
+                                scrypt minimum (N=2<sup>17</sup>, r=8, p=1) took
+                                about 150 ms locally.
+                            </li>
+                        </ul>
+                    </li>
+                    <li>
+                        <strong>Recommended: scrypt</strong> with
+                        N=2<sup>17</sup>, r=8, p=1, a 16-byte random salt and a
+                        64-byte output (pass <code>maxmem</code> of at least 256
+                        MiB). OWASP lists it as the accepted alternative when
+                        Argon2id isn't available, and it runs natively. Compare
+                        hashes with <code>timingSafeEqual</code>, never
+                        <code>===</code>. The alternative is Argon2id (OWASP
+                        minimum m=19 MiB, t=2, p=1) from a WASM module imported
+                        at build time. It fits in the 128 MB Worker memory
+                        limit, but it's one more dependency to vet.
+                        <em
+                            >Open decision, see
+                            <a href="#decisions">Decisions</a>.</em
+                        >
+                    </li>
+                    <li>
+                        <strong>CPU limit:</strong> the Workers Free plan allows
+                        10 ms of CPU per request, which is far too little for
+                        either hash. The Paid plan allows 30 s by default.
+                        Measure a real hash after deploying with
+                        <code>wrangler tail</code> and the dashboard's CPU-time
+                        metric, and aim for roughly 100–500 ms.
                     </li>
                     <li>
                         Throttle failures per username and per IP: back off
@@ -457,21 +521,37 @@
                 <h3>Passkey step</h3>
                 <ul>
                     <li>
-                        Use Yubico <code>webauthn-server-core</code>. You
-                        implement its
-                        <code>CredentialRepository</code> interface, which is
-                        five lookup methods against <code>admin_passkeys</code>,
-                        and build one <code>RelyingParty</code>.
+                        Use <code>@simplewebauthn/server</code>. It's pure
+                        TypeScript on Web Crypto, so it runs on Workers. There's
+                        no repository interface to implement: you load the rows
+                        from <code>admin_passkeys</code> yourself and pass them
+                        in. You'll use four functions:
+                        <code>generateRegistrationOptions</code>,
+                        <code>verifyRegistrationResponse</code>,
+                        <code>generateAuthenticationOptions</code> and
+                        <code>verifyAuthenticationResponse</code>.
                     </li>
                     <li>
-                        Set <code>userVerification = REQUIRED</code>. That
-                        forces a PIN or biometric on the key itself.
+                        Set <code>userVerification: 'required'</code> in the
+                        options and keep
+                        <code>requireUserVerification: true</code> (the default)
+                        when verifying. That forces a PIN or biometric on the
+                        key itself.
                     </li>
                     <li>
-                        Update <code>sign_count</code> after each verify. If the
-                        stored count goes <em>backwards</em>, the key may have
-                        been cloned. Synced passkeys always report 0, so only
-                        enforce this for credentials with a non-zero count.
+                        After each verify, store
+                        <code>authenticationInfo.newCounter</code> in
+                        <code>sign_count</code>. If the count goes
+                        <em>backwards</em>, the key may have been cloned. Synced
+                        passkeys always report 0, so only enforce this for
+                        credentials with a non-zero count.
+                    </li>
+                    <li>
+                        At registration, set <code>backup_eligible</code> from
+                        <code>registrationInfo.credentialDeviceType</code>:
+                        <code>'multiDevice'</code> means synced (iCloud, Proton)
+                        and <code>'singleDevice'</code> means device-bound
+                        (YubiKey).
                     </li>
                 </ul>
                 <div class="callout warn">
@@ -502,6 +582,14 @@
                         <code>http://localhost:3004</code>.
                     </li>
                     <li>
+                        The Worker at <code>api.sedaia-designs.org</code> runs
+                        the checks, but the RP ID and expected origin are the
+                        <strong>admin app's</strong>, because that's the page
+                        calling <code>navigator.credentials</code>. Put both in
+                        wrangler <code>vars</code> (with dev values in
+                        <code>.dev.vars</code>), not in code.
+                    </li>
+                    <li>
                         Passkeys are tied to the RP ID, so
                         <strong>dev and prod need separate enrollments</strong>.
                         That's expected, not a bug.
@@ -519,13 +607,15 @@
                         <code>credential.toJSON()</code> → POST it.
                     </li>
                     <li>
-                        Yubico's <code>toCredentialsGetJson()</code> wraps the
-                        options in <code>{ publicKey: … }</code>, so unwrap it
-                        before parsing.
+                        SimpleWebAuthn's options are already the bare JSON, with
+                        no <code>{ publicKey: … }</code> wrapper to remove.
                     </li>
                     <li>
-                        If Safari is missing the JSON helpers,
-                        <code>@simplewebauthn/browser</code> fills the gap.
+                        Simplest path: <code>@simplewebauthn/browser</code>'s
+                        <code>startAuthentication({ optionsJSON })</code> and
+                        <code>startRegistration({ optionsJSON })</code>. They
+                        handle the encoding and fill in for any browser that's
+                        missing the JSON helpers.
                     </li>
                 </ul>
             </section>
@@ -547,14 +637,18 @@
                         and asks for the enrollment token.
                     </li>
                     <li>
-                        Valid token → <code>rp.startRegistration</code> /
-                        <code>finishRegistration</code> → the token is used up →
-                        normal login from then on.
+                        Valid token →
+                        <code>generateRegistrationOptions</code> (with
+                        <code>userID</code> = the
+                        <code>webauthn_user_handle</code> bytes) /
+                        <code>verifyRegistrationResponse</code> → the token is
+                        used up, in the same transaction that inserts the
+                        passkey → normal login from then on.
                     </li>
                 </ol>
                 <p>
                     Use the same mechanism later to add a backup key or onboard
-                    a friend. Don't hardcode passwords in Kotlin either.
+                    a friend. Don't hardcode passwords in code either.
                     "Hardcoded accounts" should mean seeded rows, with secrets
                     set through this flow.
                 </p>
@@ -564,13 +658,58 @@
                 <h2><span class="num">5</span>Sessions and the cookie</h2>
                 <ul>
                     <li>
-                        Token: 32 bytes from <code>SecureRandom</code>,
-                        base64url-encoded.
+                        Token: 32 bytes from
+                        <code>crypto.getRandomValues</code>, base64url-encoded.
+                        Hash it with
+                        <code>crypto.subtle.digest('SHA-256', …)</code> for the
+                        <code>token_hash</code> column.
                     </li>
                     <li>
                         Cookie: <code>__Host-sedaia_admin</code>, with
                         <code>Secure; HttpOnly; SameSite=Strict; Path=/</code>.
+                        In Hono:
+                        <code
+                            >setCookie(c, 'sedaia_admin', token, { prefix:
+                            'host', httpOnly: true, sameSite: 'Strict' })</code
+                        >
+                        from <code>hono/cookie</code>. The prefix option adds
+                        <code>__Host-</code>, <code>Secure</code> and
+                        <code>Path=/</code> for you.
                         <ul>
+                            <li>
+                                <strong
+                                    >Pass the prefix when reading and deleting
+                                    too:</strong
+                                >
+                                <code
+                                    >getCookie(c, 'sedaia_admin', 'host')</code
+                                >
+                                and
+                                <code
+                                    >deleteCookie(c, 'sedaia_admin', { prefix:
+                                    'host' })</code
+                                >. Without it, Hono looks for
+                                <code>sedaia_admin</code> and finds nothing.
+                            </li>
+                            <li>
+                                The cookie is set by and sent to
+                                <code>api.sedaia-designs.org</code>. The admin
+                                app at <code>admin.sedaia-designs.org</code> is
+                                a different origin but the
+                                <strong>same site</strong>, so
+                                <code>SameSite=Strict</code>
+                                still sends it. The frontend needs
+                                <code>fetch(…, { credentials: 'include' })</code
+                                >, and <code>adminCors</code> already allows
+                                credentials.
+                            </li>
+                            <li>
+                                Signed cookies (<code>setSignedCookie</code>)
+                                are optional here. The token is already random
+                                and only its hash is stored, so a forged cookie
+                                matches no row. Signing would only reject it
+                                before the database lookup.
+                            </li>
                             <li>
                                 The <code>__Host-</code> prefix makes the
                                 browser refuse the cookie unless it's Secure,
@@ -584,18 +723,35 @@
                     </li>
                     <li>
                         CSRF (another site tricking the browser into sending a
-                        request): because of the same-origin proxy,
-                        SameSite=Strict does most of the work. Also reject
-                        state-changing requests whose <code>Origin</code> header
-                        isn't the admin origin.
+                        request): because the admin app and the API are the same
+                        site, SameSite=Strict does most of the work. Also reject
+                        state-changing requests whose
+                        <code>Origin</code> header isn't the admin origin, using
+                        Hono's <code>csrf({ origin: [...] })</code> middleware
+                        from <code>hono/csrf</code>.
+                    </li>
+                    <li>
+                        Local dev: the admin app runs on
+                        <code>localhost:3004</code> and the Worker on
+                        <code>localhost:8080</code>. These are the same site,
+                        and Chrome and Firefox accept
+                        <code>Secure</code> cookies on
+                        <code>http://localhost</code>. Safari has historically
+                        refused them, so test the login in Chrome first.
                     </li>
                 </ul>
                 <h3>The guard</h3>
                 <p>
-                    Write one route-scoped Ktor plugin
-                    (<code>createRouteScopedPlugin</code>) or a
-                    <code>call.requireAdminSession()</code> extension. On every
-                    request it should:
+                    Write one Hono middleware,
+                    <code>requireSession()</code>, with
+                    <code>createMiddleware</code> from
+                    <code>hono/factory</code>. On success it stores the row with
+                    <code>c.set('session', row)</code>, and handlers read it
+                    with <code>c.get('session')</code> instead of querying
+                    again. To make that typed, add a <code>Variables</code>
+                    entry to the Env type used by
+                    <code>createRouter()</code> in
+                    <code>src/lib/router.ts</code>. On every request it should:
                 </p>
                 <ol class="steps">
                     <li>Read the cookie and hash it.</li>
@@ -606,15 +762,80 @@
                         <code>now - last_activity_at &lt; idleTimeout</code>.
                     </li>
                     <li>
-                        If all pass, bump <code>last_activity_at</code>. If any
-                        fail, revoke the row and return 401.
+                        If any check fails, revoke the row, delete the cookie
+                        and return 401. If all pass, bump
+                        <code>last_activity_at</code> <strong>only</strong> for
+                        <code>POST</code>, <code>PUT</code> and
+                        <code>DELETE</code>. These are user actions, and
+                        <code>/session/keepalive</code> is one of them.
+                        <code>GET</code> never bumps it, so
+                        <code>GET /session</code> and background polling can't
+                        keep a session alive (see
+                        <a href="#idle">the inactivity timeout</a>).
                     </li>
                 </ol>
             </section>
 
+            <section id="routes">
+                <h2><span class="num">6</span>Routes and middleware</h2>
+                <p>All routes live under <code>/v2/admin</code>.</p>
+                <pre><code>PUBLIC  (adminCors + csrf only)
+  POST   /auth/password           {username, password}
+         → 200 {next: "passkey" | "enroll"}, plus a password_verified cookie (5 min)
+         → 401 the same generic error for a wrong user or a wrong password
+
+NEEDS A password_verified SESSION   → requireStage('password_verified')
+  POST   /auth/passkey/options    → authentication options, challenge saved on the row
+  POST   /auth/passkey/verify     {credential}
+         → new token + row with stage=authenticated, old row deleted
+         → 200 {user, role, idleExpiresAt, absoluteExpiresAt}
+  POST   /auth/enroll/options     {enrollmentToken}   only when the user has no passkeys
+  POST   /auth/enroll/verify      {credential}        token used up, then counts as a passkey login
+
+NEEDS AN authenticated SESSION      → requireSession()
+  GET    /session                 → {user, role, idleExpiresAt, absoluteExpiresAt, elevatedUntil}
+  POST   /session/keepalive       → bumps last_activity_at, returns the new idleExpiresAt
+  POST   /logout                  → revoke row, deleteCookie, 204
+  POST   /auth/elevate/options    → step-up challenge, device-bound passkeys only
+  POST   /auth/elevate/verify     → elevated_until = now + 5 min
+
+  ...app routes                   → requireRole(...), requireElevated() as needed</code></pre>
+                <ul>
+                    <li>
+                        <strong
+                            >Every passkey step is the same pair of
+                            calls:</strong
+                        >
+                        <code>options</code> creates a challenge and saves it,
+                        and <code>verify</code> checks the answer and clears the
+                        challenge. Login, enrollment and elevation differ only
+                        in the stage they require and what happens when the
+                        check succeeds.
+                    </li>
+                    <li>
+                        <strong>Apply guards to groups, not routes.</strong>
+                        Make a sub-router per level with
+                        <code>createRouter()</code>, call
+                        <code>.use('*', requireSession())</code> on it, and
+                        mount it with <code>admin.route('/', sub)</code>. A
+                        route that needs one more check can take inline
+                        middleware:
+                        <code>sub.post('/x', requireElevated(), handler)</code>.
+                    </li>
+                    <li>
+                        <strong>One check per middleware:</strong>
+                        <code>requireStage</code>, <code>requireSession</code>,
+                        <code>requireRole</code> and
+                        <code>requireElevated</code> are each small and
+                        separate, matching the three problems in
+                        <a href="#model">section 1</a>.
+                    </li>
+                </ul>
+            </section>
+
             <section id="idle">
                 <h2>
-                    <span class="num">6</span>The 15-minute inactivity timeout
+                    <span class="num">7</span>The 15-minute inactivity timeout
                 </h2>
                 <div class="callout">
                     <p>
@@ -628,11 +849,24 @@
                 <ul>
                     <li>
                         <strong>Config:</strong>
-                        <code>admin.session.idleTimeout: 15m</code> in
-                        <code>application.yaml</code>. At startup, reject values
-                        outside <strong>5–60 minutes</strong> by failing to
-                        boot, not by silently clamping, so a typo can't weaken
-                        the timeout unnoticed.
+                        <code>"ADMIN_IDLE_TIMEOUT_MINUTES": "15"</code> in the
+                        <code>vars</code> of <code>wrangler.jsonc</code>, read
+                        as <code>c.env.ADMIN_IDLE_TIMEOUT_MINUTES</code>.
+                        Workers have no startup step that can refuse to boot, so
+                        enforce the <strong>5–60 minute</strong> range in two
+                        places, never by silently clamping:
+                        <ul>
+                            <li>
+                                At request time, the admin routes fail closed
+                                with a 500 if the value is missing, not a whole
+                                number, or out of range.
+                            </li>
+                            <li>
+                                A Vitest test reads <code>wrangler.jsonc</code>
+                                and fails if the value is out of range, so a
+                                typo is caught before deploy.
+                            </li>
+                        </ul>
                     </li>
                     <li>
                         <strong>Absolute lifetime: 4 hours</strong>, fixed. Set
@@ -660,8 +894,9 @@
                     </li>
                     <li>
                         <strong>Background requests must not count</strong>, or
-                        a polling widget keeps the session alive forever. Use a
-                        separate endpoint or a header that skips the bump.
+                        a polling widget keeps the session alive forever. The
+                        guard's rule handles this: <code>GET</code> never bumps,
+                        so polling has to use <code>GET</code>.
                     </li>
                     <li>
                         <strong>Client timers:</strong> every authenticated
@@ -690,7 +925,7 @@
             </section>
 
             <section id="roles">
-                <h2><span class="num">7</span>Roles and sudo</h2>
+                <h2><span class="num">8</span>Roles and sudo</h2>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -771,7 +1006,7 @@
                                     to the platform as a whole
                                 </td>
                                 <td>
-                                    <code>requireRole(SUDOER)</code>, with no
+                                    <code>requireRole('sudoer')</code>, with no
                                     elevation
                                 </td>
                             </tr>
@@ -785,7 +1020,7 @@
                                     platform as a whole
                                 </td>
                                 <td>
-                                    <code>requireRole(SUDOER)</code> +
+                                    <code>requireRole('sudoer')</code> +
                                     <code>requireElevated()</code>: a fresh
                                     YubiKey step-up within the last 5 minutes.
                                     Root itself can do these, but only in a
@@ -796,38 +1031,43 @@
                     </table>
                 </div>
                 <p>
-                    <strong>Authorization checks</strong> are small functions:
-                    <code>requireRole(SUDOER)</code>,
-                    <code>requireElevated()</code>,
-                    <code>requireOwner(content)</code>. Enforce them on the
+                    <strong>Authorization checks</strong> are small Hono
+                    middlewares: <code>requireRole('sudoer')</code> and
+                    <code>requireElevated()</code>, plus a plain function,
+                    <code>requireOwner(session, content)</code>, called inside
+                    handlers once the content is loaded. Enforce them on the
                     server. The confirmation prompt is a UI courtesy against
                     misclicks, not a security check.
                 </p>
                 <div class="callout">
                     <p>
                         <strong>Tip:</strong> keep the list of root-level
-                        actions in one place in code, such as an enum of
-                        permissions mapped to the level they need. A new feature
-                        then has to choose a level instead of quietly getting
-                        none.
+                        actions in one place in code, such as a
+                        <code>const</code> object of permissions mapped to the
+                        level they need, typed with
+                        <code>satisfies Record&lt;Permission, Level&gt;</code>.
+                        A new feature then has to choose a level instead of
+                        quietly getting none.
                     </p>
                 </div>
             </section>
 
             <section id="order">
-                <h2><span class="num">8</span>Suggested build order</h2>
+                <h2><span class="num">9</span>Suggested build order</h2>
                 <p>
-                    Each phase can be tested with curl before the next one
-                    starts.
+                    Each phase can be tested with curl against
+                    <code>npx nx dev api-worker</code> on port 8080 before the
+                    next one starts.
                 </p>
                 <ol class="steps">
                     <li>
-                        Migration for the four tables, plus seed rows for root
-                        and your account.
+                        SQL for the four tables, plus seed rows for root and
+                        your account. You apply it to Neon yourself.
                     </li>
                     <li>
-                        Password hashing utility, with unit tests (hash →
-                        verify, wrong password fails).
+                        Decide scrypt or Argon2id, then write the password
+                        hashing utility with Vitest unit tests (hash → verify,
+                        wrong password fails, the hash string parses).
                     </li>
                     <li>
                         <code>POST /auth/password</code>, session token and
@@ -836,7 +1076,8 @@
                     </li>
                     <li>Passkey enrollment with the enrollment token.</li>
                     <li>
-                        Passkey login step, plus the guard plugin with idle and
+                        Passkey login step, plus the
+                        <code>requireSession()</code> middleware with idle and
                         absolute expiry.
                     </li>
                     <li>
@@ -845,9 +1086,15 @@
                     </li>
                     <li>Roles and sudo elevation.</li>
                     <li>
-                        Hardening: rate limiting
-                        (<code>ktor-server-rate-limit</code>), audit log,
-                        lockouts, then a vulnerability audit pass.
+                        Hardening: rate limiting with the Workers Rate Limiting
+                        binding (a <code>ratelimits</code> entry in
+                        <code>wrangler.jsonc</code>, keyed by IP for
+                        <code>/auth/*</code>), audit log, lockouts, then a
+                        vulnerability audit pass. The binding's counts are kept
+                        per Cloudflare location and are approximate, so it's a
+                        coarse first filter. The per-username
+                        <code>failed_attempts</code> / <code>locked_until</code>
+                        columns in Postgres are the real lockout.
                     </li>
                 </ol>
                 <div class="callout">
@@ -863,7 +1110,7 @@
             </section>
 
             <section id="decisions">
-                <h2><span class="num">9</span>Decisions made</h2>
+                <h2><span class="num">10</span>Decisions made</h2>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -903,6 +1150,27 @@
                                     Idle timeout configurable from 5 to 60
                                     minutes (default 15). Absolute session
                                     lifetime of 4 hours.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>API platform (2026-11-16)</td>
+                                <td>
+                                    Hono on Cloudflare Workers
+                                    (<code>apps/api-worker</code>), PostgreSQL
+                                    on Neon through Hyperdrive. Ktor is retired.
+                                    WebAuthn uses
+                                    <code>@simplewebauthn/server</code> and
+                                    <code>@simplewebauthn/browser</code>.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Password hash</td>
+                                <td>
+                                    <strong>Open.</strong> Recommended: native
+                                    scrypt (N=2<sup>17</sup>, r=8, p=1), because
+                                    Workers have no native Argon2. The
+                                    alternative is Argon2id from a WASM module
+                                    imported at build time.
                                 </td>
                             </tr>
                         </tbody>
