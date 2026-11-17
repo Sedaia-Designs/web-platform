@@ -1,5 +1,5 @@
 export type User = {
-    username: string,
-    sudoer: true,
+    username: string;
+    sudoer: true;
     permissions: string[];
-}
+};

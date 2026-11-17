@@ -2,7 +2,7 @@
 
 main#login {
     min-height: 100dvh;
-    background-image: url("/creations/2024/renders/sakura-atm9/preview.webp");
+    background-image: url('/creations/2024/renders/sakura-atm9/preview.webp');
     background-size: cover;
     background-position: center;
 
@@ -29,7 +29,7 @@ main#login {
             margin: 0 auto;
             padding: 1rem;
             border-radius: 8px;
-            border: .125rem solid hsla(from var(--accent-color-0) h s l / 50%);
+            border: 0.125rem solid hsla(from var(--accent-color-0) h s l / 50%);
 
             h1 {
                 margin: 0 0 1rem 0;
