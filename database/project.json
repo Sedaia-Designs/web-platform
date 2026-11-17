@@ -18,6 +18,38 @@
                 "command": "node database/migrate.mjs verify-catalog"
             },
             "cache": false
+        },
+        "dev-up": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "docker compose -f database/dev/compose.yaml up -d --wait"
+            },
+            "cache": false
+        },
+        "dev-migrate": {
+            "executor": "nx:run-commands",
+            "dependsOn": ["dev-up"],
+            "options": {
+                "command": "node database/migrate.mjs apply --approved apply",
+                "env": {
+                    "DATABASE_URL": "postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia"
+                }
+            },
+            "cache": false
+        },
+        "dev-down": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "docker compose -f database/dev/compose.yaml down"
+            },
+            "cache": false
+        },
+        "dev-reset": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "docker compose -f database/dev/compose.yaml down -v"
+            },
+            "cache": false
         }
     }
 }

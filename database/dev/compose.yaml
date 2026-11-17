@@ -1,0 +1,25 @@
+# Disposable local PostgreSQL for development only. Production runs on Neon through Hyperdrive.
+# Managed through the `database:dev-*` Nx targets; see database/README.md.
+name: sedaia-dev-db
+
+services:
+    postgres:
+        # Matches the production Neon major version.
+        image: postgres:18-alpine
+        environment:
+            POSTGRES_USER: sedaia
+            # Dev-only credential; the port is bound to localhost and the data is throwaway.
+            POSTGRES_PASSWORD: sedaia_dev
+            POSTGRES_DB: sedaia
+        ports:
+            - '127.0.0.1:5432:5432'
+        volumes:
+            - sedaia-dev-data:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U sedaia -d sedaia']
+            interval: 2s
+            timeout: 3s
+            retries: 15
+
+volumes:
+    sedaia-dev-data:
