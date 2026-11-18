@@ -1,5 +1,6 @@
 # Disposable local PostgreSQL for development only. Production runs on Neon through Hyperdrive.
-# Managed through the `database:dev-*` Nx targets; see database/README.md.
+# Managed through the `database:dev-*` Nx targets or the IDE's "DB: Local Test" Docker run
+# configuration; see database/README.md.
 name: sedaia-dev-db
 
 services:
@@ -20,6 +21,29 @@ services:
             interval: 2s
             timeout: 3s
             retries: 15
+
+    # One-shot: applies every migration, then creates or resets the admin test account
+    # (test / password), and exits. `docker compose up` runs it after Postgres is healthy;
+    # the Nx targets start only `postgres` and run the same scripts on the host instead.
+    seed:
+        image: node:24-alpine
+        depends_on:
+            postgres:
+                condition: service_healthy
+        # Shares the postgres container's network, so 127.0.0.1:5432 reaches it and
+        # seed-admin.mjs's localhost-only guard still applies.
+        network_mode: service:postgres
+        # The repository, read-only, with its installed node_modules (for `pg`).
+        volumes:
+            - ../..:/repo:ro
+        working_dir: /repo
+        environment:
+            DATABASE_URL: postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia
+        command:
+            - sh
+            - -c
+            - node database/migrate.mjs apply --approved apply && node database/dev/seed-admin.mjs
+        restart: 'no'
 
 volumes:
     sedaia-dev-data:

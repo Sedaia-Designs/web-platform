@@ -22,7 +22,7 @@
         "dev-up": {
             "executor": "nx:run-commands",
             "options": {
-                "command": "docker compose -f database/dev/compose.yaml up -d --wait"
+                "command": "docker compose -f database/dev/compose.yaml up -d --wait postgres"
             },
             "cache": false
         },

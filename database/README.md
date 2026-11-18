@@ -50,6 +50,11 @@ the admin panel), not through migrations.
 `127.0.0.1:5432` with the dev-only login `sedaia:sedaia_dev`, database
 `sedaia`. Docker must be running.
 
+From WebStorm or IntelliJ, run **DB: Local Test** (`.run/DB_ Local Test.run.xml`), a
+Docker Compose run configuration. It starts Postgres, then a one-shot `seed` container
+that applies every migration and resets the admin test account before exiting. Postgres
+keeps running and can be stopped, restarted or removed from the Services tool window.
+
 ```sh
 npx nx run database:dev-migrate  # start it and apply every migration
 npx nx run database:dev-seed     # also seed the admin test account (test / password)
