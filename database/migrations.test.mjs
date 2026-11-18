@@ -26,11 +26,29 @@ async function withMigrationDir(work) {
 
 test('history is the 14 production ledger entries, without 003 or executable SQL', async () => {
     const all = await loadMigrations(new URL('./', import.meta.url));
+    const historical = all.slice(0, 14);
     assert.deepEqual(
-        all.map((item) => item.number),
+        historical.map((item) => item.number),
         [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     );
-    assert.ok(all.every((item) => item.statements === null));
+    assert.ok(historical.every((item) => item.statements === null));
+});
+
+test('the numbered migration files follow history, from 016, with executable SQL', async () => {
+    const future = (await loadMigrations(new URL('./', import.meta.url))).slice(
+        14,
+    );
+    assert.deepEqual(
+        future.map((item) => item.number),
+        future.map((_, index) => 16 + index),
+    );
+    for (const item of future) {
+        assert.ok(item.statements.length > 0, `${item.name} has no statements`);
+        assert.ok(
+            item.statements.every((statement) => statement.trim() !== ''),
+            `${item.name} has an empty statement`,
+        );
+    }
 });
 
 test('changed, missing, and out-of-order history fails; complete history is idempotent', async () => {

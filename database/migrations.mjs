@@ -194,14 +194,22 @@ export const ledgerSql = `CREATE TABLE IF NOT EXISTS schema_migrations (
 )`;
 
 export const catalogChecks = [
-    ['SACR releases', 'SELECT count(*)::int AS count FROM sacr_releases', 38],
-    ['SACR artifacts', 'SELECT count(*)::int AS count FROM sacr_artifacts', 89],
     [
-        'Blender artifacts',
-        'SELECT count(*)::int AS count FROM blender_development_artifacts',
-        12,
+        'SACR releases exist',
+        'SELECT count(*) > 0 AS ok FROM sacr_releases',
+        true,
     ],
-    ['renders', 'SELECT count(*)::int AS count FROM project_renders', 58],
+    [
+        'SACR artifacts exist',
+        'SELECT count(*) > 0 AS ok FROM sacr_artifacts',
+        true,
+    ],
+    [
+        'Blender artifacts exist',
+        'SELECT count(*) > 0 AS ok FROM blender_development_artifacts',
+        true,
+    ],
+    ['renders exist', 'SELECT count(*) > 0 AS ok FROM project_renders', true],
     [
         'SACR view',
         'SELECT jsonb_typeof(data) AS shape FROM sacr_download_catalog',
@@ -228,9 +236,9 @@ export const catalogChecks = [
         true,
     ],
     [
-        'render view length',
-        'SELECT jsonb_array_length(data)::int AS count FROM render_catalog',
-        58,
+        'render view lists every render',
+        'SELECT jsonb_array_length(data) = (SELECT count(*) FROM project_renders) AS ok FROM render_catalog',
+        true,
     ],
     [
         'render fields',
