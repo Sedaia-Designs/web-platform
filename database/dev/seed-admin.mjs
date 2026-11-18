@@ -6,9 +6,11 @@
 // Username `test`, password `password`, role `sudoer`. Rerunning resets the password, the
 // failed-attempt counter and any lock, and revokes the account's sessions; passkeys are kept.
 //
-// The hash is scrypt (N=2^17, r=8, p=1, 16-byte salt, 32-byte key) in PHC string format:
-//     $scrypt$ln=17,r=8,p=1$<salt>$<hash>      (salt and hash are unpadded base64)
-// The login route must verify with the same parameters it reads from that string.
+// The hash matches `hashPassword` in apps/api-worker/src/v2/admin/lib/password.ts:
+// scrypt (N=2^16, r=8, p=2, 16-byte salt, 64-byte key) over the NFKC-normalized password,
+//     $scrypt$ln=16,r=8,p=2$<salt>$<hash>      (salt and hash are padded base64)
+// Keep the settings in step with the SCRYPT_* constants in apps/api-worker/src/v2/admin/constants.ts.
+// The API refuses to verify hashes that need more than SCRYPT_MAX_MEMORY (96 MiB).
 import { randomBytes, scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
 import { connectDatabase } from '../pg-client.mjs';
@@ -27,19 +29,18 @@ if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host)) {
 const temporary = process.argv.includes('--temporary');
 
 async function hashPassword(password) {
-    const ln = 17;
-    const r = 8;
-    const p = 1;
-    const salt = randomBytes(16);
-    // scrypt needs about 128 * N * r bytes (128 MiB here), above Node's 32 MiB default.
-    const key = await promisify(scrypt)(password, salt, 32, {
+    const ln = 16; // SCRYPT_LOG_N
+    const r = 8; // SCRYPT_R
+    const p = 2; // SCRYPT_P
+    const salt = randomBytes(16); // SCRYPT_SALT_LENGTH
+    // scrypt needs about 128 * N * r bytes (64 MiB here), above Node's 32 MiB default.
+    const key = await promisify(scrypt)(password.normalize('NFKC'), salt, 64, {
         N: 2 ** ln,
         r,
         p,
-        maxmem: 256 * 1024 * 1024,
+        maxmem: 96 * 1024 * 1024, // SCRYPT_MAX_MEMORY
     });
-    const b64 = (bytes) => bytes.toString('base64').replace(/=+$/, '');
-    return `$scrypt$ln=${ln},r=${r},p=${p}$${b64(salt)}$${b64(key)}`;
+    return `$scrypt$ln=${ln},r=${r},p=${p}$${salt.toString('base64')}$${key.toString('base64')}`;
 }
 
 const sql = await connectDatabase(url);
