@@ -1,5 +1,5 @@
 import { bodyLimit } from 'hono/body-limit';
-import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/server';
+import {generateAuthenticationOptions, PublicKeyCredentialRequestOptionsJSON} from '@simplewebauthn/server';
 import { createRouter } from '~/lib/router';
 import {
     adminAuthRateLimit,
@@ -17,11 +17,11 @@ import {
     preLoginExpiry,
     resetFailedLogins,
     hasPasskey,
-    writeAudit,
+    writeAudit, getSession, listPasskeys, getWebAuthnConfig, saveChallenge,
 } from '~/v2/admin/lib';
 import type { AuditResult, Role, SessionRow } from '~/v2/admin/lib';
 import {
-    AUDIT_USERNAME_MAX_LENGTH,
+    AUDIT_USERNAME_MAX_LENGTH, IDLE_TIMEOUT_MINUTES,
     PASSKEY_BODY_MAX_BYTES,
     PASSWORD_BODY_MAX_BYTES,
     PASSWORD_MAX_LENGTH,
@@ -213,15 +213,53 @@ passkey.post('/options', async (c) => {
         return new InvalidAttempt(c).respond();
     }
 
-    // TODO (handwritten): build the options and save their challenge on the
-    // session, in place of the `null` below. Until then this route always fails closed.
-    const options = null as PublicKeyCredentialRequestOptionsJSON | null;
-
-    if (!options) {
-        await audit('failure', null, { reason: 'not_implemented' });
+    // Load and verify session details
+    const session = await getSession(db, sessionHash, IDLE_TIMEOUT_MINUTES);
+    if (session === null) {
+        await audit('failure', null, { reason: 'no_session' });
         return new InvalidAttempt(c).respond();
     }
+    if (session.disabled || session.expired || session.revoked) {
+        await audit('denied', session.user_id, { reason: 'session_invalid' });
+        return new InvalidAttempt(c).withProfile(db, session.user_id).respond();
+    }
+    if (session.stage != 'password_verified') {
+        await audit('denied', session.user_id, { reason: 'wrong_stage' });
+        return new InvalidAttempt(c).withProfile(db, session.user_id).respond();
+    }
 
+    // Ensure User doesn't need to reset their password
+    const user = await getUser(db, session.username);
+    if (user?.password_reset_required) {
+        await audit('denied', user.id, { reason: 'reset_required' });
+        return new InvalidAttempt(c).withProfile(db, user.id).respond();
+    }
+
+    const passkeys = await listPasskeys(db, session.user_id, false);
+
+    const rp = getWebAuthnConfig(c.env);
+
+    const options = await generateAuthenticationOptions({
+        rpID: rp.rpID,
+        allowCredentials: passkeys.map((p) => ({
+            id: p.credential_id,
+            transports: p.transports,
+        })),
+        userVerification: 'required',
+    });
+
+    const challenge = await saveChallenge(
+        db,
+        sessionHash,
+        options.challenge,
+        'password_verified',
+    );
+
+    if (challenge !== 'string') {
+        await audit('denied', session.user_id, { reason: 'session_invalid' });
+    }
+
+    await audit('success', session.user_id, {});
     return c.json(options);
 });
 
