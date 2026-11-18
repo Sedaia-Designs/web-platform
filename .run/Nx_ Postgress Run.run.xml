@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Nx: Postgress Run" type="NxRunConfigurationType">
+    <option name="nx-projects" value="database" />
+    <option name="nx-targets" value="dev-seed" />
+    <option name="nx-target-configuration" value="" />
+    <envs />
+    <option name="arguments" value="" />
+    <method v="2" />
+  </configuration>
+</component>
