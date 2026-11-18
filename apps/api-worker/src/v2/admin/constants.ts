@@ -58,6 +58,13 @@ export const STALE_SESSION_RETENTION_MINUTES = 24 * 60;
 export const PASSWORD_BODY_MAX_BYTES = 4 * 1024;
 
 /**
+ * Largest request body the passkey route reads, in bytes. A WebAuthn assertion
+ * (`startAuthentication()`'s JSON) is usually well under 2 KB; anything bigger is
+ * answered 413 before it is parsed.
+ */
+export const PASSKEY_BODY_MAX_BYTES = 16 * 1024;
+
+/**
  * Longest username copied into `admin.audit_log`. The login route logs whatever was
  * typed, even for unknown users, so this keeps junk requests from bloating the log.
  */

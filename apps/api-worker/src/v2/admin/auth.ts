@@ -1,4 +1,5 @@
 import { bodyLimit } from 'hono/body-limit';
+import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/server';
 import { createRouter } from '~/lib/router';
 import {
     adminAuthRateLimit,
@@ -18,9 +19,10 @@ import {
     hasPasskey,
     writeAudit,
 } from '~/v2/admin/lib';
-import type { AuditResult } from '~/v2/admin/lib';
+import type { AuditResult, Role, SessionRow } from '~/v2/admin/lib';
 import {
     AUDIT_USERNAME_MAX_LENGTH,
+    PASSKEY_BODY_MAX_BYTES,
     PASSWORD_BODY_MAX_BYTES,
     PASSWORD_MAX_LENGTH,
 } from './constants.ts';
@@ -165,20 +167,135 @@ auth.post(
     },
 );
 
+// AI-written at the user's request: scaffolds only (initializers, audit, response).
+// The passkey logic itself is left to write by hand.
+
 const passkey = createRouter();
 
-// Passkey mfa auth
-// TEST STUB (AI-written, temporary): stands in for the passkey check so the frontend flow can be wired up.
-// Send { "mfaToken": "123456" } to pass; anything else returns 401.
-passkey.post('/verify', async (c) => {
-    const { mfaToken: mfaToken } = await c.req
-        .json<{ mfaToken?: string }>()
-        .catch(() => ({ mfaToken: undefined }));
+/** Body of a successful `POST /auth/passkey/verify`: the signed-in session. */
+export interface PasskeyResponse {
+    username: string;
+    displayName: string;
+    role: Role;
+    /** ISO time the session signs out without activity. */
+    idleExpiresAt: string;
+    /** ISO time the session ends however active it is. */
+    absoluteExpiresAt: string;
+}
 
-    if (mfaToken !== '123456')
-        return c.json({ error: 'Invalid MFA code' }, 401);
+// Passkey Options: the challenge for the browser's startAuthentication()
+passkey.post('/options', async (c) => {
+    const metadata = requestMeta(c);
+    const sessionHash = await readSessionHash(c);
 
-    return c.json({ authenticated: true });
+    // Open the database first: every attempt is audit-logged
+    const db = await useAdminDatabase(c);
+
+    // AI-written: records this request as `auth.passkey.options` in the audit log
+    const audit = (
+        result: AuditResult,
+        userId: string | null,
+        details: Record<string, unknown>,
+    ) =>
+        writeAudit(db, {
+            userId,
+            username: null,
+            action: 'auth.passkey.options',
+            result,
+            ip: metadata.ip,
+            userAgent: metadata.userAgent,
+            details,
+        });
+
+    // Ensure there is a pre-login session cookie
+    if (!sessionHash) {
+        await audit('failure', null, { reason: 'no_session' });
+        return new InvalidAttempt(c).respond();
+    }
+
+    // TODO (handwritten): build the options and save their challenge on the
+    // session, in place of the `null` below. Until then this route always fails closed.
+    const options = null as PublicKeyCredentialRequestOptionsJSON | null;
+
+    if (!options) {
+        await audit('failure', null, { reason: 'not_implemented' });
+        return new InvalidAttempt(c).respond();
+    }
+
+    return c.json(options);
 });
+
+// Passkey Verify: checks startAuthentication()'s answer and signs the session in
+passkey.post(
+    '/verify',
+    // AI-written: refuse oversized bodies before parsing them
+    bodyLimit({
+        maxSize: PASSKEY_BODY_MAX_BYTES,
+        onError: (c) => c.json({ error: 'Request too large' }, 413),
+    }),
+    async (c) => {
+        // Extract constants from the request. A body that isn't a JSON object
+        // counts as having no fields.
+        const body: unknown = await c.req.json().catch(() => null);
+        const { credential } = (
+            typeof body === 'object' && body !== null ? body : {}
+        ) as { credential?: unknown };
+        const metadata = requestMeta(c);
+        const sessionHash = await readSessionHash(c);
+
+        // Open the database first: every attempt is audit-logged, even malformed ones
+        const db = await useAdminDatabase(c);
+
+        // AI-written: records this attempt as `auth.passkey` in the audit log
+        const audit = (
+            result: AuditResult,
+            userId: string | null,
+            details: Record<string, unknown>,
+        ) =>
+            writeAudit(db, {
+                userId,
+                username: null,
+                action: 'auth.passkey',
+                result,
+                ip: metadata.ip,
+                userAgent: metadata.userAgent,
+                details,
+            });
+
+        // Ensure there is a pre-login session cookie
+        if (!sessionHash) {
+            await audit('failure', null, { reason: 'no_session' });
+            return new InvalidAttempt(c).respond();
+        }
+
+        // Ensure the credential is an object (startAuthentication()'s JSON)
+        if (typeof credential !== 'object' || credential === null) {
+            await audit('failure', null, { reason: 'malformed_request' });
+            return new InvalidAttempt(c).respond();
+        }
+
+        // The token the session moves to once the passkey verifies
+        const newToken = await newSessionToken();
+
+        // TODO (handwritten): verify the passkey and promote the session, then load
+        // it with getSession(db, newToken.hash, IDLE_TIMEOUT_MINUTES) in place of
+        // the `null` below. Until then this route always fails closed.
+        const session = null as SessionRow | null;
+
+        if (!session) {
+            await audit('failure', null, { reason: 'not_implemented' });
+            return new InvalidAttempt(c).respond();
+        }
+
+        setSessionCookie(c, newToken.token, session.absolute_expires_at);
+        return c.json<PasskeyResponse>({
+            username: session.username,
+            displayName: session.display_name,
+            role: session.role,
+            idleExpiresAt: session.idle_expires_at.toISOString(),
+            absoluteExpiresAt: session.absolute_expires_at.toISOString(),
+        });
+    },
+);
 
 auth.route('/passkey', passkey);
