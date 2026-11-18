@@ -51,6 +51,12 @@ export const TEMPORARY_PASSWORD_LIFETIME_MINUTES = 24 * 60;
 export const STALE_SESSION_RETENTION_MINUTES = 24 * 60;
 
 /**
+ * Longest username copied into `admin.audit_log`. The login route logs whatever was
+ * typed, even for unknown users, so this keeps junk requests from bloating the log.
+ */
+export const AUDIT_USERNAME_MAX_LENGTH = 128;
+
+/**
  * Shortest password accepted when choosing one, counted in Unicode code points.
  * NIST SP 800-63B allows 8 when a second factor is required (the passkey).
  */

@@ -11,8 +11,10 @@ import {
     preLoginExpiry,
     resetFailedLogins,
     hasPasskey,
+    writeAudit,
 } from '~/v2/admin/lib';
-import { PASSWORD_MAX_LENGTH } from './constants.ts';
+import type { AuditResult } from '~/v2/admin/lib';
+import { AUDIT_USERNAME_MAX_LENGTH, PASSWORD_MAX_LENGTH } from './constants.ts';
 
 export const submit = createRouter();
 
@@ -26,39 +28,75 @@ submit.post('/login', async (c) => {
         .catch(() => ({ username: undefined, password: undefined }));
     const metadata = requestMeta(c);
 
+    // Open the database first: every attempt is audit-logged, even malformed ones
+    const db = await useAdminDatabase(c);
+
+    // AI-written: records this attempt as `auth.login` in the audit log
+    const audit = (
+        result: AuditResult,
+        userId: string | null,
+        details: Record<string, unknown>,
+    ) =>
+        writeAudit(db, {
+            userId,
+            username:
+                typeof username === 'string'
+                    ? username.slice(0, AUDIT_USERNAME_MAX_LENGTH)
+                    : null,
+            action: 'auth.login',
+            result,
+            ip: metadata.ip,
+            userAgent: metadata.userAgent,
+            details,
+        });
+
     // Ensure username and password are strings
-    if (typeof username !== 'string' || typeof password !== 'string')
+    if (typeof username !== 'string' || typeof password !== 'string') {
+        await audit('failure', null, { reason: 'malformed_request' });
         return new InvalidAttempt(c).withHaze(password).respond();
+    }
 
     // Validate password length
-    if ([...password].length > PASSWORD_MAX_LENGTH)
+    if ([...password].length > PASSWORD_MAX_LENGTH) {
+        await audit('failure', null, { reason: 'password_too_long' });
         return new InvalidAttempt(c).withHaze(password).respond();
+    }
 
-    // Establish database connection and retrieve User Profile
-    const db = await useAdminDatabase(c);
+    // Retrieve User Profile
     const user = await getUser(db, username);
 
     // Ensure user exists
-    if (!user) return new InvalidAttempt(c).withHaze(password).respond();
+    if (!user) {
+        await audit('failure', null, { reason: 'unknown_user' });
+        return new InvalidAttempt(c).withHaze(password).respond();
+    }
 
     // Ensure user is not locked, this must come before password verification
-    if (user.locked) return new InvalidAttempt(c).withHaze(password).respond();
-
+    if (user.locked) {
+        await audit('denied', user.id, { reason: 'locked' });
+        return new InvalidAttempt(c).withHaze(password).respond();
+    }
 
     // Ensure user is not disabled or password expired
-    if (user.disabled)
+    if (user.disabled) {
+        await audit('denied', user.id, { reason: 'disabled' });
         return new InvalidAttempt(c).withHaze(password).respond();
+    }
 
-    if (user.password_expired)
+    if (user.password_expired) {
+        await audit('denied', user.id, { reason: 'password_expired' });
         return new InvalidAttempt(
             c,
             'Password expired, please contact the Administrator',
         ).respond();
+    }
 
     // Verify password
     const validPassword = await verifyPassword(password, user.password_hash);
-    if (!validPassword)
+    if (!validPassword) {
+        await audit('failure', user.id, { reason: 'wrong_password' });
         return new InvalidAttempt(c).withProfile(db, user.id).respond();
+    }
 
     // Create the session
     const tokenHash = await newSessionToken();
@@ -74,15 +112,15 @@ submit.post('/login', async (c) => {
     // Reset failed logins
     await resetFailedLogins(db, user.id);
 
-    // Force user to reset password
-    if (user.password_reset_required) return c.json({ next: 'password-reset' });
+    // Pick the next step: reset the temporary password, enroll a first passkey,
+    // or check an existing one
+    let next: 'password-reset' | 'enroll-passkey' | 'check-passkey';
+    if (user.password_reset_required) next = 'password-reset';
+    else if (!(await hasPasskey(db, user.id))) next = 'enroll-passkey';
+    else next = 'check-passkey';
 
-    // Force user to enroll passkey
-    if (await hasPasskey(db, user.id))
-        return c.json({ next: 'enroll-passkey' });
-
-    // Return the next challenge step
-    return c.json({ next: 'check-passkey' });
+    await audit('success', user.id, { next });
+    return c.json({ next });
 });
 
 // Passkey mfa auth
