@@ -5,36 +5,32 @@ Hyperdrive. Changing rows does not require a site or API deployment.
 
 ## Layout
 
-| Path                         | Purpose                                                                                |
-| ---------------------------- | -------------------------------------------------------------------------------------- |
-| `baseline.sql`               | Full schema and catalog data, standing in for migrations `001`–`015`                   |
-| `historical-migrations.json` | Names and checksums of the 14 production ledger entries `baseline.sql` covers          |
-| `NNN_name.sql` (from `016`)  | Numbered migrations; `016_admin_profiles.sql` creates the admin panel's `admin` schema |
-| `migrate.mjs`                | Migration runner (`check`, `apply`, `verify-catalog`)                                  |
-| `migrations.mjs`             | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                 |
-| `pg-client.mjs`              | Minimal `pg` wrapper used by the runner                                                |
-| `dev/compose.yaml`           | Disposable local PostgreSQL                                                            |
-| `render-catalog.md`          | Render fields, CDN layout, and data entry rules                                        |
+| Path                | Purpose                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_profiles.sql` creates the admin panel's `admin` schema |
+| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                             |
+| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                            |
+| `pg-client.mjs`     | Minimal `pg` wrapper used by the runner                                                           |
+| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                       |
+| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                   |
 
-Earlier migration files, importers, rehearsal records, and the legacy upgrade
-path were removed on 2026-11-17 and remain in Git history.
+`001`–`015` are the files production's ledger records, byte for byte, so their
+checksums match it. Number `003` is retired: `003_split_plugin_artifacts.sql`
+was a one-off upgrade for databases older than production and never entered
+its ledger. Importers, rehearsal records, and the legacy upgrade path were
+removed on 2026-11-17 and remain in Git history.
 
 ## How migrations work
 
 The runner keeps a `schema_migrations` ledger of applied names and checksums.
-
-- **Empty database** (no ledger, no tables): `apply` runs `baseline.sql` and
-  records the 14 historical entries in one transaction, then applies any
-  numbered files.
-- **Existing database** (has a ledger): the ledger must match
-  `historical-migrations.json` in order, followed by the numbered files.
-  `apply` runs each pending file and its ledger entry in one transaction, so a
-  failed file rolls back and can be retried.
+The ledger must match the numbered files in order; `apply` runs each pending
+file and its ledger entry in one transaction, so a failed file rolls back and
+can be retried. A database without a ledger must be empty: `apply` creates the
+ledger and runs every file from `001`.
 
 The runner rejects changed checksums, missing or reordered history, gaps in
-numbering, and numbered files at or below `015`. Never edit `baseline.sql`,
-the manifest, or an applied migration; add a new numbered file instead,
-starting at `016_<name>.sql`.
+numbering, and the retired number `003`. Never edit an applied migration; add
+a new numbered file instead, continuing from the highest number.
 
 ```sh
 DATABASE_URL=... node database/migrate.mjs check
@@ -55,7 +51,7 @@ the admin panel), not through migrations.
 `sedaia`. Docker must be running.
 
 ```sh
-npx nx run database:dev-migrate  # start it and build an empty database from the baseline
+npx nx run database:dev-migrate  # start it and apply every migration
 npx nx run database:dev-down     # stop it, keeping its data
 npx nx run database:dev-reset    # stop it and delete its data
 ```

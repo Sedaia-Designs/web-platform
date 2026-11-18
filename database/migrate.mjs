@@ -1,11 +1,9 @@
-import { readFile } from 'node:fs/promises';
 import { URL } from 'node:url';
 import {
     applyMigration,
     catalogChecks,
     ledgerSql,
     loadMigrations,
-    splitSql,
     validateHistory,
 } from './migrations.mjs';
 import { connectDatabase } from './pg-client.mjs';
@@ -33,7 +31,7 @@ try {
               'SELECT migration_name AS name, checksum FROM schema_migrations ORDER BY applied_at, migration_name',
           )
         : [];
-    let pending = validateHistory(migrations, history);
+    const pending = validateHistory(migrations, history);
 
     async function verifyCatalog() {
         for (const [label, query, expected] of catalogChecks) {
@@ -62,7 +60,7 @@ try {
         if (option('--approved') !== 'apply')
             throw new Error('Explicit --approved apply is required');
         if (!ledgerExists) {
-            // A database without a ledger must be empty; it gets baseline.sql in place of 001–015.
+            // A database without a ledger must be empty; it gets every migration from 001.
             const existing = (
                 await sql.query(
                     "SELECT EXISTS (SELECT 1 FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'v', 'm', 'p')) AS exists",
@@ -72,29 +70,7 @@ try {
                 throw new Error(
                     'A database without a migration ledger must be empty',
                 );
-            const baseline = await readFile(
-                new URL('baseline.sql', directory),
-                'utf8',
-            );
-            const historical = migrations.filter((item) => !item.statements);
-            await sql.transaction(async (tx) => {
-                await tx.query(ledgerSql);
-                for (const statement of splitSql(baseline))
-                    await tx.query(statement);
-                for (const item of historical) {
-                    await tx.query(
-                        'INSERT INTO schema_migrations (migration_name, checksum) VALUES ($1, $2)',
-                        [item.name, item.checksum],
-                    );
-                }
-            });
-            history.push(
-                ...historical.map(({ name, checksum }) => ({ name, checksum })),
-            );
-            console.log(
-                `Applied baseline.sql (${historical.length} ledger entries)`,
-            );
-            pending = validateHistory(migrations, history);
+            await sql.query(ledgerSql);
         }
         for (const item of pending) {
             await applyMigration(sql, item, history);

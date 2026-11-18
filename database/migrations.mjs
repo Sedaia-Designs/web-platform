@@ -4,79 +4,52 @@ import { URL } from 'node:url';
 
 export const migrationName = /^(\d{3})_[a-z0-9_]+\.sql$/;
 
-/** The last migration number covered by `baseline.sql`. */
-const lastHistorical = 15;
+/**
+ * Numbers that are permanently unused. `003_split_plugin_artifacts.sql` was a one-off upgrade for
+ * databases older than production and never entered its ledger.
+ */
+const retiredNumbers = new Set([3]);
+
+/** The next expected migration number after `number`, skipping retired numbers. */
+const nextNumber = (number) => {
+    let next = number + 1;
+    while (retiredNumbers.has(next)) next++;
+    return next;
+};
 
 /**
- * Production's history is fixed: `historical-migrations.json` lists the 14 ledger entries that
- * `baseline.sql` stands in for, by name and checksum only. Every later migration is a numbered
- * file in this directory, contiguous from 016.
+ * Every migration is a numbered file in this directory, contiguous from 001 apart from the
+ * retired numbers. The files are applied exactly as written: production's ledger records their
+ * checksums, so an applied file must never change.
  */
 export async function loadMigrations(directory) {
-    const manifest = JSON.parse(
-        await readFile(
-            new URL('historical-migrations.json', directory),
-            'utf8',
-        ),
-    );
-    if (!/^[0-9a-f]{64}$/.test(manifest.baselineChecksum ?? ''))
-        throw new Error('Invalid baseline checksum in historical manifest');
-    const baseline = await readFile(new URL('baseline.sql', directory), 'utf8');
-    if (
-        createHash('sha256').update(baseline).digest('hex') !==
-        manifest.baselineChecksum
-    )
-        throw new Error('Changed checksum for baseline.sql');
-    if (!Array.isArray(manifest.migrations) || !manifest.migrations.length)
-        throw new Error('Historical manifest has no migrations');
-    const historical = manifest.migrations.map((entry, index) => {
-        const match = migrationName.exec(entry.name ?? '');
-        if (
-            !match ||
-            Number(match[1]) > lastHistorical ||
-            !/^[0-9a-f]{64}$/.test(entry.checksum ?? '')
-        )
-            throw new Error(
-                `Invalid historical migration at position ${index + 1}`,
-            );
-        return {
-            number: Number(match[1]),
-            name: entry.name,
-            checksum: entry.checksum,
-            statements: null,
-        };
-    });
     const files = await readdir(directory);
     const invalid = files.find(
         (name) => /^\d{3}.*\.sql$/.test(name) && !migrationName.test(name),
     );
     if (invalid) throw new Error(`Invalid migration filename ${invalid}`);
     const numbered = files.filter((name) => migrationName.test(name)).sort();
-    const stale = numbered.find(
-        (name) => Number(migrationName.exec(name)[1]) <= lastHistorical,
-    );
-    if (stale)
-        throw new Error(
-            `Historical migration ${stale} must not be a file; it is covered by baseline.sql`,
-        );
-    const future = [];
+    const migrations = [];
     for (const name of numbered) {
         const number = Number(migrationName.exec(name)[1]);
-        if (future.some((item) => item.number === number))
+        if (migrations.some((item) => item.number === number))
             throw new Error(`Duplicate migration number ${number}`);
-        if (number !== lastHistorical + 1 + future.length)
+        if (retiredNumbers.has(number))
+            throw new Error(`Migration number ${number} is retired`);
+        if (number !== nextNumber(migrations.at(-1)?.number ?? 0))
             throw new Error(
-                `Migration files must have contiguous numbers starting at ${String(lastHistorical + 1).padStart(3, '0')}`,
+                'Migration files must have contiguous numbers starting at 001',
             );
         const source = await readFile(new URL(name, directory), 'utf8');
-        future.push({
+        migrations.push({
             number,
             name,
             checksum: createHash('sha256').update(source).digest('hex'),
             statements: splitSql(source),
         });
     }
-    return historical.concat(future);
+    if (!migrations.length) throw new Error('No migration files found');
+    return migrations;
 }
 
 export function splitSql(source) {
@@ -167,8 +140,6 @@ export function validateHistory(selected, history) {
 }
 
 export async function applyMigration(sql, item, history) {
-    if (!item.statements)
-        throw new Error(`Migration ${item.name} has no executable SQL`);
     const expected = history.map((row) => `${row.name}:${row.checksum}`);
     const literal = `ARRAY[${expected.map((value) => `'${value.replaceAll("'", "''")}'`).join(', ')}]::text[]`;
     const guard = `DO $$ BEGIN
