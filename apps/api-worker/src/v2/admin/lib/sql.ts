@@ -15,7 +15,56 @@ import {
 
 /** Values of the `admin.role` enum. */
 export type Role = 'root' | 'sudoer' | 'user';
-/** Values of the `admin.stage` enum. */
+/**
+ * A session's sign-in stage, as stored in the `admin.stage` enum.
+ *
+ * ## Terms
+ *
+ * - **Stage:** where a request stands in sign-in. There are exactly three, numbered
+ *   0 to 2, and every request is in one of them. A request's stage comes only from its
+ *   session cookie and the row it points to, never from anything the client says.
+ * - **Step:** a sign-in route that moves a request from one stage to another, or
+ *   finishes account setup within one: the password step (`POST /login/password`),
+ *   the password reset step, the passkey enrollment step and the passkey step. Steps
+ *   are named, never numbered, so "stage 1" can't be mistaken for "step 1".
+ * - **Stage 1 session / stage 2 session:** a session row in that stage. Prefer these
+ *   over "pre-login session" and "signed-in session".
+ *
+ * This type holds the enum's values, so it only covers stages 1 and 2. Stage 0 has no
+ * row and no value.
+ *
+ * | Stage | Name              | `Stage` value       | Guard                                 |
+ * | ----- | ----------------- | ------------------- | ------------------------------------- |
+ * | 0     | Signed out        | (no session)        | none: public routes only              |
+ * | 1     | Password Verified | `password_verified` | `requireStage('password_verified')`   |
+ * | 2     | Authenticated     | `authenticated`     | `requireSession()`                    |
+ *
+ * ## The stages
+ *
+ * - **Stage 0, Signed out:** no usable session. The cookie is missing or malformed, or
+ *   its row is gone, revoked or past its absolute expiry. Only the public routes
+ *   answer. The password step is the only way to stage 1.
+ * - **Stage 1, Password Verified:** the password step succeeded. Its session lasts
+ *   `PRE_LOGIN_SESSION_MINUTES` (5), and activity never extends it. It reaches only the
+ *   remaining steps: password reset (`/login/password/reset`), passkey enrollment
+ *   (`/login/enroll/*`) and the passkey step (`/login/passkey/*`). Password reset keeps
+ *   the session in stage 1 under a new token.
+ * - **Stage 2, Authenticated:** the passkey step (or passkey enrollment) succeeded.
+ *   The session moves here under a new token, so a stage 1 cookie never becomes a stage 2
+ *   one. It lasts `SESSION_ABSOLUTE_LIFETIME_MINUTES` (4 hours), signs out after the idle
+ *   timeout, and is the only stage that reaches the app routes.
+ *
+ * ## Moving between stages
+ *
+ * Sessions only move forward: stage 0 → 1 (password step) → 2 (passkey step or passkey
+ * enrollment). Revocation (including a failed `requireSession()` check), logging out or
+ * running out of time drops a session to stage 0. Nothing moves a session from stage 2
+ * back to stage 1. A failed passkey attempt leaves a stage 1 session where it is, so
+ * the user can try again.
+ *
+ * Elevation (`elevated_until`, sudo) is not a stage: it is a time-limited flag on a
+ * stage 2 session.
+ */
 export type Stage = 'password_verified' | 'authenticated';
 /** Allowed values of `admin.audit_log.result`. */
 export type AuditResult = 'success' | 'failure' | 'denied';
@@ -114,7 +163,7 @@ export async function resetFailedLogins(
     });
 }
 
-/** Creates the pre-login session (stage `password_verified`), valid for `PRE_LOGIN_SESSION_MINUTES`. */
+/** Creates the stage 1 (`password_verified`) session, valid for `PRE_LOGIN_SESSION_MINUTES`. */
 export async function createSession(
     db: Client,
     tokenHash: Uint8Array,
@@ -141,7 +190,7 @@ export async function hasPasskey(db: Client, userId: string): Promise<boolean> {
 // Passkey: /login/passkey/*, /login/enroll/*, /auth/elevate/*
 
 /**
- * Saves a WebAuthn challenge on a live session in `stage`. Returns the session's user id,
+ * Saves a WebAuthn challenge on a live session in `stage` (1 or 2; see `Stage`). Returns the session's user id,
  * or `null` when the session is missing, revoked, expired or in another stage.
  */
 export async function saveChallenge(
@@ -250,7 +299,7 @@ export async function updatePasskeyCounter(
 }
 
 /**
- * Promotes a pre-login session to `authenticated` under a new token, using up the
+ * Moves a stage 1 session to stage 2 (`authenticated`) under a new token, using up the
  * challenge. `null` when the session or challenge didn't match.
  */
 export async function promoteSession(
@@ -288,8 +337,9 @@ export async function promoteSession(
 // Account setup: /login/password/reset, /login/enroll/verify
 
 /**
- * Replaces a temporary password and moves the pre-login session to a new token, in one
- * transaction. Returns `false`, with nothing changed, when either update matches no row.
+ * Replaces a temporary password and moves the stage 1 session to a new token, still in
+ * stage 1, in one transaction. Returns `false`, with nothing changed, when either update
+ * matches no row.
  */
 export async function replaceTemporaryPassword(
     db: Client,

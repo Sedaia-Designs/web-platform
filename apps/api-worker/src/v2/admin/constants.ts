@@ -23,7 +23,7 @@ export const LOCKOUT_DURATION_MINUTES = 5;
  */
 export const IDLE_TIMEOUT_MINUTES = 15;
 
-/** Lifetime of a pre-login (`password_verified`) session. `createSession`, `replaceTemporaryPassword`. */
+/** Lifetime of a stage 1 (`password_verified`) session; see `Stage`. `createSession`, `replaceTemporaryPassword`. */
 export const PRE_LOGIN_SESSION_MINUTES = 5;
 
 /** Absolute lifetime of a signed-in session, however active it is. `promoteSession`. */

@@ -27,7 +27,7 @@ export function addMinutes(minutes: number, from: Date = new Date()): Date {
     return new Date(from.getTime() + minutes * MS_PER_MINUTE);
 }
 
-/** When a pre-login (`password_verified`) session made now ends. Matches `createSession`. */
+/** When a stage 1 (`password_verified`) session made now ends. Matches `createSession`. */
 export function preLoginExpiry(from?: Date): Date {
     return addMinutes(PRE_LOGIN_SESSION_MINUTES, from);
 }

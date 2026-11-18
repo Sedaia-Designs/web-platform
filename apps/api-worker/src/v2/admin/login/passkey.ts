@@ -68,7 +68,7 @@ passkey.post('/options', async (c) => {
             details,
         });
 
-    // Ensure there is a pre-login session cookie
+    // Ensure there is a session cookie; without one the request is in stage 0
     if (!sessionHash) {
         await audit('failure', null, { reason: 'no_session' });
         return new InvalidAttempt(c).respond();
@@ -175,7 +175,7 @@ passkey.post(
                 details,
             });
 
-        // Ensure there is a pre-login session cookie
+        // Ensure there is a session cookie; without one the request is in stage 0
         if (!sessionHash) {
             await audit('failure', null, { reason: 'no_session' });
             return new InvalidAttempt(c).respond();

@@ -28,8 +28,9 @@ const TOKEN_PATTERN = new RegExp(`^[A-Za-z0-9_-]{${TOKEN_LENGTH}}$`);
 /**
  * Makes a new random session token and its hash.
  *
- * Call it whenever a session is created or changes stage (password → passkey,
- * temporary password reset), so a token seen before the change is useless after it.
+ * Call it whenever a session is created, moves from stage 1 to stage 2 (the passkey
+ * step or passkey enrollment), or stays in stage 1 through a password reset, so a token
+ * seen before the change is useless after it. See `Stage` for the stages.
  *
  * @return The token for the cookie and its hash for the database.
  */
