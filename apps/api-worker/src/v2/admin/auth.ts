@@ -1,7 +1,12 @@
 import { createRouter } from '~/lib/router';
 import { setSignedCookie, getSignedCookie, getCookie } from 'hono/cookie';
-
-const testUser = { username: 'Sakura', password: 'password' };
+import {
+    getCookieSecret,
+    getUser,
+    hashPassword,
+    useAdminDatabase,
+    verifyPassword,
+} from '~/v2/admin/lib';
 
 export const submit = createRouter();
 
@@ -13,22 +18,21 @@ submit.post('/login', async (c) => {
         .json()
         .catch(() => ({ username: undefined, password: undefined }));
 
-    const ok = username === testUser.username && password === testUser.password;
-    if (!ok) return c.json({ error: 'Invalid credentials ' }, 401);
-
     // Generate and set a signed temporary cookie
-    const secret = 'Make-This-an-Environment-Variable-Not-An-Inlined-String';
 
-    /* TODO: Database will write to admin.sessions stage,
-        which takes 'password_verified' for the first step
-        and 'authenticated` for after the passkey is confirmed
-        */
+    const db = await useAdminDatabase(c);
+    const user = await getUser(db, username);
+    if (!user) return c.json({ error: 'Invalid credentials ' }, 401);
+
+    const validPassword = await verifyPassword(password, user?.password_hash);
+    if (!validPassword) return c.json({ error: 'Invalid credentials ' }, 401);
+
 
     const tempCredential = await setSignedCookie(
         c,
         'challenge-mfa',
         username, // TODO: Replace with session token
-        secret,
+        getCookieSecret(c),
         {
             path: '',
             httpOnly: true,
