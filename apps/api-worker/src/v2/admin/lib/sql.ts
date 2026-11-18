@@ -5,6 +5,13 @@
 //     const user = await getUser(db, username);
 // `closeDatabase` ends the client after the response, so nothing here closes it.
 import type { Client } from 'pg';
+import {
+    ELEVATION_DURATION_MINUTES,
+    PRE_LOGIN_SESSION_MINUTES,
+    SESSION_ABSOLUTE_LIFETIME_MINUTES,
+    STALE_SESSION_RETENTION_MINUTES,
+    TEMPORARY_PASSWORD_LIFETIME_MINUTES,
+} from '~/v2/admin/constants.ts';
 
 /** Values of the `admin.role` enum. */
 export type Role = 'root' | 'sudoer' | 'user';
@@ -12,6 +19,7 @@ export type Role = 'root' | 'sudoer' | 'user';
 export type Stage = 'password_verified' | 'authenticated';
 /** Allowed values of `admin.audit_log.result`. */
 export type AuditResult = 'success' | 'failure' | 'denied';
+
 
 // Login: POST /auth/password
 
@@ -45,7 +53,16 @@ export async function getUser(
     return rows[0] ?? null;
 }
 
-/** Counts a wrong password and locks the account for `lockMinutes` once `maxAttempts` is reached. */
+/**
+ * Records a failed login attempt for the specified user, increments the failed attempt count,
+ * and sets a lock expiration time when the maximum allowed attempts is reached.
+ *
+ * @param db Database client used to execute the update query.
+ * @param userId Identifier of the user whose failed login attempt should be recorded.
+ * @param maxAttempts Maximum number of failed attempts allowed before the user is locked.
+ * @param lockMinutes Number of minutes the user should remain locked after reaching the maximum attempts.
+ * @return The updated failed attempt count and lock expiration time, or null if no matching user was found.
+ */
 export async function recordFailedLogin(
     db: Client,
     userId: string,
@@ -79,7 +96,7 @@ export async function resetFailedLogins(
     });
 }
 
-/** Creates the 5-minute pre-login session (stage `password_verified`). */
+/** Creates the pre-login session (stage `password_verified`), valid for `PRE_LOGIN_SESSION_MINUTES`. */
 export async function createSession(
     db: Client,
     tokenHash: Uint8Array,
@@ -89,8 +106,8 @@ export async function createSession(
 ): Promise<void> {
     await db.query({
         text: `INSERT INTO admin.sessions (token_hash, user_id, absolute_expires_at, ip, user_agent)
-               VALUES ($1, $2, now() + interval '5 minutes', $3::inet, $4)`,
-        values: [tokenHash, userId, ip, userAgent],
+               VALUES ($1, $2, now() + make_interval(mins => $5), $3::inet, $4)`,
+        values: [tokenHash, userId, ip, userAgent, PRE_LOGIN_SESSION_MINUTES],
     });
 }
 
@@ -233,14 +250,14 @@ export async function promoteSession(
                    stage = 'authenticated',
                    pending_challenge = NULL,
                    last_activity_at = now(),
-                   absolute_expires_at = now() + interval '4 hours'
+                   absolute_expires_at = now() + make_interval(mins => $4)
                WHERE token_hash = $1
                  AND stage = 'password_verified'
                  AND pending_challenge = $2
                  AND revoked_at IS NULL
                  AND absolute_expires_at > now()
                RETURNING user_id, absolute_expires_at`,
-        values: [oldTokenHash, challenge, newTokenHash],
+        values: [oldTokenHash, challenge, newTokenHash, SESSION_ABSOLUTE_LIFETIME_MINUTES],
     });
     return rows[0] ?? null;
 }
@@ -269,13 +286,13 @@ export async function replaceTemporaryPassword(
         });
         const session = await db.query({
             text: `UPDATE admin.sessions
-                   SET token_hash = $2, absolute_expires_at = now() + interval '5 minutes'
+                   SET token_hash = $2, absolute_expires_at = now() + make_interval(mins => $4)
                    WHERE token_hash = $1
                      AND user_id = $3
                      AND stage = 'password_verified'
                      AND revoked_at IS NULL
                    RETURNING user_id`,
-            values: [oldTokenHash, newTokenHash, userId],
+            values: [oldTokenHash, newTokenHash, userId, PRE_LOGIN_SESSION_MINUTES],
         });
         if (user.rowCount !== 1 || session.rowCount !== 1) {
             await db.query('ROLLBACK');
@@ -383,7 +400,7 @@ export async function touchSession(
 
 // Sudo, logout and housekeeping
 
-/** Elevates an authenticated session for 5 minutes, using up the challenge. `null` when it didn't match. */
+/** Elevates an authenticated session for `ELEVATION_DURATION_MINUTES`, using up the challenge. `null` when it didn't match. */
 export async function elevateSession(
     db: Client,
     tokenHash: Uint8Array,
@@ -391,13 +408,13 @@ export async function elevateSession(
 ): Promise<Date | null> {
     const { rows } = await db.query<{ elevated_until: Date }>({
         text: `UPDATE admin.sessions
-               SET elevated_until = now() + interval '5 minutes', pending_challenge = NULL
+               SET elevated_until = now() + make_interval(mins => $3), pending_challenge = NULL
                WHERE token_hash = $1
                  AND stage = 'authenticated'
                  AND pending_challenge = $2
                  AND revoked_at IS NULL
                RETURNING elevated_until`,
-        values: [tokenHash, challenge],
+        values: [tokenHash, challenge, ELEVATION_DURATION_MINUTES],
     });
     return rows[0]?.elevated_until ?? null;
 }
@@ -465,12 +482,12 @@ export interface NewUser {
     webauthnUserHandle: Uint8Array;
 }
 
-/** Creates an account with a 24-hour temporary password. Returns the new user id. */
+/** Creates an account whose temporary password lasts `TEMPORARY_PASSWORD_LIFETIME_MINUTES`. Returns the new user id. */
 export async function createUser(db: Client, user: NewUser): Promise<string> {
     const { rows } = await db.query<{ id: string }>({
         text: `INSERT INTO admin.users
                    (username, display_name, password_hash, role, webauthn_user_handle, password_expires_at)
-               VALUES (lower($1), $2, $3, $4::admin.role, $5, now() + interval '24 hours')
+               VALUES (lower($1), $2, $3, $4::admin.role, $5, now() + make_interval(mins => $6))
                RETURNING id`,
         values: [
             user.username,
@@ -478,17 +495,19 @@ export async function createUser(db: Client, user: NewUser): Promise<string> {
             user.temporaryPasswordHash,
             user.role,
             user.webauthnUserHandle,
+            TEMPORARY_PASSWORD_LIFETIME_MINUTES,
         ],
     });
     return rows[0]!.id;
 }
 
-/** Deletes sessions that expired or were revoked more than a day ago. Returns how many. */
+/** Deletes sessions that expired or were revoked over `STALE_SESSION_RETENTION_MINUTES` ago. Returns how many. */
 export async function deleteStaleSessions(db: Client): Promise<number> {
-    const result = await db.query(
-        `DELETE FROM admin.sessions
-         WHERE absolute_expires_at < now() - interval '1 day'
-            OR revoked_at < now() - interval '1 day'`,
-    );
+    const result = await db.query({
+        text: `DELETE FROM admin.sessions
+               WHERE absolute_expires_at < now() - make_interval(mins => $1)
+                  OR revoked_at < now() - make_interval(mins => $1)`,
+        values: [STALE_SESSION_RETENTION_MINUTES],
+    });
     return result.rowCount ?? 0;
 }

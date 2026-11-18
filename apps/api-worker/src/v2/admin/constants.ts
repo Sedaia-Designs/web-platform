@@ -1,0 +1,101 @@
+/**
+ * @file Admin auth settings: login lockout, session lifetimes and password hashing.
+ *
+ * The SQL helpers in lib/sql.ts take durations in minutes (Postgres
+ * `make_interval(mins => …)`), so every duration here is in minutes too.
+ */
+
+/** Wrong passwords allowed before the account locks. `recordFailedLogin(…, maxAttempts, …)`. */
+export const MAX_FAILED_LOGIN_ATTEMPTS = 5;
+
+/**
+ * Window for counting failed attempts. Not used by `recordFailedLogin` yet: its counter
+ * only resets on a correct password, so failures never age out on their own.
+ */
+export const MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES = 5;
+
+/** How long a locked account stays locked. Always temporary. `recordFailedLogin(…, lockMinutes)`. */
+export const LOCKOUT_DURATION_MINUTES = 5;
+
+/**
+ * Sign-out after this long without a POST, PUT or DELETE. The plan's default; it allows
+ * 5–60 minutes. `getSession(…, idleMinutes)` and `touchSession(…, idleMinutes)`.
+ */
+export const IDLE_TIMEOUT_MINUTES = 15;
+
+/** Lifetime of a pre-login (`password_verified`) session. `createSession`, `replaceTemporaryPassword`. */
+export const PRE_LOGIN_SESSION_MINUTES = 5;
+
+/** Absolute lifetime of a signed-in session, however active it is. `promoteSession`. */
+export const SESSION_ABSOLUTE_LIFETIME_MINUTES = 4 * 60;
+
+/** How long a sudo elevation lasts. `elevateSession`. */
+export const ELEVATION_DURATION_MINUTES = 5;
+
+/** How long a temporary password from a sudoer works. `createUser`. */
+export const TEMPORARY_PASSWORD_LIFETIME_MINUTES = 24 * 60;
+
+/** Expired or revoked sessions are kept this long before `deleteStaleSessions` removes them. */
+export const STALE_SESSION_RETENTION_MINUTES = 24 * 60;
+
+/**
+ * Shortest password accepted when choosing one, counted in Unicode code points.
+ * NIST SP 800-63B allows 8 when a second factor is required (the passkey).
+ */
+export const PASSWORD_MIN_LENGTH = 8;
+
+/**
+ * Longest password accepted, counted in Unicode code points. NIST SP 800-63B
+ * requires allowing at least 64; the cap only bounds hashing cost.
+ */
+export const PASSWORD_MAX_LENGTH = 64;
+
+/**
+ * scrypt cost factor as log₂ N, so N = 2^16. OWASP lists N=2^17, r=8, p=1 and
+ * N=2^16, r=8, p=2 as equally strong; the second needs half the memory (64 MiB
+ * instead of 128 MiB), which stays clear of the 128 MB Worker limit.
+ */
+export const SCRYPT_LOG_N = 16;
+
+/** scrypt block size. With {@link SCRYPT_LOG_N}, sets memory use to 128 × N × r bytes. */
+export const SCRYPT_R = 8;
+
+/** scrypt parallelism: how many times the memory-hard mix runs. */
+export const SCRYPT_P = 2;
+
+/** Length in bytes of the derived hash. */
+export const SCRYPT_KEY_LENGTH = 64;
+
+/** Length in bytes of the random salt made for each new hash. */
+export const SCRYPT_SALT_LENGTH = 16;
+
+/**
+ * Memory ceiling passed to scrypt as `maxmem`. Node refuses runs above 32 MiB by
+ * default; this one needs 128 × N × r bytes (64 MiB), so allow that plus headroom.
+ */
+export const SCRYPT_MAX_MEMORY = 96 * 1024 * 1024;
+
+/**
+ * Highest parallelism accepted from a stored hash, so a tampered row can't make
+ * a verify run for minutes.
+ */
+export const SCRYPT_MAX_P = 16;
+
+/**
+ * Shortest delay `sleepLikeHash` waits, in milliseconds. Matches the low end of a
+ * real `verifyPassword` call with the scrypt settings above; re-measure with
+ * `wrangler tail` after deploying and adjust.
+ */
+export const HASH_DELAY_MIN_MS = 150;
+
+/** Longest delay `sleepLikeHash` waits, in milliseconds. */
+export const HASH_DELAY_MAX_MS = 250;
+
+/**
+ * A real scrypt hash of a throwaway password, made with the settings above. The
+ * login route verifies against it when there is no user, so that reply takes as
+ * long as a wrong password. Not a secret. Regenerate it with `hashPassword` if the
+ * scrypt settings change, so both paths keep running the same work.
+ */
+export const DUMMY_PASSWORD_HASH =
+    '$scrypt$ln=16,r=8,p=2$IlXcUAYZLtSfuDy0/1tQHg==$/uXbtZ6TF9fSasSQVI9uBseusiUyEtVewpRxN/OW1HjDClNNm024V9c3yecl6Kz3QfnQL3kRMbTUrLvAS/EN8A==';

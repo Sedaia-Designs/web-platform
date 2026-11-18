@@ -1,10 +1,16 @@
 import { Buffer } from 'node:buffer';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-
-// NIST SP 800-63B: 8 is the minimum when a second factor is required (the passkey).
-export const PASSWORD_MIN_LENGTH = 8;
-// NIST requires at least 64; the cap only bounds hashing cost.
-export const PASSWORD_MAX_LENGTH = 64;
+import {
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+    SCRYPT_KEY_LENGTH,
+    SCRYPT_LOG_N,
+    SCRYPT_MAX_MEMORY,
+    SCRYPT_MAX_P,
+    SCRYPT_P,
+    SCRYPT_R,
+    SCRYPT_SALT_LENGTH,
+} from '~/v2/admin/constants.ts';
 
 /**
  * Normalizes a password to Unicode NFKC so the same visible characters always
@@ -32,22 +38,6 @@ export function checkPassword(password: string): boolean {
         allowedCharacters.test(normalized)
     );
 }
-
-
-// scrypt cost settings from the OWASP Password Storage Cheat Sheet. OWASP lists
-// N=2^17, r=8, p=1 and N=2^16, r=8, p=2 as equally strong; the second needs half
-// the memory (64 MiB instead of 128 MiB), which stays clear of the 128 MB Worker limit.
-const SCRYPT_LOG_N = 16;
-const SCRYPT_R = 8;
-const SCRYPT_P = 2;
-const SCRYPT_KEY_LENGTH = 64;
-const SCRYPT_SALT_LENGTH = 16;
-// Node refuses scrypt runs above 32 MiB by default. This run needs
-// 128 * N * r bytes (64 MiB), so allow that plus some headroom.
-const SCRYPT_MAX_MEMORY = 96 * 1024 * 1024;
-// Upper bound on the parallelism read from a stored hash, so a tampered row
-// can't make a verify run for minutes.
-const SCRYPT_MAX_P = 16;
 
 // `$scrypt$ln=<log2 N>,r=<r>,p=<p>$<salt base64>$<hash base64>`
 const STORED_HASH_FORMAT =
