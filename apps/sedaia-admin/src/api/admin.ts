@@ -3,7 +3,7 @@
 // it to api.sedaia-designs.org, so requests stay same-origin and session cookies belong to the
 // admin site.
 
-import { createRoutes, fetchMessage, type ApiMessage } from '@sedaia/api';
+import { createRoutes } from '@sedaia/api';
 import {
     startAuthentication,
     type AuthenticationResponseJSON,
@@ -11,16 +11,6 @@ import {
 } from '@simplewebauthn/browser';
 
 const api = createRoutes('/v2/admin');
-
-export type AdminResponse = ApiMessage;
-
-/** GET /v2/admin/login — the placeholder admin route used to test the plumbing. */
-export function fetchAdminStatus(): Promise<AdminResponse> {
-    // Admin data must never come from a cache
-    return fetchMessage(api('/login'), 'Could not reach the admin API', {
-        cache: 'no-store',
-    });
-}
 
 /**
  * What the account must do after a correct password: change its temporary
