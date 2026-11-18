@@ -1,9 +1,12 @@
-export { useAdminDatabase } from './client.ts';
+export { useAdminDatabase, requestMeta } from './client.ts';
 export * from './sql.ts';
 export { closeAdminDatabase } from './middleware.ts';
 export { checkPassword, hashPassword, verifyPassword } from './password.ts';
 // Re-exported so routes can keep importing the length limits from the lib.
-export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '~/v2/admin/constants.ts';
+export {
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+} from '~/v2/admin/constants.ts';
 export { getCookieSecret } from './secrets.ts';
 export { sleep, sleepLikeHash } from './timing.ts';
 export { InvalidAttempt } from './invalid.ts';

@@ -18,3 +18,10 @@ export function useAdminDatabase(c: Context<AppEnv>): Promise<Client> {
     }
     return client;
 }
+
+export function requestMeta(c: Context) {
+    return {
+        ip: c.req.header('CF-Connecting-IP') ?? null,
+        userAgent: c.req.header('User-Agent')?.slice(0, 512) ?? null,
+    };
+}
