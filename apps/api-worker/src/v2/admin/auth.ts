@@ -1,12 +1,13 @@
 import { createRouter } from '~/lib/router';
-import { setSignedCookie, getSignedCookie, getCookie } from 'hono/cookie';
+import { setSignedCookie } from 'hono/cookie';
 import {
     getCookieSecret,
     getUser,
-    hashPassword,
     useAdminDatabase,
     verifyPassword,
+    InvalidAttempt,
 } from '~/v2/admin/lib';
+import { PASSWORD_MAX_LENGTH } from './constants.ts';
 
 export const submit = createRouter();
 
@@ -18,15 +19,20 @@ submit.post('/login', async (c) => {
         .json()
         .catch(() => ({ username: undefined, password: undefined }));
 
-    // Generate and set a signed temporary cookie
-
     const db = await useAdminDatabase(c);
+    if (!username || !password)
+        return new InvalidAttempt(c).withHaze(password).respond();
+
+    if ([...password].length > PASSWORD_MAX_LENGTH)
+        return new InvalidAttempt(c).withHaze(password).respond();
+
+    // Generate and set a signed temporary cookie
     const user = await getUser(db, username);
-    if (!user) return c.json({ error: 'Invalid credentials ' }, 401);
+    if (!user) return new InvalidAttempt(c).withHaze(password).respond();
 
-    const validPassword = await verifyPassword(password, user?.password_hash);
-    if (!validPassword) return c.json({ error: 'Invalid credentials ' }, 401);
-
+    const validPassword = await verifyPassword(password, user.password_hash);
+    if (!validPassword)
+        return new InvalidAttempt(c).withProfile(db, user.id).respond();
 
     const tempCredential = await setSignedCookie(
         c,

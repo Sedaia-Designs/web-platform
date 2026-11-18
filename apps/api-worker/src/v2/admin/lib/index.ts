@@ -6,3 +6,4 @@ export { checkPassword, hashPassword, verifyPassword } from './password.ts';
 export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '~/v2/admin/constants.ts';
 export { getCookieSecret } from './secrets.ts';
 export { sleep, sleepLikeHash } from './timing.ts';
+export { InvalidAttempt } from './invalid.ts';
