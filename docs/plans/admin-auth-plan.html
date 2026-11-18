@@ -335,9 +335,8 @@
                         <li>
                             <code>password_hash</code>: one self-describing
                             string, like
-                            <code>$scrypt$ln=17,r=8,p=1$salt$hash</code> (or
-                            <code>$argon2id$v=19$m=…,t=…,p=…$salt$hash</code>,
-                            see the <a href="#flow">password step</a>). The
+                            <code>$scrypt$ln=16,r=8,p=2$salt$hash</code> (see
+                            the <a href="#flow">password step</a>). The
                             algorithm, settings and salt are stored inside the
                             string, so they need no columns of their own, and
                             you can change algorithms later by rehashing on the
@@ -447,7 +446,7 @@
                 <pre><code>Browser                                   Worker (Hono)
   │ POST /v2/admin/auth/password {u, p}     │ verify password hash → create session row
   │ ◄── Set-Cookie (stage=password_verified, │   with stage=password_verified, 5-min expiry
-  │     5 min)  {next:"passkey"}             │   (or "reset"/"enroll": see Account setup)
+  │     5 min)  {next:"check-passkey"}       │   (or "password-reset"/"enroll-passkey": see Account setup)
   │ POST /auth/passkey/options               │ needs a password_verified session
   │ ◄── request options JSON                 │ generateAuthenticationOptions({ rpID,
   │                                          │   allowCredentials: user's passkeys,
@@ -465,8 +464,8 @@
                 <h3>Password step</h3>
                 <ul>
                     <li>
-                        Return the same generic "Invalid credentials" whether
-                        the username exists or not. Also
+                        Return the same generic "Invalid attempt" whether the
+                        username exists or not. Also
                         <strong
                             >run a password verify against a dummy hash when the
                             user doesn't exist</strong
@@ -498,23 +497,30 @@
                                 <code>node:crypto</code>
                                 <strong>scrypt works natively</strong>. OWASP's
                                 scrypt minimum (N=2<sup>17</sup>, r=8, p=1) took
-                                about 150 ms locally.
+                                about 150 ms locally. It needs 128 MiB, though,
+                                which leaves nothing of the 128 MB Worker limit.
                             </li>
                         </ul>
                     </li>
                     <li>
-                        <strong>Recommended: scrypt</strong> with
-                        N=2<sup>17</sup>, r=8, p=1, a 16-byte random salt and a
-                        64-byte output (pass <code>maxmem</code> of at least 256
-                        MiB). OWASP lists it as the accepted alternative when
-                        Argon2id isn't available, and it runs natively. Compare
-                        hashes with <code>timingSafeEqual</code>, never
-                        <code>===</code>. The alternative is Argon2id (OWASP
-                        minimum m=19 MiB, t=2, p=1) from a WASM module imported
-                        at build time. It fits in the 128 MB Worker memory
-                        limit, but it's one more dependency to vet.
+                        <strong>Chosen: scrypt</strong> with N=2<sup>16</sup>,
+                        r=8, p=2, a 16-byte random salt and a 64-byte output,
+                        over the NFKC-normalized password. OWASP lists this as
+                        equal in strength to N=2<sup>17</sup>, r=8, p=1, and it
+                        needs half the memory (64 MiB instead of 128 MiB), which
+                        stays clear of the 128 MB Worker limit. Pass a
+                        <code>maxmem</code> of 96 MiB: Node refuses anything
+                        above 32 MiB by default, and verification refuses stored
+                        hashes that would need more. Compare hashes with
+                        <code>timingSafeEqual</code>, never <code>===</code>.
+                        The settings live in the <code>SCRYPT_*</code> constants
+                        in
+                        <code>apps/api-worker/src/v2/admin/constants.ts</code>;
+                        <code>database/dev/seed-admin.mjs</code> must hash the
+                        same way. Argon2id from a build-time WASM module was the
+                        alternative, but it's one more dependency to vet.
                         <em
-                            >Open decision, see
+                            >Decided, see
                             <a href="#decisions">Decisions</a>.</em
                         >
                     </li>
@@ -527,10 +533,14 @@
                         metric, and aim for roughly 100–500 ms.
                     </li>
                     <li>
-                        Throttle failures per username and per IP: back off
-                        longer after each failure, and lock out temporarily,
-                        never permanently. A permanent lockout lets anyone lock
-                        you out of your own panel.
+                        Throttle failures per username and per IP, and lock out
+                        temporarily, never permanently. A permanent lockout lets
+                        anyone lock you out of your own panel. Per username: 5
+                        wrong passwords lock the account for 5 minutes
+                        (<code>MAX_FAILED_LOGIN_ATTEMPTS</code>,
+                        <code>LOCKOUT_DURATION_MINUTES</code>). Per IP: the
+                        <code>ADMIN_AUTH_RATE_LIMIT</code> binding allows 10
+                        auth writes a minute, then answers 429.
                     </li>
                 </ul>
 
@@ -657,7 +667,7 @@
                     <li>
                         The user signs in with it. The password verifies, the
                         server sees <code>password_reset_required</code> and
-                        answers <code>{next: "reset"}</code>. If
+                        answers <code>{next: "password-reset"}</code>. If
                         <code>password_expires_at</code> has passed, refuse the
                         sign-in and tell them to ask a sudoer for a new one.
                         Check this
@@ -677,7 +687,7 @@
                     <li>
                         <strong>Mandatory passkey registration:</strong> the
                         user has zero passkeys, so the server answers
-                        <code>{next: "enroll"}</code>.
+                        <code>{next: "enroll-passkey"}</code>.
                         <code>generateRegistrationOptions</code> (with
                         <code>userID</code> = the
                         <code>webauthn_user_handle</code> bytes) /
@@ -844,11 +854,12 @@
             <section id="routes">
                 <h2><span class="num">6</span>Routes and middleware</h2>
                 <p>All routes live under <code>/v2/admin</code>.</p>
-                <pre><code>PUBLIC  (adminCors + csrf only)
+                <pre><code>PUBLIC  (adminCors + adminCsrf; /auth/* writes also pass the per-IP rate limit)
   POST   /auth/password           {username, password}
-         → 200 {next: "reset" | "enroll" | "passkey"}, plus a password_verified cookie (5 min)
+         → 200 {next: "password-reset" | "enroll-passkey" | "check-passkey"}, plus a password_verified cookie (5 min)
          → 401 the same generic error for a wrong user or a wrong password
-         → 401 "temporary password expired, ask a sudoer" (only after the password verifies)
+         → 401 "Password expired, please contact the Administrator" (only after the password verifies)
+         → 413 body over 4 KB · 429 too many attempts from this IP
 
 NEEDS A password_verified SESSION   → requireStage('password_verified')
   POST   /auth/passkey/options    → authentication options, challenge saved on the row
@@ -856,7 +867,7 @@ NEEDS A password_verified SESSION   → requireStage('password_verified')
          → new token + row with stage=authenticated, old row deleted
          → 200 {user, role, idleExpiresAt, absoluteExpiresAt}
   POST   /auth/password/reset     {newPassword}       only when password_reset_required
-         → new hash, flag cleared, new token → 200 {next: "enroll" | "passkey"}
+         → new hash, flag cleared, new token → 200 {next: "enroll-passkey" | "check-passkey"}
   POST   /auth/enroll/options     only when reset is done and the user has no passkeys
   POST   /auth/enroll/verify      {credential}        inserts the passkey, then counts as a passkey login
 
@@ -1133,9 +1144,9 @@ NEEDS AN authenticated SESSION      → requireSession()
                         your account. You apply it to Neon yourself.
                     </li>
                     <li>
-                        Decide scrypt or Argon2id, then write the password
-                        hashing utility with Vitest unit tests (hash → verify,
-                        wrong password fails, the hash string parses).
+                        Write the scrypt password hashing utility with Vitest
+                        unit tests (hash → verify, wrong password fails, the
+                        hash string parses).
                     </li>
                     <li>
                         <code>POST /auth/password</code>, session token and
@@ -1166,6 +1177,15 @@ NEEDS AN authenticated SESSION      → requireSession()
                         coarse first filter. The per-username
                         <code>failed_attempts</code> / <code>locked_until</code>
                         columns in Postgres are the real lockout.
+                        <strong
+                            >Done for the password step (2026-11-18):</strong
+                        >
+                        the rate limit (10 writes per IP per minute), an audit
+                        entry for every login attempt, the lockout (5 wrong
+                        passwords lock the account for 5 minutes), a 4 KB body
+                        limit and the origin-checked CSRF middleware. Still to
+                        do: audit entries for the later steps, then the
+                        vulnerability audit pass.
                     </li>
                 </ol>
                 <div class="callout">
@@ -1237,11 +1257,11 @@ NEEDS AN authenticated SESSION      → requireSession()
                             <tr>
                                 <td>Password hash</td>
                                 <td>
-                                    <strong>Open.</strong> Recommended: native
-                                    scrypt (N=2<sup>17</sup>, r=8, p=1), because
-                                    Workers have no native Argon2. The
-                                    alternative is Argon2id from a WASM module
-                                    imported at build time.
+                                    Native scrypt (N=2<sup>16</sup>, r=8, p=2),
+                                    because Workers have no native Argon2. It
+                                    needs 64 MiB, half of OWASP's equally strong
+                                    N=2<sup>17</sup>, r=8, p=1, so it fits the
+                                    128 MB Worker memory limit.
                                 </td>
                             </tr>
                         </tbody>
@@ -1285,7 +1305,7 @@ WHERE username = lower($1);</code></pre>
                     means the old value. The lock is temporary, never permanent
                     (section 3).
                 </p>
-                <pre><code>-- $1 user id, $2 max attempts (e.g. 5), $3 lock minutes (e.g. 15)
+                <pre><code>-- $1 user id, $2 max attempts (MAX_FAILED_LOGIN_ATTEMPTS, 5), $3 lock minutes (LOCKOUT_DURATION_MINUTES, 5)
 UPDATE admin.users
 SET failed_attempts = failed_attempts + 1,
     locked_until = CASE WHEN failed_attempts + 1 &gt;= $2
@@ -1311,8 +1331,9 @@ VALUES ($1, $2, now() + interval '5 minutes', $3::inet, $4);</code></pre>
                 </h4>
                 <p>
                     With <code>password_reset_required</code> from step 1, this
-                    picks <code>"reset"</code>, <code>"enroll"</code> or
-                    <code>"passkey"</code>.
+                    picks <code>"password-reset"</code>,
+                    <code>"enroll-passkey"</code> or
+                    <code>"check-passkey"</code>.
                 </p>
                 <pre><code>-- $1 user id
 SELECT EXISTS (SELECT 1 FROM admin.passkeys WHERE user_id = $1) AS has_passkey;</code></pre>
