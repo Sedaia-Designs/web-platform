@@ -9,7 +9,10 @@
         "allowImportingTsExtensions": true,
         "forceConsistentCasingInFileNames": true,
         "lib": ["es2024"],
-        "types": ["node", "vitest"]
+        "types": ["node", "vitest"],
+        // `~/` resolves from `src/`, e.g. `import { useDatabase } from '~/lib/database'`.
+        // Also set in wrangler.jsonc (`tsconfig`) and vitest.config.mts (`resolve.alias`).
+        "paths": { "~/*": ["./src/*"] }
     },
     "include": [
         "worker-configuration.d.ts",

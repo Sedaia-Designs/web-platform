@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -8,6 +9,15 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(() => ({
     root: import.meta.dirname,
     cacheDir: '../../node_modules/.vite/apps/api-worker',
+    // Mirrors the `~/*` path alias in tsconfig.app.json.
+    resolve: {
+        alias: [
+            {
+                find: /^~\//,
+                replacement: fileURLToPath(new URL('./src/', import.meta.url)),
+            },
+        ],
+    },
     test: {
         name: 'api-worker',
         watch: false,

@@ -2,6 +2,8 @@
     "$schema": "node_modules/wrangler/config-schema.json",
     "name": "sedaia-api",
     "main": "src/index.ts",
+    // The bundler reads the `~/*` path alias from here; tsconfig.json itself only lists references.
+    "tsconfig": "tsconfig.app.json",
     "compatibility_date": "2026-10-01",
     // `pg` needs the Node.js compatibility layer for its sockets and crypto.
     "compatibility_flags": ["nodejs_compat"],
