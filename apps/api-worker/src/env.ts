@@ -12,6 +12,7 @@ export interface AppEnv {
     Variables: {
         /** This request's database connection, opened on first use by `useDatabase`. */
         db?: Promise<Client>;
+        dbAdmin?: Promise<Client>;
         /** The catalog sources behind /v1, set for every request by `createApp`. */
         catalogs: Catalogs;
     };

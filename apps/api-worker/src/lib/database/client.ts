@@ -19,7 +19,7 @@ export function useDatabase(c: Context<AppEnv>): Promise<Client> {
     return client;
 }
 
-async function connect(connectionString: string): Promise<Client> {
+export async function connect(connectionString: string): Promise<Client> {
     const client = new Client({ connectionString });
     await client.connect();
     return client;

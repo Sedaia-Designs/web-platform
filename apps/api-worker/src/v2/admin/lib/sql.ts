@@ -1,7 +1,7 @@
 // AI-written at the user's request: thin TypeScript wrappers around the admin auth SQL.
 //
 // Every function takes the request's client as its first argument:
-//     const db = await useDatabase(c);
+//     const db = await useAdminDatabase(c);
 //     const user = await getUser(db, username);
 // `closeDatabase` ends the client after the response, so nothing here closes it.
 import type { Client } from 'pg';
