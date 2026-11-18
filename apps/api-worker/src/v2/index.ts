@@ -3,7 +3,7 @@
 // user's permission. Keep further `/v2` changes handwritten.
 import { publicCors } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
-import { admin } from './admin/index.ts';
+import { admin } from '~/v2/admin';
 
 /** Body of `GET /v2/health`. */
 export interface HealthResponseV2 {
