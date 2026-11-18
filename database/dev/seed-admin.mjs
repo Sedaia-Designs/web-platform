@@ -60,7 +60,14 @@ try {
                  locked_until = NULL,
                  disabled_at = NULL
              RETURNING id, (xmax = 0) AS created`,
-            [USERNAME, DISPLAY_NAME, passwordHash, ROLE, randomBytes(64), temporary],
+            [
+                USERNAME,
+                DISPLAY_NAME,
+                passwordHash,
+                ROLE,
+                randomBytes(64),
+                temporary,
+            ],
         );
         await query(
             `UPDATE admin.sessions SET revoked_at = now()

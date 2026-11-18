@@ -190,7 +190,9 @@ export async function getPasskey(
     userId: string,
 ): Promise<Passkey | null> {
     // `pg` returns bigint columns as strings, so `sign_count` is converted below.
-    const { rows } = await db.query<Omit<Passkey, 'sign_count'> & { sign_count: string }>({
+    const { rows } = await db.query<
+        Omit<Passkey, 'sign_count'> & { sign_count: string }
+    >({
         text: `SELECT public_key_cose, sign_count, transports, backup_eligible
                FROM admin.passkeys
                WHERE credential_id = $1 AND user_id = $2`,
@@ -438,10 +440,7 @@ export interface AuditEntry {
 }
 
 /** Writes an audit log entry. */
-export async function writeAudit(
-    db: Client,
-    entry: AuditEntry,
-): Promise<void> {
+export async function writeAudit(db: Client, entry: AuditEntry): Promise<void> {
     await db.query({
         text: `INSERT INTO admin.audit_log (user_id, username, action, result, ip, user_agent, details)
                VALUES ($1, $2, $3, $4, $5::inet, $6, $7::jsonb)`,

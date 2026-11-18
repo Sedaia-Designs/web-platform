@@ -24,7 +24,6 @@ submit.post('/login', async (c) => {
         and 'authenticated` for after the passkey is confirmed
         */
 
-
     const tempCredential = await setSignedCookie(
         c,
         'challenge-mfa',

@@ -29,13 +29,13 @@
         {
             // sedaia-neon
             "binding": "HYPERDRIVE",
-            "id": "a432687392d245f9beef244e6c24866b"
+            "id": "a432687392d245f9beef244e6c24866b",
         },
         {
             // sedaia-neon-admin
             "binding": "HYPERDRIVE_ADMIN",
-            "id": "c355e729e6374f0ca5d25020ad8a19ef"
-        }
+            "id": "c355e729e6374f0ca5d25020ad8a19ef",
+        },
     ],
     // The frontends' dev proxies target port 8080, as they did for the Ktor API.
     "dev": {
