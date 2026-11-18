@@ -1,0 +1,3 @@
+# Private admin panel. Nothing here may be crawled or indexed by any bot.
+User-agent: *
+Disallow: /
