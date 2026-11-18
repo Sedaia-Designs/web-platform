@@ -8,8 +8,6 @@ const login = createRouter();
 // AI-written: per-IP limit on every auth write, before any body or database work
 login.use('*', adminAuthRateLimit);
 
-login.get('/', (c) => c.text('Authentication Requested'));
-
 // Each step is its own router, mounted under /v2/admin/login. The rate limit above
 // is registered first, so it covers every route mounted here.
 login.route('/password', password);
