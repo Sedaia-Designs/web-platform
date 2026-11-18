@@ -20,6 +20,24 @@ export type Stage = 'password_verified' | 'authenticated';
 /** Allowed values of `admin.audit_log.result`. */
 export type AuditResult = 'success' | 'failure' | 'denied';
 
+/**
+ * Runs `work` inside one transaction: commits when it resolves, rolls back and
+ * rethrows when it throws. Everything in `work` must use the same `db`.
+ */
+export async function transaction<T>(
+    db: Client,
+    work: () => Promise<T>,
+): Promise<T> {
+    await db.query('BEGIN');
+    try {
+        const result = await work();
+        await db.query('COMMIT');
+        return result;
+    } catch (error) {
+        await db.query('ROLLBACK');
+        throw error;
+    }
+}
 
 // Login: POST /auth/password
 
@@ -257,7 +275,12 @@ export async function promoteSession(
                  AND revoked_at IS NULL
                  AND absolute_expires_at > now()
                RETURNING user_id, absolute_expires_at`,
-        values: [oldTokenHash, challenge, newTokenHash, SESSION_ABSOLUTE_LIFETIME_MINUTES],
+        values: [
+            oldTokenHash,
+            challenge,
+            newTokenHash,
+            SESSION_ABSOLUTE_LIFETIME_MINUTES,
+        ],
     });
     return rows[0] ?? null;
 }
@@ -292,7 +315,12 @@ export async function replaceTemporaryPassword(
                      AND stage = 'password_verified'
                      AND revoked_at IS NULL
                    RETURNING user_id`,
-            values: [oldTokenHash, newTokenHash, userId, PRE_LOGIN_SESSION_MINUTES],
+            values: [
+                oldTokenHash,
+                newTokenHash,
+                userId,
+                PRE_LOGIN_SESSION_MINUTES,
+            ],
         });
         if (user.rowCount !== 1 || session.rowCount !== 1) {
             await db.query('ROLLBACK');

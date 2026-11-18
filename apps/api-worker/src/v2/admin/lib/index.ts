@@ -10,6 +10,7 @@ export {
 export { getCookieSecret } from './secrets.ts';
 export { sleep, sleepLikeHash } from './timing.ts';
 export { InvalidAttempt } from './invalid.ts';
+export { adminAuthRateLimit } from './rate-limit';
 export {
     addMinutes,
     earliest,

@@ -37,6 +37,16 @@
             "id": "c355e729e6374f0ca5d25020ad8a19ef",
         },
     ],
+    // Coarse per-IP filter for /v2/admin/auth/* writes. Counts are kept per Cloudflare
+    // location and are approximate; the per-account lockout in Postgres is the real one.
+    "ratelimits": [
+        {
+            "name": "ADMIN_AUTH_RATE_LIMIT",
+            // Any integer unique within the Cloudflare account.
+            "namespace_id": "1001",
+            "simple": { "limit": 10, "period": 60 },
+        },
+    ],
     // The frontends' dev proxies target port 8080, as they did for the Ktor API.
     "dev": {
         "port": 8080,

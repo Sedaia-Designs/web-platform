@@ -13,6 +13,9 @@ import { recordFailedLogin } from './sql.ts';
 /** Hashed in place of the request's password when it sent none, or not a string. */
 const FALLBACK_PASSWORD = 'no-password-given';
 
+/** A user id no account has, for the haze path's stand-in lockout update. */
+const NIL_UUID = '00000000-0000-0000-0000-000000000000';
+
 /**
  * Builds the response to a failed sign-in attempt.
  *
@@ -32,6 +35,7 @@ export class InvalidAttempt {
     private readonly message: string;
     private readonly statusCode: ContentfulStatusCode;
     private hazePassword: string | null = null;
+    private hazeDb: Client | null = null;
     private profile: { db: Client; userId: string } | null = null;
 
     /**
@@ -54,13 +58,19 @@ export class InvalidAttempt {
      * takes as long as a wrong password for a real user. Use it wherever there is
      * no real hash to check against, such as an unknown username.
      *
+     * Given `db`, it also runs the lockout update {@link withProfile} would, against a
+     * user id that matches no row, so the reply makes the same database round trip
+     * as a wrong password too.
+     *
      * @param password The password from the request; anything but a string is
      *     replaced with a fixed stand-in.
+     * @param db The request's admin database client, when one is open.
      * @return This builder, for chaining.
      */
-    withHaze(password?: unknown): this {
+    withHaze(password?: unknown, db?: Client): this {
         this.hazePassword =
             typeof password === 'string' ? password : FALLBACK_PASSWORD;
+        this.hazeDb = db ?? null;
         return this;
     }
 
@@ -85,6 +95,15 @@ export class InvalidAttempt {
     async respond(): Promise<Response> {
         if (this.hazePassword !== null) {
             await verifyPassword(this.hazePassword, DUMMY_PASSWORD_HASH);
+        }
+        if (this.hazeDb) {
+            // AI-written: same statement as a real failure, but it updates nothing.
+            await recordFailedLogin(
+                this.hazeDb,
+                NIL_UUID,
+                MAX_FAILED_LOGIN_ATTEMPTS,
+                LOCKOUT_DURATION_MINUTES,
+            );
         }
         if (this.profile) {
             await recordFailedLogin(

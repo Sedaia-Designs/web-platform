@@ -51,6 +51,13 @@ export const TEMPORARY_PASSWORD_LIFETIME_MINUTES = 24 * 60;
 export const STALE_SESSION_RETENTION_MINUTES = 24 * 60;
 
 /**
+ * Largest request body the password route reads, in bytes. A username and a
+ * 64-character password fit with plenty of room; anything bigger is answered 413
+ * before it is parsed.
+ */
+export const PASSWORD_BODY_MAX_BYTES = 4 * 1024;
+
+/**
  * Longest username copied into `admin.audit_log`. The login route logs whatever was
  * typed, even for unknown users, so this keeps junk requests from bloating the log.
  */
