@@ -17,14 +17,14 @@ export default function Login() {
     // Navigation
     const navigate = useNavigate();
 
-    // Step 1, Password Auth
+    // Password step
     const auth = createRequest(postLogin);
     const error = () => {
         const cause = auth.error();
         return cause === undefined ? undefined : errorMessage(cause);
     };
 
-    // Step 2, Passkey Auth
+    // Passkey step
     const passkeyAuth = createRequest(postPasskeyLogin);
     const passkeyError = () => {
         const cause = passkeyAuth.error();
