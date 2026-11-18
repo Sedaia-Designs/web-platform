@@ -1,3 +1,15 @@
+## Accounts
+
+> [!NOTE]
+> Users cannot create accounts from the admin panel. A sudoer must create the user account and give the user a temporary sign-in password before account setup can begin.
+>
+> Signing in with the temporary password opens account setup, which has two mandatory steps:
+>
+> 1. Reset the temporary password to a new password.
+> 2. Register a passkey.
+>
+> The account cannot be used for anything else until both steps are complete.
+
 ## Solid `with-sass` template
 
 This is `basic` plus [Sass](https://sass-lang.com) — same routes, same demo, same tests; `src/App.css` becomes `src/styles/app.scss`, re-expressed with variables and nesting. The diff against `basic` is the documentation of what Sass changes.

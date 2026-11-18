@@ -5,16 +5,16 @@ Hyperdrive. Changing rows does not require a site or API deployment.
 
 ## Layout
 
-| Path                         | Purpose                                                                       |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| `baseline.sql`               | Full schema and catalog data, standing in for migrations `001`–`015`          |
-| `historical-migrations.json` | Names and checksums of the 14 production ledger entries `baseline.sql` covers |
-| `NNN_name.sql` (from `016`)  | Future migrations; none exist yet                                             |
-| `migrate.mjs`                | Migration runner (`check`, `apply`, `verify-catalog`)                         |
-| `migrations.mjs`             | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)        |
-| `pg-client.mjs`              | Minimal `pg` wrapper used by the runner                                       |
-| `dev/compose.yaml`           | Disposable local PostgreSQL                                                   |
-| `render-catalog.md`          | Render fields, CDN layout, and data entry rules                               |
+| Path                         | Purpose                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `baseline.sql`               | Full schema and catalog data, standing in for migrations `001`–`015`                   |
+| `historical-migrations.json` | Names and checksums of the 14 production ledger entries `baseline.sql` covers          |
+| `NNN_name.sql` (from `016`)  | Numbered migrations; `016_admin_profiles.sql` creates the admin panel's `admin` schema |
+| `migrate.mjs`                | Migration runner (`check`, `apply`, `verify-catalog`)                                  |
+| `migrations.mjs`             | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                 |
+| `pg-client.mjs`              | Minimal `pg` wrapper used by the runner                                                |
+| `dev/compose.yaml`           | Disposable local PostgreSQL                                                            |
+| `render-catalog.md`          | Render fields, CDN layout, and data entry rules                                        |
 
 Earlier migration files, importers, rehearsal records, and the legacy upgrade
 path were removed on 2026-11-17 and remain in Git history.
@@ -42,12 +42,11 @@ DATABASE_URL=... node database/migrate.mjs apply --approved apply
 DATABASE_URL=... node database/migrate.mjs verify-catalog
 ```
 
-`apply` and `verify-catalog` finish with catalog checks: row counts (38 SACR
-releases, 89 SACR artifacts, 12 Blender artifacts, 58 renders), view JSON
-shapes, and duplicate CDN paths. Investigate a count difference instead of
-changing the expected value to make it pass. As of 2026-11-17, production has
-90 SACR artifacts (an added `beta / B7.5.0 / RC4` row), so these checks fail
-against it until that row is reviewed.
+`apply` and `verify-catalog` finish with catalog checks: each catalog table has
+rows, the render view lists every render, the view JSON shapes and fields are
+intact, and no CDN path is duplicated. They check structure rather than exact
+row counts, because catalog rows change through normal data updates (and later
+the admin panel), not through migrations.
 
 ## Local development database
 
@@ -66,9 +65,19 @@ and it is safe to rerun. To point `wrangler dev` at it, set
 `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in
 `apps/api-worker/.env` to the value in `.env.example`.
 
-To work with a copy of production instead, reset the container, start it with
-`dev-up`, and restore a `pg_dump --format=custom --no-owner --no-privileges`
-archive of production into it with `pg_restore`.
+To work with a copy of production instead, run `dev/prod_copy.py`. It starts a
+separate container, `sedaia-prod-copy` on `127.0.0.1:5433`, so the dev
+container above is left alone, and restores production into it:
+
+```sh
+python3 database/dev/prod_copy.py                    # fresh read-only pg_dump via .env/neondb
+python3 database/dev/prod_copy.py --from-dump FILE   # a custom-format archive, e.g. a backup
+python3 database/dev/prod_copy.py --replace          # rebuild an existing copy
+```
+
+It prints the connection string to use with `migrate.mjs` or `wrangler dev`. The
+copy keeps production's ledger, so `check` and `apply` against it rehearse a
+release.
 
 ## Releasing a migration
 

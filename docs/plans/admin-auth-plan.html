@@ -260,7 +260,7 @@
                     <li><a href="#model">The mental model</a></li>
                     <li><a href="#schema">Database tables</a></li>
                     <li><a href="#flow">The login flow</a></li>
-                    <li><a href="#enroll">Getting the first passkey</a></li>
+                    <li><a href="#enroll">Account setup</a></li>
                     <li><a href="#session">Sessions and the cookie</a></li>
                     <li><a href="#routes">Routes and middleware</a></li>
                     <li><a href="#idle">The inactivity timeout</a></li>
@@ -348,6 +348,17 @@
                             username for it.
                         </li>
                         <li>
+                            <code>password_reset_required</code> (default
+                            <code>true</code>): the password is a temporary one
+                            a sudoer set, so the next sign-in must change it.
+                        </li>
+                        <li>
+                            <code>password_expires_at</code>: when a temporary
+                            password stops working. Set it only alongside
+                            <code>password_reset_required</code>, and clear both
+                            when the user picks their own password.
+                        </li>
+                        <li>
                             <code>disabled_at</code>,
                             <code>failed_attempts</code>,
                             <code>locked_until</code>, <code>created_at</code>
@@ -431,7 +442,7 @@
                 <pre><code>Browser                                   Worker (Hono)
   │ POST /v2/admin/auth/password {u, p}     │ verify password hash → create session row
   │ ◄── Set-Cookie (stage=password_verified, │   with stage=password_verified, 5-min expiry
-  │     5 min)  {next:"passkey"|"enroll"}    │
+  │     5 min)  {next:"passkey"}             │   (or "reset"/"enroll": see Account setup)
   │ POST /auth/passkey/options               │ needs a password_verified session
   │ ◄── request options JSON                 │ generateAuthenticationOptions({ rpID,
   │                                          │   allowCredentials: user's passkeys,
@@ -621,37 +632,85 @@
             </section>
 
             <section id="enroll">
-                <h2><span class="num">4</span>Getting the first passkey</h2>
+                <h2><span class="num">4</span>Account setup</h2>
                 <p>
-                    A brand-new account has no passkey, and the rule "no passkey
-                    means skip 2FA" must <strong>never</strong> exist. Use a
-                    one-time <strong>enrollment token</strong> instead:
+                    Nobody can sign up from the panel. A
+                    <strong>sudoer creates every account</strong> and gives the
+                    new user a temporary password. A brand-new account has no
+                    passkey, and the rule "no passkey means skip 2FA" must
+                    <strong>never</strong> exist. Instead, the temporary
+                    password only opens a setup flow that can do nothing else:
                 </p>
                 <ol class="steps">
                     <li>
-                        You create a random token, store its hash with a short
-                        expiry on the user, and apply the SQL yourself.
+                        A sudoer creates the user with a temporary password. The
+                        row gets <code>password_reset_required = true</code> and
+                        a short <code>password_expires_at</code> (for example 24
+                        hours). The sudoer hands the password over outside the
+                        panel.
                     </li>
                     <li>
-                        Log in with your password. The server sees zero passkeys
-                        and asks for the enrollment token.
+                        The user signs in with it. The password verifies, the
+                        server sees <code>password_reset_required</code> and
+                        answers <code>{next: "reset"}</code>. If
+                        <code>password_expires_at</code> has passed, refuse the
+                        sign-in and tell them to ask a sudoer for a new one.
+                        Check this <strong>only after the password
+                        verifies</strong>, so the message tells nothing to
+                        someone who doesn't know it.
                     </li>
                     <li>
-                        Valid token →
+                        <strong>Mandatory reset:</strong> the user picks a new
+                        password. In one transaction, save the new hash, set
+                        <code>password_reset_required = false</code> and clear
+                        <code>password_expires_at</code>. Reject a new password
+                        that's the same as the temporary one. Issue a new
+                        session token, since what the session may do just
+                        changed.
+                    </li>
+                    <li>
+                        <strong>Mandatory passkey registration:</strong> the
+                        user has zero passkeys, so the server answers
+                        <code>{next: "enroll"}</code>.
                         <code>generateRegistrationOptions</code> (with
                         <code>userID</code> = the
                         <code>webauthn_user_handle</code> bytes) /
-                        <code>verifyRegistrationResponse</code> → the token is
-                        used up, in the same transaction that inserts the
-                        passkey → normal login from then on.
+                        <code>verifyRegistrationResponse</code> → insert the
+                        passkey → this counts as the passkey step, so the
+                        session becomes <code>authenticated</code> → normal
+                        login from then on.
                     </li>
                 </ol>
                 <p>
-                    Use the same mechanism later to add a backup key or onboard
-                    a friend. Don't hardcode passwords in code either.
-                    "Hardcoded accounts" should mean seeded rows, with secrets
-                    set through this flow.
+                    The server works out the step from the user's row every
+                    time, so there's no extra session stage: reset required →
+                    <code>reset</code>; no passkeys → <code>enroll</code>;
+                    otherwise → <code>passkey</code>. The setup routes enforce
+                    the same order, so a user can't register a passkey before
+                    resetting.
                 </p>
+                <ul>
+                    <li>
+                        The whole setup has to fit in the 5-minute
+                        <code>password_verified</code> window. If that's too
+                        tight in practice, the user simply signs in again with
+                        the new password and lands on <code>enroll</code>.
+                    </li>
+                    <li>
+                        A forgotten password works the same way: a sudoer sets a
+                        new temporary password, which turns the flag back on.
+                        Adding a backup passkey later happens from an
+                        <code>authenticated</code> session, not from setup.
+                    </li>
+                    <li>
+                        <strong>The first two accounts</strong> (root and
+                        yours) exist before any sudoer can create users, so you
+                        seed them with SQL yourself. Hash a temporary password
+                        locally with the same hashing utility the Worker uses,
+                        insert the rows, and sign in to go through setup. Never
+                        hardcode passwords in code.
+                    </li>
+                </ul>
             </section>
 
             <section id="session">
@@ -781,16 +840,19 @@
                 <p>All routes live under <code>/v2/admin</code>.</p>
                 <pre><code>PUBLIC  (adminCors + csrf only)
   POST   /auth/password           {username, password}
-         → 200 {next: "passkey" | "enroll"}, plus a password_verified cookie (5 min)
+         → 200 {next: "reset" | "enroll" | "passkey"}, plus a password_verified cookie (5 min)
          → 401 the same generic error for a wrong user or a wrong password
+         → 401 "temporary password expired, ask a sudoer" (only after the password verifies)
 
 NEEDS A password_verified SESSION   → requireStage('password_verified')
   POST   /auth/passkey/options    → authentication options, challenge saved on the row
   POST   /auth/passkey/verify     {credential}
          → new token + row with stage=authenticated, old row deleted
          → 200 {user, role, idleExpiresAt, absoluteExpiresAt}
-  POST   /auth/enroll/options     {enrollmentToken}   only when the user has no passkeys
-  POST   /auth/enroll/verify      {credential}        token used up, then counts as a passkey login
+  POST   /auth/password/reset     {newPassword}       only when password_reset_required
+         → new hash, flag cleared, new token → 200 {next: "enroll" | "passkey"}
+  POST   /auth/enroll/options     only when reset is done and the user has no passkeys
+  POST   /auth/enroll/verify      {credential}        inserts the passkey, then counts as a passkey login
 
 NEEDS AN authenticated SESSION      → requireSession()
   GET    /session                 → {user, role, idleExpiresAt, absoluteExpiresAt, elevatedUntil}
@@ -1074,7 +1136,10 @@ NEEDS AN authenticated SESSION      → requireSession()
                         cookie, <code>GET /session</code>,
                         <code>POST /logout</code>.
                     </li>
-                    <li>Passkey enrollment with the enrollment token.</li>
+                    <li>
+                        Account setup: the mandatory temporary-password reset,
+                        then passkey registration.
+                    </li>
                     <li>
                         Passkey login step, plus the
                         <code>requireSession()</code> middleware with idle and
