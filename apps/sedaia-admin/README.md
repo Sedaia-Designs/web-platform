@@ -10,6 +10,29 @@
 >
 > The account cannot be used for anything else until both steps are complete.
 
+### Local test account
+
+For working on the sign-in flow against the local development database:
+
+| Username | Password   | Role     |
+| -------- | ---------- | -------- |
+| `test`   | `password` | `sudoer` |
+
+It exists only in the local database. Create or reset it from the repository root (see [database/README.md](../../database/README.md#local-development-database) for starting the database):
+
+```sh
+npx nx run database:dev-seed                   # normal sign-in: no password reset pending
+node database/dev/seed-admin.mjs --temporary   # temporary password: starts account setup
+```
+
+Rerunning either one resets the password, clears any lockout and signs the account out everywhere; registered passkeys are kept. The script refuses any database that isn't on localhost.
+
+After the password step, the panel shows the step the API returns:
+
+- **Password reset**, after `--temporary`.
+- **Passkey enrollment**, while the account has no passkey yet.
+- **Passkey check** otherwise. Until the passkey routes exist, it is a stand-in code form; enter `123456`.
+
 ## Solid `with-sass` template
 
 This is `basic` plus [Sass](https://sass-lang.com) — same routes, same demo, same tests; `src/App.css` becomes `src/styles/app.scss`, re-expressed with variables and nesting. The diff against `basic` is the documentation of what Sass changes.
