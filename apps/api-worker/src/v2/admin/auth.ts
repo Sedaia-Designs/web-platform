@@ -1,5 +1,5 @@
 import { bodyLimit } from 'hono/body-limit';
-import {generateAuthenticationOptions, PublicKeyCredentialRequestOptionsJSON} from '@simplewebauthn/server';
+import { generateAuthenticationOptions } from '@simplewebauthn/server';
 import { createRouter } from '~/lib/router';
 import {
     adminAuthRateLimit,
@@ -17,11 +17,16 @@ import {
     preLoginExpiry,
     resetFailedLogins,
     hasPasskey,
-    writeAudit, getSession, listPasskeys, getWebAuthnConfig, saveChallenge,
+    writeAudit,
+    getSession,
+    listPasskeys,
+    getWebAuthnConfig,
+    saveChallenge,
 } from '~/v2/admin/lib';
 import type { AuditResult, Role, SessionRow } from '~/v2/admin/lib';
 import {
-    AUDIT_USERNAME_MAX_LENGTH, IDLE_TIMEOUT_MINUTES,
+    AUDIT_USERNAME_MAX_LENGTH,
+    IDLE_TIMEOUT_MINUTES,
     PASSKEY_BODY_MAX_BYTES,
     PASSWORD_BODY_MAX_BYTES,
     PASSWORD_MAX_LENGTH,
