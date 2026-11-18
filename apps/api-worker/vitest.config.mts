@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -14,7 +13,7 @@ export default defineConfig(() => ({
         alias: [
             {
                 find: /^~\//,
-                replacement: fileURLToPath(new URL('./src/', import.meta.url)),
+                replacement: `${import.meta.dirname}/src/`,
             },
         ],
     },
