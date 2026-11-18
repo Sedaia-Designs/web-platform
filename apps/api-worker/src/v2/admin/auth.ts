@@ -25,15 +25,15 @@ import {
     PASSWORD_MAX_LENGTH,
 } from './constants.ts';
 
-export const submit = createRouter();
+export const auth = createRouter();
 
 // AI-written: per-IP limit on every auth write, before any body or database work
-submit.use('*', adminAuthRateLimit);
+auth.use('*', adminAuthRateLimit);
 
-submit.get('/', (c) => c.text('Authentication Requested'));
+auth.get('/', (c) => c.text('Authentication Requested'));
 
 // Username & Password Challenge
-submit.post(
+auth.post(
     '/password',
     // AI-written: refuse oversized bodies before parsing them
     bodyLimit({
@@ -165,10 +165,12 @@ submit.post(
     },
 );
 
+const passkey = createRouter();
+
 // Passkey mfa auth
 // TEST STUB (AI-written, temporary): stands in for the passkey check so the frontend flow can be wired up.
 // Send { "mfaToken": "123456" } to pass; anything else returns 401.
-submit.post('/mfa-check', async (c) => {
+passkey.post('/verify', async (c) => {
     const { mfaToken: mfaToken } = await c.req
         .json<{ mfaToken?: string }>()
         .catch(() => ({ mfaToken: undefined }));
@@ -178,3 +180,5 @@ submit.post('/mfa-check', async (c) => {
 
     return c.json({ authenticated: true });
 });
+
+auth.route('/passkey', passkey);

@@ -4,7 +4,7 @@
 // Exception: `adminOrigins` and `adminCsrf` are AI-written, at the user's request.
 import { allowOrigins, requireOrigins } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
-import { submit } from './auth.ts';
+import { auth } from './auth.ts';
 import { closeAdminDatabase } from '~/v2/admin/lib';
 
 /** The admin app's production host and its local dev server on port 3004. */
@@ -43,4 +43,4 @@ admin.use('*', closeAdminDatabase);
 admin.get('/', (c) => c.text('Not Implemented'));
 admin.get('/session', (c) => c.text('Session Validated'));
 
-admin.route('/auth', submit);
+admin.route('/auth', auth);
