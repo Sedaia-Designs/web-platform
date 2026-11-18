@@ -22,11 +22,10 @@ import {
 } from '~/v2/admin/constants.ts';
 import { generateAuthenticationOptions } from '@simplewebauthn/server';
 import { bodyLimit } from 'hono/body-limit';
-import { login } from './core.ts';
 
-const passkey = createRouter();
+export const passkey = createRouter();
 
-/** Body of a successful `POST /auth/passkey/verify`: the signed-in session. */
+/** Body of a successful `POST /login/passkey/verify`: the signed-in session. */
 export interface PasskeyResponse {
     username: string;
     displayName: string;
@@ -189,5 +188,3 @@ passkey.post(
         });
     },
 );
-
-login.route('/passkey', passkey);

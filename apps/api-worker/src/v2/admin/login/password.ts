@@ -22,11 +22,13 @@ import {
     verifyPassword,
     writeAudit,
 } from '~/v2/admin/lib';
-import { login } from './core.ts';
+import { createRouter } from '~/lib/router.ts';
+
+export const password = createRouter();
 
 // Username & Password Challenge
-login.post(
-    '/password',
+password.post(
+    '/',
     // AI-written: refuse oversized bodies before parsing them
     bodyLimit({
         maxSize: PASSWORD_BODY_MAX_BYTES,
