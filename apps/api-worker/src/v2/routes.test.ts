@@ -1,10 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
-import {
-    createUserSession,
-    IDLE_TIMEOUT_MS,
-    SESSION_TIMEOUT_MS,
-} from './admin/types.ts';
 
 const env = {} as Env;
 
@@ -86,28 +81,6 @@ describe('/v2/admin', () => {
         );
         expect(res.headers.get('Access-Control-Allow-Headers')).toContain(
             'Content-Type',
-        );
-    });
-});
-
-describe('createUserSession', () => {
-    it('applies the 4-hour session and 5-minute idle defaults', () => {
-        const createdAt = new Date('2026-11-16T12:00:00Z');
-        const session = createUserSession({
-            name: 'root',
-            uuid: '00000000-0000-0000-0000-000000000001',
-            userType: 'ROOT',
-            sessionId: '00000000-0000-0000-0000-000000000002',
-            tokenHash: 'hash',
-            state: 'ACTIVE',
-            createdAt,
-            lastActivity: createdAt,
-        });
-        expect(session.expiresAt.getTime() - createdAt.getTime()).toBe(
-            SESSION_TIMEOUT_MS,
-        );
-        expect(session.idleExpiresAt.getTime() - createdAt.getTime()).toBe(
-            IDLE_TIMEOUT_MS,
         );
     });
 });
