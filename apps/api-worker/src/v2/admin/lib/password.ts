@@ -64,7 +64,8 @@ function deriveKey(
             salt,
             keyLength,
             { N: 2 ** logN, r, p, maxmem: SCRYPT_MAX_MEMORY },
-            (error, derivedKey) => (error ? reject(error) : resolve(derivedKey)),
+            (error, derivedKey) =>
+                error ? reject(error) : resolve(derivedKey),
         );
     });
 }
@@ -118,7 +119,11 @@ export async function verifyPassword(
     }
 
     const [, logN, r, p, saltBase64, hashBase64] = match;
-    const settings: ScryptSettings = { logN: Number(logN), r: Number(r), p: Number(p) };
+    const settings: ScryptSettings = {
+        logN: Number(logN),
+        r: Number(r),
+        p: Number(p),
+    };
     if (settings.r < 1 || settings.p < 1 || settings.p > SCRYPT_MAX_P) {
         return false;
     }

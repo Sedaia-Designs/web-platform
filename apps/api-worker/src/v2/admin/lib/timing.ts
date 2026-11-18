@@ -23,5 +23,7 @@ export function sleep(ms: number): Promise<void> {
 export function sleepLikeHash(): Promise<void> {
     const [random] = crypto.getRandomValues(new Uint32Array(1));
     const fraction = random! / 0x1_0000_0000;
-    return sleep(HASH_DELAY_MIN_MS + fraction * (HASH_DELAY_MAX_MS - HASH_DELAY_MIN_MS));
+    return sleep(
+        HASH_DELAY_MIN_MS + fraction * (HASH_DELAY_MAX_MS - HASH_DELAY_MIN_MS),
+    );
 }
