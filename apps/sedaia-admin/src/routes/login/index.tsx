@@ -1,7 +1,7 @@
 import { Title } from '@solidjs/meta';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, Match, Show, Switch } from 'solid-js';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
-import { postLogin, postMfa } from '../../api/admin';
+import { postLogin, postMfa, type LoginNext } from '../../api/admin';
 import { createCookie } from '@sedaia/cookies';
 import { paths } from '../../router';
 import { useNavigate } from '@solidjs/router';
@@ -11,8 +11,8 @@ export default function Login() {
     const [username, setUsername] = createSignal<string>('');
     const [password, setPassword] = createSignal<string>('');
 
-    // MFA Handling
-    const [step, setStep] = createSignal<'password' | 'mfa'>('password');
+    // The current sign-in step: the password form, then whatever the API says is next
+    const [step, setStep] = createSignal<'password' | LoginNext>('password');
     const [mfaCode, setMfaCode] = createSignal<string>('');
 
     // Navigation
@@ -20,7 +20,6 @@ export default function Login() {
 
     // Step 1, Password Auth
     const auth = createRequest(postLogin);
-    const message = () => auth.data()?.next;
     const error = () => {
         const cause = auth.error();
         return cause === undefined ? undefined : errorMessage(cause);
@@ -36,8 +35,8 @@ export default function Login() {
 
     /**
      * Handles password-based sign-in submission by preventing the default form submission,
-     * running authentication with the current username and password values, and checking
-     * whether the next authentication step requires MFA verification.
+     * running authentication with the current username and password values, and moving
+     * to the step the API returns. The password is cleared once it has been accepted.
      *
      * @param e The submit event triggered by the sign-in form.
      * @return A promise that resolves when the authentication submission handling is complete.
@@ -45,7 +44,20 @@ export default function Login() {
     async function submitPass(e: SubmitEvent) {
         e.preventDefault();
         const result = await auth.run(username(), password());
-        if (result?.next === 'mfa-check') setStep(() => 'mfa');
+        if (!result) return;
+        setPassword('');
+        setStep(() => result.next);
+    }
+
+    /**
+     * Returns to the password form, for steps this panel can't complete yet. The
+     * pre-login session simply expires after five minutes.
+     *
+     * @param e The submit event triggered by the "Start over" form.
+     */
+    function startOver(e: SubmitEvent) {
+        e.preventDefault();
+        setStep(() => 'password');
     }
 
     /**
@@ -74,91 +86,115 @@ export default function Login() {
                 <div class={'container'}>
                     <h1>Sedaia Designs - Login</h1>
 
-                    <Show
-                        when={step() === 'password'}
-                        fallback={
-                            <>
-                                <form onSubmit={submitMfa}>
-                                    <div class={'text-contain'}>
-                                        <label for={'mfaCode'}>
-                                            Verification code:{' '}
-                                        </label>
-                                        <input
-                                            type={'text'}
-                                            inputmode={'numeric'}
-                                            pattern={'[0-9]{6}'}
-                                            maxlength={6}
-                                            autocomplete={'one-time-code'}
-                                            name={'mfaCode'}
-                                            id={'mfaCode'}
-                                            placeholder={'6-digit code'}
-                                            value={mfaCode()}
-                                            required={true}
-                                            onInput={(e) =>
-                                                setMfaCode(
-                                                    e.currentTarget.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
+                    <Switch>
+                        <Match when={step() === 'password'}>
+                            <form onSubmit={submitPass}>
+                                <div class={'text-contain'}>
+                                    <label for={'username'}>Username: </label>
+                                    <input
+                                        type={'text'}
+                                        name={'username'}
+                                        id={'username'}
+                                        placeholder={'Username'}
+                                        autocomplete={'username'}
+                                        value={username()}
+                                        required={true}
+                                        onInput={(e) =>
+                                            setUsername(e.currentTarget.value)
+                                        }
+                                    />
+                                </div>
 
-                                    <input type={'submit'} value={'Verify'} />
-                                </form>
+                                <div class={'text-contain'}>
+                                    <label for={'password'}>Password: </label>
+                                    <input
+                                        type={'password'}
+                                        name={'password'}
+                                        id={'password'}
+                                        placeholder={'Password'}
+                                        autocomplete={'current-password'}
+                                        value={password()}
+                                        required={true}
+                                        onInput={(e) =>
+                                            setPassword(e.currentTarget.value)
+                                        }
+                                    />
+                                </div>
 
-                                <p role="status" aria-live="polite">
-                                    <Show when={mfaMessage()}>
-                                        {(text) => text()}
-                                    </Show>
+                                <input type={'submit'} value={'Login'} />
+                            </form>
+
+                            <Show when={error()}>
+                                {(text) => <p role="alert">{text()}</p>}
+                            </Show>
+                        </Match>
+                        <Match when={step() === 'password-reset'}>
+                            <div class={'step-notice'}>
+                                <p role="status">
+                                    Your temporary password must be changed
+                                    before you can continue. That step isn't
+                                    available in this panel yet.
                                 </p>
-                                <Show when={mfaError()}>
-                                    {(text) => <p role="alert">{text()}</p>}
+                                <form onSubmit={startOver}>
+                                    <input
+                                        type={'submit'}
+                                        value={'Start over'}
+                                    />
+                                </form>
+                            </div>
+                        </Match>
+                        <Match when={step() === 'enroll-passkey'}>
+                            <div class={'step-notice'}>
+                                <p role="status">
+                                    Your account needs a passkey before you can
+                                    continue. Passkey registration isn't
+                                    available in this panel yet.
+                                </p>
+                                <form onSubmit={startOver}>
+                                    <input
+                                        type={'submit'}
+                                        value={'Start over'}
+                                    />
+                                </form>
+                            </div>
+                        </Match>
+                        {/* Placeholder until the passkey routes exist: the API's stub code check */}
+                        <Match when={step() === 'check-passkey'}>
+                            <form onSubmit={submitMfa}>
+                                <div class={'text-contain'}>
+                                    <label for={'mfaCode'}>
+                                        Verification code:{' '}
+                                    </label>
+                                    <input
+                                        type={'text'}
+                                        inputmode={'numeric'}
+                                        pattern={'[0-9]{6}'}
+                                        maxlength={6}
+                                        autocomplete={'one-time-code'}
+                                        name={'mfaCode'}
+                                        id={'mfaCode'}
+                                        placeholder={'6-digit code'}
+                                        value={mfaCode()}
+                                        required={true}
+                                        onInput={(e) =>
+                                            setMfaCode(e.currentTarget.value)
+                                        }
+                                    />
+                                </div>
+
+                                <input type={'submit'} value={'Verify'} />
+                            </form>
+
+                            <p role="status" aria-live="polite">
+                                <Show when={mfaMessage()}>
+                                    {(text) => text()}
                                 </Show>
-                            </>
-                        }
-                    >
-                        <form onSubmit={submitPass}>
-                            <div class={'text-contain'}>
-                                <label for={'username'}>Username: </label>
-                                <input
-                                    type={'text'}
-                                    name={'username'}
-                                    id={'username'}
-                                    placeholder={'Username'}
-                                    autocomplete={'username'}
-                                    value={username()}
-                                    required={true}
-                                    onInput={(e) =>
-                                        setUsername(e.currentTarget.value)
-                                    }
-                                />
-                            </div>
-
-                            <div class={'text-contain'}>
-                                <label for={'password'}>Password: </label>
-                                <input
-                                    type={'password'}
-                                    name={'password'}
-                                    id={'password'}
-                                    placeholder={'Password'}
-                                    autocomplete={'current-password'}
-                                    value={password()}
-                                    required={true}
-                                    onInput={(e) =>
-                                        setPassword(e.currentTarget.value)
-                                    }
-                                />
-                            </div>
-
-                            <input type={'submit'} value={'Login'} />
-                        </form>
-
-                        <p role="status" aria-live="polite">
-                            <Show when={message()}>{(text) => text()}</Show>
-                        </p>
-                        <Show when={error()}>
-                            {(text) => <p role="alert">{text()}</p>}
-                        </Show>
-                    </Show>
+                            </p>
+                            <Show when={mfaError()}>
+                                {(text) => <p role="alert">{text()}</p>}
+                            </Show>
+                        </Match>
+                    </Switch>
                 </div>
 
                 <div class={'notice'}>
