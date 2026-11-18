@@ -1,6 +1,5 @@
 import { createRouter } from '~/lib/router';
 import { setSignedCookie, getSignedCookie, getCookie } from 'hono/cookie';
-import { useDatabase } from '~/lib/database';
 
 const testUser = { username: 'Sakura', password: 'password' };
 
@@ -19,13 +18,6 @@ submit.post('/login', async (c) => {
 
     // Generate and set a signed temporary cookie
     const secret = 'Make-This-an-Environment-Variable-Not-An-Inlined-String';
-
-    // Connect to SQL database
-    const db = await useDatabase(c);
-    const { rows } = await db.query<{ some_column: string }>({
-        text: 'SELECT ... WHERE x = $1',
-        values: [x],
-    });
 
     /* TODO: Database will write to admin.sessions stage,
         which takes 'password_verified' for the first step
