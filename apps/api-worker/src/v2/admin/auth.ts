@@ -1,5 +1,7 @@
 import { createRouter } from '~/lib/router';
 import {
+    readSessionHash,
+    revokeSession,
     getUser,
     useAdminDatabase,
     verifyPassword,
@@ -18,14 +20,16 @@ import { AUDIT_USERNAME_MAX_LENGTH, PASSWORD_MAX_LENGTH } from './constants.ts';
 
 export const submit = createRouter();
 
-submit.get('/', (c) => c.text('Testing'));
+submit.get('/', (c) => c.text('Authentication Requested'));
 
 // Username & Password Challenge
 submit.post('/login', async (c) => {
-    // Extract constants from the request
-    const { username, password } = await c.req
-        .json()
-        .catch(() => ({ username: undefined, password: undefined }));
+    // Extract constants from the request. A body that isn't a JSON object
+    // (invalid, `null`, a number…) counts as having no fields.
+    const body: unknown = await c.req.json().catch(() => null);
+    const { username, password } = (
+        typeof body === 'object' && body !== null ? body : {}
+    ) as { username?: unknown; password?: unknown };
     const metadata = requestMeta(c);
 
     // Open the database first: every attempt is audit-logged, even malformed ones
@@ -77,18 +81,10 @@ submit.post('/login', async (c) => {
         return new InvalidAttempt(c).withHaze(password).respond();
     }
 
-    // Ensure user is not disabled or password expired
+    // Ensure user is not disabled
     if (user.disabled) {
         await audit('denied', user.id, { reason: 'disabled' });
         return new InvalidAttempt(c).withHaze(password).respond();
-    }
-
-    if (user.password_expired) {
-        await audit('denied', user.id, { reason: 'password_expired' });
-        return new InvalidAttempt(
-            c,
-            'Password expired, please contact the Administrator',
-        ).respond();
     }
 
     // Verify password
@@ -97,6 +93,21 @@ submit.post('/login', async (c) => {
         await audit('failure', user.id, { reason: 'wrong_password' });
         return new InvalidAttempt(c).withProfile(db, user.id).respond();
     }
+
+    // Ensure the password hasn't expired. This must come after verification, so
+    // only someone who knows the password learns that it expired
+    if (user.password_expired) {
+        await audit('denied', user.id, { reason: 'password_expired' });
+        return new InvalidAttempt(
+            c,
+            'Password expired, please contact the Administrator',
+        ).respond();
+    }
+
+    // Revoke the session this browser already holds, if any, so it can't outlive
+    // the new one
+    const previousSession = await readSessionHash(c);
+    if (previousSession) await revokeSession(db, previousSession);
 
     // Create the session
     const tokenHash = await newSessionToken();
@@ -119,13 +130,16 @@ submit.post('/login', async (c) => {
     else if (!(await hasPasskey(db, user.id))) next = 'enroll-passkey';
     else next = 'check-passkey';
 
-    await audit('success', user.id, { next });
+    await audit('success', user.id, {
+        next,
+        replacedSession: previousSession !== null,
+    });
     return c.json({ next });
 });
 
 // Passkey mfa auth
 // TEST STUB (AI-written, temporary): stands in for the passkey check so the frontend flow can be wired up.
-// Send { "code": "123456" } to pass; anything else returns 401.
+// Send { "mfaToken": "123456" } to pass; anything else returns 401.
 submit.post('/mfa-check', async (c) => {
     const { mfaToken: mfaToken } = await c.req
         .json<{ mfaToken?: string }>()
