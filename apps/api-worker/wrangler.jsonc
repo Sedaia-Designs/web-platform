@@ -24,6 +24,14 @@
     "vars": {
         // Origin of the asset CDN that download routes redirect to.
         "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",
+        // WebAuthn relying party for the admin passkeys. The RP ID and origin are the admin
+        // app's, not this Worker's, because the admin page calls navigator.credentials (its
+        // /v2 requests reach this Worker through the app's rewrite). Passkeys are bound to the
+        // RP ID, so local dev overrides both in .env and needs its own passkey enrollments.
+        "WEBAUTHN_RP_ID": "admin.sedaia-designs.org",
+        "WEBAUTHN_ORIGIN": "https://admin.sedaia-designs.org",
+        // Shown by the browser and authenticator when registering a passkey.
+        "WEBAUTHN_RP_NAME": "Sedaia Designs Admin",
     },
     "hyperdrive": [
         {
