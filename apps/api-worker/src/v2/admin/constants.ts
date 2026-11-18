@@ -29,6 +29,18 @@ export const PRE_LOGIN_SESSION_MINUTES = 5;
 /** Absolute lifetime of a signed-in session, however active it is. `promoteSession`. */
 export const SESSION_ABSOLUTE_LIFETIME_MINUTES = 4 * 60;
 
+/**
+ * Session cookie name. Hono adds the `__Host-` prefix, so the browser sees
+ * `__Host-sedaia_admin`. lib/tokens.ts.
+ */
+export const SESSION_COOKIE_NAME = 'sedaia_admin';
+
+/**
+ * Random bytes in a session token. 32 bytes is 256 bits, and its SHA-256 is the
+ * 32 bytes that `admin.sessions.token_hash` requires. `newSessionToken`.
+ */
+export const SESSION_TOKEN_BYTES = 32;
+
 /** How long a sudo elevation lasts. `elevateSession`. */
 export const ELEVATION_DURATION_MINUTES = 5;
 
