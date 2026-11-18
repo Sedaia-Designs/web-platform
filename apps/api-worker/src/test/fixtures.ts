@@ -1,12 +1,12 @@
-import type { Catalogs } from '../v1/catalogs/types.ts';
-import { downloadUrl } from '../v1/catalogs/types.ts';
+import type { Catalogs } from '~/v1/catalogs/types';
+import { downloadUrl } from '~/v1/catalogs/types';
 import {
     type BlenderDevelopmentArtifact,
     BlenderDevelopmentCatalogSchema,
     type RenderCatalogEntry,
     RenderCatalogEntrySchema,
     SacrCatalogSchema,
-} from '../v1/schemas.ts';
+} from '~/v1/schemas';
 
 /** Test-only: the bindings `app.request()` needs, without a real Hyperdrive. */
 export const testEnv = {

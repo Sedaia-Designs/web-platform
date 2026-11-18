@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../app.ts';
+import { createApp } from '~/app';
 import {
     blenderArtifacts,
     blenderCatalogOf,
@@ -7,7 +7,7 @@ import {
     render,
     sacrCatalog,
     testEnv,
-} from '../test/fixtures.ts';
+} from '~/test/fixtures';
 import type { Catalogs } from './catalogs/types.ts';
 
 // Silences the request logger.

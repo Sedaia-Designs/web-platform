@@ -1,6 +1,6 @@
-import { createRouter } from '../../lib/router.ts';
+import { createRouter } from '~/lib/router';
 import { setSignedCookie, getSignedCookie, getCookie } from 'hono/cookie';
-import { useDatabase } from '../../lib/database';
+import { useDatabase } from '~/lib/database';
 
 const testUser = { username: 'Sakura', password: 'password' };
 

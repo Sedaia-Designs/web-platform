@@ -1,5 +1,5 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
-import type { AppEnv } from '../env.ts';
+import type { AppEnv } from '~/env';
 import type { ErrorResponse } from './errors.ts';
 
 /**

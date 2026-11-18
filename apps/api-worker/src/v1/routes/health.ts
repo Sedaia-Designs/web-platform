@@ -1,8 +1,8 @@
 import { createRoute } from '@hono/zod-openapi';
-import { ApiTags } from '../../lib/openapi.ts';
-import { jsonResponse } from '../../lib/responses.ts';
-import { createRouter } from '../../lib/router.ts';
-import { HealthResponseSchema } from '../schemas.ts';
+import { ApiTags } from '~/lib/openapi';
+import { jsonResponse } from '~/lib/responses';
+import { createRouter } from '~/lib/router';
+import { HealthResponseSchema } from '~/v1/schemas';
 
 /** `/v1/health`; never cached, so it always reflects the running Worker. */
 export const health = createRouter().openapi(

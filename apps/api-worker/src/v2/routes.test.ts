@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../app.ts';
+import { createApp } from '~/app';
 import {
     createUserSession,
     IDLE_TIMEOUT_MS,

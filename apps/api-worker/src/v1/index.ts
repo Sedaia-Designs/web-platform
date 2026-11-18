@@ -1,4 +1,4 @@
-import { createRouter } from '../lib/router.ts';
+import { createRouter } from '~/lib/router';
 import { creations } from './routes/creations.ts';
 import { health } from './routes/health.ts';
 import { products } from './routes/products/index.ts';

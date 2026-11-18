@@ -1,5 +1,5 @@
-import { publicCacheHeaders } from '../../../lib/cache-headers.ts';
-import { createRouter } from '../../../lib/router.ts';
+import { publicCacheHeaders } from '~/lib/cache-headers';
+import { createRouter } from '~/lib/router';
 import { blenderDevelopment } from './blender-development.ts';
 import { sacr } from './sacr.ts';
 

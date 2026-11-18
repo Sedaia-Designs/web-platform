@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import { Client } from 'pg';
-import type { AppEnv } from '../../env.ts';
+import type { AppEnv } from '~/env';
 
 /**
  * Returns this request's Postgres client, connecting through Hyperdrive on first use.

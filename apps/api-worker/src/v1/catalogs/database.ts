@@ -1,12 +1,12 @@
 import type { Context } from 'hono';
 import type { z } from '@hono/zod-openapi';
-import { useDatabase } from '../../lib/database/index.ts';
-import type { AppEnv } from '../../env.ts';
+import { useDatabase } from '~/lib/database';
+import type { AppEnv } from '~/env';
 import {
     BlenderDevelopmentCatalogSchema,
     RenderCatalogEntrySchema,
     SacrCatalogSchema,
-} from '../schemas.ts';
+} from '~/v1/schemas';
 import { type Catalogs, downloadUrl } from './types.ts';
 
 /**

@@ -1,10 +1,10 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { publicCacheHeaders } from '../../lib/cache-headers.ts';
-import { InvalidRequestException } from '../../lib/errors.ts';
-import { ApiTags } from '../../lib/openapi.ts';
-import { errorResponse, jsonResponse } from '../../lib/responses.ts';
-import { createRouter } from '../../lib/router.ts';
-import { RenderCatalogEntrySchema } from '../schemas.ts';
+import { publicCacheHeaders } from '~/lib/cache-headers';
+import { InvalidRequestException } from '~/lib/errors';
+import { ApiTags } from '~/lib/openapi';
+import { errorResponse, jsonResponse } from '~/lib/responses';
+import { createRouter } from '~/lib/router';
+import { RenderCatalogEntrySchema } from '~/v1/schemas';
 
 const tags = [ApiTags.CREATIONS];
 const renders = z.array(RenderCatalogEntrySchema);

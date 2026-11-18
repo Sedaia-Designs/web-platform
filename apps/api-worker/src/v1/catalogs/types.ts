@@ -3,7 +3,7 @@ import type {
     BlenderDevelopmentCatalog,
     RenderCatalogEntry,
     SacrCatalog,
-} from '../schemas.ts';
+} from '~/v1/schemas';
 
 /** The published download path and checksum for one SACR build. */
 export interface SacrArtifact {

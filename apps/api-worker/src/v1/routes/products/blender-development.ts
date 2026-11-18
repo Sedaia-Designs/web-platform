@@ -2,24 +2,24 @@ import { createRoute, z } from '@hono/zod-openapi';
 import {
     InvalidRequestException,
     ResourceNotFoundException,
-} from '../../../lib/errors.ts';
-import { ApiTags } from '../../../lib/openapi.ts';
+} from '~/lib/errors';
+import { ApiTags } from '~/lib/openapi';
 import {
     errorResponse,
     jsonResponse,
     redirectResponse,
     textResponse,
-} from '../../../lib/responses.ts';
-import { createRouter } from '../../../lib/router.ts';
+} from '~/lib/responses';
+import { createRouter } from '~/lib/router';
 import {
     blenderDevelopmentArtifacts,
     type BlenderDevelopmentCatalogSource,
-} from '../../catalogs/types.ts';
+} from '~/v1/catalogs/types';
 import {
     type BlenderDevelopmentArtifact,
     BlenderDevelopmentArtifactSchema,
     BlenderDevelopmentCatalogSchema,
-} from '../../schemas.ts';
+} from '~/v1/schemas';
 
 /* Blender Development download routes, mounted at /v1/products/blender-development. */
 

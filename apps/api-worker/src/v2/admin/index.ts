@@ -1,8 +1,8 @@
 // HANDWRITTEN API ONLY, NO LLM ASSISTANCE
 // Ported from the handwritten Kotlin `v2/admin/AdminRoutes.kt` and `Extensions.kt` during the
 // Workers migration, with the user's permission. Keep further `/v2` changes handwritten.
-import { allowOrigins } from '../../lib/cors.ts';
-import { createRouter } from '../../lib/router.ts';
+import { allowOrigins } from '~/lib/cors';
+import { createRouter } from '~/lib/router';
 import { submit } from './auth.ts';
 
 /**

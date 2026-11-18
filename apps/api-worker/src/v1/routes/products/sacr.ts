@@ -2,18 +2,18 @@ import { createRoute, z } from '@hono/zod-openapi';
 import {
     InvalidRequestException,
     ResourceNotFoundException,
-} from '../../../lib/errors.ts';
-import { ApiTags } from '../../../lib/openapi.ts';
+} from '~/lib/errors';
+import { ApiTags } from '~/lib/openapi';
 import {
     errorResponse,
     jsonResponse,
     redirectResponse,
     textResponse,
-} from '../../../lib/responses.ts';
-import { createRouter } from '../../../lib/router.ts';
-import type { SacrCatalogSource } from '../../catalogs/types.ts';
-import { SacrCatalogSchema, SacrReleaseSchema } from '../../schemas.ts';
-import type { SacrRelease } from '../../schemas.ts';
+} from '~/lib/responses';
+import { createRouter } from '~/lib/router';
+import type { SacrCatalogSource } from '~/v1/catalogs/types';
+import { SacrCatalogSchema, SacrReleaseSchema } from '~/v1/schemas';
+import type { SacrRelease } from '~/v1/schemas';
 
 /*
  * Sakura Character Rig download routes, mounted at /v1/products/sakura-character-rig.

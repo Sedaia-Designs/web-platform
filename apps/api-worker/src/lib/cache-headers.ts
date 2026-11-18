@@ -1,5 +1,5 @@
 import { createMiddleware } from 'hono/factory';
-import type { AppEnv } from '../env.ts';
+import type { AppEnv } from '~/env';
 
 /** Header read by shared caches (Vercel, Cloudflare) in place of `Cache-Control`; browsers ignore it. */
 export const CDN_CACHE_CONTROL = 'CDN-Cache-Control';

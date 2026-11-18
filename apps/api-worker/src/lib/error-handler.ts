@@ -1,6 +1,6 @@
 import type { ErrorHandler, NotFoundHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import type { AppEnv } from '../env.ts';
+import type { AppEnv } from '~/env';
 import { ApiException, type ErrorResponse } from './errors.ts';
 
 export const notFoundHandler: NotFoundHandler<AppEnv> = (c) =>
