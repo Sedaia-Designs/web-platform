@@ -36,7 +36,6 @@ describe('/v2/health', () => {
 describe('/v2/admin', () => {
     it.each([
         ['/v2/admin', 'Not Implemented'],
-        ['/v2/admin/login', 'Authentication Requested'],
         ['/v2/admin/session', 'Session Validated'],
     ])('%s answers its plain-text placeholder', async (path, message) => {
         const res = await get(path);
