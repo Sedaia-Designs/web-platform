@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import type { z } from '@hono/zod-openapi';
-import { useDatabase } from '../../lib/database.ts';
+import { useDatabase } from '../../lib/database/index.ts';
 import type { AppEnv } from '../../env.ts';
 import {
     BlenderDevelopmentCatalogSchema,

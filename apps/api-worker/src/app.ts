@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import { logger } from 'hono/logger';
 import type { AppEnv } from './env.ts';
 import { publicCors } from './lib/cors.ts';
-import { closeDatabase } from './lib/database.ts';
+import { closeDatabase } from './lib/database/index.ts';
 import { errorHandler, notFoundHandler } from './lib/error-handler.ts';
 import { registerOpenApiDocument } from './lib/openapi.ts';
 import { createRouter } from './lib/router.ts';
