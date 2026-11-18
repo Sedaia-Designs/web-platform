@@ -1,7 +1,7 @@
 import { Title } from '@solidjs/meta';
 import { createSignal, Match, Show, Switch } from 'solid-js';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
-import { postLogin, postMfa, type LoginNext } from '../../api/admin';
+import { postLogin, postPasskeyLogin, type LoginNext } from '../../api/admin';
 import { createCookie } from '@sedaia/cookies';
 import { paths } from '../../router';
 import { useNavigate } from '@solidjs/router';
@@ -13,7 +13,6 @@ export default function Login() {
 
     // The current sign-in step: the password form, then whatever the API says is next
     const [step, setStep] = createSignal<'password' | LoginNext>('password');
-    const [mfaCode, setMfaCode] = createSignal<string>('');
 
     // Navigation
     const navigate = useNavigate();
@@ -26,10 +25,9 @@ export default function Login() {
     };
 
     // Step 2, Passkey Auth
-    const mfaAuth = createRequest(postMfa);
-    const mfaMessage = () => mfaAuth.data()?.authenticated;
-    const mfaError = () => {
-        const cause = mfaAuth.error();
+    const passkeyAuth = createRequest(postPasskeyLogin);
+    const passkeyError = () => {
+        const cause = passkeyAuth.error();
         return cause === undefined ? undefined : errorMessage(cause);
     };
 
@@ -50,8 +48,9 @@ export default function Login() {
     }
 
     /**
-     * Returns to the password form, for steps this panel can't complete yet. The
-     * pre-login session simply expires after five minutes.
+     * Returns to the password form, for steps this panel can't complete yet or a
+     * passkey step whose pre-login session ran out. That session simply expires
+     * after five minutes.
      *
      * @param e The submit event triggered by the "Start over" form.
      */
@@ -61,21 +60,22 @@ export default function Login() {
     }
 
     /**
-     * Handles submission of the MFA form, prevents the default submit behavior,
-     * runs MFA authentication using the current MFA code, sets the authentication
-     * cookie when the result is not authenticated, and displays an authentication alert.
+     * Runs the passkey step: fetches a challenge, opens the browser's passkey
+     * prompt and sends its answer back. Started from a button, because Safari
+     * only opens the prompt after a user gesture.
      *
-     * @param e The form submit event to handle.
-     * @return A promise that resolves when the MFA submission flow has completed.
+     * @param e The submit event triggered by the passkey form.
+     * @return A promise that resolves when the passkey sign-in has finished.
      */
-    async function submitMfa(e: SubmitEvent): Promise<void> {
+    async function submitPasskey(e: SubmitEvent): Promise<void> {
         e.preventDefault();
-        const result = await mfaAuth.run(mfaCode());
-        if (result?.authenticated) {
-            createCookie({ name: 'authenticated', value: 'true' });
-            createCookie({ name: 'username', value: 'Sakura' });
-            navigate(paths.dashboard(), { replace: true });
-        }
+        const result = await passkeyAuth.run();
+        if (!result) return;
+        // TEST STUB (AI-written, temporary): the protected layout still reads these
+        // cookies until it checks GET /v2/admin/session instead
+        createCookie({ name: 'authenticated', value: 'true' });
+        createCookie({ name: 'username', value: result.displayName });
+        navigate(paths.dashboard(), { replace: true });
     }
 
     return (
@@ -158,39 +158,27 @@ export default function Login() {
                                 </form>
                             </div>
                         </Match>
-                        {/* Placeholder until the passkey routes exist: the API's stub code check */}
                         <Match when={step() === 'check-passkey'}>
-                            <form onSubmit={submitMfa}>
-                                <div class={'text-contain'}>
-                                    <label for={'mfaCode'}>
-                                        Verification code:{' '}
-                                    </label>
-                                    <input
-                                        type={'text'}
-                                        inputmode={'numeric'}
-                                        pattern={'[0-9]{6}'}
-                                        maxlength={6}
-                                        autocomplete={'one-time-code'}
-                                        name={'mfaCode'}
-                                        id={'mfaCode'}
-                                        placeholder={'6-digit code'}
-                                        value={mfaCode()}
-                                        required={true}
-                                        onInput={(e) =>
-                                            setMfaCode(e.currentTarget.value)
-                                        }
-                                    />
-                                </div>
-
-                                <input type={'submit'} value={'Verify'} />
+                            <form onSubmit={submitPasskey}>
+                                <p>
+                                    Confirm it's you with your passkey or
+                                    security key.
+                                </p>
+                                <input
+                                    type={'submit'}
+                                    value={
+                                        passkeyAuth.pending()
+                                            ? 'Waiting for passkey…'
+                                            : 'Use passkey'
+                                    }
+                                    disabled={passkeyAuth.pending()}
+                                />
+                            </form>
+                            <form onSubmit={startOver}>
+                                <input type={'submit'} value={'Start over'} />
                             </form>
 
-                            <p role="status" aria-live="polite">
-                                <Show when={mfaMessage()}>
-                                    {(text) => text()}
-                                </Show>
-                            </p>
-                            <Show when={mfaError()}>
+                            <Show when={passkeyError()}>
                                 {(text) => <p role="alert">{text()}</p>}
                             </Show>
                         </Match>
