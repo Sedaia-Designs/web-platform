@@ -8,3 +8,4 @@ export {
     hashPassword,
     verifyPassword,
 } from './password.ts';
+export { getCookieSecret } from './secrets.ts';
