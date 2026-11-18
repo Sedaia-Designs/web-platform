@@ -10,8 +10,8 @@ login.use('*', adminAuthRateLimit);
 
 login.get('/', (c) => c.text('Authentication Requested'));
 
-// Each step is its own router, mounted under /v2/admin/login. `core.ts` adds the
-// per-IP rate limit first, so it covers every route mounted here.
+// Each step is its own router, mounted under /v2/admin/login. The rate limit above
+// is registered first, so it covers every route mounted here.
 login.route('/password', password);
 login.route('/passkey', passkey);
 
