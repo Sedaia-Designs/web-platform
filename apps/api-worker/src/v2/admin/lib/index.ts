@@ -8,6 +8,17 @@ export { getCookieSecret } from './secrets.ts';
 export { sleep, sleepLikeHash } from './timing.ts';
 export { InvalidAttempt } from './invalid.ts';
 export {
+    addMinutes,
+    earliest,
+    elevationExpiry,
+    idleExpiry,
+    lockoutExpiry,
+    preLoginExpiry,
+    secondsUntil,
+    sessionExpiry,
+    temporaryPasswordExpiry,
+} from './dates';
+export {
     clearSessionCookie,
     hashToken,
     newSessionToken,
