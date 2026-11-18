@@ -1,18 +1,22 @@
 import { createRouter } from '~/lib/router.ts';
 import {
     AuditResult,
+    getPasskey,
+    getPendingChallenge,
     getSession,
     getUser,
     getWebAuthnConfig,
     InvalidAttempt,
     listPasskeys,
     newSessionToken,
+    promoteSession,
     readSessionHash,
     requestMeta,
     Role,
     saveChallenge,
-    SessionRow,
     setSessionCookie,
+    transaction,
+    updatePasskeyCounter,
     useAdminDatabase,
     writeAudit,
 } from '~/v2/admin/lib';
@@ -20,7 +24,11 @@ import {
     IDLE_TIMEOUT_MINUTES,
     PASSKEY_BODY_MAX_BYTES,
 } from '~/v2/admin/constants.ts';
-import { generateAuthenticationOptions } from '@simplewebauthn/server';
+import {
+    type AuthenticationResponseJSON,
+    generateAuthenticationOptions,
+    verifyAuthenticationResponse,
+} from '@simplewebauthn/server';
 import { bodyLimit } from 'hono/body-limit';
 
 export const passkey = createRouter();
@@ -179,16 +187,100 @@ passkey.post(
             return new InvalidAttempt(c).respond();
         }
 
+        // AI-written: the credential id reaches the stored-key lookup, so it must
+        // be a string. verifyAuthenticationResponse checks the rest of the shape.
+        if (!('id' in credential) || typeof credential.id !== 'string') {
+            await audit('failure', null, { reason: 'malformed_request' });
+            return new InvalidAttempt(c).respond();
+        }
+        const response = credential as AuthenticationResponseJSON;
+        const credentialId = credential.id;
+
         // The token the session moves to once the passkey verifies
         const newToken = await newSessionToken();
 
-        // TODO (handwritten): verify the passkey and promote the session, then load
-        // it with getSession(db, newToken.hash, IDLE_TIMEOUT_MINUTES) in place of
-        // the `null` below. Until then this route always fails closed.
-        const session = null as SessionRow | null;
+        const challenge = await getPendingChallenge(
+            db,
+            sessionHash,
+            'password_verified',
+        );
+        if (challenge === null) {
+            await audit('failure', null, { reason: 'no_challenge' });
+            return new InvalidAttempt(c).respond();
+        }
 
-        if (!session) {
-            await audit('failure', null, { reason: 'not_implemented' });
+        // AI-written: getPasskey filters on the challenge's user, so the passkey
+        // must belong to whoever passed the password step
+        const stored = await getPasskey(db, credential.id, challenge.user_id);
+        if (stored === null) {
+            await audit('failure', challenge.user_id, {
+                reason: 'unknown_credential',
+            });
+            return new InvalidAttempt(c).respond();
+        }
+        const rp = getWebAuthnConfig(c.env);
+
+        // AI-written: verifyAuthenticationResponse throws on most failures (bad
+        // signature, wrong origin or challenge, counter going backwards). The
+        // error goes to the audit log; the client only gets InvalidAttempt.
+        let authInfo;
+        try {
+            const verify = await verifyAuthenticationResponse({
+                response,
+                expectedChallenge: challenge.pending_challenge,
+                expectedOrigin: rp.origin,
+                expectedRPID: rp.rpID,
+                credential: {
+                    id: credential.id,
+                    publicKey: new Uint8Array(stored.public_key_cose),
+                    counter: stored.sign_count,
+                    transports: stored.transports,
+                },
+                requireUserVerification: true,
+            });
+            if (!verify.verified) throw new Error('Passkey not verified');
+            authInfo = verify.authenticationInfo;
+        } catch (error) {
+            await audit('denied', challenge.user_id, {
+                reason: 'verification_failed',
+                error: error instanceof Error ? error.message : String(error),
+            });
+            return new InvalidAttempt(c).respond();
+        }
+
+        // AI-written: promote, store the counter and audit together. A null
+        // promotion means someone else used the challenge first.
+        const promoted = await transaction(db, async () => {
+            const promote = await promoteSession(
+                db,
+                sessionHash,
+                challenge.pending_challenge,
+                newToken.hash,
+            );
+            if (promote === null) return null;
+
+            await updatePasskeyCounter(db, credentialId, authInfo.newCounter);
+            await audit('success', challenge.user_id, {
+                credentialId,
+            });
+            return promote;
+        });
+        if (promoted === null) {
+            await audit('failure', challenge.user_id, {
+                reason: 'challenge_used',
+            });
+            return new InvalidAttempt(c).respond();
+        }
+
+        // AI-written: the response and cookie come from the promoted session,
+        // which has the signed-in expiry times
+        const session = await getSession(
+            db,
+            newToken.hash,
+            IDLE_TIMEOUT_MINUTES,
+        );
+        if (session === null) {
+            await audit('failure', challenge.user_id, { reason: 'no_session' });
             return new InvalidAttempt(c).respond();
         }
 
