@@ -90,6 +90,10 @@
                 font-size: 1.05rem;
                 margin: 28px 0 8px;
             }
+            h4 {
+                font-size: 0.95rem;
+                margin: 20px 0 6px;
+            }
             p,
             li {
                 max-width: 72ch;
@@ -267,6 +271,7 @@
                     <li><a href="#roles">Roles and sudo</a></li>
                     <li><a href="#order">Build order</a></li>
                     <li><a href="#decisions">Decisions made</a></li>
+                    <li><a href="#sql">SQL queries</a></li>
                 </ol>
             </nav>
 
@@ -1241,6 +1246,190 @@ NEEDS AN authenticated SESSION      → requireSession()
                         </tbody>
                     </table>
                 </div>
+            </section>
+
+            <section id="sql">
+                <h2><span class="num">11</span>SQL queries</h2>
+                <p>
+                    Every query for the flow above, against the tables in
+                    <code>database/016_admin_profiles.sql</code>. Each one goes into
+                    <code>db.query({ text, values })</code> after
+                    <code>const db = await useDatabase(c)</code>; the comment lists
+                    what <code>values</code> holds, in order. <code>closeDatabase</code>
+                    in <code>src/app.ts</code> closes the connection after the response,
+                    so routes never close it.
+                </p>
+                <p>
+                    A statement ending in <code>RETURNING</code> that comes back with
+                    no rows means the session or user didn't qualify: answer 401.
+                    Lockout numbers are placeholders until decided.
+                </p>
+                <h3>Login: <code>POST /auth/password</code></h3>
+                <h4>1. Look up the user</h4>
+                <p>Run your password hash on a dummy value when no row comes back, so response timing can't reveal which usernames exist.</p>
+                <pre><code>-- $1 username (case-insensitive)
+SELECT id, username, display_name, password_hash, role,
+       password_reset_required,
+       password_expires_at IS NOT NULL AND password_expires_at &lt;= now() AS password_expired,
+       disabled_at IS NOT NULL AS disabled,
+       locked_until IS NOT NULL AND locked_until &gt; now() AS locked
+FROM admin.users
+WHERE username = lower($1);</code></pre>
+                <h4>2. Wrong password: count it and lock if needed</h4>
+                <p>Inside <code>SET</code>, <code>failed_attempts</code> still means the old value. The lock is temporary, never permanent (section 3).</p>
+                <pre><code>-- $1 user id, $2 max attempts (e.g. 5), $3 lock minutes (e.g. 15)
+UPDATE admin.users
+SET failed_attempts = failed_attempts + 1,
+    locked_until = CASE WHEN failed_attempts + 1 &gt;= $2
+                        THEN now() + make_interval(mins =&gt; $3)
+                        ELSE locked_until END
+WHERE id = $1
+RETURNING failed_attempts, locked_until;</code></pre>
+                <h4>3. Right password: reset the counter</h4>
+                <pre><code>-- $1 user id
+UPDATE admin.users SET failed_attempts = 0, locked_until = NULL WHERE id = $1;</code></pre>
+                <h4>4. Create the pre-login session (5 minutes)</h4>
+                <p><code>stage</code> defaults to <code>'password_verified'</code>. Step 11 extends the lifetime to 4 hours once the passkey checks out.</p>
+                <pre><code>-- $1 token_hash (Buffer, 32 bytes), $2 user id, $3 ip (string or null), $4 user agent (or null)
+INSERT INTO admin.sessions (token_hash, user_id, absolute_expires_at, ip, user_agent)
+VALUES ($1, $2, now() + interval '5 minutes', $3::inet, $4);</code></pre>
+                <h4>5. Decide <code>next</code>: does the user have a passkey yet?</h4>
+                <p>With <code>password_reset_required</code> from step 1, this picks <code>"reset"</code>, <code>"enroll"</code> or <code>"passkey"</code>.</p>
+                <pre><code>-- $1 user id
+SELECT EXISTS (SELECT 1 FROM admin.passkeys WHERE user_id = $1) AS has_passkey;</code></pre>
+                <h3>Passkey: <code>/auth/passkey/options</code>, <code>/auth/passkey/verify</code></h3>
+                <h4>6. Save the challenge (every <code>options</code> route)</h4>
+                <p>Pass <code>'password_verified'</code> for login and enrollment, and <code>'authenticated'</code> for elevation. No row back means the session is invalid: 401.</p>
+                <pre><code>-- $1 token_hash, $2 challenge (base64url from @simplewebauthn), $3 stage
+UPDATE admin.sessions
+SET pending_challenge = $2
+WHERE token_hash = $1
+  AND stage = $3::admin.stage
+  AND revoked_at IS NULL
+  AND absolute_expires_at &gt; now()
+RETURNING user_id;</code></pre>
+                <h4>7. List the user's credentials (<code>allowCredentials</code>)</h4>
+                <p>For elevation, pass <code>true</code> so only device-bound keys (the YubiKey) are offered.</p>
+                <pre><code>-- $1 user id, $2 device-bound only (bool)
+SELECT credential_id, transports
+FROM admin.passkeys
+WHERE user_id = $1
+  AND (NOT $2 OR NOT backup_eligible);</code></pre>
+                <h4>8. Load the session and its challenge (every <code>verify</code> route)</h4>
+                <pre><code>-- $1 token_hash, $2 stage
+SELECT s.user_id, s.pending_challenge, u.webauthn_user_handle
+FROM admin.sessions s
+JOIN admin.users u ON u.id = s.user_id
+WHERE s.token_hash = $1
+  AND s.stage = $2::admin.stage
+  AND s.pending_challenge IS NOT NULL
+  AND s.revoked_at IS NULL
+  AND s.absolute_expires_at &gt; now()
+  AND u.disabled_at IS NULL;</code></pre>
+                <h4>9. Load the credential the browser used</h4>
+                <p>The <code>user_id</code> check stops one user's passkey from signing in another user.</p>
+                <pre><code>-- $1 credential id, $2 user id
+SELECT public_key_cose, sign_count, transports, backup_eligible
+FROM admin.passkeys
+WHERE credential_id = $1 AND user_id = $2;</code></pre>
+                <h4>10. After verifying: update the counter</h4>
+                <pre><code>-- $1 credential id, $2 new sign count
+UPDATE admin.passkeys SET sign_count = $2, last_used_at = now() WHERE credential_id = $1;</code></pre>
+                <h4>11. Promote the session and rotate the token</h4>
+                <p>Changing <code>token_hash</code> in place is the same as "new token, old row deleted" in section 6, in one atomic statement. Matching and clearing <code>pending_challenge</code> makes each challenge single-use. Set the new cookie afterwards.</p>
+                <pre><code>-- $1 old token_hash, $2 the challenge you verified against, $3 new token_hash
+UPDATE admin.sessions
+SET token_hash = $3,
+    stage = 'authenticated',
+    pending_challenge = NULL,
+    last_activity_at = now(),
+    absolute_expires_at = now() + interval '4 hours'
+WHERE token_hash = $1
+  AND stage = 'password_verified'
+  AND pending_challenge = $2
+  AND revoked_at IS NULL
+  AND absolute_expires_at &gt; now()
+RETURNING user_id, absolute_expires_at;</code></pre>
+                <h3>Account setup: <code>/auth/password/reset</code>, <code>/auth/enroll/*</code></h3>
+                <h4>12. Replace the temporary password and rotate the token</h4>
+                <p>Run both statements in one transaction: <code>BEGIN</code>, both queries, then <code>COMMIT</code> (or <code>ROLLBACK</code> if either returns no row). Both user columns change together because of the <code>users_temporary_password_expires</code> constraint.</p>
+                <pre><code>-- $1 user id, $2 new password hash
+UPDATE admin.users
+SET password_hash = $2, password_reset_required = false, password_expires_at = NULL
+WHERE id = $1 AND password_reset_required
+RETURNING id;
+
+-- $1 old token_hash, $2 new token_hash, $3 user id
+UPDATE admin.sessions
+SET token_hash = $2, absolute_expires_at = now() + interval '5 minutes'
+WHERE token_hash = $1 AND user_id = $3 AND stage = 'password_verified' AND revoked_at IS NULL
+RETURNING user_id;</code></pre>
+                <h4>13. Register the passkey (<code>/auth/enroll/verify</code>)</h4>
+                <p>After this, the enrollment counts as a passkey login, so continue with steps 10 and 11.</p>
+                <pre><code>-- $1 credential id, $2 user id, $3 public key (Buffer), $4 sign count,
+-- $5 transports (string[]), $6 backup eligible (bool), $7 nickname (or null)
+INSERT INTO admin.passkeys
+    (credential_id, user_id, public_key_cose, sign_count, transports, backup_eligible, nickname)
+VALUES ($1, $2, $3, $4, $5::text[], $6, $7);</code></pre>
+                <h3>The guard: <code>requireSession()</code></h3>
+                <h4>14. Load the session on every protected request</h4>
+                <p>Deliberately unfiltered, so the middleware can check in the order section 5 gives and revoke the row when a check fails. Put the row in <code>c.set('session', row)</code>.</p>
+                <pre><code>-- $1 token_hash, $2 idle minutes (5 to 60, default 15)
+SELECT s.user_id, u.username, u.display_name, u.role,
+       s.revoked_at IS NOT NULL AS revoked,
+       s.stage,
+       s.absolute_expires_at &lt;= now() AS expired,
+       s.last_activity_at &lt;= now() - make_interval(mins =&gt; $2) AS idle,
+       u.disabled_at IS NOT NULL AS disabled,
+       s.absolute_expires_at,
+       s.last_activity_at + make_interval(mins =&gt; $2) AS idle_expires_at,
+       s.elevated_until,
+       COALESCE(s.elevated_until &gt; now(), false) AS elevated
+FROM admin.sessions s
+JOIN admin.users u ON u.id = s.user_id
+WHERE s.token_hash = $1;</code></pre>
+                <h4>15. Record activity (<code>POST</code>, <code>PUT</code>, <code>DELETE</code> only)</h4>
+                <pre><code>-- $1 token_hash, $2 idle minutes
+UPDATE admin.sessions SET last_activity_at = now()
+WHERE token_hash = $1 AND revoked_at IS NULL
+RETURNING last_activity_at + make_interval(mins =&gt; $2) AS idle_expires_at;</code></pre>
+                <h3>Sudo, logout and housekeeping</h3>
+                <h4>16. Elevate after the YubiKey check (<code>/auth/elevate/verify</code>)</h4>
+                <p>Steps 6 to 10 come first, with stage <code>'authenticated'</code> and device-bound keys only.</p>
+                <pre><code>-- $1 token_hash, $2 the challenge you verified against
+UPDATE admin.sessions
+SET elevated_until = now() + interval '5 minutes', pending_challenge = NULL
+WHERE token_hash = $1
+  AND stage = 'authenticated'
+  AND pending_challenge = $2
+  AND revoked_at IS NULL
+RETURNING elevated_until;</code></pre>
+                <h4>17. Logout, and revoking a session the guard rejected</h4>
+                <pre><code>-- $1 token_hash
+UPDATE admin.sessions SET revoked_at = now()
+WHERE token_hash = $1 AND revoked_at IS NULL;</code></pre>
+                <h4>18. Sign out every other session (e.g. after a password change)</h4>
+                <pre><code>-- $1 user id, $2 current token_hash (stays signed in)
+UPDATE admin.sessions SET revoked_at = now()
+WHERE user_id = $1 AND revoked_at IS NULL AND token_hash &lt;&gt; $2;</code></pre>
+                <h4>19. Audit log</h4>
+                <p>The table only accepts actions shaped like <code>word.word</code>, such as <code>auth.login</code> or <code>auth.passkey_register</code>.</p>
+                <pre><code>-- $1 user id (or null), $2 username (or null), $3 action, e.g. 'auth.login',
+-- $4 'success' | 'failure' | 'denied', $5 ip, $6 user agent, $7 details object (JSON)
+INSERT INTO admin.audit_log (user_id, username, action, result, ip, user_agent, details)
+VALUES ($1, $2, $3, $4, $5::inet, $6, $7::jsonb);</code></pre>
+                <h4>20. A sudoer creates an account</h4>
+                <p><code>password_reset_required</code> defaults to true, which forces account setup on first sign-in.</p>
+                <pre><code>-- $1 username, $2 display name, $3 temporary password hash,
+-- $4 'sudoer' | 'user', $5 webauthn user handle (Buffer, 64 random bytes)
+INSERT INTO admin.users
+    (username, display_name, password_hash, role, webauthn_user_handle, password_expires_at)
+VALUES (lower($1), $2, $3, $4::admin.role, $5, now() + interval '24 hours')
+RETURNING id;</code></pre>
+                <h4>21. Cleanup (optional, from a scheduled job)</h4>
+                <pre><code>DELETE FROM admin.sessions
+WHERE absolute_expires_at &lt; now() - interval '1 day'
+   OR revoked_at &lt; now() - interval '1 day';</code></pre>
             </section>
         </div>
         <script>
