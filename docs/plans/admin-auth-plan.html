@@ -611,9 +611,15 @@
                         The Worker at <code>api.sedaia-designs.org</code> runs
                         the checks, but the RP ID and expected origin are the
                         <strong>admin app's</strong>, because that's the page
-                        calling <code>navigator.credentials</code>. Put both in
-                        wrangler <code>vars</code> (with dev values in
-                        <code>.dev.vars</code>), not in code.
+                        calling <code>navigator.credentials</code>. They are the
+                        wrangler <code>vars</code> <code>WEBAUTHN_RP_ID</code>,
+                        <code>WEBAUTHN_ORIGIN</code> and
+                        <code>WEBAUTHN_RP_NAME</code>, with dev overrides in
+                        <code>apps/api-worker/.env</code> (see
+                        <code>.env.example</code>). Read them with
+                        <code>getWebAuthnConfig(c.env)</code> from
+                        <code>~/v2/admin/lib</code>, which fails closed on a
+                        missing or mismatched value.
                     </li>
                     <li>
                         Passkeys are tied to the RP ID, so
