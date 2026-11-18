@@ -27,7 +27,7 @@ export const closeDatabase = createMiddleware<AppEnv>(async (c, next) => {
     }
 });
 
-function waitUntil(c: Context<AppEnv>, promise: Promise<unknown>) {
+export function waitUntil(c: Context<AppEnv>, promise: Promise<unknown>) {
     try {
         c.executionCtx.waitUntil(promise);
     } catch {

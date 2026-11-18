@@ -1,7 +1,7 @@
 import type { Client } from 'pg';
 import type { Context } from 'hono';
-import type { AppEnv } from '../../../env.ts';
-import { connect } from '../../../lib/database/client.ts';
+import type { AppEnv } from '~/env.ts';
+import { connect } from '~/lib/database/client.ts';
 
 export function useAdminDatabase(c: Context<AppEnv>): Promise<Client> {
     let client = c.get('dbAdmin');

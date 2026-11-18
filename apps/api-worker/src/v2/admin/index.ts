@@ -4,6 +4,7 @@
 import { allowOrigins } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
 import { submit } from './auth.ts';
+import { closeAdminDatabase } from '~/v2/admin/lib';
 
 /**
  * Credentialed CORS for the admin app only (`configureAdminOrigin()` in Kotlin): its
@@ -27,6 +28,7 @@ export const adminCors = allowOrigins({
 export const admin = createRouter();
 
 admin.use('*', adminCors);
+admin.use('*', closeAdminDatabase);
 
 admin.get('/', (c) => c.text('Not Implemented'));
 admin.get('/session', (c) => c.text('Session Validated'));
