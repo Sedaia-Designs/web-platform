@@ -72,23 +72,34 @@ passkey.post('/options', async (c) => {
         await audit('failure', null, { reason: 'no_session' });
         return new InvalidAttempt(c).respond();
     }
+    // AI-written fix: a bad session isn't a wrong password, so none of these
+    // count toward the account lockout (no `withProfile`)
     if (session.disabled || session.expired || session.revoked) {
         await audit('denied', session.user_id, { reason: 'session_invalid' });
-        return new InvalidAttempt(c).withProfile(db, session.user_id).respond();
+        return new InvalidAttempt(c).respond();
     }
-    if (session.stage != 'password_verified') {
+    if (session.stage !== 'password_verified') {
         await audit('denied', session.user_id, { reason: 'wrong_stage' });
-        return new InvalidAttempt(c).withProfile(db, session.user_id).respond();
+        return new InvalidAttempt(c).respond();
     }
 
-    // Ensure User doesn't need to reset their password
+    // Ensure User doesn't need to reset their password. A missing user fails too
     const user = await getUser(db, session.username);
-    if (user?.password_reset_required) {
+    if (!user) {
+        await audit('failure', session.user_id, { reason: 'unknown_user' });
+        return new InvalidAttempt(c).respond();
+    }
+    if (user.password_reset_required) {
         await audit('denied', user.id, { reason: 'reset_required' });
-        return new InvalidAttempt(c).withProfile(db, user.id).respond();
+        return new InvalidAttempt(c).respond();
     }
 
+    // Ensure the user has a passkey; without one they belong in enrollment
     const passkeys = await listPasskeys(db, session.user_id, false);
+    if (passkeys.length === 0) {
+        await audit('denied', session.user_id, { reason: 'no_passkeys' });
+        return new InvalidAttempt(c).respond();
+    }
 
     const rp = getWebAuthnConfig(c.env);
 
@@ -108,8 +119,11 @@ passkey.post('/options', async (c) => {
         'password_verified',
     );
 
-    if (challenge !== 'string') {
+    // AI-written fix: `saveChallenge` returns null when the session expired or
+    // changed since it was loaded; stop here instead of sending unsaved options
+    if (challenge === null) {
         await audit('denied', session.user_id, { reason: 'session_invalid' });
+        return new InvalidAttempt(c).respond();
     }
 
     await audit('success', session.user_id, {});
