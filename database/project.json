@@ -37,6 +37,14 @@
             },
             "cache": false
         },
+        "dev-seed": {
+            "executor": "nx:run-commands",
+            "dependsOn": ["dev-migrate"],
+            "options": {
+                "command": "node database/dev/seed-admin.mjs"
+            },
+            "cache": false
+        },
         "dev-down": {
             "executor": "nx:run-commands",
             "options": {

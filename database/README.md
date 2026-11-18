@@ -52,9 +52,15 @@ the admin panel), not through migrations.
 
 ```sh
 npx nx run database:dev-migrate  # start it and apply every migration
+npx nx run database:dev-seed     # also seed the admin test account (test / password)
 npx nx run database:dev-down     # stop it, keeping its data
 npx nx run database:dev-reset    # stop it and delete its data
 ```
+
+`dev-seed` creates or resets the sudoer `test` with password `password` for working
+on the admin login. Run `node database/dev/seed-admin.mjs --temporary` instead to
+give it a temporary password, which starts the account-setup flow. The script
+refuses any database that isn't on localhost.
 
 `dev-migrate` hardcodes the local connection string, so it cannot reach Neon,
 and it is safe to rerun. To point `wrangler dev` at it, set
