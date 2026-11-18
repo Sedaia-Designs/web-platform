@@ -444,16 +444,16 @@
             <section id="flow">
                 <h2><span class="num">3</span>The login flow</h2>
                 <pre><code>Browser                                   Worker (Hono)
-  │ POST /v2/admin/auth/password {u, p}     │ verify password hash → create session row
+  │ POST /v2/admin/login/password {u, p}    │ verify password hash → create session row
   │ ◄── Set-Cookie (stage=password_verified, │   with stage=password_verified, 5-min expiry
   │     5 min)  {next:"check-passkey"}       │   (or "password-reset"/"enroll-passkey": see Account setup)
-  │ POST /auth/passkey/options               │ needs a password_verified session
+  │ POST /login/passkey/options              │ needs a password_verified session
   │ ◄── request options JSON                 │ generateAuthenticationOptions({ rpID,
   │                                          │   allowCredentials: user's passkeys,
   │                                          │   userVerification: 'required' })
   │                                          │ save options.challenge on the session row
   │ navigator.credentials.get(...)           │ (YubiKey touch / Face ID)
-  │ POST /auth/passkey/verify {credential}   │ verifyAuthenticationResponse({ response,
+  │ POST /login/passkey/verify {credential}  │ verifyAuthenticationResponse({ response,
   │                                          │   expectedChallenge, expectedOrigin,
   │                                          │   expectedRPID, credential: stored row })
   │                                          │ CHECK: passkey owner == session's user
@@ -860,22 +860,22 @@
             <section id="routes">
                 <h2><span class="num">6</span>Routes and middleware</h2>
                 <p>All routes live under <code>/v2/admin</code>.</p>
-                <pre><code>PUBLIC  (adminCors + adminCsrf; /auth/* writes also pass the per-IP rate limit)
-  POST   /auth/password           {username, password}
+                <pre><code>PUBLIC  (adminCors + adminCsrf; /login/* writes also pass the per-IP rate limit)
+  POST   /login/password          {username, password}
          → 200 {next: "password-reset" | "enroll-passkey" | "check-passkey"}, plus a password_verified cookie (5 min)
          → 401 the same generic error for a wrong user or a wrong password
          → 401 "Password expired, please contact the Administrator" (only after the password verifies)
          → 413 body over 4 KB · 429 too many attempts from this IP
 
 NEEDS A password_verified SESSION   → requireStage('password_verified')
-  POST   /auth/passkey/options    → authentication options, challenge saved on the row
-  POST   /auth/passkey/verify     {credential}
+  POST   /login/passkey/options   → authentication options, challenge saved on the row
+  POST   /login/passkey/verify    {credential}
          → new token + row with stage=authenticated, old row deleted
          → 200 {user, role, idleExpiresAt, absoluteExpiresAt}
-  POST   /auth/password/reset     {newPassword}       only when password_reset_required
+  POST   /login/password/reset    {newPassword}       only when password_reset_required
          → new hash, flag cleared, new token → 200 {next: "enroll-passkey" | "check-passkey"}
-  POST   /auth/enroll/options     only when reset is done and the user has no passkeys
-  POST   /auth/enroll/verify      {credential}        inserts the passkey, then counts as a passkey login
+  POST   /login/enroll/options    only when reset is done and the user has no passkeys
+  POST   /login/enroll/verify     {credential}        inserts the passkey, then counts as a passkey login
 
 NEEDS AN authenticated SESSION      → requireSession()
   GET    /session                 → {user, role, idleExpiresAt, absoluteExpiresAt, elevatedUntil}
@@ -1155,7 +1155,7 @@ NEEDS AN authenticated SESSION      → requireSession()
                         hash string parses).
                     </li>
                     <li>
-                        <code>POST /auth/password</code>, session token and
+                        <code>POST /login/password</code>, session token and
                         cookie, <code>GET /session</code>,
                         <code>POST /logout</code>.
                     </li>
@@ -1177,7 +1177,7 @@ NEEDS AN authenticated SESSION      → requireSession()
                         Hardening: rate limiting with the Workers Rate Limiting
                         binding (a <code>ratelimits</code> entry in
                         <code>wrangler.jsonc</code>, keyed by IP for
-                        <code>/auth/*</code>), audit log, lockouts, then a
+                        <code>/login/*</code>), audit log, lockouts, then a
                         vulnerability audit pass. The binding's counts are kept
                         per Cloudflare location and are approximate, so it's a
                         coarse first filter. The per-username
@@ -1291,7 +1291,7 @@ NEEDS AN authenticated SESSION      → requireSession()
                     with no rows means the session or user didn't qualify:
                     answer 401. Lockout numbers are placeholders until decided.
                 </p>
-                <h3>Login: <code>POST /auth/password</code></h3>
+                <h3>Login: <code>POST /login/password</code></h3>
                 <h4>1. Look up the user</h4>
                 <p>
                     Run your password hash on a dummy value when no row comes
@@ -1344,8 +1344,8 @@ VALUES ($1, $2, now() + interval '5 minutes', $3::inet, $4);</code></pre>
                 <pre><code>-- $1 user id
 SELECT EXISTS (SELECT 1 FROM admin.passkeys WHERE user_id = $1) AS has_passkey;</code></pre>
                 <h3>
-                    Passkey: <code>/auth/passkey/options</code>,
-                    <code>/auth/passkey/verify</code>
+                    Passkey: <code>/login/passkey/options</code>,
+                    <code>/login/passkey/verify</code>
                 </h3>
                 <h4>
                     6. Save the challenge (every <code>options</code> route)
@@ -1424,8 +1424,8 @@ WHERE token_hash = $1
   AND absolute_expires_at &gt; now()
 RETURNING user_id, absolute_expires_at;</code></pre>
                 <h3>
-                    Account setup: <code>/auth/password/reset</code>,
-                    <code>/auth/enroll/*</code>
+                    Account setup: <code>/login/password/reset</code>,
+                    <code>/login/enroll/*</code>
                 </h3>
                 <h4>12. Replace the temporary password and rotate the token</h4>
                 <p>
@@ -1447,7 +1447,7 @@ SET token_hash = $2, absolute_expires_at = now() + interval '5 minutes'
 WHERE token_hash = $1 AND user_id = $3 AND stage = 'password_verified' AND revoked_at IS NULL
 RETURNING user_id;</code></pre>
                 <h4>
-                    13. Register the passkey (<code>/auth/enroll/verify</code>)
+                    13. Register the passkey (<code>/login/enroll/verify</code>)
                 </h4>
                 <p>
                     After this, the enrollment counts as a passkey login, so

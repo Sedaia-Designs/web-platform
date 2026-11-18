@@ -250,10 +250,10 @@
                 <h1>Passkey Routes Spec</h1>
                 <p>
                     What to write in
-                    <code>POST /v2/admin/auth/passkey/options</code> and
-                    <code>POST /v2/admin/auth/passkey/verify</code>
-                    (<code>apps/api-worker/src/v2/admin/auth.ts</code>), on top
-                    of the committed scaffolds. Checked against
+                    <code>POST /v2/admin/login/passkey/options</code> and
+                    <code>POST /v2/admin/login/passkey/verify</code>
+                    (<code>apps/api-worker/src/v2/admin/login/passkey.ts</code>),
+                    on top of the committed scaffolds. Checked against
                     <code>@simplewebauthn/server</code> 14.1.0. Every SQL helper
                     named here already exists in <code>~/v2/admin/lib</code>.
                     Written 2026-11-18. The wider design is in
@@ -263,15 +263,15 @@
 
             <nav class="toc" aria-label="Contents">
                 <ol>
-                    <li><a href="#options">POST /auth/passkey/options</a></li>
-                    <li><a href="#verify">POST /auth/passkey/verify</a></li>
+                    <li><a href="#options">POST /login/passkey/options</a></li>
+                    <li><a href="#verify">POST /login/passkey/verify</a></li>
                     <li><a href="#notes">Things to know</a></li>
                     <li><a href="#frontend">Frontend</a></li>
                 </ol>
             </nav>
 
             <section id="options">
-                <h2><span class="num">1</span>POST /auth/passkey/options</h2>
+                <h2><span class="num">1</span>POST /login/passkey/options</h2>
                 <p>
                     <strong>Goal:</strong> confirm the pre-login session belongs
                     to someone allowed to do the passkey step, then build a
@@ -361,7 +361,7 @@
             </section>
 
             <section id="verify">
-                <h2><span class="num">2</span>POST /auth/passkey/verify</h2>
+                <h2><span class="num">2</span>POST /login/passkey/verify</h2>
                 <p>
                     <strong>Goal:</strong> check the browser's answer against
                     the saved challenge and the stored key, then move the
@@ -579,7 +579,7 @@
                 <h2><span class="num">4</span>Frontend</h2>
                 <ol class="steps">
                     <li>
-                        <code>POST /v2/admin/auth/passkey/options</code> and
+                        <code>POST /v2/admin/login/passkey/options</code> and
                         read the JSON.
                     </li>
                     <li>
@@ -588,7 +588,7 @@
                         Face ID…).
                     </li>
                     <li>
-                        <code>POST /v2/admin/auth/passkey/verify</code> with
+                        <code>POST /v2/admin/login/passkey/verify</code> with
                         <code>{ credential: result }</code>. On 200, the body is
                         a <code>PasskeyResponse</code> and the signed-in cookie
                         is set.
@@ -598,7 +598,7 @@
                     Every fetch needs <code>credentials: 'include'</code>. The
                     old <code>postMfa</code> in
                     <code>apps/sedaia-admin/src/api/admin.ts</code> still posts
-                    to <code>/auth/mfa-check</code>, which no longer exists.
+                    to <code>/login/mfa-check</code>, which doesn't exist.
                 </div>
             </section>
         </div>

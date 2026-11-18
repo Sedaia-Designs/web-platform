@@ -15,7 +15,7 @@ describe('fetchAdminStatus', () => {
     it('requests the admin auth route without caching', async () => {
         const fetchMock = stubFetch(new Response('Not Implemented'));
         await fetchAdminStatus();
-        expect(fetchMock).toHaveBeenCalledWith('/v2/admin/auth', {
+        expect(fetchMock).toHaveBeenCalledWith('/v2/admin/login', {
             cache: 'no-store',
         });
     });

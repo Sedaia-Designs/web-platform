@@ -45,7 +45,7 @@
             "id": "c355e729e6374f0ca5d25020ad8a19ef",
         },
     ],
-    // Coarse per-IP filter for /v2/admin/auth/* writes. Counts are kept per Cloudflare
+    // Coarse per-IP filter for /v2/admin/login/* writes. Counts are kept per Cloudflare
     // location and are approximate; the per-account lockout in Postgres is the real one.
     "ratelimits": [
         {

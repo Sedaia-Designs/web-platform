@@ -14,10 +14,10 @@ const api = createRoutes('/v2/admin');
 
 export type AdminResponse = ApiMessage;
 
-/** GET /v2/admin/auth — the placeholder admin route used to test the plumbing. */
+/** GET /v2/admin/login — the placeholder admin route used to test the plumbing. */
 export function fetchAdminStatus(): Promise<AdminResponse> {
     // Admin data must never come from a cache
-    return fetchMessage(api('/auth'), 'Could not reach the admin API', {
+    return fetchMessage(api('/login'), 'Could not reach the admin API', {
         cache: 'no-store',
     });
 }
@@ -69,7 +69,7 @@ async function loginErrorMessage(res: Response): Promise<string> {
 }
 
 /**
- * POST /v2/admin/auth/password — the first sign-in step. On success the API sets a
+ * POST /v2/admin/login/password — the first sign-in step. On success the API sets a
  * five-minute pre-login session cookie and says which step comes next.
  *
  * @throws {LoginError} When the API refuses the attempt.
@@ -78,7 +78,7 @@ export async function postLogin(
     username: string,
     password: string,
 ): Promise<LoginResponse> {
-    const res = await fetch(api('/auth/password'), {
+    const res = await fetch(api('/login/password'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
@@ -93,7 +93,7 @@ export interface MfaResponse {
 }
 
 export function postMfa(mfaToken: string): Promise<MfaResponse> {
-    return fetchJson(api('/auth/mfa-check'), 'MFA Failed', {
+    return fetchJson(api('/login/mfa-check'), 'MFA Failed', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mfaToken }),

@@ -39,7 +39,7 @@ export async function transaction<T>(
     }
 }
 
-// Login: POST /auth/password
+// Login: POST /login/password
 
 export interface UserLogin {
     id: string;
@@ -138,7 +138,7 @@ export async function hasPasskey(db: Client, userId: string): Promise<boolean> {
     return rows[0]?.has_passkey ?? false;
 }
 
-// Passkey: /auth/passkey/*, /auth/enroll/*, /auth/elevate/*
+// Passkey: /login/passkey/*, /login/enroll/*, /auth/elevate/*
 
 /**
  * Saves a WebAuthn challenge on a live session in `stage`. Returns the session's user id,
@@ -285,7 +285,7 @@ export async function promoteSession(
     return rows[0] ?? null;
 }
 
-// Account setup: /auth/password/reset, /auth/enroll/verify
+// Account setup: /login/password/reset, /login/enroll/verify
 
 /**
  * Replaces a temporary password and moves the pre-login session to a new token, in one
