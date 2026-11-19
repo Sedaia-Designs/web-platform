@@ -31,7 +31,49 @@ export const ErrorResponseSchema = z
     });
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
 
-/** An error a route throws to answer with an `ErrorResponse`. */
+/**
+ * Represents an error raised while handling database-related operations.
+ *
+ * Captures an HTTP-compatible status, an application-specific error code,
+ * and a human-readable message. The exception can be converted into a
+ * standardized error response body for API responses.
+ *
+ * @extends Error
+ * @param status - HTTP status code associated with the error.
+ * @param code - Application-specific error code identifying the failure.
+ * @param message - Human-readable description of the error.
+ */
+export class DatabaseException extends Error {
+    readonly status: ContentfulStatusCode;
+    readonly code: ErrorCode;
+
+    constructor(
+        status: ContentfulStatusCode,
+        code: ErrorCode,
+        message: string,
+    ) {
+        super(message);
+        this.name = new.target.name;
+        this.status = status;
+        this.code = code;
+    }
+
+    toResponseBody(): ErrorResponse {
+        return { code: this.code, message: this.message };
+    }
+}
+
+/**
+ * Represents an API error that carries an HTTP status, application-specific error code, and message.
+ *
+ * ApiException is intended for errors that should be translated into structured API error responses.
+ * The response body contains the error code and message, while the status is available for response
+ * status handling.
+ *
+ * @param status - HTTP status code associated with the error.
+ * @param code - Application-specific error code identifying the failure.
+ * @param message - Human-readable description of the error.
+ */
 export class ApiException extends Error {
     readonly status: ContentfulStatusCode;
     readonly code: ErrorCode;
@@ -73,5 +115,17 @@ export class FeatureNotImplementedException extends ApiException {
 export class UpstreamServiceException extends ApiException {
     constructor(message = 'Upstream provider request failed') {
         super(502, 'upstream_error', message);
+    }
+}
+
+export class NoSessionException extends DatabaseException {
+    constructor(message = 'No Session located') {
+        super(401, 'upstream_error', message);
+    }
+}
+
+export class RevokedSessionException extends DatabaseException {
+    constructor(message = 'Session Revoked') {
+        super(401, 'invalid_request', message);
     }
 }
