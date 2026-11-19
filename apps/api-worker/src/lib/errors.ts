@@ -120,7 +120,7 @@ export class UpstreamServiceException extends ApiException {
 
 export class NoSessionException extends DatabaseException {
     constructor(message = 'No Session located') {
-        super(401, 'upstream_error', message);
+        super(401, 'invalid_request', message);
     }
 }
 
