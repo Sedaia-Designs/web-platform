@@ -47,6 +47,18 @@ export const closeAdminDatabase = createMiddleware<AppEnv>(async (c, next) => {
     }
 });
 
+/**
+ * Loads the request's admin session from its cookie and checks it is still live.
+ * It doesn't check the stage; each guard does that itself.
+ *
+ * A row that fails a check is revoked before throwing, so it can't be used again.
+ *
+ * @param c The request context.
+ * @return The admin database client, the session row and the cookie token's hash.
+ * @throws NoSessionException When there is no cookie, or it isn't shaped like a token.
+ * @throws RevokedSessionException When no row has that hash, or the row is revoked,
+ *     past its absolute expiry, idle (message `'Timed Out'`) or owned by a disabled user.
+ */
 async function retrieveSessionInfo(c: Context<AppEnv>) {
     // Stage 0: no cookie or malformed one
     const sessionHash = await readSessionHash(c);
@@ -55,7 +67,7 @@ async function retrieveSessionInfo(c: Context<AppEnv>) {
     const db = await useAdminDatabase(c);
     const session = await getSession(db, sessionHash, IDLE_TIMEOUT_MINUTES);
 
-    // Stage 0: The row is gone, revoked, passed it's absolute expiry, or the user is disabled
+    // Stage 0: The row is gone, revoked, past its absolute expiry, or the user is disabled
     if (!session || session.revoked || session.expired || session.disabled) {
         await revokeSession(db, sessionHash);
         throw new RevokedSessionException();
@@ -71,9 +83,15 @@ async function retrieveSessionInfo(c: Context<AppEnv>) {
 }
 
 /**
- * Turns a session exception from `retrieveSessionInfo` into a 401. Anything else
- * (such as a pg `DatabaseError`) is rethrown, so `errorHandler` logs it and answers
- * with a generic 500 instead of sending database details to the client.
+ * Turns a session exception from `retrieveSessionInfo` into a 401 and deletes the
+ * cookie. Anything else (such as a pg `DatabaseError`) is rethrown with the cookie
+ * kept, so `errorHandler` logs it and answers with a generic 500 instead of sending
+ * database details to the client, and a passing database fault doesn't sign anyone out.
+ *
+ * @param c The request context.
+ * @param error What the guard caught.
+ * @return The 401 response, for a session exception.
+ * @throws The error itself, for anything else.
  */
 function rejectSession(c: Context<AppEnv>, error: unknown): Promise<Response> {
     if (error instanceof DatabaseException) {
@@ -83,6 +101,17 @@ function rejectSession(c: Context<AppEnv>, error: unknown): Promise<Response> {
     throw error;
 }
 
+/**
+ * Requires a live session in `stage`, then stores it in `adminSession`. Use it for the
+ * stage 1 (`password_verified`) routes: the passkey step and account setup. Stage 2
+ * routes use {@link requireSession}, which also records activity.
+ *
+ * Answers 401 when there is no live session (revoking it and deleting the cookie), or
+ * when the session is in another stage (keeping both). Never extends the session.
+ *
+ * @param stage The stage the route requires. See `Stage` in sql.ts.
+ * @return The middleware.
+ */
 export function requireStage(stage: Stage) {
     return createMiddleware<AppEnv>(async (c, next) => {
         try {
@@ -100,6 +129,16 @@ export function requireStage(stage: Stage) {
     });
 }
 
+/**
+ * Requires a stage 2 session whose role is at least `role`, ranked user < sudoer < root.
+ * Reads the session a guard already loaded, so mount it after {@link requireSession}.
+ *
+ * Answers 401 when no session guard ran first or the session is in stage 1, and 403
+ * `'Forbidden'` when the role is too low.
+ *
+ * @param role The lowest role the route accepts; `'sudoer'` also lets root through.
+ * @return The middleware.
+ */
 export function requireRole(role: Role) {
     return createMiddleware<AppEnv>(async (c, next) => {
         const adminSession = c.get('adminSession');
@@ -125,7 +164,19 @@ export function requireRole(role: Role) {
 }
 
 /**
- * TODO: Require an active, authenticated session to perform any action.
+ * Requires a live stage 2 (`authenticated`) session, then stores it in `adminSession`.
+ * Mount it on every sub-router behind sign-in, before {@link requireRole} and
+ * {@link requireElevated}.
+ *
+ * POST, PUT and DELETE count as user activity and reset the idle timer with
+ * `touchSession`, updating `session.idle_expires_at` to match. GET never does, so
+ * polling can't keep a session alive.
+ *
+ * Answers 401 when there is no live session (revoking it and deleting the cookie),
+ * when the session is in stage 1 (keeping both), or when it was revoked while its
+ * activity was being recorded.
+ *
+ * @return The middleware.
  */
 export function requireSession() {
     return createMiddleware<AppEnv>(async (c, next) => {
@@ -155,7 +206,18 @@ export function requireSession() {
 }
 
 /**
- * TODO: Require that clients are elevated to ROOT permissions before allowing
+ * Requires a sudo step-up: a device-bound passkey check (`/auth/elevate/verify`)
+ * within the last `ELEVATION_DURATION_MINUTES`. Use it for root-level actions, after
+ * {@link requireSession} and `requireRole('sudoer')`. Root isn't exempt.
+ *
+ * Reads the database's `elevated` flag rather than comparing `elevated_until` with the
+ * Worker's clock, and never extends the elevation.
+ *
+ * Answers 401 when no session guard ran first or the session is in stage 1, and 403
+ * `'Elevation required'` when there is no current step-up, keeping the session; the
+ * client should then run the step-up and retry.
+ *
+ * @return The middleware.
  */
 export function requireElevated() {
     return createMiddleware<AppEnv>(async (c, next) => {
