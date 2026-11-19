@@ -1,5 +1,6 @@
 import type { Client } from 'pg';
 import type { Catalogs } from './v1/catalogs/types.ts';
+import type { SessionRow } from './v2/admin/lib/sql.ts';
 
 /**
  * Hono environment shared by every router.
@@ -21,5 +22,12 @@ export interface AppEnv {
         dbAdmin?: Promise<Client>;
         /** The catalog sources behind /v1, set for every request by `createApp`. */
         catalogs: Catalogs;
+        /**
+         * The admin session the guard checked, set by `requireStage` (stage 1) or
+         * `requireSession` (stage 2) before the route runs, and read by `requireRole`.
+         * `hash` is the cookie token's SHA-256 (`admin.sessions.token_hash`); `session`
+         * is the row `getSession` loaded. Unset on routes without a guard.
+         */
+        adminSession?: { hash: Uint8Array; session: SessionRow };
     };
 }
