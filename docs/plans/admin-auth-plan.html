@@ -255,7 +255,8 @@
                     Workers API (<code>apps/api-worker</code>,
                     <code>/v2/admin</code>), with PostgreSQL on Neon through
                     Hyperdrive. Written 2026-11-12; updated 2026-11-16 to
-                    replace Ktor with Hono on Cloudflare Workers.
+                    replace Ktor with Hono on Cloudflare Workers, and 2026-11-18
+                    to name the three <a href="#stages">sign-in stages</a>.
                 </p>
             </header>
 
@@ -317,8 +318,8 @@
                 <p>
                     Most auth bugs come from mixing these up. For example, a
                     route checks "is there a session?" when it should check "is
-                    there a <strong>fully authenticated</strong> session with
-                    the right role?" Keep them as separate pieces of code.
+                    there a <strong>stage 2 (Authenticated)</strong> session
+                    with the right role?" Keep them as separate pieces of code.
                 </p>
             </section>
 
@@ -413,7 +414,8 @@
                             <code>user_id</code>, <code>stage</code> (<code
                                 >password_verified</code
                             >
-                            | <code>authenticated</code>)
+                            = stage 1 | <code>authenticated</code> = stage 2;
+                            see <a href="#stages">Sign-in stages</a>)
                         </li>
                         <li>
                             <code>pending_challenge</code>: the base64url
@@ -443,11 +445,97 @@
 
             <section id="flow">
                 <h2><span class="num">3</span>The login flow</h2>
+                <h3 id="stages">Sign-in stages</h3>
+                <p>
+                    Every request is in exactly one of three
+                    <strong>stages</strong>, numbered 0 to 2. Its stage comes
+                    only from its session cookie and the row that cookie points
+                    to, never from anything the client says. The
+                    <code>admin.stage</code> enum (the <code>Stage</code> type
+                    in <code>lib/sql.ts</code>) stores stages 1 and 2; stage 0
+                    has no row.
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Stage</th>
+                                <th>Name</th>
+                                <th><code>stage</code> value</th>
+                                <th>Lifetime</th>
+                                <th>Reaches</th>
+                                <th>Guard</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>0</td>
+                                <td><strong>Signed out</strong></td>
+                                <td>(no session)</td>
+                                <td>n/a</td>
+                                <td>Public routes and the password step</td>
+                                <td>None</td>
+                            </tr>
+                            <tr>
+                                <td>1</td>
+                                <td><strong>Password Verified</strong></td>
+                                <td><code>password_verified</code></td>
+                                <td>5 minutes, never extended</td>
+                                <td>
+                                    Password reset, passkey enrollment and the
+                                    passkey step
+                                </td>
+                                <td>
+                                    <code
+                                        >requireStage('password_verified')</code
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td><strong>Authenticated</strong></td>
+                                <td><code>authenticated</code></td>
+                                <td>4 hours absolute, 15-minute idle</td>
+                                <td>Session routes and the app routes</td>
+                                <td><code>requireSession()</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <ul>
+                    <li>
+                        <strong>Stage vs step.</strong> A
+                        <strong>step</strong> is a sign-in route that moves a
+                        request between stages, or finishes account setup within
+                        one: the password step, password reset, passkey
+                        enrollment and the passkey step. Steps are named, never
+                        numbered, so "stage 1" can't be mistaken for "step 1".
+                    </li>
+                    <li>
+                        <strong
+                            >Say "stage 1 session" and "stage 2 session"</strong
+                        >, not "pre-login", "pre-auth" or "signed-in session".
+                    </li>
+                    <li>
+                        <strong>Sessions only move forward:</strong> stage 0 → 1
+                        (password step) → 2 (passkey step or passkey
+                        enrollment), each move under a new token. Revocation,
+                        logout or running out of time drops a session to stage
+                        0. Nothing moves a session from stage 2 back to stage 1,
+                        and a failed passkey attempt leaves a stage 1 session
+                        where it is.
+                    </li>
+                    <li>
+                        <strong>Not stages:</strong> account setup (the session
+                        stays in stage 1 through a password reset) and sudo
+                        elevation (a time-limited flag on a stage 2 session).
+                    </li>
+                </ul>
                 <pre><code>Browser                                   Worker (Hono)
   │ POST /v2/admin/login/password {u, p}    │ verify password hash → create session row
-  │ ◄── Set-Cookie (stage=password_verified, │   with stage=password_verified, 5-min expiry
+  │ ◄── Set-Cookie (stage 1 session,         │   with stage=password_verified (stage 1), 5-min expiry
   │     5 min)  {next:"check-passkey"}       │   (or "password-reset"/"enroll-passkey": see Account setup)
-  │ POST /login/passkey/options              │ needs a password_verified session
+  │ POST /login/passkey/options              │ needs a stage 1 session
   │ ◄── request options JSON                 │ generateAuthenticationOptions({ rpID,
   │                                          │   allowCredentials: user's passkeys,
   │                                          │   userVerification: 'required' })
@@ -457,7 +545,7 @@
   │                                          │   expectedChallenge, expectedOrigin,
   │                                          │   expectedRPID, credential: stored row })
   │                                          │ CHECK: passkey owner == session's user
-  │                                          │ delete old row, create NEW token, stage=authenticated
+  │                                          │ NEW token, stage=authenticated (stage 2)
   │ ◄── Set-Cookie (new token)  {user, role, │
   │     idleExpiresAt}                        │</code></pre>
 
@@ -594,8 +682,8 @@
                             >Issue a new token when the stage changes.</strong
                         >
                         Never "upgrade" the existing row. Otherwise, anyone who
-                        planted or saw the pre-login cookie now holds a fully
-                        authenticated session. This attack is called
+                        planted or saw the stage 1 cookie now holds a stage 2
+                        session. This attack is called
                         <em>session fixation</em>.
                     </p>
                 </div>
@@ -699,13 +787,14 @@
                         <code>webauthn_user_handle</code> bytes) /
                         <code>verifyRegistrationResponse</code> → insert the
                         passkey → this counts as the passkey step, so the
-                        session becomes <code>authenticated</code> → normal
-                        login from then on.
+                        session moves to stage 2 (<code>authenticated</code>) →
+                        normal login from then on.
                     </li>
                 </ol>
                 <p>
                     The server works out the step from the user's row every
-                    time, so there's no extra session stage: reset required →
+                    time, so account setup adds no stage: the session stays in
+                    stage 1 throughout. Reset required →
                     <code>reset</code>; no passkeys → <code>enroll</code>;
                     otherwise → <code>passkey</code>. The setup routes enforce
                     the same order, so a user can't register a passkey before
@@ -713,16 +802,16 @@
                 </p>
                 <ul>
                     <li>
-                        The whole setup has to fit in the 5-minute
-                        <code>password_verified</code> window. If that's too
-                        tight in practice, the user simply signs in again with
-                        the new password and lands on <code>enroll</code>.
+                        The whole setup has to fit in the 5-minute stage 1
+                        window. If that's too tight in practice, the user simply
+                        signs in again with the new password and lands on
+                        <code>enroll</code>.
                     </li>
                     <li>
                         A forgotten password works the same way: a sudoer sets a
                         new temporary password, which turns the flag back on.
-                        Adding a backup passkey later happens from an
-                        <code>authenticated</code> session, not from setup.
+                        Adding a backup passkey later happens from a stage 2
+                        session, not from setup.
                     </li>
                     <li>
                         <strong>The first two accounts</strong> (root and yours)
@@ -837,8 +926,8 @@
                 <ol class="steps">
                     <li>Read the cookie and hash it.</li>
                     <li>
-                        Load the row and check, in order: not revoked → stage is
-                        <code>authenticated</code> → not past
+                        Load the row and check, in order: not revoked → stage 2
+                        (<code>authenticated</code>) → not past
                         <code>absolute_expires_at</code> →
                         <code>now - last_activity_at &lt; idleTimeout</code>.
                     </li>
@@ -862,22 +951,22 @@
                 <p>All routes live under <code>/v2/admin</code>.</p>
                 <pre><code>PUBLIC  (adminCors + adminCsrf; /login/* writes also pass the per-IP rate limit)
   POST   /login/password          {username, password}
-         → 200 {next: "password-reset" | "enroll-passkey" | "check-passkey"}, plus a password_verified cookie (5 min)
+         → 200 {next: "password-reset" | "enroll-passkey" | "check-passkey"}, plus a stage 1 session cookie (5 min)
          → 401 the same generic error for a wrong user or a wrong password
          → 401 "Password expired, please contact the Administrator" (only after the password verifies)
          → 413 body over 4 KB · 429 too many attempts from this IP
 
-NEEDS A password_verified SESSION   → requireStage('password_verified')
+STAGE 1 (password_verified) SESSION → requireStage('password_verified')
   POST   /login/passkey/options   → authentication options, challenge saved on the row
   POST   /login/passkey/verify    {credential}
-         → new token + row with stage=authenticated, old row deleted
+         → new token, session moves to stage 2 (authenticated)
          → 200 {user, role, idleExpiresAt, absoluteExpiresAt}
   POST   /login/password/reset    {newPassword}       only when password_reset_required
          → new hash, flag cleared, new token → 200 {next: "enroll-passkey" | "check-passkey"}
   POST   /login/enroll/options    only when reset is done and the user has no passkeys
   POST   /login/enroll/verify     {credential}        inserts the passkey, then counts as a passkey login
 
-NEEDS AN authenticated SESSION      → requireSession()
+STAGE 2 (authenticated) SESSION     → requireSession()
   GET    /session                 → {user, role, idleExpiresAt, absoluteExpiresAt, elevatedUntil}
   POST   /session/keepalive       → bumps last_activity_at, returns the new idleExpiresAt
   POST   /logout                  → revoke row, deleteCookie, 204
@@ -956,10 +1045,9 @@ NEEDS AN authenticated SESSION      → requireSession()
                     <li>
                         <strong>Absolute lifetime: 4 hours</strong>, fixed. Set
                         <code>absolute_expires_at = created_at + 4h</code> when
-                        the authenticated session is created, and never extend
-                        it. After 4 hours you sign in again, however active
-                        you've been. The client warns 1 minute before this
-                        deadline too.
+                        the session reaches stage 2, and never extend it. After
+                        4 hours you sign in again, however active you've been.
+                        The client warns 1 minute before this deadline too.
                     </li>
                     <li>
                         <strong>What counts as activity:</strong> actively
@@ -984,8 +1072,8 @@ NEEDS AN authenticated SESSION      → requireSession()
                         so polling has to use <code>GET</code>.
                     </li>
                     <li>
-                        <strong>Client timers:</strong> every authenticated
-                        response returns <code>idleExpiresAt</code>.
+                        <strong>Client timers:</strong> every stage 2 response
+                        returns <code>idleExpiresAt</code>.
                         <ul>
                             <li>
                                 Schedule the warning modal for
@@ -1080,7 +1168,7 @@ NEEDS AN authenticated SESSION      → requireSession()
                                     drafts
                                 </td>
                                 <td>
-                                    A signed-in session, plus a confirmation
+                                    A stage 2 session, plus a confirmation
                                     prompt in the UI for deletes
                                 </td>
                             </tr>
@@ -1199,7 +1287,7 @@ NEEDS AN authenticated SESSION      → requireSession()
                         <strong>Tests as a spec:</strong> for each phase, Claude
                         can write the tests first, for example "password step
                         with an unknown user returns 401 in about the same time
-                        as a wrong password", or "a pre-auth cookie can't reach
+                        as a wrong password", or "a stage 1 cookie can't reach
                         <code>/admin/</code>". You write the code until they
                         pass, so the <code>/v2</code> code stays handwritten.
                     </p>
@@ -1282,7 +1370,8 @@ NEEDS AN authenticated SESSION      → requireSession()
                     <code>database/016_admin_profiles.sql</code>. Each one goes
                     into <code>db.query({ text, values })</code> after
                     <code>const db = await useDatabase(c)</code>; the comment
-                    lists what <code>values</code> holds, in order.
+                    lists what <code>values</code> holds, in order. The numbers
+                    below are query numbers, not sign-in steps.
                     <code>closeDatabase</code> in <code>src/app.ts</code> closes
                     the connection after the response, so routes never close it.
                 </p>
@@ -1322,11 +1411,12 @@ RETURNING failed_attempts, locked_until;</code></pre>
                 <h4>3. Right password: reset the counter</h4>
                 <pre><code>-- $1 user id
 UPDATE admin.users SET failed_attempts = 0, locked_until = NULL WHERE id = $1;</code></pre>
-                <h4>4. Create the pre-login session (5 minutes)</h4>
+                <h4>4. Create the stage 1 session (5 minutes)</h4>
                 <p>
                     <code>stage</code> defaults to
-                    <code>'password_verified'</code>. Step 11 extends the
-                    lifetime to 4 hours once the passkey checks out.
+                    <code>'password_verified'</code> (stage 1). Query 11 moves
+                    it to stage 2 and extends the lifetime to 4 hours once the
+                    passkey checks out.
                 </p>
                 <pre><code>-- $1 token_hash (Buffer, 32 bytes), $2 user id, $3 ip (string or null), $4 user agent (or null)
 INSERT INTO admin.sessions (token_hash, user_id, absolute_expires_at, ip, user_agent)
@@ -1336,7 +1426,7 @@ VALUES ($1, $2, now() + interval '5 minutes', $3::inet, $4);</code></pre>
                     yet?
                 </h4>
                 <p>
-                    With <code>password_reset_required</code> from step 1, this
+                    With <code>password_reset_required</code> from query 1, this
                     picks <code>"password-reset"</code>,
                     <code>"enroll-passkey"</code> or
                     <code>"check-passkey"</code>.
@@ -1351,9 +1441,10 @@ SELECT EXISTS (SELECT 1 FROM admin.passkeys WHERE user_id = $1) AS has_passkey;<
                     6. Save the challenge (every <code>options</code> route)
                 </h4>
                 <p>
-                    Pass <code>'password_verified'</code> for login and
-                    enrollment, and <code>'authenticated'</code> for elevation.
-                    No row back means the session is invalid: 401.
+                    Pass <code>'password_verified'</code> (stage 1) for login
+                    and enrollment, and <code>'authenticated'</code> (stage 2)
+                    for elevation. No row back means the session is invalid:
+                    401.
                 </p>
                 <pre><code>-- $1 token_hash, $2 challenge (base64url from @simplewebauthn), $3 stage
 UPDATE admin.sessions
@@ -1451,7 +1542,7 @@ RETURNING user_id;</code></pre>
                 </h4>
                 <p>
                     After this, the enrollment counts as a passkey login, so
-                    continue with steps 10 and 11.
+                    continue with queries 10 and 11.
                 </p>
                 <pre><code>-- $1 credential id, $2 user id, $3 public key (Buffer), $4 sign count,
 -- $5 transports (string[]), $6 backup eligible (bool), $7 nickname (or null)
@@ -1493,8 +1584,8 @@ RETURNING last_activity_at + make_interval(mins =&gt; $2) AS idle_expires_at;</c
                     (<code>/auth/elevate/verify</code>)
                 </h4>
                 <p>
-                    Steps 6 to 10 come first, with stage
-                    <code>'authenticated'</code> and device-bound keys only.
+                    Queries 6 to 10 come first, with stage 2
+                    (<code>'authenticated'</code>) and device-bound keys only.
                 </p>
                 <pre><code>-- $1 token_hash, $2 the challenge you verified against
 UPDATE admin.sessions

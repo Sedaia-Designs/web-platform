@@ -257,7 +257,10 @@
                     <code>@simplewebauthn/server</code> 14.1.0. Every SQL helper
                     named here already exists in <code>~/v2/admin/lib</code>.
                     Written 2026-11-18. The wider design is in
-                    <a href="admin-auth-plan.html">the admin auth plan</a>.
+                    <a href="admin-auth-plan.html">the admin auth plan</a>, and
+                    the stage numbers are defined in its
+                    <a href="admin-auth-plan.html#stages">Sign-in stages</a>
+                    section.
                 </p>
             </header>
 
@@ -273,7 +276,7 @@
             <section id="options">
                 <h2><span class="num">1</span>POST /login/passkey/options</h2>
                 <p>
-                    <strong>Goal:</strong> confirm the pre-login session belongs
+                    <strong>Goal:</strong> confirm the stage 1 session belongs
                     to someone allowed to do the passkey step, then build a
                     challenge, save it on the session and return the options.
                 </p>
@@ -301,12 +304,12 @@
                                 <code>session_invalid</code>
                             </li>
                             <li>
-                                <code>stage !== 'password_verified'</code> →
-                                <code>wrong_stage</code>
+                                <code>stage !== 'password_verified'</code> (not
+                                stage 1) → <code>wrong_stage</code>
                             </li>
                         </ul>
-                        Ignore <code>idle</code>, which only applies to
-                        signed-in sessions.
+                        Ignore <code>idle</code>, which only applies to stage 2
+                        sessions.
                     </li>
                     <li>
                         <strong>Load the user:</strong>
@@ -352,11 +355,11 @@
   userVerification: 'required',
 })</code></pre>
                 <div class="callout warn">
-                    <strong>Step 2 matters.</strong> Without it, someone who
-                    knows a temporary password and owns a passkey could call
-                    this route directly and skip the mandatory reset.
-                    <code>/verify</code> only works with a challenge saved here,
-                    so this one check covers both routes.
+                    <strong>Item 2 (the reset check) matters.</strong> Without
+                    it, someone who knows a temporary password and owns a
+                    passkey could call this route directly and skip the
+                    mandatory reset. <code>/verify</code> only works with a
+                    challenge saved here, so this one check covers both routes.
                 </div>
             </section>
 
@@ -365,7 +368,8 @@
                 <p>
                     <strong>Goal:</strong> check the browser's answer against
                     the saved challenge and the stored key, then move the
-                    session to <code>authenticated</code> under the new token.
+                    session from stage 1 to stage 2 (<code>authenticated</code>)
+                    under the new token.
                 </p>
                 <p>
                     Already in the scaffold: the body limit,
@@ -487,7 +491,10 @@
 })
 // → { verified, authenticationInfo: { newCounter, credentialDeviceType, credentialBackedUp, … } }</code></pre>
                 <div class="callout warn">
-                    <strong>Step 3 is the critical check.</strong>
+                    <strong
+                        >Item 3 (the ownership check) is the critical
+                        one.</strong
+                    >
                     <code>getPasskey</code> filters on <code>user_id</code>, so
                     the passkey must belong to the same user who passed the
                     password step. Without it, someone with user A's password
@@ -590,8 +597,8 @@
                     <li>
                         <code>POST /v2/admin/login/passkey/verify</code> with
                         <code>{ credential: result }</code>. On 200, the body is
-                        a <code>PasskeyResponse</code> and the signed-in cookie
-                        is set.
+                        a <code>PasskeyResponse</code> and the stage 2 session
+                        cookie is set.
                     </li>
                 </ol>
                 <div class="callout">
