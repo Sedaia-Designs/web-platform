@@ -49,14 +49,6 @@ admin.route('/login', login);
  * AI-written, at the user's request: the routes still to build, from
  * docs/plans/admin-auth-plan.html (section 6, "Routes and middleware").
  *
- * Middleware (lib/middleware.ts), one check each, applied per sub-router:
- *   TODO: requireStage(stage)  - a live session in `stage`; used for stage 1
- *                                 ('password_verified'). See `Stage` in lib/sql.ts
- *   TODO: requireSession()     - a stage 2 session; revoke on idle, expiry,
- *                                 revocation or a disabled user (getSession)
- *   TODO: requireRole(level)   - root / sudoer / user
- *   TODO: requireElevated()    - a passkey step-up within the last 5 minutes
- *
  * Account setup (login/), behind requireStage('password_verified'):
  *   TODO: POST /login/password/reset  {newPassword} - only while password_reset_required;
  *         replaceTemporaryPassword, then {next: 'enroll-passkey' | 'check-passkey'}

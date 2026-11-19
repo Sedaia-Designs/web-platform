@@ -1,8 +1,13 @@
 export { useAdminDatabase, requestMeta } from './client.ts';
 export * from './sql.ts';
-export { closeAdminDatabase } from './middleware.ts';
+export {
+    closeAdminDatabase,
+    requireElevated,
+    requireRole,
+    requireSession,
+    requireStage,
+} from './middleware.ts';
 export { checkPassword, hashPassword, verifyPassword } from './password.ts';
-// Re-exported so routes can keep importing the length limits from the lib.
 export {
     PASSWORD_MAX_LENGTH,
     PASSWORD_MIN_LENGTH,
