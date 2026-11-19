@@ -1,0 +1,412 @@
+// AI-written at the user's request: specs for the admin session guards.
+import { Hono, type MiddlewareHandler } from 'hono';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppEnv } from '~/env';
+import { errorHandler } from '~/lib/error-handler.ts';
+import {
+    IDLE_TIMEOUT_MINUTES,
+    SESSION_COOKIE_NAME,
+} from '~/v2/admin/constants.ts';
+import { useAdminDatabase } from './client.ts';
+import {
+    requireElevated,
+    requireRole,
+    requireSession,
+    requireStage,
+} from './middleware.ts';
+import {
+    getSession,
+    revokeSession,
+    touchSession,
+    type Role,
+    type SessionRow,
+    type Stage,
+} from './sql.ts';
+import { newSessionToken } from './tokens.ts';
+
+vi.mock('./client.ts', () => ({ useAdminDatabase: vi.fn() }));
+vi.mock('./sql.ts', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./sql.ts')>()),
+    getSession: vi.fn(),
+    revokeSession: vi.fn(),
+    touchSession: vi.fn(),
+}));
+
+const db = { fake: 'client' };
+const env = {} as Env;
+const COOKIE = `__Host-${SESSION_COOKIE_NAME}`;
+
+let token: string;
+let hash: Uint8Array;
+/** What the route behind the guards saw in `adminSession`, or `null` if it never ran. */
+let seen: AppEnv['Variables']['adminSession'] | null;
+
+beforeEach(async () => {
+    // Reset, not just clear, so one test's mocked row can't leak into the next.
+    vi.resetAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(useAdminDatabase).mockResolvedValue(db as never);
+    vi.mocked(revokeSession).mockResolvedValue(undefined);
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(touchSession).mockResolvedValue(null);
+    ({ token, hash } = await newSessionToken());
+    seen = null;
+});
+
+/** A live, stage 2, non-elevated sudoer session. */
+function row(overrides: Partial<SessionRow> = {}): SessionRow {
+    return {
+        user_id: '11111111-1111-1111-1111-111111111111',
+        username: 'sakura',
+        display_name: 'Sakura',
+        role: 'sudoer',
+        revoked: false,
+        stage: 'authenticated',
+        expired: false,
+        idle: false,
+        disabled: false,
+        absolute_expires_at: new Date(Date.now() + 4 * 60 * 60_000),
+        idle_expires_at: new Date(Date.now() + 15 * 60_000),
+        elevated_until: null,
+        elevated: false,
+        ...overrides,
+    };
+}
+
+/** Makes `getSession` return this row (or no row) for the request. */
+function givenSession(session: SessionRow | null) {
+    vi.mocked(getSession).mockResolvedValue(session);
+}
+
+/** Stands in for a session guard that already ran, for the guards that only read it. */
+function preset(session: SessionRow): MiddlewareHandler<AppEnv> {
+    return async (c, next) => {
+        c.set('adminSession', { hash, session });
+        await next();
+    };
+}
+
+/** An app with `guards` in front of every route, recording what the route saw. */
+function appWith(...guards: MiddlewareHandler<AppEnv>[]) {
+    const app = new Hono<AppEnv>();
+    app.onError(errorHandler);
+    // Hono's overloads can't type a spread, so mount each guard in order instead.
+    for (const guard of guards) app.use('/x', guard);
+    app.all('/x', (c) => {
+        seen = c.get('adminSession');
+        return c.json({ ok: true });
+    });
+    return app;
+}
+
+function send(
+    app: Hono<AppEnv>,
+    {
+        method = 'GET',
+        cookie = token,
+    }: { method?: string; cookie?: string | null } = {},
+) {
+    const headers: Record<string, string> = {};
+    if (cookie !== null) headers.Cookie = `${COOKIE}=${cookie}`;
+    return app.request('/x', { method, headers }, env);
+}
+
+/** True when the response deletes the session cookie. */
+function clearsCookie(res: Response): boolean {
+    const header = res.headers.get('Set-Cookie') ?? '';
+    return header.startsWith(`${COOKIE}=;`) && /Max-Age=0/i.test(header);
+}
+
+/** Specs every guard that loads the session from the cookie must meet. */
+function describeSessionLoading(
+    guard: () => MiddlewareHandler<AppEnv>,
+    validSession: () => SessionRow,
+) {
+    describe('stage 0: no usable session', () => {
+        it('answers 401 without a cookie, before touching the database', async () => {
+            const res = await send(appWith(guard()), { cookie: null });
+            expect(res.status).toBe(401);
+            expect(getSession).not.toHaveBeenCalled();
+            expect(seen).toBeNull();
+        });
+
+        it('answers 401 for a malformed cookie, before touching the database', async () => {
+            const res = await send(appWith(guard()), { cookie: 'not-a-token' });
+            expect(res.status).toBe(401);
+            expect(getSession).not.toHaveBeenCalled();
+        });
+
+        it('looks the session up by the hash of the cookie token', async () => {
+            givenSession(validSession());
+            await send(appWith(guard()));
+            expect(getSession).toHaveBeenCalledWith(
+                db,
+                hash,
+                IDLE_TIMEOUT_MINUTES,
+            );
+        });
+
+        it('answers 401 when no row has that hash', async () => {
+            givenSession(null);
+            const res = await send(appWith(guard()));
+            expect(res.status).toBe(401);
+            expect(seen).toBeNull();
+        });
+
+        it.each([
+            ['revoked', { revoked: true }],
+            ['past its absolute expiry', { expired: true }],
+            ['owned by a disabled user', { disabled: true }],
+            ['idle', { idle: true }],
+        ])(
+            'answers 401 and revokes the row when it is %s',
+            async (_, flags) => {
+                givenSession({ ...validSession(), ...flags });
+                const res = await send(appWith(guard()));
+                expect(res.status).toBe(401);
+                expect(revokeSession).toHaveBeenCalledWith(db, hash);
+                expect(seen).toBeNull();
+            },
+        );
+
+        it("answers 'Timed Out' for an idle session", async () => {
+            givenSession({ ...validSession(), idle: true });
+            const res = await send(appWith(guard()));
+            expect(await res.json()).toEqual({ error: 'Timed Out' });
+        });
+
+        it('deletes the cookie when it rejects the session', async () => {
+            givenSession({ ...validSession(), revoked: true });
+            const res = await send(appWith(guard()));
+            expect(clearsCookie(res)).toBe(true);
+        });
+    });
+
+    it('answers a generic 500, without database details, when the query fails', async () => {
+        vi.mocked(getSession).mockRejectedValue(
+            new Error('relation "admin.sessions" does not exist'),
+        );
+        const res = await send(appWith(guard()));
+        expect(res.status).toBe(500);
+        expect(await res.text()).not.toContain('admin.sessions');
+    });
+
+    it('lets errors thrown by the route through instead of answering 401', async () => {
+        givenSession(validSession());
+        const app = new Hono<AppEnv>();
+        app.onError(errorHandler);
+        app.get('/x', guard(), () => {
+            throw new Error('route failed');
+        });
+        const res = await app.request(
+            '/x',
+            { headers: { Cookie: `${COOKIE}=${token}` } },
+            env,
+        );
+        expect(res.status).toBe(500);
+    });
+}
+
+describe('requireStage', () => {
+    const stage1 = () => row({ stage: 'password_verified' });
+
+    describeSessionLoading(() => requireStage('password_verified'), stage1);
+
+    it.each<[Stage, Stage]>([
+        ['password_verified', 'authenticated'],
+        ['authenticated', 'password_verified'],
+    ])(
+        "answers 401 for a %s route given a session in '%s', without revoking it",
+        async (required, actual) => {
+            givenSession(row({ stage: actual }));
+            const res = await send(appWith(requireStage(required)));
+            expect(res.status).toBe(401);
+            expect(revokeSession).not.toHaveBeenCalled();
+            expect(clearsCookie(res)).toBe(false);
+            expect(seen).toBeNull();
+        },
+    );
+
+    it('runs the route with the hash and row in adminSession', async () => {
+        const session = stage1();
+        givenSession(session);
+        const res = await send(appWith(requireStage('password_verified')));
+        expect(res.status).toBe(200);
+        expect(seen).toEqual({ hash, session });
+    });
+
+    it.each(['POST', 'PUT', 'DELETE'])(
+        'never extends a stage 1 session, even on %s',
+        async (method) => {
+            givenSession(stage1());
+            await send(appWith(requireStage('password_verified')), { method });
+            expect(touchSession).not.toHaveBeenCalled();
+        },
+    );
+});
+
+describe('requireSession', () => {
+    describeSessionLoading(
+        () => requireSession(),
+        () => row(),
+    );
+
+    it('answers 401 for a stage 1 session, without revoking it', async () => {
+        givenSession(row({ stage: 'password_verified' }));
+        const res = await send(appWith(requireSession()));
+        expect(res.status).toBe(401);
+        expect(revokeSession).not.toHaveBeenCalled();
+        expect(seen).toBeNull();
+    });
+
+    it('runs the route with the hash and row in adminSession', async () => {
+        const session = row();
+        givenSession(session);
+        const res = await send(appWith(requireSession()));
+        expect(res.status).toBe(200);
+        expect(seen).toEqual({ hash, session });
+    });
+
+    it.each(['GET', 'HEAD'])('never records activity on %s', async (method) => {
+        givenSession(row());
+        await send(appWith(requireSession()), { method });
+        expect(touchSession).not.toHaveBeenCalled();
+    });
+
+    it.each(['POST', 'PUT', 'DELETE'])(
+        'records activity on %s and exposes the new idle expiry',
+        async (method) => {
+            const renewed = new Date(Date.now() + 15 * 60_000 + 1);
+            givenSession(row());
+            vi.mocked(touchSession).mockResolvedValue(renewed);
+            const res = await send(appWith(requireSession()), { method });
+            expect(res.status).toBe(200);
+            expect(touchSession).toHaveBeenCalledWith(
+                db,
+                hash,
+                IDLE_TIMEOUT_MINUTES,
+            );
+            expect(seen?.session.idle_expires_at).toEqual(renewed);
+        },
+    );
+
+    it('answers 401 when the session is revoked while recording activity', async () => {
+        givenSession(row());
+        vi.mocked(touchSession).mockResolvedValue(null);
+        const res = await send(appWith(requireSession()), { method: 'POST' });
+        expect(res.status).toBe(401);
+        expect(seen).toBeNull();
+    });
+});
+
+describe('requireRole', () => {
+    it('answers 401 when no session guard ran before it', async () => {
+        const res = await send(appWith(requireRole('user')));
+        expect(res.status).toBe(401);
+        expect(seen).toBeNull();
+    });
+
+    it('answers 401 for a stage 1 session, whatever its role', async () => {
+        const session = row({ stage: 'password_verified', role: 'root' });
+        const res = await send(appWith(preset(session), requireRole('user')));
+        expect(res.status).toBe(401);
+        expect(seen).toBeNull();
+    });
+
+    it.each<[Role, Role]>([
+        ['user', 'user'],
+        ['sudoer', 'user'],
+        ['sudoer', 'sudoer'],
+        ['root', 'sudoer'],
+        ['root', 'root'],
+    ])('lets a %s through a %s route', async (actual, required) => {
+        const session = row({ role: actual });
+        const res = await send(appWith(preset(session), requireRole(required)));
+        expect(res.status).toBe(200);
+        expect(seen?.session).toBe(session);
+    });
+
+    it.each<[Role, Role]>([
+        ['user', 'sudoer'],
+        ['user', 'root'],
+        ['sudoer', 'root'],
+    ])(
+        "answers 403 'Forbidden' to a %s on a %s route",
+        async (actual, required) => {
+            const res = await send(
+                appWith(preset(row({ role: actual })), requireRole(required)),
+            );
+            expect(res.status).toBe(403);
+            expect(await res.json()).toEqual({ error: 'Forbidden' });
+            expect(seen).toBeNull();
+        },
+    );
+
+    it('reads the session already loaded instead of querying again', async () => {
+        await send(appWith(preset(row()), requireRole('sudoer')));
+        expect(getSession).not.toHaveBeenCalled();
+    });
+});
+
+describe('requireElevated', () => {
+    /** The real chain: requireSession loads the row, then requireElevated reads it. */
+    const chain = () =>
+        appWith(requireSession(), requireRole('sudoer'), requireElevated());
+
+    it('answers 401 when no session guard ran before it', async () => {
+        const res = await send(appWith(requireElevated()), { cookie: null });
+        expect(res.status).toBe(401);
+        expect(seen).toBeNull();
+    });
+
+    it('answers 401 for a stage 1 session, even if elevated', async () => {
+        const session = row({ stage: 'password_verified', elevated: true });
+        const res = await send(appWith(preset(session), requireElevated()));
+        expect(res.status).toBe(401);
+        expect(seen).toBeNull();
+    });
+
+    it('lets an elevated session through', async () => {
+        givenSession(row({ elevated: true }));
+        const res = await send(chain());
+        expect(res.status).toBe(200);
+    });
+
+    it("answers 403 'Elevation required' to a session without a step-up", async () => {
+        givenSession(row({ elevated: false }));
+        const res = await send(chain());
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: 'Elevation required' });
+        expect(seen).toBeNull();
+    });
+
+    it('does not exempt root from the step-up', async () => {
+        givenSession(row({ role: 'root', elevated: false }));
+        const res = await send(chain());
+        expect(res.status).toBe(403);
+    });
+
+    it('keeps the session and cookie when it answers 403', async () => {
+        givenSession(row({ elevated: false }));
+        const res = await send(chain());
+        expect(revokeSession).not.toHaveBeenCalled();
+        expect(clearsCookie(res)).toBe(false);
+    });
+
+    it("trusts the database's elevated flag over the Worker's clock", async () => {
+        givenSession(
+            row({
+                elevated: true,
+                elevated_until: new Date(Date.now() - 60_000),
+            }),
+        );
+        const res = await send(chain());
+        expect(res.status).toBe(200);
+    });
+
+    it('reads the session already loaded instead of querying again', async () => {
+        givenSession(row({ elevated: true }));
+        await send(chain());
+        expect(getSession).toHaveBeenCalledTimes(1);
+    });
+});
