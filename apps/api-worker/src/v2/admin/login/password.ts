@@ -1,3 +1,4 @@
+// region Imports
 import {
     PASSWORD_BODY_MAX_BYTES,
     PASSWORD_MAX_LENGTH,
@@ -5,15 +6,20 @@ import {
 import { bodyLimit } from 'hono/body-limit';
 import {
     Audit,
+    checkPassword,
     createSession,
     getUser,
+    hashPassword,
     hasPasskey,
     InvalidAttempt,
     newSessionToken,
     preLoginExpiry,
     readSessionHash,
+    replaceTemporaryPassword,
     requestMeta,
+    requireStage,
     resetFailedLogins,
+    revokeOtherSessions,
     revokeSession,
     setSessionCookie,
     transaction,
@@ -21,18 +27,22 @@ import {
     verifyPassword,
 } from '~/v2/admin/lib';
 import { createRouter } from '~/lib/router.ts';
+// endregion
 
 export const password = createRouter();
 
-// Username & Password Challenge
+// region Username & Password Challenge
 password.post(
+    // region Params
     '/',
     // AI-written: refuse oversized bodies before parsing them
     bodyLimit({
         maxSize: PASSWORD_BODY_MAX_BYTES,
         onError: (c) => c.json({ error: 'Request too large' }, 413),
     }),
+    // endregion
     async (c) => {
+        // region Request Info
         // Extract constants from the request. A body that isn't a JSON object
         // (invalid, `null`, a number…) counts as having no fields.
         const body: unknown = await c.req.json().catch(() => null);
@@ -43,7 +53,8 @@ password.post(
 
         // Open the database first: every attempt is audit-logged, even malformed ones
         const db = await useAdminDatabase(c);
-
+        // endregion
+        // region Audit Setup
         // Records this attempt as `auth.login`, under whatever username was typed
         const audit = new Audit({
             db,
@@ -52,7 +63,8 @@ password.post(
             ip: metadata.ip,
             userAgent: metadata.userAgent,
         });
-
+        // endregion
+        // region Validate Request
         // Ensure username and password are strings
         if (typeof username !== 'string' || typeof password !== 'string') {
             return audit.fail(
@@ -70,7 +82,8 @@ password.post(
                 { reason: 'password_too_long' },
             );
         }
-
+        // endregion
+        // region Load User
         // Retrieve User Profile
         const user = await getUser(db, username);
 
@@ -103,7 +116,8 @@ password.post(
                 { reason: 'disabled' },
             );
         }
-
+        // endregion
+        // region Verify Password
         // Verify password
         const validPassword = await verifyPassword(
             password,
@@ -129,7 +143,8 @@ password.post(
                 { reason: 'password_expired' },
             );
         }
-
+        // endregion
+        // region Create Session
         const previousSession = await readSessionHash(c);
         const tokenHash = await newSessionToken();
 
@@ -168,5 +183,139 @@ password.post(
 
         setSessionCookie(c, tokenHash.token, preLoginExpiry());
         return c.json({ next });
+        // endregion
     },
 );
+// endregion
+
+// region Reset
+password.post(
+    // region Params
+    '/reset',
+    requireStage('password_verified'),
+    bodyLimit({
+        maxSize: PASSWORD_BODY_MAX_BYTES,
+        onError: (c) => c.json({ error: 'Request too large' }, 413),
+    }),
+    // endregion
+    async (c) => {
+        // region SessionInfo
+        const { session, hash } = c.get('adminSession')!;
+
+        // AI-written: the client requireStage already opened, and the request's IP and user agent
+        const db = await useAdminDatabase(c);
+        const metadata = requestMeta(c);
+
+        const body: unknown = await c.req.json().catch(() => null);
+        // endregion
+        // region Audit Setup
+        // Records this attempt as `auth.password.reset`, under the session's user
+        // rather than anything in the body
+        const audit = new Audit({
+            db,
+            userId: session.user_id,
+            username: session.username,
+            action: 'auth.password.reset',
+            ip: metadata.ip,
+            userAgent: metadata.userAgent,
+        });
+        // endregion
+        // region Set New Password
+        const { newPassword } = (
+            typeof body === 'object' && body !== null ? body : {}
+        ) as { newPassword?: unknown };
+
+        if (typeof newPassword !== 'string') {
+            return audit.fail(
+                'failure',
+                new InvalidAttempt(c, 'Malformed request', 400),
+                { reason: 'malformed_request' },
+            );
+        }
+        // endregion
+        // region Load User
+        const user = await getUser(db, session.username);
+        if (!user) {
+            return audit.fail('failure', new InvalidAttempt(c), {
+                reason: 'unknown_user',
+            });
+        }
+        if (!user.password_reset_required) {
+            return audit.fail('denied', new InvalidAttempt(c), {
+                reason: 'reset_not_required',
+            });
+        }
+        if (user.password_expired) {
+            return audit.fail(
+                'denied',
+                new InvalidAttempt(
+                    c,
+                    'Password expired, please contact the Administrator',
+                ),
+                {
+                    reason: 'password_expired',
+                },
+            );
+        }
+        // endregion
+        // region Verify Password
+        if (!checkPassword(newPassword)) {
+            return audit.fail(
+                'failure',
+                new InvalidAttempt(
+                    c,
+                    'Password must be 8 to 64 characters',
+                    400,
+                ),
+                {
+                    reason: 'password_rejected',
+                },
+            );
+        }
+
+        if (await verifyPassword(newPassword, user.password_hash)) {
+            return audit.fail(
+                'failure',
+                new InvalidAttempt(c, 'Choose a different password', 400),
+                {
+                    reason: 'same_password',
+                },
+            );
+        }
+        // endregion
+        // region Replace Password
+        const passwordHash = await hashPassword(newPassword);
+        const newToken = await newSessionToken();
+
+        const tempReplace = await replaceTemporaryPassword(
+            db,
+            user.id,
+            passwordHash,
+            hash,
+            newToken.hash,
+        );
+
+        if (!tempReplace) {
+            return audit.fail('denied', new InvalidAttempt(c), {
+                reason: 'session_invalid',
+            });
+        }
+
+        const revokedSessions = await revokeOtherSessions(
+            db,
+            user.id,
+            newToken.hash,
+        );
+
+        const hasPasskeys = await hasPasskey(db, user.id);
+        const next: 'enroll-passkey' | 'check-passkey' = hasPasskeys
+            ? 'check-passkey'
+            : 'enroll-passkey';
+        await audit.success({ next, revokedSessions });
+
+        setSessionCookie(c, newToken.token, preLoginExpiry());
+        return c.json({ next });
+        // endregion
+    },
+);
+// endregion
