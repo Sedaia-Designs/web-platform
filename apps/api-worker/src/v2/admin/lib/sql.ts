@@ -104,6 +104,7 @@ export interface UserLogin {
     password_expired: boolean;
     disabled: boolean;
     locked: boolean;
+    webauthn_user_handle: Buffer;
 }
 
 /** Looks up a user by username (case-insensitive). `null` when there is no such user. */
@@ -116,7 +117,9 @@ export async function getUser(
                       password_reset_required,
                       password_expires_at IS NOT NULL AND password_expires_at <= now() AS password_expired,
                       disabled_at IS NOT NULL AS disabled,
-                      locked_until IS NOT NULL AND locked_until > now() AS locked
+                      locked_until IS NOT NULL AND locked_until > now() AS locked, 
+                      webauthn_user_handle
+
                FROM admin.users
                WHERE username = lower($1)`,
         values: [username],

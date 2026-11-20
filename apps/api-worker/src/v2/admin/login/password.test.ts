@@ -1,4 +1,5 @@
 // AI-written at the user's request: specs for POST /v2/admin/login/password/reset.
+import { Buffer } from 'node:buffer';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppEnv } from '~/env';
@@ -102,6 +103,7 @@ function user(overrides: Partial<UserLogin> = {}): UserLogin {
         password_expired: false,
         disabled: false,
         locked: false,
+        webauthn_user_handle: Buffer.alloc(64, 7),
         ...overrides,
     };
 }

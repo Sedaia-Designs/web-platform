@@ -57,7 +57,6 @@ admin.route('/login', login);
  * docs/plans/admin-auth-plan.html (section 6, "Routes and middleware").
  *
  * Account setup (login/), behind requireStage('password_verified'):
- *   TODO: POST /login/enroll/options  - only once the reset is done and the user has no passkeys
  *   TODO: POST /login/enroll/verify   {credential} - insertPasskey, then sign in as
  *         /login/passkey/verify does
  *
