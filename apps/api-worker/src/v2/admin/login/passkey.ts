@@ -1,6 +1,6 @@
 import { createRouter } from '~/lib/router.ts';
 import {
-    AuditResult,
+    Audit,
     getPasskey,
     getPendingChallenge,
     getSession,
@@ -18,7 +18,6 @@ import {
     transaction,
     updatePasskeyCounter,
     useAdminDatabase,
-    writeAudit,
 } from '~/v2/admin/lib';
 import {
     IDLE_TIMEOUT_MINUTES,
@@ -52,61 +51,64 @@ passkey.post('/options', async (c) => {
     // Open the database first: every attempt is audit-logged
     const db = await useAdminDatabase(c);
 
-    // AI-written: records this request as `auth.passkey.options` in the audit log
-    const audit = (
-        result: AuditResult,
-        userId: string | null,
-        details: Record<string, unknown>,
-    ) =>
-        writeAudit(db, {
-            userId,
-            username: null,
-            action: 'auth.passkey.options',
-            result,
-            ip: metadata.ip,
-            userAgent: metadata.userAgent,
-            details,
-        });
+    // Records this request as `auth.passkey.options`; the user is set once it is known
+    const audit = new Audit({
+        db,
+        action: 'auth.passkey.options',
+        ip: metadata.ip,
+        userAgent: metadata.userAgent,
+    });
 
     // Ensure there is a session cookie; without one the request is in stage 0
     if (!sessionHash) {
-        await audit('failure', null, { reason: 'no_session' });
-        return new InvalidAttempt(c).respond();
+        return audit.fail('failure', new InvalidAttempt(c), {
+            reason: 'no_session',
+        });
     }
 
     // Load and verify session details
     const session = await getSession(db, sessionHash, IDLE_TIMEOUT_MINUTES);
     if (session === null) {
-        await audit('failure', null, { reason: 'no_session' });
-        return new InvalidAttempt(c).respond();
+        return audit.fail('failure', new InvalidAttempt(c), {
+            reason: 'no_session',
+        });
     }
+
+    // Every entry from here on belongs to the session's user
+    audit.setUserId(session.user_id);
+
     // AI-written fix: a bad session isn't a wrong password, so none of these
     // count toward the account lockout (no `withProfile`)
     if (session.disabled || session.expired || session.revoked) {
-        await audit('denied', session.user_id, { reason: 'session_invalid' });
-        return new InvalidAttempt(c).respond();
+        return audit.fail('denied', new InvalidAttempt(c), {
+            reason: 'session_invalid',
+        });
     }
     if (session.stage !== 'password_verified') {
-        await audit('denied', session.user_id, { reason: 'wrong_stage' });
-        return new InvalidAttempt(c).respond();
+        return audit.fail('denied', new InvalidAttempt(c), {
+            reason: 'wrong_stage',
+        });
     }
 
     // Ensure User doesn't need to reset their password. A missing user fails too
     const user = await getUser(db, session.username);
     if (!user) {
-        await audit('failure', session.user_id, { reason: 'unknown_user' });
-        return new InvalidAttempt(c).respond();
+        return audit.fail('failure', new InvalidAttempt(c), {
+            reason: 'unknown_user',
+        });
     }
     if (user.password_reset_required) {
-        await audit('denied', user.id, { reason: 'reset_required' });
-        return new InvalidAttempt(c).respond();
+        return audit.fail('denied', new InvalidAttempt(c), {
+            reason: 'reset_required',
+        });
     }
 
     // Ensure the user has a passkey; without one they belong in enrollment
     const passkeys = await listPasskeys(db, session.user_id, false);
     if (passkeys.length === 0) {
-        await audit('denied', session.user_id, { reason: 'no_passkeys' });
-        return new InvalidAttempt(c).respond();
+        return audit.fail('denied', new InvalidAttempt(c), {
+            reason: 'no_passkeys',
+        });
     }
 
     const rp = getWebAuthnConfig(c.env);
@@ -130,11 +132,12 @@ passkey.post('/options', async (c) => {
     // AI-written fix: `saveChallenge` returns null when the session expired or
     // changed since it was loaded; stop here instead of sending unsaved options
     if (challenge === null) {
-        await audit('denied', session.user_id, { reason: 'session_invalid' });
-        return new InvalidAttempt(c).respond();
+        return audit.fail('denied', new InvalidAttempt(c), {
+            reason: 'session_invalid',
+        });
     }
 
-    await audit('success', session.user_id, {});
+    await audit.success();
     return c.json(options);
 });
 
@@ -159,39 +162,34 @@ passkey.post(
         // Open the database first: every attempt is audit-logged, even malformed ones
         const db = await useAdminDatabase(c);
 
-        // AI-written: records this attempt as `auth.passkey` in the audit log
-        const audit = (
-            result: AuditResult,
-            userId: string | null,
-            details: Record<string, unknown>,
-        ) =>
-            writeAudit(db, {
-                userId,
-                username: null,
-                action: 'auth.passkey',
-                result,
-                ip: metadata.ip,
-                userAgent: metadata.userAgent,
-                details,
-            });
+        // Records this request as `auth.passkey`; the user is set once it is known
+        const audit = new Audit({
+            db,
+            action: 'auth.passkey',
+            ip: metadata.ip,
+            userAgent: metadata.userAgent,
+        });
 
         // Ensure there is a session cookie; without one the request is in stage 0
         if (!sessionHash) {
-            await audit('failure', null, { reason: 'no_session' });
-            return new InvalidAttempt(c).respond();
+            return audit.fail('failure', new InvalidAttempt(c), {
+                reason: 'no_session',
+            });
         }
 
         // Ensure the credential is an object (startAuthentication()'s JSON)
         if (typeof credential !== 'object' || credential === null) {
-            await audit('failure', null, { reason: 'malformed_request' });
-            return new InvalidAttempt(c).respond();
+            return audit.fail('failure', new InvalidAttempt(c), {
+                reason: 'malformed_request',
+            });
         }
 
         // AI-written: the credential id reaches the stored-key lookup, so it must
         // be a string. verifyAuthenticationResponse checks the rest of the shape.
         if (!('id' in credential) || typeof credential.id !== 'string') {
-            await audit('failure', null, { reason: 'malformed_request' });
-            return new InvalidAttempt(c).respond();
+            return audit.fail('failure', new InvalidAttempt(c), {
+                reason: 'malformed_request',
+            });
         }
         const response = credential as AuthenticationResponseJSON;
         const credentialId = credential.id;
@@ -205,18 +203,21 @@ passkey.post(
             'password_verified',
         );
         if (challenge === null) {
-            await audit('failure', null, { reason: 'no_challenge' });
-            return new InvalidAttempt(c).respond();
+            return audit.fail('failure', new InvalidAttempt(c), {
+                reason: 'no_challenge',
+            });
         }
+
+        // Every entry from here on belongs to the challenge's user
+        audit.setUserId(challenge.user_id);
 
         // AI-written: getPasskey filters on the challenge's user, so the passkey
         // must belong to whoever passed the password step
         const stored = await getPasskey(db, credential.id, challenge.user_id);
         if (stored === null) {
-            await audit('failure', challenge.user_id, {
+            return audit.fail('failure', new InvalidAttempt(c), {
                 reason: 'unknown_credential',
             });
-            return new InvalidAttempt(c).respond();
         }
         const rp = getWebAuthnConfig(c.env);
 
@@ -241,11 +242,10 @@ passkey.post(
             if (!verify.verified) throw new Error('Passkey not verified');
             authInfo = verify.authenticationInfo;
         } catch (error) {
-            await audit('denied', challenge.user_id, {
+            return audit.fail('denied', new InvalidAttempt(c), {
                 reason: 'verification_failed',
                 error: error instanceof Error ? error.message : String(error),
             });
-            return new InvalidAttempt(c).respond();
         }
 
         // AI-written: promote, store the counter and audit together. A null
@@ -260,16 +260,13 @@ passkey.post(
             if (promote === null) return null;
 
             await updatePasskeyCounter(db, credentialId, authInfo.newCounter);
-            await audit('success', challenge.user_id, {
-                credentialId,
-            });
+            await audit.success({ credentialId });
             return promote;
         });
         if (promoted === null) {
-            await audit('failure', challenge.user_id, {
+            return audit.fail('failure', new InvalidAttempt(c), {
                 reason: 'challenge_used',
             });
-            return new InvalidAttempt(c).respond();
         }
 
         // AI-written: the response and cookie come from the promoted session,
@@ -280,8 +277,9 @@ passkey.post(
             IDLE_TIMEOUT_MINUTES,
         );
         if (session === null) {
-            await audit('failure', challenge.user_id, { reason: 'no_session' });
-            return new InvalidAttempt(c).respond();
+            return audit.fail('failure', new InvalidAttempt(c), {
+                reason: 'no_session',
+            });
         }
 
         setSessionCookie(c, newToken.token, session.absolute_expires_at);

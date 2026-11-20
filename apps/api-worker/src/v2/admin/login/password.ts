@@ -1,11 +1,10 @@
 import {
-    AUDIT_USERNAME_MAX_LENGTH,
     PASSWORD_BODY_MAX_BYTES,
     PASSWORD_MAX_LENGTH,
 } from '~/v2/admin/constants.ts';
 import { bodyLimit } from 'hono/body-limit';
 import {
-    type AuditResult,
+    Audit,
     createSession,
     getUser,
     hasPasskey,
@@ -20,7 +19,6 @@ import {
     transaction,
     useAdminDatabase,
     verifyPassword,
-    writeAudit,
 } from '~/v2/admin/lib';
 import { createRouter } from '~/lib/router.ts';
 
@@ -46,35 +44,31 @@ password.post(
         // Open the database first: every attempt is audit-logged, even malformed ones
         const db = await useAdminDatabase(c);
 
-        // AI-written: records this attempt as `auth.login` in the audit log
-        const audit = (
-            result: AuditResult,
-            userId: string | null,
-            details: Record<string, unknown>,
-        ) =>
-            writeAudit(db, {
-                userId,
-                username:
-                    typeof username === 'string'
-                        ? username.slice(0, AUDIT_USERNAME_MAX_LENGTH)
-                        : null,
-                action: 'auth.login',
-                result,
-                ip: metadata.ip,
-                userAgent: metadata.userAgent,
-                details,
-            });
+        // Records this attempt as `auth.login`, under whatever username was typed
+        const audit = new Audit({
+            db,
+            username: typeof username === 'string' ? username : null,
+            action: 'auth.login',
+            ip: metadata.ip,
+            userAgent: metadata.userAgent,
+        });
 
         // Ensure username and password are strings
         if (typeof username !== 'string' || typeof password !== 'string') {
-            await audit('failure', null, { reason: 'malformed_request' });
-            return new InvalidAttempt(c).withHaze(password, db).respond();
+            return audit.fail(
+                'failure',
+                new InvalidAttempt(c).withHaze(password, db),
+                { reason: 'malformed_request' },
+            );
         }
 
         // Validate password length
         if ([...password].length > PASSWORD_MAX_LENGTH) {
-            await audit('failure', null, { reason: 'password_too_long' });
-            return new InvalidAttempt(c).withHaze(password, db).respond();
+            return audit.fail(
+                'failure',
+                new InvalidAttempt(c).withHaze(password, db),
+                { reason: 'password_too_long' },
+            );
         }
 
         // Retrieve User Profile
@@ -82,20 +76,32 @@ password.post(
 
         // Ensure user exists
         if (!user) {
-            await audit('failure', null, { reason: 'unknown_user' });
-            return new InvalidAttempt(c).withHaze(password, db).respond();
+            return audit.fail(
+                'failure',
+                new InvalidAttempt(c).withHaze(password, db),
+                { reason: 'unknown_user' },
+            );
         }
+
+        // Every entry from here on belongs to this user
+        audit.setUserId(user.id);
 
         // Ensure user is not locked, this must come before password verification
         if (user.locked) {
-            await audit('denied', user.id, { reason: 'locked' });
-            return new InvalidAttempt(c).withHaze(password, db).respond();
+            return audit.fail(
+                'denied',
+                new InvalidAttempt(c).withHaze(password, db),
+                { reason: 'locked' },
+            );
         }
 
         // Ensure user is not disabled
         if (user.disabled) {
-            await audit('denied', user.id, { reason: 'disabled' });
-            return new InvalidAttempt(c).withHaze(password, db).respond();
+            return audit.fail(
+                'denied',
+                new InvalidAttempt(c).withHaze(password, db),
+                { reason: 'disabled' },
+            );
         }
 
         // Verify password
@@ -104,18 +110,24 @@ password.post(
             user.password_hash,
         );
         if (!validPassword) {
-            await audit('failure', user.id, { reason: 'wrong_password' });
-            return new InvalidAttempt(c).withProfile(db, user.id).respond();
+            return audit.fail(
+                'failure',
+                new InvalidAttempt(c).withProfile(db, user.id),
+                { reason: 'wrong_password' },
+            );
         }
 
         // Ensure the password hasn't expired. This must come after verification, so
         // only someone who knows the password learns that it expired
         if (user.password_expired) {
-            await audit('denied', user.id, { reason: 'password_expired' });
-            return new InvalidAttempt(
-                c,
-                'Password expired, please contact the Administrator',
-            ).respond();
+            return audit.fail(
+                'denied',
+                new InvalidAttempt(
+                    c,
+                    'Password expired, please contact the Administrator',
+                ),
+                { reason: 'password_expired' },
+            );
         }
 
         const previousSession = await readSessionHash(c);
@@ -147,7 +159,7 @@ password.post(
             else if (!(await hasPasskey(db, user.id))) next = 'enroll-passkey';
             else next = 'check-passkey';
 
-            await audit('success', user.id, {
+            await audit.success({
                 next,
                 replacedSession: previousSession !== null,
             });

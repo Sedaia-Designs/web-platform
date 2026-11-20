@@ -17,6 +17,8 @@ export { getWebAuthnConfig } from './webauthn';
 export type { WebAuthnConfig } from './webauthn';
 export { sleep, sleepLikeHash } from './timing.ts';
 export { InvalidAttempt } from './invalid.ts';
+export { Audit } from './audit.ts';
+export type { AuditConfig } from './audit.ts';
 export { adminAuthRateLimit } from './rate-limit';
 export {
     addMinutes,
