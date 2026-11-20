@@ -1,17 +1,23 @@
 // region Imports
 import { createRouter } from '~/lib/router.ts';
 import {
-    Audit,
+    Audit, getPendingChallenge,
     getUser,
     getWebAuthnConfig,
     InvalidAttempt,
-    listPasskeys,
-    requestMeta, requireStage,
+    listPasskeys, newSessionToken,
+    requestMeta,
+    requireStage,
     saveChallenge,
     useAdminDatabase,
 } from '~/v2/admin/lib';
-import { generateRegistrationOptions } from '@simplewebauthn/server';
-
+import {
+    generateRegistrationOptions,
+    RegistrationResponseJSON,
+    verifyRegistrationResponse
+} from '@simplewebauthn/server';
+import { PASSKEY_BODY_MAX_BYTES } from '~/v2/admin/constants.ts';
+import { bodyLimit } from 'hono/body-limit';
 // endregion
 
 export const enroll = createRouter();
@@ -87,4 +93,81 @@ enroll.post('/options', async (c) => {
     return c.json(options);
     // endregion
 });
+// endregion
+// region Verify Passkey enrollment
+enroll.post(
+    '/verify',
+    bodyLimit({
+        maxSize: PASSKEY_BODY_MAX_BYTES,
+        onError: (c) => c.json({ error: 'Request too large' }, 413),
+    }),
+    async (c) => {
+        // region Request Info
+        const body: unknown = await c.req.json().catch(() => null);
+        const { credential } = (
+            typeof body === 'object' && body !== null ? body : {}
+        ) as { credential?: unknown };
+
+        const metadata = requestMeta(c);
+        const { session, hash } = c.get('adminSession')!;
+        const db = await useAdminDatabase(c);
+        // endregion
+        // region Audit Setup
+        const audit = new Audit({
+            db,
+            username: session.username,
+            userId: session.user_id,
+            action: 'auth.enroll',
+            ip: metadata.ip,
+            userAgent: metadata.userAgent,
+        });
+        // endregion
+        // region Check Credentials
+        if (typeof credential !== 'object' || credential === null) {
+            return audit.fail('failure', new InvalidAttempt(c), {
+                reason: 'malformed_request',
+            });
+        }
+        // endregion
+        // region Load User
+        const user = await getUser(db, session.username);
+        if (user === null) {
+            return audit.fail('failure', new InvalidAttempt(c), {
+                reason: 'unknown_user',
+            });
+        }
+        if (user.password_reset_required) {
+            return audit.fail('denied', new InvalidAttempt(c), {
+                reason: 'reset_required',
+            });
+        }
+        // endregion
+        // region Check for Existing Passkeys
+        const passkeys = await listPasskeys(db, user.id, false);
+        if (passkeys.length > 0) {
+            return audit.fail('denied', new InvalidAttempt(c), {
+                reason: 'already_enrolled',
+            });
+        }
+        // endregion
+        // region Get Challenge
+        const challenge = await getPendingChallenge(
+            db,
+            hash,
+            'password_verified',
+        );
+        if (challenge == null) {
+            return audit.fail('failure', new InvalidAttempt(c),{
+                reason: 'no_challenge',
+            });
+        }
+        // endregion
+        // region Verify
+        const newToken = newSessionToken();
+
+        await audit.success();
+        return c.json({});
+        // endregion
+    },
+);
 // endregion
