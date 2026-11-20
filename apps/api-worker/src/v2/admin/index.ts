@@ -56,10 +56,6 @@ admin.route('/login', login);
  * AI-written, at the user's request: the routes still to build, from
  * docs/plans/admin-auth-plan.html (section 6, "Routes and middleware").
  *
- * Account setup (login/), behind requireStage('password_verified'):
- *   TODO: POST /login/enroll/verify   {credential} - insertPasskey, then sign in as
- *         /login/passkey/verify does
- *
  * Session (session/, logout/), behind requireSession():
  *   TODO: GET  /session            - replace the placeholder above;
  *         {user, role, idleExpiresAt, absoluteExpiresAt, elevatedUntil}
