@@ -4,6 +4,7 @@
 //     const db = await useAdminDatabase(c);
 //     const user = await getUser(db, username);
 // `closeDatabase` ends the client after the response, so nothing here closes it.
+// region Imports
 import type { Client } from 'pg';
 import {
     ELEVATION_DURATION_MINUTES,
@@ -12,7 +13,9 @@ import {
     STALE_SESSION_RETENTION_MINUTES,
     TEMPORARY_PASSWORD_LIFETIME_MINUTES,
 } from '~/v2/admin/constants.ts';
+// endregion
 
+// region Types and Transactions
 /** Values of the `admin.role` enum. */
 export type Role = 'root' | 'sudoer' | 'user';
 /**
@@ -87,8 +90,9 @@ export async function transaction<T>(
         throw error;
     }
 }
+// endregion
 
-// Login: POST /login/password
+// region Login: POST /login/password
 
 export interface UserLogin {
     id: string;
@@ -186,8 +190,9 @@ export async function hasPasskey(db: Client, userId: string): Promise<boolean> {
     });
     return rows[0]?.has_passkey ?? false;
 }
+// endregion
 
-// Passkey: /login/passkey/*, /login/enroll/*, /auth/elevate/*
+// region Passkey: /login/passkey/*, /login/enroll/*, /auth/elevate/*
 
 /**
  * Saves a WebAuthn challenge on a live session in `stage` (1 or 2; see `Stage`). Returns the session's user id,
@@ -333,8 +338,9 @@ export async function promoteSession(
     });
     return rows[0] ?? null;
 }
+// endregion
 
-// Account setup: /login/password/reset, /login/enroll/verify
+// region Account setup: /login/password/reset, /login/enroll/verify
 
 /**
  * Replaces a temporary password and moves the stage 1 session to a new token, still in
@@ -414,8 +420,9 @@ export async function insertPasskey(
         ],
     });
 }
+// endregion
 
-// The guard: requireSession()
+// region The guard: requireSession()
 
 export interface SessionRow {
     user_id: string;
@@ -475,8 +482,9 @@ export async function touchSession(
     });
     return rows[0]?.idle_expires_at ?? null;
 }
+// endregion
 
-// Sudo, logout and housekeeping
+// region Sudo, logout and housekeeping
 
 /** Elevates an authenticated session for `ELEVATION_DURATION_MINUTES`, using up the challenge. `null` when it didn't match. */
 export async function elevateSession(
@@ -589,3 +597,4 @@ export async function deleteStaleSessions(db: Client): Promise<number> {
     });
     return result.rowCount ?? 0;
 }
+// endregion

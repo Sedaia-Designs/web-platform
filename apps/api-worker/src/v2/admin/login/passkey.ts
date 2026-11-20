@@ -1,3 +1,4 @@
+// region Imports
 import { createRouter } from '~/lib/router.ts';
 import {
     Audit,
@@ -29,9 +30,11 @@ import {
     verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
 import { bodyLimit } from 'hono/body-limit';
+// endregion
 
 export const passkey = createRouter();
 
+// region Types
 /** Body of a successful `POST /login/passkey/verify`: the signed-in session. */
 export interface PasskeyResponse {
     username: string;
@@ -42,15 +45,19 @@ export interface PasskeyResponse {
     /** ISO time the session ends however active it is. */
     absoluteExpiresAt: string;
 }
+// endregion
 
+// region Passkey Options
 // Passkey Options: the challenge for the browser's startAuthentication()
 passkey.post('/options', async (c) => {
+    // region Request Info
     const metadata = requestMeta(c);
     const sessionHash = await readSessionHash(c);
 
     // Open the database first: every attempt is audit-logged
     const db = await useAdminDatabase(c);
-
+    // endregion
+    // region Audit Setup
     // Records this request as `auth.passkey.options`; the user is set once it is known
     const audit = new Audit({
         db,
@@ -58,7 +65,8 @@ passkey.post('/options', async (c) => {
         ip: metadata.ip,
         userAgent: metadata.userAgent,
     });
-
+    // endregion
+    // region Load Session
     // Ensure there is a session cookie; without one the request is in stage 0
     if (!sessionHash) {
         return audit.fail('failure', new InvalidAttempt(c), {
@@ -89,7 +97,8 @@ passkey.post('/options', async (c) => {
             reason: 'wrong_stage',
         });
     }
-
+    // endregion
+    // region Load User
     // Ensure User doesn't need to reset their password. A missing user fails too
     const user = await getUser(db, session.username);
     if (!user) {
@@ -110,7 +119,8 @@ passkey.post('/options', async (c) => {
             reason: 'no_passkeys',
         });
     }
-
+    // endregion
+    // region Build Options
     const rp = getWebAuthnConfig(c.env);
 
     const options = await generateAuthenticationOptions({
@@ -139,17 +149,23 @@ passkey.post('/options', async (c) => {
 
     await audit.success();
     return c.json(options);
+    // endregion
 });
+// endregion
 
+// region Passkey Verify
 // Passkey Verify: checks startAuthentication()'s answer and signs the session in
 passkey.post(
+    // region Params
     '/verify',
     // AI-written: refuse oversized bodies before parsing them
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,
         onError: (c) => c.json({ error: 'Request too large' }, 413),
     }),
+    // endregion
     async (c) => {
+        // region Request Info
         // Extract constants from the request. A body that isn't a JSON object
         // counts as having no fields.
         const body: unknown = await c.req.json().catch(() => null);
@@ -161,7 +177,8 @@ passkey.post(
 
         // Open the database first: every attempt is audit-logged, even malformed ones
         const db = await useAdminDatabase(c);
-
+        // endregion
+        // region Audit Setup
         // Records this request as `auth.passkey`; the user is set once it is known
         const audit = new Audit({
             db,
@@ -169,7 +186,8 @@ passkey.post(
             ip: metadata.ip,
             userAgent: metadata.userAgent,
         });
-
+        // endregion
+        // region Validate Request
         // Ensure there is a session cookie; without one the request is in stage 0
         if (!sessionHash) {
             return audit.fail('failure', new InvalidAttempt(c), {
@@ -193,7 +211,8 @@ passkey.post(
         }
         const response = credential as AuthenticationResponseJSON;
         const credentialId = credential.id;
-
+        // endregion
+        // region Load Challenge
         // The token the session moves to once the passkey verifies
         const newToken = await newSessionToken();
 
@@ -219,6 +238,8 @@ passkey.post(
                 reason: 'unknown_credential',
             });
         }
+        // endregion
+        // region Verify Passkey
         const rp = getWebAuthnConfig(c.env);
 
         // AI-written: verifyAuthenticationResponse throws on most failures (bad
@@ -247,7 +268,8 @@ passkey.post(
                 error: error instanceof Error ? error.message : String(error),
             });
         }
-
+        // endregion
+        // region Promote Session
         // AI-written: promote, store the counter and audit together. A null
         // promotion means someone else used the challenge first.
         const promoted = await transaction(db, async () => {
@@ -290,5 +312,7 @@ passkey.post(
             idleExpiresAt: session.idle_expires_at.toISOString(),
             absoluteExpiresAt: session.absolute_expires_at.toISOString(),
         });
+        // endregion
     },
 );
+// endregion

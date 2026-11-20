@@ -2,11 +2,14 @@
 // Ported from the handwritten Kotlin `v2/admin/AdminRoutes.kt` and `Extensions.kt` during the
 // Workers migration, with the user's permission. Keep further `/v2` changes handwritten.
 // Exception: `adminOrigins` and `adminCsrf` are AI-written, at the user's request.
+// region Imports
 import { allowOrigins, requireOrigins } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
 import { login } from './login';
 import { closeAdminDatabase } from '~/v2/admin/lib';
+// endregion
 
+// region Origins, CORS and CSRF
 /** The admin app's production host and its local dev server on port 3004. */
 const adminOrigins = {
     hosts: ['admin.sedaia-designs.org'],
@@ -26,7 +29,9 @@ export const adminCors = allowOrigins({
 
 /** Rejects cross-site form posts to any admin route; see `requireOrigins`. */
 export const adminCsrf = requireOrigins(adminOrigins);
+// endregion
 
+// region Router
 /**
  * The admin routes under `/v2/admin`.
  *
@@ -44,7 +49,9 @@ admin.get('/', (c) => c.text('Not Implemented'));
 admin.get('/session', (c) => c.text('Session Validated'));
 
 admin.route('/login', login);
+// endregion
 
+// region Planned Routes
 /*
  * AI-written, at the user's request: the routes still to build, from
  * docs/plans/admin-auth-plan.html (section 6, "Routes and middleware").
@@ -75,3 +82,4 @@ admin.route('/login', login);
  *   TODO: audit entries for reset, enroll, logout and elevate
  *   TODO: scheduled deleteStaleSessions (a `scheduled` handler and triggers.crons)
  */
+// endregion
