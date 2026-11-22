@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Login Path Fixes Spec</title>
+        <style>
+            :root {
+                --bg: #fbfaf8;
+                --surface: #ffffff;
+                --text: #1d1b19;
+                --muted: #6a645d;
+                --border: #e4dfd8;
+                --accent: #8a3ffc;
+                --accent-soft: #f1e8ff;
+                --warn: #a3470b;
+                --warn-soft: #fff1e6;
+                --code-bg: #f3f0ec;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #151413;
+                    --surface: #1e1c1b;
+                    --text: #ece8e3;
+                    --muted: #a39c94;
+                    --border: #34302c;
+                    --accent: #b78bff;
+                    --accent-soft: #2a2139;
+                    --warn: #ffb27a;
+                    --warn-soft: #33241a;
+                    --code-bg: #262321;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #151413;
+                --surface: #1e1c1b;
+                --text: #ece8e3;
+                --muted: #a39c94;
+                --border: #34302c;
+                --accent: #b78bff;
+                --accent-soft: #2a2139;
+                --warn: #ffb27a;
+                --warn-soft: #33241a;
+                --code-bg: #262321;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                font:
+                    16px/1.65 system-ui,
+                    -apple-system,
+                    'Segoe UI',
+                    sans-serif;
+            }
+            .page {
+                max-width: 860px;
+                margin: 0 auto;
+                padding: 48px 16px 96px;
+            }
+            header {
+                border-bottom: 1px solid var(--border);
+                padding-bottom: 24px;
+                margin-bottom: 32px;
+            }
+            header p {
+                color: var(--muted);
+                margin: 8px 0 0;
+            }
+            h1 {
+                font-size: 2rem;
+                line-height: 1.2;
+                margin: 0;
+                letter-spacing: -0.01em;
+            }
+            h2 {
+                font-size: 1.35rem;
+                margin: 56px 0 12px;
+                padding-top: 8px;
+            }
+            h2 .num {
+                color: var(--accent);
+                font-variant-numeric: tabular-nums;
+                margin-right: 8px;
+            }
+            h3 {
+                font-size: 1.05rem;
+                margin: 28px 0 8px;
+            }
+            h4 {
+                font-size: 0.95rem;
+                margin: 20px 0 6px;
+            }
+            p,
+            li {
+                max-width: 72ch;
+            }
+            ul,
+            ol {
+                padding-left: 1.3em;
+            }
+            li {
+                margin: 4px 0;
+            }
+            a {
+                color: var(--accent);
+            }
+            code {
+                font:
+                    0.88em/1.4 ui-monospace,
+                    'SF Mono',
+                    Menlo,
+                    monospace;
+                background: var(--code-bg);
+                padding: 1px 5px;
+                border-radius: 4px;
+            }
+            pre {
+                background: var(--code-bg);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 16px;
+                overflow-x: auto;
+                font:
+                    0.85rem/1.5 ui-monospace,
+                    'SF Mono',
+                    Menlo,
+                    monospace;
+            }
+            pre code {
+                background: none;
+                padding: 0;
+            }
+            nav.toc {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 16px 20px;
+            }
+            nav.toc ol {
+                margin: 0;
+                columns: 2;
+                column-gap: 32px;
+            }
+            @media (max-width: 600px) {
+                nav.toc ol {
+                    columns: 1;
+                }
+            }
+            .table-wrap {
+                overflow-x: auto;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                margin: 12px 0;
+                font-size: 0.95rem;
+            }
+            th,
+            td {
+                text-align: left;
+                padding: 10px 12px;
+                border-bottom: 1px solid var(--border);
+                vertical-align: top;
+            }
+            th {
+                color: var(--muted);
+                font-weight: 600;
+                font-size: 0.85rem;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+            }
+            .card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 4px 20px 12px;
+                margin: 16px 0;
+            }
+            .callout {
+                border-left: 4px solid var(--accent);
+                background: var(--accent-soft);
+                padding: 12px 16px;
+                border-radius: 0 8px 8px 0;
+                margin: 16px 0;
+            }
+            .callout.warn {
+                border-color: var(--warn);
+                background: var(--warn-soft);
+            }
+            .callout p {
+                margin: 4px 0;
+            }
+            .steps {
+                counter-reset: step;
+                list-style: none;
+                padding: 0;
+            }
+            .steps > li {
+                counter-increment: step;
+                position: relative;
+                padding: 12px 0 12px 48px;
+                border-bottom: 1px solid var(--border);
+            }
+            .steps > li::before {
+                content: counter(step);
+                position: absolute;
+                left: 0;
+                top: 12px;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                background: var(--accent-soft);
+                color: var(--accent);
+                display: grid;
+                place-items: center;
+                font-weight: 700;
+                font-size: 0.9rem;
+            }
+            .theme-toggle {
+                float: right;
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 4px 10px;
+                font: inherit;
+                font-size: 0.85rem;
+                cursor: pointer;
+            }
+            @media print {
+                .theme-toggle {
+                    display: none;
+                }
+                h2 {
+                    break-after: avoid;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="page">
+            <header>
+                <button class="theme-toggle" type="button" id="themeToggle">
+                    Toggle theme
+                </button>
+                <h1>Login Path Fixes Spec</h1>
+                <p>
+                    Four fixes from the review of the complete admin login path
+                    (<code>/v2/admin/login/*</code>), in the order to build
+                    them. One migration covers the schema for fixes 1 and 2;
+                    fixes 3 and 4 are code only. Checked against the code at
+                    <code>2823ece</code> on <code>feat/admin-panel</code>.
+                    Written 2026-11-20. The design these fixes keep is in
+                    <a href="admin-auth-plan.html">the admin auth plan</a>; the
+                    routes they touch are in
+                    <a href="passkey-routes-spec.html"
+                        >the passkey routes spec</a
+                    >,
+                    <a href="enroll-options-route-spec.html"
+                        >the enroll options spec</a
+                    >
+                    and
+                    <a href="enroll-verify-route-spec.html"
+                        >the enroll verify spec</a
+                    >.
+                </p>
+            </header>
+
+            <nav class="toc" aria-label="Contents">
+                <ol>
+                    <li><a href="#summary">Summary</a></li>
+                    <li><a href="#migration">Migration 017</a></li>
+                    <li>
+                        <a href="#fix1">Fix 1: enroll only after a reset</a>
+                    </li>
+                    <li><a href="#fix2">Fix 2: failed sign-ins age out</a></li>
+                    <li>
+                        <a href="#fix3"
+                            >Fix 3: passkey routes on requireStage</a
+                        >
+                    </li>
+                    <li><a href="#fix4">Fix 4: reset in one transaction</a></li>
+                    <li><a href="#tests">Tests to change</a></li>
+                    <li><a href="#rollout">Rollout</a></li>
+                </ol>
+            </nav>
+
+            <section id="summary">
+                <h2><span class="num">1</span>Summary</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fix</th>
+                                <th>Problem today</th>
+                                <th>After</th>
+                                <th>Touches</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><a href="#fix1">1</a></td>
+                                <td>
+                                    Any account with a real password and no
+                                    passkey answers
+                                    <code>enroll-passkey</code>, so whoever
+                                    knows the password registers a key and
+                                    reaches stage 2.
+                                </td>
+                                <td>
+                                    Only the session that just replaced a
+                                    temporary password may enroll. Otherwise the
+                                    sign-in is refused and a sudoer issues a new
+                                    temporary password.
+                                </td>
+                                <td>
+                                    migration, <code>sql.ts</code>,
+                                    <code>password.ts</code>,
+                                    <code>enroll.ts</code>, dev seed
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><a href="#fix2">2</a></td>
+                                <td>
+                                    <code>failed_attempts</code> only resets on
+                                    a correct password, so after the first
+                                    lockout every wrong password locks again.
+                                </td>
+                                <td>
+                                    The count starts over after
+                                    <code
+                                        >MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES</code
+                                    >
+                                    without a failure, and when a lock ends.
+                                </td>
+                                <td>
+                                    migration, <code>sql.ts</code>,
+                                    <code>invalid.ts</code>,
+                                    <code>constants.ts</code>, dev seed
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><a href="#fix3">3</a></td>
+                                <td>
+                                    The passkey routes check the session by hand
+                                    and don't revoke a dead one or clear its
+                                    cookie.
+                                </td>
+                                <td>
+                                    <code>requireStage</code> on the passkey
+                                    router, like enroll and reset.
+                                </td>
+                                <td><code>passkey.ts</code></td>
+                            </tr>
+                            <tr>
+                                <td><a href="#fix4">4</a></td>
+                                <td>
+                                    <code>/password/reset</code> revokes other
+                                    sessions and writes its success entry
+                                    outside the transaction.
+                                </td>
+                                <td>
+                                    Password, token, revocations and audit
+                                    commit together.
+                                </td>
+                                <td>
+                                    <code>sql.ts</code>,
+                                    <code>password.ts</code>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="migration">
+                <h2><span class="num">2</span>Migration 017</h2>
+                <p>
+                    New file <code>database/017_admin_auth_hardening.sql</code>.
+                    Never edit <code>016</code>; the runner rejects changed
+                    checksums. Both columns have safe defaults, so existing rows
+                    need no backfill.
+                </p>
+                <pre><code>-- Fix 1: only the session that replaced a temporary password may enroll a passkey.
+ALTER TABLE admin.sessions
+    ADD COLUMN may_enroll boolean NOT NULL DEFAULT false,
+    ADD CONSTRAINT sessions_enroll_needs_stage_one
+        CHECK (NOT may_enroll OR stage = 'password_verified');
+
+-- Fix 2: failed sign-ins age out.
+ALTER TABLE admin.users
+    ADD COLUMN last_failed_at timestamptz;</code></pre>
+                <div class="callout warn">
+                    <p>
+                        <strong
+                            >The constraint makes one SQL change
+                            mandatory.</strong
+                        >
+                        <code>promoteSession</code> must set
+                        <code>may_enroll = false</code>. Otherwise promoting a
+                        session that enrolled violates
+                        <code>sessions_enroll_needs_stage_one</code>, and every
+                        enrollment fails with a 500.
+                    </p>
+                </div>
+            </section>
+
+            <section id="fix1">
+                <h2>
+                    <span class="num">3</span>Fix 1: enroll only after a reset
+                </h2>
+                <p>
+                    <strong>Rule:</strong> a passkey may be registered from
+                    stage 1 only by the session that just ran
+                    <code>/password/reset</code>. A user with a real password
+                    and no passkey (setup abandoned, or every key removed) can't
+                    sign in; a sudoer gives them a new temporary password, which
+                    starts setup over. Adding a second key later is a stage 2
+                    feature and isn't affected.
+                </p>
+
+                <h3>SQL (<code>lib/sql.ts</code>)</h3>
+                <ol class="steps">
+                    <li>
+                        <strong><code>replaceTemporaryPassword</code>:</strong>
+                        the session <code>UPDATE</code> also sets
+                        <code>may_enroll = true</code>.
+                        <pre><code>SET token_hash = $2,
+    absolute_expires_at = now() + make_interval(mins => $4),
+    may_enroll = true</code></pre>
+                        Setting it even for a user who has passkeys is harmless:
+                        the enroll routes still refuse with
+                        <code>already_enrolled</code>.
+                    </li>
+                    <li>
+                        <strong><code>promoteSession</code>:</strong> add
+                        <code>may_enroll = false</code> to its
+                        <code>SET</code> (required by the constraint, see
+                        <a href="#migration">Migration 017</a>). That also means
+                        no stage 2 row ever carries the flag.
+                    </li>
+                    <li>
+                        <strong
+                            ><code>getSession</code> and
+                            <code>SessionRow</code>:</strong
+                        >
+                        select <code>s.may_enroll</code> and add
+                        <code>may_enroll: boolean</code> to the interface.
+                        <code>requireStage</code> passes the row on in
+                        <code>adminSession</code>, so the enroll routes read the
+                        flag with no new query.
+                    </li>
+                </ol>
+
+                <h3>Sign-in (<code>login/password.ts</code>)</h3>
+                <p>
+                    After the <code>password_expired</code> check and before
+                    <code>// region Create Session</code>, refuse a finished
+                    password with no passkey. It comes after verification, like
+                    the expiry check, so only someone who knows the password
+                    learns the account's state.
+                </p>
+                <pre><code>// AI-drafted: a real password and no passkey means setup was abandoned.
+// Enrolling from here would let the password alone reach stage 2.
+if (!user.password_reset_required &amp;&amp; !(await hasPasskey(db, user.id))) {
+    return audit.fail(
+        'denied',
+        new InvalidAttempt(
+            c,
+            'Account setup incomplete, please contact the Administrator',
+        ),
+        { reason: 'setup_incomplete' },
+    );
+}</code></pre>
+                <p>
+                    Inside the transaction, the next step no longer needs
+                    <code>hasPasskey</code>:
+                </p>
+                <pre><code>const next: 'password-reset' | 'check-passkey' = user.password_reset_required
+    ? 'password-reset'
+    : 'check-passkey';</code></pre>
+                <p>
+                    Like the expiry refusal, this returns before the
+                    transaction, so the failed-attempt counter isn't reset and
+                    no session is made.
+                </p>
+
+                <h3>Enroll routes (<code>login/enroll.ts</code>)</h3>
+                <p>
+                    First check in both <code>/options</code> and
+                    <code>/verify</code> (in verify, right after the
+                    <code>malformed_request</code> check). It needs no database
+                    work:
+                </p>
+                <pre><code>if (!session.may_enroll) {
+    return audit.fail('denied', new InvalidAttempt(c), {
+        reason: 'enroll_not_allowed',
+    });
+}</code></pre>
+                <p>
+                    No extra guard is needed in <code>promoteSession</code>. The
+                    flag goes back to false only through promotion, which also
+                    uses up the challenge, so it can't change between the check
+                    and the transaction.
+                </p>
+
+                <h3>The reset route</h3>
+                <p>
+                    No change beyond fix 4. It already answers
+                    <code>enroll-passkey</code> when there are no passkeys; with
+                    the flag set by <code>replaceTemporaryPassword</code>, that
+                    answer now works on exactly this session.
+                </p>
+
+                <h3>Things to know</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Topic</th>
+                                <th>What happens</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Time to enroll</td>
+                                <td>
+                                    The reset gives the session a fresh 5
+                                    minutes
+                                    (<code>PRE_LOGIN_SESSION_MINUTES</code>).
+                                    Missing it now costs a new temporary
+                                    password instead of a fresh sign-in. If
+                                    that's too tight, give
+                                    <code>replaceTemporaryPassword</code> its
+                                    own, longer constant (for example 10
+                                    minutes) rather than lengthening every stage
+                                    1 session.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Recovery</td>
+                                <td>
+                                    A user who lost every passkey needs a sudoer
+                                    to set <code>password_hash</code> to a new
+                                    temporary hash,
+                                    <code>password_reset_required = true</code>
+                                    and <code>password_expires_at</code>. No
+                                    helper does that yet; the planned user
+                                    management needs one (for example
+                                    <code>issueTemporaryPassword</code>, which
+                                    should also revoke the user's sessions).
+                                    Until then it's a manual
+                                    <code>UPDATE</code>.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Frontend</td>
+                                <td>
+                                    Sign-in no longer answers
+                                    <code>enroll-passkey</code>; only the reset
+                                    does. Show the 401 message as is when it
+                                    isn't <code>Invalid attempt</code>, as for
+                                    an expired password.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Dev seed</td>
+                                <td>
+                                    <code>seed-admin.mjs</code> without
+                                    <code>--temporary</code> makes an account
+                                    with no reset pending. With no passkeys yet,
+                                    that account can't sign in any more. Make
+                                    the seed force the temporary path whenever
+                                    the account has no passkeys (it already
+                                    counts them), or say so in its output.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="fix2">
+                <h2>
+                    <span class="num">4</span>Fix 2: failed sign-ins age out
+                </h2>
+                <p>
+                    <strong>Rule:</strong> the count starts over at 1 when the
+                    last failure was more than
+                    <code>MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES</code> ago,
+                    or when a lock has ended. Five wrong passwords in a row,
+                    each within 5 minutes of the last, still lock for 5 minutes.
+                    After the lock ends, it takes five more instead of one.
+                    Keeping a known username locked out now costs an attacker
+                    five guesses per lock instead of one.
+                </p>
+
+                <h3><code>recordFailedLogin</code></h3>
+                <p>
+                    Add a <code>windowMinutes</code> parameter after
+                    <code>lockMinutes</code>.
+                </p>
+                <pre><code>-- $1 user id, $2 max attempts, $3 lock minutes, $4 window minutes
+UPDATE admin.users
+SET failed_attempts = CASE
+        WHEN locked_until &lt;= now()
+          OR last_failed_at IS NULL
+          OR last_failed_at &lt;= now() - make_interval(mins => $4)
+        THEN 1
+        ELSE failed_attempts + 1
+    END,
+    locked_until = CASE
+        WHEN (CASE
+                WHEN locked_until &lt;= now()
+                  OR last_failed_at IS NULL
+                  OR last_failed_at &lt;= now() - make_interval(mins => $4)
+                THEN 1
+                ELSE failed_attempts + 1
+              END) >= $2
+        THEN now() + make_interval(mins => $3)
+        WHEN locked_until &lt;= now() THEN NULL
+        ELSE locked_until
+    END,
+    last_failed_at = now()
+WHERE id = $1
+RETURNING failed_attempts, locked_until</code></pre>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Detail</th>
+                                <th>Why</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>The repeated <code>CASE</code></td>
+                                <td>
+                                    Every <code>SET</code> expression reads the
+                                    row as it was before the update, so the new
+                                    count can't be reused by name. Keep it in
+                                    one statement anyway: when two wrong
+                                    passwords arrive together, Postgres re-runs
+                                    the second update against the first one's
+                                    result, and no failure is lost. A
+                                    <code>SELECT</code> then
+                                    <code>UPDATE</code> would lose one.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Clearing an ended lock</td>
+                                <td>
+                                    Required. If an expired
+                                    <code>locked_until</code> stayed, the first
+                                    condition would be true forever and the
+                                    count would never pass 1.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>NULL</code> lock</td>
+                                <td>
+                                    <code>NULL &lt;= now()</code> is
+                                    <code>NULL</code>, which <code>CASE</code>
+                                    treats as false, so an unlocked account
+                                    falls through to the other conditions.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Existing rows</td>
+                                <td>
+                                    <code>last_failed_at</code> starts as
+                                    <code>NULL</code>, so each account's next
+                                    failure counts as 1. That also frees
+                                    accounts that are stuck at 5 today.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Other changes</h3>
+                <ul>
+                    <li>
+                        <strong><code>resetFailedLogins</code>:</strong> also
+                        <code>last_failed_at = NULL</code>.
+                    </li>
+                    <li>
+                        <strong><code>InvalidAttempt.respond()</code></strong>
+                        (<code>lib/invalid.ts</code>): pass
+                        <code>MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES</code> as
+                        the new last argument in both calls, the haze one and
+                        the profile one, so both paths keep making the same
+                        query.
+                    </li>
+                    <li>
+                        <strong><code>constants.ts</code>:</strong> replace the
+                        window's "Not used by <code>recordFailedLogin</code>
+                        yet" note: the count starts over after this long without
+                        a failure, and when a lock ends.
+                    </li>
+                    <li>
+                        <strong>Dev seed:</strong> add
+                        <code>last_failed_at = NULL</code> to the
+                        <code>ON CONFLICT</code> update, next to
+                        <code>failed_attempts = 0</code>.
+                    </li>
+                </ul>
+            </section>
+
+            <section id="fix3">
+                <h2>
+                    <span class="num">5</span>Fix 3: passkey routes on
+                    requireStage
+                </h2>
+                <p>
+                    Mount the guard once, right after
+                    <code>createRouter()</code> in
+                    <code>login/passkey.ts</code>, as
+                    <code>enroll.ts</code> does:
+                </p>
+                <pre><code>export const passkey = createRouter();
+passkey.use('*', requireStage('password_verified'));</code></pre>
+
+                <h3><code>/options</code></h3>
+                <ul>
+                    <li>
+                        Replace <code>readSessionHash</code>,
+                        <code>getSession</code> and the four session checks
+                        (<code>no_session</code> twice,
+                        <code>session_invalid</code>, <code>wrong_stage</code>)
+                        with
+                        <code
+                            >const { session, hash } =
+                            c.get('adminSession')!</code
+                        >.
+                    </li>
+                    <li>
+                        Build the <code>Audit</code> with
+                        <code>userId: session.user_id</code> and
+                        <code>username: session.username</code>, and drop
+                        <code>setUserId</code>. The entry gains the username, as
+                        the enroll routes' entries have.
+                    </li>
+                    <li>
+                        Pass <code>hash</code> to <code>saveChallenge</code>.
+                        Keep its <code>session_invalid</code> failure; that one
+                        catches a session that changed after the guard ran.
+                    </li>
+                    <li>
+                        The user, reset and passkey checks stay as they are.
+                    </li>
+                </ul>
+
+                <h3><code>/verify</code></h3>
+                <ul>
+                    <li>
+                        Replace <code>readSessionHash</code> and its
+                        <code>no_session</code> check with
+                        <code>adminSession</code>, and build the
+                        <code>Audit</code> with the session's user from the
+                        start. <code>audit.setUserId(challenge.user_id)</code>
+                        becomes redundant: it's the same row.
+                    </li>
+                    <li>
+                        Use <code>hash</code> wherever it read
+                        <code>sessionHash</code>
+                        (<code>getPendingChallenge</code>,
+                        <code>promoteSession</code>).
+                    </li>
+                    <li>
+                        Keep the <code>no_session</code> failure after
+                        promotion: it reloads by the new token, which the guard
+                        never saw.
+                    </li>
+                    <li>
+                        A router-level guard runs before the route's
+                        <code>bodyLimit</code>, so a request with no stage 1
+                        session gets 401 before its body is read.
+                    </li>
+                </ul>
+
+                <h3>Behaviour that changes</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Case</th>
+                                <th>Before</th>
+                                <th>After</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Expired, revoked or disabled session</td>
+                                <td>401, cookie kept, audited</td>
+                                <td>
+                                    401, session revoked, cookie deleted, not
+                                    audited
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Stage 2 session</td>
+                                <td>401 <code>wrong_stage</code>, audited</td>
+                                <td>401, cookie kept, not audited</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    Losing those audit entries matches the enroll and reset
+                    routes, which never had them. If you want them back
+                    everywhere, add an optional action name to
+                    <code>requireStage</code> later; that's a separate change.
+                </p>
+            </section>
+
+            <section id="fix4">
+                <h2>
+                    <span class="num">6</span>Fix 4: reset in one transaction
+                </h2>
+                <p>
+                    <code>replaceTemporaryPassword</code> opens its own
+                    <code>BEGIN</code>/<code>COMMIT</code>, so it can't run
+                    inside <code>transaction()</code>: the inner
+                    <code>COMMIT</code> would end the outer transaction early.
+                    Move the transaction up to the route.
+                </p>
+
+                <h3><code>replaceTemporaryPassword</code></h3>
+                <ul>
+                    <li>
+                        Remove its <code>BEGIN</code>, <code>COMMIT</code>,
+                        <code>ROLLBACK</code> and the
+                        <code>try</code>/<code>catch</code>. Keep the two
+                        <code>UPDATE</code>s (with fix 1's
+                        <code>may_enroll = true</code>) and return
+                        <code
+                            >user.rowCount === 1 &amp;&amp; session.rowCount ===
+                            1</code
+                        >.
+                    </li>
+                    <li>
+                        Update its doc comment: call it inside
+                        <code>transaction()</code>. On <code>false</code>, the
+                        caller must throw so that one matched
+                        <code>UPDATE</code> is rolled back. Both columns must
+                        still change together because of
+                        <code>users_temporary_password_expires</code>.
+                    </li>
+                </ul>
+
+                <h3>The route (<code>// region Replace Password</code>)</h3>
+                <pre><code>/** Thrown inside the reset transaction to roll it back when the session changed. */
+class SessionChanged extends Error {}
+
+// scrypt stays outside: no transaction held open while hashing
+const passwordHash = await hashPassword(newPassword);
+const newToken = await newSessionToken();
+
+let next: 'enroll-passkey' | 'check-passkey';
+try {
+    next = await transaction(db, async () => {
+        const replaced = await replaceTemporaryPassword(
+            db,
+            user.id,
+            passwordHash,
+            hash,
+            newToken.hash,
+        );
+        if (!replaced) throw new SessionChanged();
+
+        const revokedSessions = await revokeOtherSessions(db, user.id, newToken.hash);
+        const step = (await hasPasskey(db, user.id)) ? 'check-passkey' : 'enroll-passkey';
+        await audit.success({ next: step, revokedSessions });
+        return step;
+    });
+} catch (error) {
+    if (error instanceof SessionChanged) {
+        return audit.fail('denied', new InvalidAttempt(c), {
+            reason: 'session_invalid',
+        });
+    }
+    throw error;
+}
+
+setSessionCookie(c, newToken.token, preLoginExpiry());
+return c.json({ next });</code></pre>
+                <p>
+                    Declare <code>SessionChanged</code> at module level, not
+                    inside the handler. The <code>session_invalid</code> entry
+                    is written after the rollback, so it's kept, as in the
+                    enroll verify route.
+                </p>
+            </section>
+
+            <section id="tests">
+                <h2><span class="num">7</span>Tests to change</h2>
+                <p>
+                    These changes alter behaviour on purpose, so updating the
+                    tests below is expected, not a workaround.
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>File</th>
+                                <th>Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <code>enroll.test.ts</code>,
+                                    <code>password.test.ts</code>,
+                                    <code>middleware.test.ts</code>
+                                </td>
+                                <td>
+                                    Add <code>may_enroll</code> to each
+                                    <code>session()</code> fixture. TypeScript
+                                    flags every one. Use <code>true</code> in
+                                    <code>enroll.test.ts</code> and
+                                    <code>false</code> elsewhere.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>enroll.test.ts</code></td>
+                                <td>
+                                    New for both routes: 401
+                                    <code>enroll_not_allowed</code> when
+                                    <code>may_enroll</code> is false, before the
+                                    user is read.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>password.test.ts</code> (reset)</td>
+                                <td>
+                                    Mock <code>transaction</code> to run its
+                                    callback, as <code>enroll.test.ts</code>
+                                    does; the real one calls
+                                    <code>db.query</code> on the fake client.
+                                    New: <code>replaceTemporaryPassword</code>
+                                    returning false gives 401
+                                    <code>session_invalid</code> with no success
+                                    entry. Also: a failing
+                                    <code>revokeOtherSessions</code> gives 500,
+                                    no success entry and no cookie.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Sign-in route</td>
+                                <td>
+                                    No tests exist for
+                                    <code>POST /login/password</code> yet. At
+                                    least cover: no passkeys with no reset
+                                    pending gives 401
+                                    <code>setup_incomplete</code>, with its
+                                    message and no session; reset pending gives
+                                    <code>password-reset</code>; with passkeys
+                                    gives <code>check-passkey</code>.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>recordFailedLogin</code></td>
+                                <td>
+                                    Its logic lives in SQL, so mocks can't test
+                                    it. Check against the local database (<code
+                                        >npx nx run database:dev-seed</code
+                                    >):
+                                    <ul>
+                                        <li>
+                                            5 quick failures lock the account.
+                                        </li>
+                                        <li>
+                                            Once the lock ends, 1 failure leaves
+                                            it unlocked with
+                                            <code>failed_attempts = 1</code>.
+                                        </li>
+                                        <li>
+                                            Failures more than 5 minutes apart
+                                            never lock it.
+                                        </li>
+                                    </ul>
+                                    Shorten the constants to test faster.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Passkey routes</td>
+                                <td>
+                                    No test file exists. If you add one, the
+                                    guard's cases are already covered by
+                                    <code>middleware.test.ts</code>; test the
+                                    route's own checks.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="rollout">
+                <h2><span class="num">8</span>Rollout</h2>
+                <ol class="steps">
+                    <li>
+                        <strong>Before deploying fix 1,</strong> find accounts
+                        it would lock out, and give each a new temporary
+                        password:
+                        <pre><code>SELECT u.username
+FROM admin.users u
+WHERE NOT u.password_reset_required
+  AND u.disabled_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM admin.passkeys p WHERE p.user_id = u.id);</code></pre>
+                    </li>
+                    <li>
+                        <strong>Apply migration 017</strong> before deploying
+                        the Worker. The old code ignores both new columns, so
+                        the migration is safe to run first.
+                    </li>
+                    <li>
+                        <strong>Deploy</strong> fixes 1 and 2 once the migration
+                        is applied; both read the new columns. Fixes 3 and 4
+                        have no schema change and can ship separately.
+                    </li>
+                    <li>
+                        <strong>Suggested commits,</strong> one per fix. The
+                        migration file (both columns) goes in with fix 1,
+                        because the constraint and the
+                        <code>promoteSession</code> change must land together.
+                        Then fix 2, fix 3 and fix 4.
+                    </li>
+                </ol>
+            </section>
+        </div>
+        <script>
+            (function () {
+                var root = document.documentElement;
+                try {
+                    var saved = localStorage.getItem('theme');
+                    if (saved) root.setAttribute('data-theme', saved);
+                } catch (e) {}
+                document
+                    .getElementById('themeToggle')
+                    .addEventListener('click', function () {
+                        var current =
+                            root.getAttribute('data-theme') ||
+                            (matchMedia('(prefers-color-scheme: dark)').matches
+                                ? 'dark'
+                                : 'light');
+                        var next = current === 'dark' ? 'light' : 'dark';
+                        root.setAttribute('data-theme', next);
+                        try {
+                            localStorage.setItem('theme', next);
+                        } catch (e) {}
+                    });
+            })();
+        </script>
+    </body>
+</html>

@@ -1,13 +1,15 @@
 // region Imports
 import { createRouter } from '~/lib/router.ts';
 import {
-    Audit, getPendingChallenge,
+    Audit,
+    getPendingChallenge,
     getSession,
     getUser,
     getWebAuthnConfig,
     insertPasskey,
     InvalidAttempt,
-    listPasskeys, newSessionToken,
+    listPasskeys,
+    newSessionToken,
     promoteSession,
     requestMeta,
     requireStage,
@@ -19,7 +21,7 @@ import {
 import {
     generateRegistrationOptions,
     type RegistrationResponseJSON,
-    verifyRegistrationResponse
+    verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 import {
     IDLE_TIMEOUT_MINUTES,
@@ -166,7 +168,7 @@ enroll.post(
             'password_verified',
         );
         if (challenge == null) {
-            return audit.fail('failure', new InvalidAttempt(c),{
+            return audit.fail('failure', new InvalidAttempt(c), {
                 reason: 'no_challenge',
             });
         }

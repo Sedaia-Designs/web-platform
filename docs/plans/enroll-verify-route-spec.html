@@ -291,8 +291,8 @@
                     options route's challenge, store the new passkey, and sign
                     the session in. Registering the first passkey
                     <em>counts as the passkey step</em>, so the user ends up
-                    where <code>/login/passkey/verify</code> would leave them:
-                    a stage 2 session under a new token.
+                    where <code>/login/passkey/verify</code> would leave them: a
+                    stage 2 session under a new token.
                 </p>
                 <pre><code>POST /v2/admin/login/enroll/verify      {credential: RegistrationResponseJSON}
   guards: adminCors · adminCsrf · adminAuthRateLimit · requireStage('password_verified') · bodyLimit
@@ -347,11 +347,13 @@ enroll.use('*', requireStage('password_verified'));</code></pre>
                     </li>
                     <li>
                         <strong>Reuse <code>PasskeyResponse</code>.</strong>
-                        Import the type from <code>./passkey.ts</code>; the
-                        200 body is identical.
+                        Import the type from <code>./passkey.ts</code>; the 200
+                        body is identical.
                     </li>
                     <li>
-                        <strong>Reuse <code>PASSKEY_BODY_MAX_BYTES</code></strong>
+                        <strong
+                            >Reuse <code>PASSKEY_BODY_MAX_BYTES</code></strong
+                        >
                         (16 KB). An attestation with
                         <code>fmt: 'none'</code> is a few hundred bytes, an RSA
                         key under 1 KB.
@@ -364,9 +366,9 @@ enroll.use('*', requireStage('password_verified'));</code></pre>
                 <p>
                     Same shape as <code>/login/passkey/verify</code>, minus the
                     cookie and session checks <code>requireStage</code> already
-                    did. Action <code>auth.enroll</code>; the user is known
-                    from the start, so set it in the constructor. Every failure
-                    below is
+                    did. Action <code>auth.enroll</code>; the user is known from
+                    the start, so set it in the constructor. Every failure below
+                    is
                     <code
                         >return audit.fail(result, new InvalidAttempt(c), {
                         reason })</code
@@ -403,28 +405,27 @@ enroll.use('*', requireStage('password_verified'));</code></pre>
                     <li>
                         <strong>Check the body:</strong>
                         <code>credential</code> must be an object, otherwise
-                        <code>'failure'</code>,
-                        <code>malformed_request</code>. Unlike the passkey
-                        route, you don't need to check <code>id</code> here:
-                        nothing reads it before the library does, and the stored
-                        id comes from the verified result
-                        (<a href="#commit">section 5</a>).
+                        <code>'failure'</code>, <code>malformed_request</code>.
+                        Unlike the passkey route, you don't need to check
+                        <code>id</code> here: nothing reads it before the
+                        library does, and the stored id comes from the verified
+                        result (<a href="#commit">section 5</a>).
                     </li>
                     <li>
                         <strong>Load the user</strong>, same checks as the
-                        options route: <code>getUser(db, session.username)</code>;
-                        no row → <code>'failure'</code>,
-                        <code>unknown_user</code>;
+                        options route:
+                        <code>getUser(db, session.username)</code>; no row →
+                        <code>'failure'</code>, <code>unknown_user</code>;
                         <code>password_reset_required</code> →
                         <code>'denied'</code>, <code>reset_required</code>.
                     </li>
                     <li>
                         <strong>Still no passkeys:</strong>
                         <code>listPasskeys(db, user.id, false)</code> non-empty
-                        → <code>'denied'</code>,
-                        <code>already_enrolled</code>. This blocks a second
-                        tab, or a replayed options response, from adding a key
-                        to an account that already has one.
+                        → <code>'denied'</code>, <code>already_enrolled</code>.
+                        This blocks a second tab, or a replayed options
+                        response, from adding a key to an account that already
+                        has one.
                     </li>
                     <li>
                         <strong>Load the challenge:</strong>
@@ -487,8 +488,8 @@ try {
                                     (bad shape, wrong challenge, origin or RP
                                     ID, unsupported algorithm, no UV flag). A
                                     malformed <code>credential</code> object
-                                    lands here too, so the error message goes
-                                    to the audit log, never to the client.
+                                    lands here too, so the error message goes to
+                                    the audit log, never to the client.
                                 </td>
                             </tr>
                             <tr>
@@ -510,8 +511,9 @@ try {
                                     <code>generateRegistrationOptions</code>
                                     and <code>verifyRegistrationResponse</code>
                                     default to the same
-                                    <code>getDefaultSupportedAlgorithmIDs()</code>,
-                                    so what the browser was offered is what's
+                                    <code
+                                        >getDefaultSupportedAlgorithmIDs()</code
+                                    >, so what the browser was offered is what's
                                     accepted. Set it in both places or neither.
                                 </td>
                             </tr>
@@ -624,8 +626,8 @@ if (promoted === null) {
                                 <td>
                                     base64url, the same form
                                     <code>getPasskey</code> later looks up by
-                                    <code>credential.id</code>. Take it from
-                                    the verified result, not the request body.
+                                    <code>credential.id</code>. Take it from the
+                                    verified result, not the request body.
                                 </td>
                             </tr>
                             <tr>
@@ -642,8 +644,8 @@ if (promoted === null) {
                                 <td><code>signCount</code></td>
                                 <td><code>info.credential.counter</code></td>
                                 <td>
-                                    Often 0; passkeys from synced providers
-                                    stay at 0, which
+                                    Often 0; passkeys from synced providers stay
+                                    at 0, which
                                     <code>verifyAuthenticationResponse</code>
                                     accepts.
                                 </td>
@@ -651,7 +653,9 @@ if (promoted === null) {
                             <tr>
                                 <td><code>transports</code></td>
                                 <td>
-                                    <code>info.credential.transports ?? []</code>
+                                    <code
+                                        >info.credential.transports ?? []</code
+                                    >
                                 </td>
                                 <td>
                                     The library copies them from
@@ -670,11 +674,11 @@ if (promoted === null) {
                                 </td>
                                 <td>
                                     That's the BE flag. Not
-                                    <code>credentialBackedUp</code>, which is
-                                    BS (backed up <em>right now</em>) and can
+                                    <code>credentialBackedUp</code>, which is BS
+                                    (backed up <em>right now</em>) and can
                                     change. Elevation's
-                                    <code>listPasskeys(…, true)</code> relies
-                                    on this column to find device-bound keys.
+                                    <code>listPasskeys(…, true)</code> relies on
+                                    this column to find device-bound keys.
                                 </td>
                             </tr>
                             <tr>
@@ -704,14 +708,14 @@ if (promoted === null) {
                             <tr>
                                 <td>Why catch <code>23505</code></td>
                                 <td>
-                                    With <code>attestationType: 'none'</code>,
-                                    a client can make up any credential id with
-                                    a key pair of its own. Reusing another
-                                    user's id can't take over their key (the
-                                    insert fails on the primary key), but
-                                    uncaught it's a 500. The rollback also puts
-                                    the challenge back; the next attempt fails
-                                    the same way, so nothing is left half done.
+                                    With <code>attestationType: 'none'</code>, a
+                                    client can make up any credential id with a
+                                    key pair of its own. Reusing another user's
+                                    id can't take over their key (the insert
+                                    fails on the primary key), but uncaught it's
+                                    a 500. The rollback also puts the challenge
+                                    back; the next attempt fails the same way,
+                                    so nothing is left half done.
                                 </td>
                             </tr>
                             <tr>
@@ -729,8 +733,8 @@ if (promoted === null) {
                                     The insert already writes the counter.
                                     <code>last_used_at</code> stays
                                     <code>null</code> until the first real
-                                    passkey sign-in; set it in the insert only if
-                                    you want enrollment to count as a use.
+                                    passkey sign-in; set it in the insert only
+                                    if you want enrollment to count as a use.
                                 </td>
                             </tr>
                             <tr>

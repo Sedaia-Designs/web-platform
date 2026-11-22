@@ -46,7 +46,6 @@ admin.use('*', adminCsrf);
 admin.use('*', closeAdminDatabase);
 
 admin.get('/', (c) => c.text('Not Implemented'));
-admin.get('/session', (c) => c.text('Session Validated'));
 
 admin.route('/login', login);
 // endregion
