@@ -7,6 +7,7 @@ import { allowOrigins, requireOrigins } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
 import { login } from './login';
 import { closeAdminDatabase } from '~/v2/admin/lib';
+import { session } from '~/v2/admin/session';
 // endregion
 
 // region Origins, CORS and CSRF
@@ -48,6 +49,7 @@ admin.use('*', closeAdminDatabase);
 admin.get('/', (c) => c.text('Not Implemented'));
 
 admin.route('/login', login);
+admin.route('/session', session);
 // endregion
 
 // region Planned Routes
