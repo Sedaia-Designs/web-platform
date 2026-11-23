@@ -1,10 +1,15 @@
 import { createRouter } from '~/lib/router.ts';
-import { adminAuthRateLimit, requireSession } from '~/v2/admin/lib';
 import {
     adminAuthRateLimit,
+    Audit,
+    InvalidAttempt,
+    requestMeta,
     requireSession,
     Role,
+    touchSession,
+    useAdminDatabase,
 } from '~/v2/admin/lib';
+import { IDLE_TIMEOUT_MINUTES } from '~/v2/admin/constants.ts';
 
 export const session = createRouter();
 
@@ -32,4 +37,29 @@ session.get('/', async (c) => {
         absoluteExpiresAt: session.absolute_expires_at.toISOString(),
         elevatedUntil: session.elevated_until?.toISOString() ?? null,
     });
+});
+
+session.post('/keepalive', async (c) => {
+    const adminSession = c.get('adminSession')!;
+    const { session, hash } = adminSession;
+    const { ip, userAgent } = requestMeta(c);
+    const db = await useAdminDatabase(c);
+
+    const audit = new Audit({
+        db,
+        userId: session.user_id,
+        username: session.username,
+        action: 'auth.password.reset',
+        ip: ip,
+        userAgent: userAgent,
+    });
+
+    if (session.expired || session.idle || session.revoked) {
+        return audit.reject('denied', new InvalidAttempt(c), {
+            reason: 'invalid_session',
+        });
+    }
+
+    const touch = await touchSession(db, hash, IDLE_TIMEOUT_MINUTES);
+    return c.json({ idleExpiresAt: touch?.toISOString() ?? null });
 });
