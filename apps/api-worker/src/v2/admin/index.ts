@@ -53,7 +53,7 @@ admin.route('/login', login);
 // region Planned Routes
 /*
  * AI-written, at the user's request: the routes still to build, from
- * docs/plans/admin-auth-plan.html (section 6, "Routes and middleware").
+ * docs/plans/admin-auth-plan.md (section 6, "Routes and middleware").
  *
  * Session (session/, logout/), behind requireSession():
  *   TODO: GET  /session            - replace the placeholder above;
