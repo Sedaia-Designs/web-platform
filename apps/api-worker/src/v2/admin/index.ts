@@ -6,6 +6,7 @@
 import { allowOrigins, requireOrigins } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
 import { login } from './login';
+import { logout } from './logout';
 import { closeAdminDatabase } from '~/v2/admin/lib';
 import { session } from '~/v2/admin/session';
 // endregion
@@ -50,18 +51,13 @@ admin.get('/', (c) => c.text('Not Implemented'));
 
 admin.route('/login', login);
 admin.route('/session', session);
+admin.route('/logout', logout);
 // endregion
 
 // region Planned Routes
 /*
  * AI-written, at the user's request: the routes still to build, from
  * docs/plans/admin-auth-plan.md (section 6, "Routes and middleware").
- *
- * Session (session/, logout/), behind requireSession():
- *   TODO: GET  /session            - replace the placeholder above;
- *         {user, role, idleExpiresAt, absoluteExpiresAt, elevatedUntil}
- *   TODO: POST /session/keepalive  - touchSession, return the new idleExpiresAt
- *   TODO: POST /logout             - revokeSession, delete the cookie, 204
  *
  * Elevation (auth/), behind requireSession():
  *   TODO: POST /auth/elevate/options  - step-up challenge, device-bound passkeys only
