@@ -7,11 +7,12 @@ import {
     postLogin,
     postPasskeyLogin,
     postPasswordReset,
+    requireUser,
 } from '~/api';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '~/types';
 import type { LoginNext } from '@sedaia/types/api/v2/responses';
 import { paths } from '../../router';
-import { useNavigate, useSearchParams } from '@solidjs/router';
+import { revalidate, useNavigate, useSearchParams } from '@solidjs/router';
 import { safeRedirect } from '~/session/redirect';
 
 export default function Login() {
@@ -71,6 +72,8 @@ export default function Login() {
 
     /** Finishes signing in once a passkey step has answered the signed-in session. */
     function signedIn(): void {
+        // Drop any cached signed-out answer, so the protected layout asks again
+        revalidate(requireUser.key);
         navigate(redirectTarget(), { replace: true });
     }
 

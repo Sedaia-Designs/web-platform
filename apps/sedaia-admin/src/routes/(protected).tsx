@@ -1,6 +1,6 @@
 import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
-import { useLocation, useNavigate } from '@solidjs/router';
+import { revalidate, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo } from 'solid-js';
 import { ApiError } from '@sedaia/api';
 import { postLogout, requireUser } from '~/api';
@@ -35,6 +35,8 @@ export default function Protected(props: ProtectedProps) {
                 throw error;
         }
         navigate(paths.login(), { replace: true });
+        // Drop the cached session, so back navigation can't show a protected page from it
+        revalidate(requireUser.key);
     }
 
     return (
