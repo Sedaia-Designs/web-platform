@@ -3,7 +3,8 @@ import {
     startAuthentication,
     type AuthenticationResponseJSON,
 } from '@simplewebauthn/browser';
-import { LoginError, postPasskeyLogin } from './admin';
+import { LoginError } from './error';
+import { postPasskeyLogin } from './passkey';
 
 function stubFetch(response: Response) {
     const fetchMock = vi.fn().mockResolvedValue(response);

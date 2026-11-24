@@ -1,6 +1,11 @@
-import {LoginError} from "~/api/admin";
-import {startAuthentication} from "@simplewebauthn/browser";
-import type { AccountRole } from "@sedaia/types";
+import {
+    startAuthentication,
+    type AuthenticationResponseJSON,
+    type PublicKeyCredentialRequestOptionsJSON,
+} from '@simplewebauthn/browser';
+import type { AccountRole } from '@sedaia/types';
+import { api } from '../routes';
+import { LoginError } from './error';
 
 /** Body of a successful `POST /v2/admin/login/passkey/verify`: the signed-in session. */
 export interface PasskeyResponse {

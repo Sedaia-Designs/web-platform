@@ -17,4 +17,4 @@ export type RenderImage = {
     tags: JSON;
     uploadTimestamp: Date;
     contentHash: Bytes;
-}
+};

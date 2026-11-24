@@ -1,7 +1,8 @@
 import { Title } from '@solidjs/meta';
 import { createSignal, Match, Show, Switch } from 'solid-js';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
-import { postLogin, postPasskeyLogin, type LoginNext } from '../../api/admin';
+import { postLogin, postPasskeyLogin } from '~/api/admin';
+import type { LoginNext } from '~/types';
 import { createCookie } from '@sedaia/cookies';
 import { paths } from '../../router';
 import { useNavigate } from '@solidjs/router';
