@@ -527,6 +527,46 @@ export async function elevateSession(
     return rows[0]?.elevated_until ?? null;
 }
 
+/**
+ * AI-written: confirms an authenticated session for its next minor destructive action,
+ * after the user re-entered their password (`/auth/check`). `false` when the session
+ * is missing, revoked, expired or in stage 1.
+ */
+export async function confirmDanger(
+    db: Client,
+    tokenHash: Uint8Array,
+): Promise<boolean> {
+    const result = await db.query({
+        text: `UPDATE admin.sessions
+               SET danger_confirmed = true
+               WHERE token_hash = $1
+                 AND stage = 'authenticated'
+                 AND revoked_at IS NULL
+                 AND absolute_expires_at > now()`,
+        values: [tokenHash],
+    });
+    return result.rowCount === 1;
+}
+
+/**
+ * AI-written: uses up a session's danger confirmation in one atomic step. `true` when
+ * it was set (and is now cleared), `false` when there was none to use.
+ */
+export async function consumeDanger(
+    db: Client,
+    tokenHash: Uint8Array,
+): Promise<boolean> {
+    const result = await db.query({
+        text: `UPDATE admin.sessions
+               SET danger_confirmed = false
+               WHERE token_hash = $1
+                 AND danger_confirmed
+                 AND revoked_at IS NULL`,
+        values: [tokenHash],
+    });
+    return result.rowCount === 1;
+}
+
 /** Revokes one session (logout, or a session the guard rejected). */
 export async function revokeSession(
     db: Client,

@@ -10,6 +10,7 @@ import {
 import { useAdminDatabase } from './client.ts';
 import {
     clearChallengeOnFailure,
+    requireDangerConfirmed,
     requireElevated,
     requireRole,
     requireSession,
@@ -17,6 +18,7 @@ import {
 } from './middleware.ts';
 import {
     clearChallenge,
+    consumeDanger,
     getSession,
     revokeSession,
     touchSession,
@@ -33,6 +35,7 @@ vi.mock('./sql.ts', async (importOriginal) => ({
     revokeSession: vi.fn(),
     touchSession: vi.fn(),
     clearChallenge: vi.fn(),
+    consumeDanger: vi.fn(),
 }));
 
 const db = { fake: 'client' };
@@ -490,5 +493,85 @@ describe('clearChallengeOnFailure', () => {
         const res = await send(appAnswering(401), { method: 'POST' });
         expect(res.status).toBe(401);
         expect(console.error).toHaveBeenCalled();
+    });
+});
+
+describe('requireDangerConfirmed', () => {
+    /** The real chain: requireSession loads the row, then the confirmation is used. */
+    const chain = () => appWith(requireSession(), requireDangerConfirmed());
+
+    beforeEach(() => {
+        vi.mocked(touchSession).mockResolvedValue(
+            new Date(Date.now() + 15 * 60_000),
+        );
+    });
+
+    it('answers 401 when no session guard ran before it', async () => {
+        const res = await send(appWith(requireDangerConfirmed()), {
+            cookie: null,
+        });
+        expect(res.status).toBe(401);
+        expect(consumeDanger).not.toHaveBeenCalled();
+        expect(seen).toBeNull();
+    });
+
+    it('answers 401 for a stage 1 session, without using anything up', async () => {
+        const session = row({ stage: 'password_verified' });
+        const res = await send(
+            appWith(preset(session), requireDangerConfirmed()),
+        );
+        expect(res.status).toBe(401);
+        expect(consumeDanger).not.toHaveBeenCalled();
+        expect(seen).toBeNull();
+    });
+
+    it('uses up the confirmation and lets the action through', async () => {
+        givenSession(row());
+        vi.mocked(consumeDanger).mockResolvedValue(true);
+        const res = await send(chain(), { method: 'DELETE' });
+        expect(res.status).toBe(200);
+        expect(consumeDanger).toHaveBeenCalledWith(db, hash);
+    });
+
+    it('uses it up before the route runs', async () => {
+        givenSession(row());
+        vi.mocked(consumeDanger).mockImplementation(async () => {
+            expect(seen).toBeNull();
+            return true;
+        });
+        await send(chain(), { method: 'DELETE' });
+        expect(seen).not.toBeNull();
+    });
+
+    it("answers 403 'Confirmation required' when there is none to use", async () => {
+        givenSession(row());
+        vi.mocked(consumeDanger).mockResolvedValue(false);
+        const res = await send(chain(), { method: 'DELETE' });
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: 'Confirmation required' });
+        expect(seen).toBeNull();
+    });
+
+    it('keeps the session and cookie when it answers 403', async () => {
+        givenSession(row());
+        vi.mocked(consumeDanger).mockResolvedValue(false);
+        const res = await send(chain(), { method: 'DELETE' });
+        expect(revokeSession).not.toHaveBeenCalled();
+        expect(clearsCookie(res)).toBe(false);
+    });
+
+    it('lets only one of two requests through on one confirmation', async () => {
+        givenSession(row());
+        vi.mocked(consumeDanger)
+            .mockResolvedValueOnce(true)
+            .mockResolvedValueOnce(false);
+        const app = chain();
+        const statuses = (
+            await Promise.all([
+                send(app, { method: 'DELETE' }),
+                send(app, { method: 'DELETE' }),
+            ])
+        ).map((res) => res.status);
+        expect(statuses.sort()).toEqual([200, 403]);
     });
 });

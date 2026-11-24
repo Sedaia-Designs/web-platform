@@ -3,6 +3,7 @@ export * from './sql.ts';
 export {
     clearChallengeOnFailure,
     closeAdminDatabase,
+    requireDangerConfirmed,
     requireElevated,
     requireRole,
     requireSession,

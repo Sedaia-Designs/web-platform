@@ -3,6 +3,7 @@ import type { AppEnv } from '~/env';
 import { waitUntil } from '~/lib/database';
 import {
     clearChallenge,
+    consumeDanger,
     getSession,
     revokeSession,
     Role,
@@ -264,6 +265,45 @@ export function requireElevated() {
 
         if (!session.elevated)
             return new InvalidAttempt(c, 'Elevation required', 403).respond();
+
+        return next();
+    });
+}
+
+/**
+ * AI-written: requires a danger confirmation, a password re-entry (`/auth/check`)
+ * since the session's last destructive action. Use it for minor destructive actions
+ * within the user's own space, such as deleting a blog post or a stored CDN file,
+ * after {@link requireSession}. Dangerous operations (user creation or deletion,
+ * administrative actions) need a passkey step-up: use {@link requireElevated}.
+ *
+ * The confirmation is single-use. It's consumed in one atomic update before the route
+ * runs, rather than cleared after the response, so two requests sent together can't
+ * both pass on one confirmation. It's used up whether the action then succeeds or
+ * fails; the client confirms again to retry.
+ *
+ * Answers 401 when no session guard ran first or the session is in stage 1, and 403
+ * `'Confirmation required'` when there is no confirmation to use, keeping the session;
+ * the client should then run the check and retry.
+ *
+ * @return The middleware.
+ */
+export function requireDangerConfirmed() {
+    return createMiddleware<AppEnv>(async (c, next) => {
+        const adminSession = c.get('adminSession');
+        if (adminSession === undefined) return new InvalidAttempt(c).respond();
+
+        const { session, hash } = adminSession;
+        if (session.stage !== 'authenticated')
+            return new InvalidAttempt(c).respond();
+
+        const db = await useAdminDatabase(c);
+        if (!(await consumeDanger(db, hash)))
+            return new InvalidAttempt(
+                c,
+                'Confirmation required',
+                403,
+            ).respond();
 
         return next();
     });
