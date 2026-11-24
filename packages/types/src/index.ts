@@ -6,7 +6,7 @@ export type {
     Passkey,
     PasskeyDescriptor,
     PendingChallenge,
-    Role,
+    AccountRole,
     SessionRow,
     Stage,
     UserLogin,

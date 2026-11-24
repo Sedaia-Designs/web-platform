@@ -1,5 +1,5 @@
 /** Values of the `admin.role` enum. */
-export type Role = 'root' | 'sudoer' | 'user';
+export type AccountRole = 'root' | 'sudoer' | 'user';
 
 /**
  * A session's sign-in stage, as stored in the `admin.stage` enum.
@@ -64,7 +64,7 @@ export interface UserLogin {
     display_name: string;
     /** The encoded scrypt hash; see `hashPassword`. */
     password_hash: string;
-    role: Role;
+    role: AccountRole;
     /** The password is temporary and must be replaced before the passkey steps. */
     password_reset_required: boolean;
     /** `password_expires_at` has passed. */
@@ -118,7 +118,7 @@ export interface SessionRow {
     user_id: string;
     username: string;
     display_name: string;
-    role: Role;
+    role: AccountRole;
     /** `revoked_at` is set. */
     revoked: boolean;
     stage: Stage;
@@ -153,7 +153,7 @@ export interface NewUser {
     username: string;
     displayName: string;
     temporaryPasswordHash: string;
-    role: Exclude<Role, 'root'>;
+    role: Exclude<AccountRole, 'root'>;
     /** 64 random bytes. */
     webauthnUserHandle: Uint8Array;
 }

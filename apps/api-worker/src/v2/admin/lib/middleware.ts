@@ -6,7 +6,7 @@ import {
     consumeDanger,
     getSession,
     revokeSession,
-    Role,
+    AccountRole,
     Stage,
     touchSession,
 } from '~/v2/admin/lib/sql.ts';
@@ -22,7 +22,7 @@ import {
 } from '~/lib/errors.ts';
 
 /** Higher outranks lower: `requireRole('sudoer')` also lets root through. */
-const ROLE_RANK: Record<Role, number> = { user: 0, sudoer: 1, root: 2 };
+const ROLE_RANK: Record<AccountRole, number> = { user: 0, sudoer: 1, root: 2 };
 
 /** Ends the request's database client, if one was opened, without delaying the response. */
 export const closeAdminDatabase = createMiddleware<AppEnv>(async (c, next) => {
@@ -174,7 +174,7 @@ export function requireStage(stage: Stage) {
  * @param role The lowest role the route accepts; `'sudoer'` also lets root through.
  * @return The middleware.
  */
-export function requireRole(role: Role) {
+export function requireRole(role: AccountRole) {
     return createMiddleware<AppEnv>(async (c, next) => {
         const adminSession = c.get('adminSession');
 

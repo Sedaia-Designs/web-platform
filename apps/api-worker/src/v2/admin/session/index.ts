@@ -4,7 +4,7 @@ import {
     Audit,
     requestMeta,
     requireSession,
-    Role,
+    AccountRole,
     useAdminDatabase,
 } from '~/v2/admin/lib';
 
@@ -23,7 +23,7 @@ session.use('*', adminAuthRateLimit, requireSession());
 interface SessionResponse {
     username: string;
     displayName: string;
-    role: Role;
+    role: AccountRole;
     /** ISO time the session signs out without activity. */
     idleExpiresAt: string;
     /** ISO time the session ends however active it is. */

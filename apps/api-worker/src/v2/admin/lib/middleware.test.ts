@@ -22,7 +22,7 @@ import {
     getSession,
     revokeSession,
     touchSession,
-    type Role,
+    type AccountRole,
     type SessionRow,
     type Stage,
 } from './sql.ts';
@@ -319,7 +319,7 @@ describe('requireRole', () => {
         expect(seen).toBeNull();
     });
 
-    it.each<[Role, Role]>([
+    it.each<[AccountRole, AccountRole]>([
         ['user', 'user'],
         ['sudoer', 'user'],
         ['sudoer', 'sudoer'],
@@ -332,7 +332,7 @@ describe('requireRole', () => {
         expect(seen?.session).toBe(session);
     });
 
-    it.each<[Role, Role]>([
+    it.each<[AccountRole, AccountRole]>([
         ['user', 'sudoer'],
         ['user', 'root'],
         ['sudoer', 'root'],

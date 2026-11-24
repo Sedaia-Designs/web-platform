@@ -14,7 +14,7 @@ import {
     promoteSession,
     readSessionHash,
     requestMeta,
-    Role,
+    AccountRole,
     saveChallenge,
     setSessionCookie,
     transaction,
@@ -48,7 +48,7 @@ export const passkey = createRouter();
 export interface PasskeyResponse {
     username: string;
     displayName: string;
-    role: Role;
+    role: AccountRole;
     /** ISO time the session signs out without activity. */
     idleExpiresAt: string;
     /** ISO time the session ends however active it is. */
