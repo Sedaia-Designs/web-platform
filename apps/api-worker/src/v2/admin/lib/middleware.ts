@@ -2,6 +2,7 @@ import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '~/env';
 import { waitUntil } from '~/lib/database';
 import {
+    clearChallenge,
     getSession,
     revokeSession,
     Role,
@@ -46,6 +47,39 @@ export const closeAdminDatabase = createMiddleware<AppEnv>(async (c, next) => {
         }
     }
 });
+
+/**
+ * AI-written: makes every WebAuthn challenge single-use. Mount it first on each
+ * `…/verify` route, before `bodyLimit`, so it sees every answer the route gives.
+ *
+ * When the response isn't 2xx (an `InvalidAttempt`, a 413, or a 500 from a thrown
+ * error), clears the cookie's session's `pending_challenge`, so the client has to call
+ * `…/options` again. A success already cleared it (`promoteSession`, `elevateSession`).
+ *
+ * Only a session in `stage` is touched, so a stage 2 cookie sent to a stage 1 route
+ * keeps its elevation challenge. A failure to clear is logged, never thrown, so it
+ * can't replace the route's answer.
+ *
+ * @param stage The stage the route's challenge belongs to. See `Stage` in sql.ts.
+ * @return The middleware.
+ */
+export function clearChallengeOnFailure(stage: Stage) {
+    return createMiddleware<AppEnv>(async (c, next) => {
+        await next();
+        if (c.res.ok) return;
+
+        try {
+            const hash =
+                c.get('adminSession')?.hash ?? (await readSessionHash(c));
+            if (!hash) return;
+
+            const db = await useAdminDatabase(c);
+            await clearChallenge(db, hash, stage);
+        } catch (error) {
+            console.error('Could not clear the pending challenge', error);
+        }
+    });
+}
 
 /**
  * Loads the request's admin session from its cookie and checks it is still live.

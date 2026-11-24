@@ -10,6 +10,7 @@ import {
 } from '~/v2/admin/constants.ts';
 import { useAdminDatabase } from '../lib/client.ts';
 import {
+    clearChallenge,
     getPendingChallenge,
     getSession,
     getUser,
@@ -42,6 +43,7 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     promoteSession: vi.fn(),
     insertPasskey: vi.fn(),
     transaction: vi.fn(),
+    clearChallenge: vi.fn(),
 }));
 // Keep generateRegistrationOptions real for the options route; a real attestation
 // needs an authenticator, so the verify route's check is mocked
@@ -715,6 +717,69 @@ describe('POST /login/enroll/verify', () => {
             expect(res.status).toBe(500);
             expect(writeAudit).not.toHaveBeenCalled();
             expect(cookieToken(res)).toBeNull();
+        });
+    });
+
+    describe('challenge cleanup', () => {
+        it('clears the challenge when verification fails', async () => {
+            vi.mocked(verifyRegistrationResponse).mockRejectedValue(
+                new Error('Unexpected registration response challenge'),
+            );
+            const res = await verify();
+            expect(res.status).toBe(401);
+            expect(clearChallenge).toHaveBeenCalledWith(
+                db,
+                hash,
+                'password_verified',
+            );
+        });
+
+        it('clears the challenge when the body is too large', async () => {
+            const res = await verify({
+                payload: JSON.stringify({
+                    credential: { id: 'x'.repeat(PASSKEY_BODY_MAX_BYTES) },
+                }),
+            });
+            expect(res.status).toBe(413);
+            expect(clearChallenge).toHaveBeenCalledWith(
+                db,
+                hash,
+                'password_verified',
+            );
+        });
+
+        it('clears the challenge after a database error', async () => {
+            vi.mocked(insertPasskey).mockRejectedValue(
+                new Error('connection lost'),
+            );
+            const res = await verify();
+            expect(res.status).toBe(500);
+            expect(clearChallenge).toHaveBeenCalledWith(
+                db,
+                hash,
+                'password_verified',
+            );
+        });
+
+        it('keeps the failure response when clearing throws', async () => {
+            vi.mocked(getPendingChallenge).mockResolvedValue(null);
+            vi.mocked(clearChallenge).mockRejectedValue(
+                new Error('connection lost'),
+            );
+            const res = await verify();
+            expect(res.status).toBe(401);
+            expect(await res.json()).toEqual({ error: 'Invalid attempt' });
+        });
+
+        it('does nothing without a session cookie', async () => {
+            await verify({ cookie: null });
+            expect(clearChallenge).not.toHaveBeenCalled();
+        });
+
+        it('leaves a successful enrollment alone', async () => {
+            const res = await verify();
+            expect(res.status).toBe(200);
+            expect(clearChallenge).not.toHaveBeenCalled();
         });
     });
 

@@ -2,6 +2,7 @@
 import { createRouter } from '~/lib/router.ts';
 import {
     Audit,
+    clearChallengeOnFailure,
     getPendingChallenge,
     getSession,
     getUser,
@@ -108,6 +109,8 @@ enroll.post('/options', async (c) => {
 // region Verify Passkey enrollment
 enroll.post(
     '/verify',
+    // AI-written: a failed verify uses up the challenge
+    clearChallengeOnFailure('password_verified'),
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,
         onError: (c) => c.json({ error: 'Request too large' }, 413),

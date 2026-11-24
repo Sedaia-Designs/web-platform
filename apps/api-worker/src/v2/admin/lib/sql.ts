@@ -220,6 +220,25 @@ export async function saveChallenge(
     return rows[0]?.user_id ?? null;
 }
 
+/**
+ * Clears the pending challenge of a session in `stage`, so a failed verify can't be
+ * retried with it. A no-op when nothing is pending or the session is in another stage.
+ */
+export async function clearChallenge(
+    db: Client,
+    tokenHash: Uint8Array,
+    stage: Stage,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE admin.sessions
+               SET pending_challenge = NULL
+               WHERE token_hash = $1
+                 AND stage = $2::admin.stage
+                 AND pending_challenge IS NOT NULL`,
+        values: [tokenHash, stage],
+    });
+}
+
 export interface PasskeyDescriptor {
     credential_id: string;
     transports: string[];

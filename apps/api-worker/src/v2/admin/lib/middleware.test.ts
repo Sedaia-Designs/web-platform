@@ -9,12 +9,14 @@ import {
 } from '~/v2/admin/constants.ts';
 import { useAdminDatabase } from './client.ts';
 import {
+    clearChallengeOnFailure,
     requireElevated,
     requireRole,
     requireSession,
     requireStage,
 } from './middleware.ts';
 import {
+    clearChallenge,
     getSession,
     revokeSession,
     touchSession,
@@ -30,6 +32,7 @@ vi.mock('./sql.ts', async (importOriginal) => ({
     getSession: vi.fn(),
     revokeSession: vi.fn(),
     touchSession: vi.fn(),
+    clearChallenge: vi.fn(),
 }));
 
 const db = { fake: 'client' };
@@ -408,5 +411,84 @@ describe('requireElevated', () => {
         givenSession(row({ elevated: true }));
         await send(chain());
         expect(getSession).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('clearChallengeOnFailure', () => {
+    /** An app whose route answers `status`, or throws when `status` is `'throw'`. */
+    function appAnswering(
+        status: 200 | 204 | 401 | 413 | 'throw',
+        ...guards: MiddlewareHandler<AppEnv>[]
+    ) {
+        const app = new Hono<AppEnv>();
+        app.onError(errorHandler);
+        app.use('/x', clearChallengeOnFailure('authenticated'));
+        for (const guard of guards) app.use('/x', guard);
+        app.post('/x', (c) => {
+            if (status === 'throw') throw new Error('route failed');
+            if (status === 204) return c.body(null, 204);
+            return c.json({}, status);
+        });
+        return app;
+    }
+
+    beforeEach(() => {
+        vi.mocked(clearChallenge).mockResolvedValue(undefined);
+    });
+
+    it.each([401, 413] as const)(
+        "clears the cookie's session's challenge after a %i",
+        async (status) => {
+            const res = await send(appAnswering(status), { method: 'POST' });
+            expect(res.status).toBe(status);
+            expect(clearChallenge).toHaveBeenCalledWith(
+                db,
+                hash,
+                'authenticated',
+            );
+        },
+    );
+
+    it('clears the challenge after the route throws', async () => {
+        const res = await send(appAnswering('throw'), { method: 'POST' });
+        expect(res.status).toBe(500);
+        expect(clearChallenge).toHaveBeenCalledWith(db, hash, 'authenticated');
+    });
+
+    it.each([200, 204] as const)(
+        'leaves the challenge alone after a %i',
+        async (status) => {
+            const res = await send(appAnswering(status), { method: 'POST' });
+            expect(res.status).toBe(status);
+            expect(clearChallenge).not.toHaveBeenCalled();
+        },
+    );
+
+    it('prefers the hash a session guard already loaded', async () => {
+        const other = (await newSessionToken()).hash;
+        const app = appAnswering(401, async (c, next) => {
+            c.set('adminSession', { hash: other, session: row() });
+            await next();
+        });
+        await send(app, { method: 'POST' });
+        expect(clearChallenge).toHaveBeenCalledWith(db, other, 'authenticated');
+    });
+
+    it('does nothing without a session cookie', async () => {
+        const res = await send(appAnswering(401), {
+            method: 'POST',
+            cookie: null,
+        });
+        expect(res.status).toBe(401);
+        expect(clearChallenge).not.toHaveBeenCalled();
+    });
+
+    it("keeps the route's answer when clearing fails", async () => {
+        vi.mocked(clearChallenge).mockRejectedValue(
+            new Error('connection lost'),
+        );
+        const res = await send(appAnswering(401), { method: 'POST' });
+        expect(res.status).toBe(401);
+        expect(console.error).toHaveBeenCalled();
     });
 });

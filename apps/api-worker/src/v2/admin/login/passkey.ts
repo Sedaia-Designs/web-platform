@@ -2,6 +2,7 @@
 import { createRouter } from '~/lib/router.ts';
 import {
     Audit,
+    clearChallengeOnFailure,
     getPasskey,
     getPendingChallenge,
     getSession,
@@ -158,6 +159,8 @@ passkey.post('/options', async (c) => {
 passkey.post(
     // region Params
     '/verify',
+    // AI-written: a failed verify uses up the challenge
+    clearChallengeOnFailure('password_verified'),
     // AI-written: refuse oversized bodies before parsing them
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,

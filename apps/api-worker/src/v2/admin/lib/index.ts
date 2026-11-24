@@ -1,6 +1,7 @@
 export { useAdminDatabase, requestMeta } from './client.ts';
 export * from './sql.ts';
 export {
+    clearChallengeOnFailure,
     closeAdminDatabase,
     requireElevated,
     requireRole,
