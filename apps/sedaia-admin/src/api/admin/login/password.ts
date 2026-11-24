@@ -1,4 +1,4 @@
-import type { LoginResponse } from '~/types';
+import type { LoginResponse } from '@sedaia/types/api/v2/responses';
 import { api } from '../routes';
 import { LoginError } from './error';
 

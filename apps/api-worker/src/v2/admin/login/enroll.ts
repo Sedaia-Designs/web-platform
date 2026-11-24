@@ -1,4 +1,8 @@
 // region Imports
+import type {
+    ErrorResponse,
+    PasskeyResponse,
+} from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
     Audit,
@@ -29,7 +33,6 @@ import {
     PASSKEY_BODY_MAX_BYTES,
 } from '~/v2/admin/constants.ts';
 import { bodyLimit } from 'hono/body-limit';
-import type { PasskeyResponse } from './passkey.ts';
 // endregion
 
 /**
@@ -121,7 +124,8 @@ enroll.post(
     clearChallengeOnFailure('password_verified'),
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,
-        onError: (c) => c.json({ error: 'Request too large' }, 413),
+        onError: (c) =>
+            c.json<ErrorResponse>({ error: 'Request too large' }, 413),
     }),
     async (c) => {
         // region Request Info

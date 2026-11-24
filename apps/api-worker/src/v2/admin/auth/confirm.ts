@@ -1,4 +1,5 @@
 // region Imports
+import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
     PASSWORD_BODY_MAX_BYTES,
@@ -35,7 +36,8 @@ confirm.post(
     '/',
     bodyLimit({
         maxSize: PASSWORD_BODY_MAX_BYTES,
-        onError: (c) => c.json({ error: 'Request too large' }, 413),
+        onError: (c) =>
+            c.json<ErrorResponse>({ error: 'Request too large' }, 413),
     }),
     async (c) => {
         // region Request Info

@@ -1,4 +1,5 @@
 // Per-IP rate limit for the admin auth routes.
+import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '~/env';
 import { requestMeta } from './client';
@@ -23,7 +24,10 @@ export const adminAuthRateLimit = createMiddleware<AppEnv>(async (c, next) => {
     });
     if (!success) {
         c.header('Retry-After', String(RATE_LIMIT_PERIOD_SECONDS));
-        return c.json({ error: 'Too many attempts, try again later' }, 429);
+        return c.json<ErrorResponse>(
+            { error: 'Too many attempts, try again later' },
+            429,
+        );
     }
     return next();
 });

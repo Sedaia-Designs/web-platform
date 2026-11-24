@@ -12,3 +12,9 @@ export interface SessionResponse {
     /** ISO time the latest sudo elevation ends (or ended), or `null` if the session never elevated. */
     elevatedUntil: string | null;
 }
+
+/** Body of `POST /v2/admin/session/keepalive`. */
+export interface KeepaliveResponse {
+    /** ISO time the session now signs out without activity. */
+    idleExpiresAt: string;
+}

@@ -1,4 +1,7 @@
-import type { SessionResponse } from '@sedaia/types/api/v2/responses';
+import type {
+    KeepaliveResponse,
+    SessionResponse,
+} from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
     adminAuthRateLimit,
@@ -48,5 +51,7 @@ session.post('/keepalive', async (c) => {
         userAgent,
     }).success();
 
-    return c.json({ idleExpiresAt: session.idle_expires_at.toISOString() });
+    return c.json<KeepaliveResponse>({
+        idleExpiresAt: session.idle_expires_at.toISOString(),
+    });
 });

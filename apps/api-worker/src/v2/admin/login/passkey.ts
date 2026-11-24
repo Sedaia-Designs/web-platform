@@ -1,4 +1,8 @@
 // region Imports
+import type {
+    ErrorResponse,
+    PasskeyResponse,
+} from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
     Audit,
@@ -14,7 +18,6 @@ import {
     promoteSession,
     readSessionHash,
     requestMeta,
-    AccountRole,
     saveChallenge,
     setSessionCookie,
     transaction,
@@ -42,19 +45,6 @@ import { bodyLimit } from 'hono/body-limit';
  *   to stage 2 under a new token and answers {@link PasskeyResponse}
  */
 export const passkey = createRouter();
-
-// region Types
-/** Body of a successful `POST /login/passkey/verify`: the signed-in session. */
-export interface PasskeyResponse {
-    username: string;
-    displayName: string;
-    role: AccountRole;
-    /** ISO time the session signs out without activity. */
-    idleExpiresAt: string;
-    /** ISO time the session ends however active it is. */
-    absoluteExpiresAt: string;
-}
-// endregion
 
 // region Passkey Options
 // Passkey Options: the challenge for the browser's startAuthentication()
@@ -172,7 +162,8 @@ passkey.post(
     // Refuse oversized bodies before parsing them
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,
-        onError: (c) => c.json({ error: 'Request too large' }, 413),
+        onError: (c) =>
+            c.json<ErrorResponse>({ error: 'Request too large' }, 413),
     }),
     // endregion
     async (c) => {

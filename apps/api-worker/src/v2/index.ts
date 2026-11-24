@@ -1,12 +1,7 @@
+import type { HealthResponse } from '@sedaia/types/api/v2/responses';
 import { publicCors } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
 import { admin } from '~/v2/admin';
-
-/** Body of `GET /v2/health`. */
-export interface HealthResponseV2 {
-    /** Always `ok` when the API answers. */
-    message: string;
-}
 
 /**
  * The `/v2` route tree, mounted by `createApp`. Like the Kotlin routes, these are not part
@@ -15,6 +10,6 @@ export interface HealthResponseV2 {
 export const v2 = createRouter();
 
 v2.use('/health', publicCors);
-v2.get('/health', (c) => c.json<HealthResponseV2>({ message: 'ok' }));
+v2.get('/health', (c) => c.json<HealthResponse>({ message: 'ok' }));
 
 v2.route('/admin', admin);

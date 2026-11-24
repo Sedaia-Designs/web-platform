@@ -1,3 +1,4 @@
+import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { Client } from 'pg';
@@ -113,6 +114,9 @@ export class InvalidAttempt {
                 LOCKOUT_DURATION_MINUTES,
             );
         }
-        return this.c.json({ error: this.message }, this.statusCode);
+        return this.c.json<ErrorResponse>(
+            { error: this.message },
+            this.statusCode,
+        );
     }
 }

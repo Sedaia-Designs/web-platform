@@ -1,6 +1,10 @@
 // Ported and adapted from login/passkey.ts.
 // Mounted by auth/index.ts, which applies requireSession() and the rate limit.
 // region Imports
+import type {
+    ElevateResponse,
+    ErrorResponse,
+} from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
     Audit,
@@ -37,14 +41,6 @@ import { bodyLimit } from 'hono/body-limit';
  *   {@link ElevateResponse}
  */
 export const elevate = createRouter();
-
-// region Types
-/** Body of a successful `POST /auth/elevate/verify`. */
-export interface ElevateResponse {
-    /** ISO time the elevation ends. */
-    elevatedUntil: string;
-}
-// endregion
 
 // region Options
 // Elevate Options: the step-up challenge, offering device-bound passkeys only
@@ -113,7 +109,8 @@ elevate.post(
     clearChallengeOnFailure('authenticated'),
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,
-        onError: (c) => c.json({ error: 'Request too large' }, 413),
+        onError: (c) =>
+            c.json<ErrorResponse>({ error: 'Request too large' }, 413),
     }),
     // endregion
     async (c) => {

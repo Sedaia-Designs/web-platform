@@ -3,20 +3,9 @@ import {
     type AuthenticationResponseJSON,
     type PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
-import type { AccountRole } from '@sedaia/types/database';
+import type { PasskeyResponse } from '@sedaia/types/api/v2/responses';
 import { api } from '../routes';
 import { LoginError } from './error';
-
-/** Body of a successful `POST /v2/admin/login/passkey/verify`: the signed-in session. */
-export interface PasskeyResponse {
-    username: string;
-    displayName: string;
-    role: AccountRole;
-    /** ISO time the session signs out without activity. */
-    idleExpiresAt: string;
-    /** ISO time the session ends however active it is. */
-    absoluteExpiresAt: string;
-}
 
 /** Turns a failed passkey-step response into a message for the user. */
 function passkeyErrorMessage(res: Response): string {

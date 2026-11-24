@@ -1,4 +1,10 @@
 // region Imports
+import type {
+    ErrorResponse,
+    LoginNext,
+    LoginResponse,
+    PasswordResetResponse,
+} from '@sedaia/types/api/v2/responses';
 import {
     PASSWORD_BODY_MAX_BYTES,
     PASSWORD_MAX_LENGTH,
@@ -51,7 +57,8 @@ password.post(
     // Refuse oversized bodies before parsing them
     bodyLimit({
         maxSize: PASSWORD_BODY_MAX_BYTES,
-        onError: (c) => c.json({ error: 'Request too large' }, 413),
+        onError: (c) =>
+            c.json<ErrorResponse>({ error: 'Request too large' }, 413),
     }),
     // endregion
     async (c) => {
@@ -175,7 +182,7 @@ password.post(
 
             // Reset the temporary password, enroll a first passkey, or check an
             // existing one
-            let next: 'password-reset' | 'enroll-passkey' | 'check-passkey';
+            let next: LoginNext;
             if (user.password_reset_required) next = 'password-reset';
             else if (!(await hasPasskey(db, user.id))) next = 'enroll-passkey';
             else next = 'check-passkey';
@@ -188,7 +195,7 @@ password.post(
         });
 
         setSessionCookie(c, tokenHash.token, preLoginExpiry());
-        return c.json({ next });
+        return c.json<LoginResponse>({ next });
         // endregion
     },
 );
@@ -201,7 +208,8 @@ password.post(
     requireStage('password_verified'),
     bodyLimit({
         maxSize: PASSWORD_BODY_MAX_BYTES,
-        onError: (c) => c.json({ error: 'Request too large' }, 413),
+        onError: (c) =>
+            c.json<ErrorResponse>({ error: 'Request too large' }, 413),
     }),
     // endregion
     async (c) => {
@@ -314,13 +322,13 @@ password.post(
         );
 
         const hasPasskeys = await hasPasskey(db, user.id);
-        const next: 'enroll-passkey' | 'check-passkey' = hasPasskeys
+        const next: PasswordResetResponse['next'] = hasPasskeys
             ? 'check-passkey'
             : 'enroll-passkey';
         await audit.success({ next, revokedSessions });
 
         setSessionCookie(c, newToken.token, preLoginExpiry());
-        return c.json({ next });
+        return c.json<PasswordResetResponse>({ next });
         // endregion
     },
 );
