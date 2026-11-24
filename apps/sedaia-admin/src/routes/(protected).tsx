@@ -6,6 +6,7 @@ import { ApiError } from '@sedaia/api';
 import { postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
 import { createSessionState, SessionContext } from '~/session/context';
+import SessionTimeout from '~/session/SessionTimeout';
 
 /** The page to come back to after signing in again. */
 const returnPath = (location: { pathname: string; search: string }) =>
@@ -50,6 +51,7 @@ export default function Protected(props: ProtectedProps) {
                 </button>
             </div>
             {props.children}
+            <SessionTimeout />
         </SessionContext>
     );
 }
