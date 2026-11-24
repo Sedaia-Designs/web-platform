@@ -2,7 +2,6 @@ import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { createMemo } from 'solid-js';
-import { invalidateCookie } from '@sedaia/cookies';
 import { ApiError } from '@sedaia/api';
 import { postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
@@ -35,9 +34,6 @@ export default function Protected(props: ProtectedProps) {
             if (!(error instanceof ApiError && error.status === 401))
                 throw error;
         }
-        // TEST STUB cookies the login page still sets for routes/index.tsx
-        invalidateCookie('authenticated');
-        invalidateCookie('username');
         navigate(paths.login(), { replace: true });
     }
 

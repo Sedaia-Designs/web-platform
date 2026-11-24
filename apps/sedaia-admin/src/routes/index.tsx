@@ -1,22 +1,30 @@
 import { useNavigate } from '@solidjs/router';
-import { onSettled } from 'solid-js';
-import { readCookie } from '@sedaia/cookies';
+import { createSignal, onSettled, Show } from 'solid-js';
+import { ApiError, errorMessage } from '@sedaia/api';
+import { getSession } from '~/api';
 import { paths } from '../router';
-
-// TEST STUB (AI-written, temporary): same client-cookie check as (protected).tsx. Replace with the
-// server session check (requireUser) once /v2/admin/session is real.
-const isAuthenticated = () =>
-    typeof document !== 'undefined' && readCookie('authenticated') === 'true';
 
 /** The bare `/` has no page of its own: signed-in users go to the dashboard, everyone else to login. */
 export default function Index() {
     const navigate = useNavigate();
+    const [error, setError] = createSignal<string>();
 
     onSettled(() => {
-        navigate(isAuthenticated() ? paths.dashboard() : paths.login(), {
-            replace: true,
-        });
+        getSession().then(
+            () => navigate(paths.dashboard(), { replace: true }),
+            (cause: unknown) => {
+                if (cause instanceof ApiError && cause.status === 401) {
+                    navigate(paths.login(), { replace: true });
+                } else {
+                    setError(errorMessage(cause));
+                }
+            },
+        );
     });
 
-    return <p role="status">Redirecting…</p>;
+    return (
+        <Show when={error()} fallback={<p role="status">Redirecting…</p>}>
+            {(text) => <p role="alert">{text()}</p>}
+        </Show>
+    );
 }

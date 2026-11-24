@@ -1,18 +1,15 @@
 import { Title } from '@solidjs/meta';
-import { createSignal, Match, Show, Switch } from 'solid-js';
+import { createSignal, Match, onSettled, Show, Switch } from 'solid-js';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
 import {
+    getSession,
     postEnrollPasskey,
     postLogin,
     postPasskeyLogin,
     postPasswordReset,
 } from '~/api';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '~/types';
-import type {
-    LoginNext,
-    PasskeyResponse,
-} from '@sedaia/types/api/v2/responses';
-import { createCookie } from '@sedaia/cookies';
+import type { LoginNext } from '@sedaia/types/api/v2/responses';
 import { paths } from '../../router';
 import { useNavigate, useSearchParams } from '@solidjs/router';
 import { safeRedirect } from '~/session/redirect';
@@ -30,6 +27,15 @@ export default function Login() {
     const [searchParams] = useSearchParams();
     const redirectTarget = () =>
         safeRedirect(searchParams.redirect) ?? String(paths.dashboard());
+
+    // Already signed in: skip the form. A 401 is the normal answer here, so any
+    // failure just leaves the form in place
+    onSettled(() => {
+        getSession().then(
+            () => navigate(redirectTarget(), { replace: true }),
+            () => undefined,
+        );
+    });
 
     // Password step
     const auth = createRequest(postLogin);
@@ -63,16 +69,8 @@ export default function Login() {
         return cause === undefined ? undefined : errorMessage(cause);
     };
 
-    /**
-     * Finishes signing in once a passkey step has answered the signed-in session.
-     *
-     * @param result The session the passkey step answered.
-     */
-    function signedIn(result: PasskeyResponse): void {
-        // TEST STUB (AI-written, temporary): the protected layout still reads these
-        // cookies until it checks GET /v2/admin/session instead
-        createCookie({ name: 'authenticated', value: 'true' });
-        createCookie({ name: 'username', value: result.displayName });
+    /** Finishes signing in once a passkey step has answered the signed-in session. */
+    function signedIn(): void {
         navigate(redirectTarget(), { replace: true });
     }
 
@@ -136,7 +134,7 @@ export default function Login() {
     async function submitPasskey(e: SubmitEvent): Promise<void> {
         e.preventDefault();
         const result = await passkeyAuth.run();
-        if (result) signedIn(result);
+        if (result) signedIn();
     }
 
     /**
@@ -150,7 +148,7 @@ export default function Login() {
     async function submitEnroll(e: SubmitEvent): Promise<void> {
         e.preventDefault();
         const result = await enroll.run();
-        if (result) signedIn(result);
+        if (result) signedIn();
     }
 
     return (
