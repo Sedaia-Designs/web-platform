@@ -43,7 +43,22 @@ describe('fetchJson', () => {
         stubFetch(new Response('', { status: 503 }));
         const error = await fetchJson('/v1/x', 'Failed').catch((e) => e);
         expect(error).toBeInstanceOf(ApiError);
-        expect(error).toMatchObject({ status: 503, message: 'Failed: 503' });
+        expect(error).toMatchObject({
+            status: 503,
+            message: 'Failed: 503',
+            body: undefined,
+        });
+    });
+
+    it("keeps a failed response's JSON body", async () => {
+        stubFetch(
+            Response.json({ error: 'Confirmation required' }, { status: 403 }),
+        );
+        const error = await fetchJson('/v2/x', 'Failed').catch((e) => e);
+        expect(error).toMatchObject({
+            status: 403,
+            body: { error: 'Confirmation required' },
+        });
     });
 });
 

@@ -5,11 +5,17 @@
 /** A non-2xx response from the API. `message` reads `<context>: <status>`. */
 export class ApiError extends Error {
     readonly status: number;
+    /**
+     * The response's parsed JSON body, such as an `ErrorResponse`, or `undefined` when it had
+     * none or it wasn't JSON. Untyped: check its shape before reading it.
+     */
+    readonly body: unknown;
 
-    constructor(context: string, status: number) {
+    constructor(context: string, status: number, body?: unknown) {
         super(`${context}: ${status}`);
         this.name = 'ApiError';
         this.status = status;
+        this.body = body;
     }
 }
 
@@ -33,8 +39,9 @@ export function joinPath(baseUrl: string, ...segments: string[]): string {
 }
 
 /**
- * Fetches a URL and throws an `ApiError` on a non-2xx response. `context` describes the request
- * for the error message, e.g. "Unable to load the catalog".
+ * Fetches a URL and throws an `ApiError` on a non-2xx response, carrying its JSON body when it
+ * has one. `context` describes the request for the error message, e.g. "Unable to load the
+ * catalog".
  */
 export async function request(
     url: string,
@@ -42,7 +49,10 @@ export async function request(
     init?: RequestInit,
 ): Promise<Response> {
     const res = await (init ? fetch(url, init) : fetch(url));
-    if (!res.ok) throw new ApiError(context, res.status);
+    if (!res.ok) {
+        const body: unknown = await res.json().catch(() => undefined);
+        throw new ApiError(context, res.status, body);
+    }
     return res;
 }
 
