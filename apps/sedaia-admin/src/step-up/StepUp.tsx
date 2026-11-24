@@ -1,17 +1,14 @@
 import { createSignal, onSettled, useContext } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { postConfirmPassword, postElevate } from '~/api/auth';
+import type { StepUpKind } from '~/api/step-up';
 import { toggleDialog } from '~/dialog';
 import { SessionContext } from '~/session/context';
 import { StepUpContext, type StepUpState } from './context';
 import { createPromptGate } from './gate';
-import { attemptStepUp, retryAfterPrompt } from './retry';
+import { attemptStepUp, promptForStepUp, retryAfterPrompt } from './retry';
 
 interface StepUpProps {
-    /** Whether an error from an action means it needs a password confirmation. */
-    needsConfirmation: (error: unknown) => boolean;
-    /** Whether an error from an action means it needs elevation. */
-    needsElevation: (error: unknown) => boolean;
     children: JSX.Element;
 }
 
@@ -52,15 +49,21 @@ export default function StepUp(props: StepUpProps) {
         elevateGate.cancel();
     });
 
+    const prompts: Record<StepUpKind, () => Promise<void>> = {
+        confirmation: () => confirmGate.request(),
+        elevation: () => elevateGate.request(),
+    };
+
+    /** A wrapper that answers the step-up a refused call names, if it is `only` (or any). */
+    function wrapper(only?: StepUpKind) {
+        return <T,>(action: () => Promise<T>): Promise<T> =>
+            retryAfterPrompt(action, promptForStepUp(prompts, only));
+    }
+
     const state: StepUpState = {
-        withConfirmation: (action) =>
-            retryAfterPrompt(action, props.needsConfirmation, () =>
-                confirmGate.request(),
-            ),
-        withElevation: (action) =>
-            retryAfterPrompt(action, props.needsElevation, () =>
-                elevateGate.request(),
-            ),
+        withConfirmation: wrapper('confirmation'),
+        withElevation: wrapper('elevation'),
+        withStepUp: wrapper(),
     };
 
     async function onConfirmSubmit(event: SubmitEvent): Promise<void> {

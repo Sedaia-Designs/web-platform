@@ -8,6 +8,7 @@ import { postSessionMessage } from '~/session/channel';
 import { createSessionState, SessionContext } from '~/session/context';
 import { returnPath } from '~/session/redirect';
 import SessionTimeout from '~/session/SessionTimeout';
+import { StepUp } from '~/step-up';
 import { activeElevation, formatClock } from '~/session/timing';
 
 export const route = defineFileRoute('/', {
@@ -63,7 +64,7 @@ export default function Protected(props: ProtectedProps) {
                     Sign out
                 </button>
             </div>
-            {props.children}
+            <StepUp>{props.children}</StepUp>
             <SessionTimeout />
         </SessionContext>
     );

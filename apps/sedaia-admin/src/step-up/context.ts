@@ -16,6 +16,13 @@ export interface StepUpState {
      * @throws {StepUpCancelled} When the user cancels the dialog.
      */
     withElevation<T>(action: () => Promise<T>): Promise<T>;
+    /**
+     * Runs an action that a guard may refuse for either reason, and opens whichever dialog its
+     * 403 names before retrying once.
+     *
+     * @throws {StepUpCancelled} When the user cancels the dialog.
+     */
+    withStepUp<T>(action: () => Promise<T>): Promise<T>;
 }
 
 /** Provided by `StepUp` inside the protected layout, so only signed-in pages have it. */
