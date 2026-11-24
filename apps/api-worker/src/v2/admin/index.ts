@@ -9,6 +9,7 @@ import { login } from './login';
 import { logout } from './logout';
 import { closeAdminDatabase } from '~/v2/admin/lib';
 import { session } from '~/v2/admin/session';
+import { auth } from '~/v2/admin/auth';
 // endregion
 
 // region Origins, CORS and CSRF
@@ -52,6 +53,7 @@ admin.get('/', (c) => c.text('Not Implemented'));
 admin.route('/login', login);
 admin.route('/session', session);
 admin.route('/logout', logout);
+admin.route('/auth', auth);
 // endregion
 
 // region Planned Routes
