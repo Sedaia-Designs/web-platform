@@ -6,8 +6,7 @@ import {
     useContext,
 } from 'solid-js';
 import { useLocation, useNavigate } from '@solidjs/router';
-import { ApiError } from '@sedaia/api';
-import { getSession, postKeepalive } from '~/api';
+import { getSession, guardSession, isUnauthorized, postKeepalive } from '~/api';
 import { paths } from '~/router';
 import { trackActivity } from './activity';
 import { openSessionChannel, type SessionChannel } from './channel';
@@ -55,10 +54,11 @@ export default function SessionTimeout() {
 
         lastKeepaliveAt = now;
         keepaliveInFlight = true;
-        postKeepalive()
+        guardSession(postKeepalive())
             .then(
                 (res) => takeIdleExpiry(res.idleExpiresAt),
-                // Keep the last deadlines; the deadline check confirms with the server
+                // A 401 already sent the user to sign in again; for anything else, keep the
+                // last deadlines and let the deadline check confirm with the server
                 () => undefined,
             )
             .finally(() => {
@@ -115,7 +115,7 @@ export default function SessionTimeout() {
                 setNow(Date.now());
             },
             (error) => {
-                if (error instanceof ApiError && error.status === 401) expire();
+                if (isUnauthorized(error)) expire();
             },
         );
     }

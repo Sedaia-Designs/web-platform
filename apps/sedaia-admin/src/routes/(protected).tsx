@@ -2,8 +2,7 @@ import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
 import { revalidate, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, onSettled } from 'solid-js';
-import { ApiError } from '@sedaia/api';
-import { postLogout, requireUser } from '~/api';
+import { isUnauthorized, postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
 import { postSessionMessage } from '~/session/channel';
 import { createSessionState, SessionContext } from '~/session/context';
@@ -32,8 +31,7 @@ export default function Protected(props: ProtectedProps) {
             await postLogout();
         } catch (error) {
             // 401: the session had already ended, which is what signing out wants anyway
-            if (!(error instanceof ApiError && error.status === 401))
-                throw error;
+            if (!isUnauthorized(error)) throw error;
         }
         // The other tabs leave their protected pages too
         postSessionMessage({ type: 'signed-out' });

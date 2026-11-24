@@ -1,4 +1,4 @@
-import { query } from '@solidjs/router';
+import { query, revalidate } from '@solidjs/router';
 import { redirect } from '@solidjs/web';
 import { ApiError, fetchJson } from '@sedaia/api';
 import type {
@@ -7,6 +7,11 @@ import type {
 } from '@sedaia/types/api/v2/responses';
 import { adminRoute } from '../routes';
 import { paths } from '~/router';
+
+/** Whether a request failed because there is no signed-in session (an `ApiError` with status 401). */
+export function isUnauthorized(error: unknown): boolean {
+    return error instanceof ApiError && error.status === 401;
+}
 
 /**
  * GET /v2/admin/session — the signed-in user and the session's expiry times. Doesn't count as
@@ -44,7 +49,7 @@ export const requireUser = query(
         try {
             return await getSession();
         } catch (error) {
-            if (error instanceof ApiError && error.status === 401) {
+            if (isUnauthorized(error)) {
                 throw redirect(String(paths.login({ redirect: from })));
             }
             throw error;
@@ -52,3 +57,17 @@ export const requireUser = query(
     },
     'requireUser',
 );
+
+/**
+ * Wraps a `/v2/admin` call made after sign-in. A 401 means the session has ended on the server,
+ * whatever the client's timers say, so it revalidates `requireUser`, whose refetch redirects to
+ * the login page. The call's result or error passes through unchanged.
+ */
+export async function guardSession<T>(call: Promise<T>): Promise<T> {
+    try {
+        return await call;
+    } catch (error) {
+        if (isUnauthorized(error)) revalidate(requireUser.key);
+        throw error;
+    }
+}
