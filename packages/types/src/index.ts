@@ -1,4 +1,5 @@
 export type {
+    AccountRole,
     AuditEntry,
     AuditResult,
     NewPasskey,
@@ -6,8 +7,7 @@ export type {
     Passkey,
     PasskeyDescriptor,
     PendingChallenge,
-    AccountRole,
     SessionRow,
     Stage,
     UserLogin,
-} from './admin.js';
+} from './admin/index.js';
