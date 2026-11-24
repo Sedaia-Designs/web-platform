@@ -17,3 +17,74 @@ export function keepaliveDue(
         lastSentAt === undefined || now - lastSentAt >= KEEPALIVE_INTERVAL_MS
     );
 }
+
+/** How long before a deadline its warning shows. */
+export const WARNING_LEAD_MS = 60_000;
+
+/** How long to wait before asking the server again, after a check that didn't end the session. */
+export const CHECK_RETRY_MS = 10_000;
+
+/** The timer delay that fires at `deadline`, never negative. */
+export function delayUntil(deadline: number, now: number): number {
+    return Math.max(0, deadline - now);
+}
+
+/**
+ * The warning to show: `'idle'` within a minute of the idle deadline, where staying signed in
+ * is possible, and `'absolute'` within a minute of the absolute one, where it isn't. The
+ * absolute notice wins when both apply.
+ */
+export type SessionNotice = 'none' | 'idle' | 'absolute';
+
+/** What the client should do about the session's deadlines at a given time. */
+export interface SessionStatus {
+    notice: SessionNotice;
+    /**
+     * A deadline has passed, so ask the server (with `getSession()`) whether the session is
+     * still live. Other POST requests can have moved the idle deadline without telling the
+     * client, so a passed deadline alone doesn't end the session.
+     */
+    checkDue: boolean;
+    /** When the status can next change; look again then. */
+    nextChangeAt: number;
+}
+
+/**
+ * Decides the session's status at `now`.
+ *
+ * @param deadlines The idle and absolute deadlines, as epoch milliseconds.
+ * @param now The current time.
+ * @param lastCheckedAt When the last server check started, if any. A check is due again
+ *     {@link CHECK_RETRY_MS} after it, which covers a check that failed or a client clock
+ *     running ahead of the server's.
+ */
+export function sessionStatus(
+    deadlines: { idleExpiresAt: number; absoluteExpiresAt: number },
+    now: number,
+    lastCheckedAt?: number,
+): SessionStatus {
+    const { idleExpiresAt: idle, absoluteExpiresAt: absolute } = deadlines;
+
+    let notice: SessionNotice = 'none';
+    if (now >= absolute - WARNING_LEAD_MS) notice = 'absolute';
+    else if (now >= idle - WARNING_LEAD_MS) notice = 'idle';
+
+    if (now >= idle || now >= absolute) {
+        const retryAt =
+            lastCheckedAt === undefined ? now : lastCheckedAt + CHECK_RETRY_MS;
+        const checkDue = now >= retryAt;
+        return {
+            notice,
+            checkDue,
+            nextChangeAt: checkDue ? now + CHECK_RETRY_MS : retryAt,
+        };
+    }
+
+    const boundaries = [
+        idle - WARNING_LEAD_MS,
+        idle,
+        absolute - WARNING_LEAD_MS,
+        absolute,
+    ].filter((at) => at > now);
+    return { notice, checkDue: false, nextChangeAt: Math.min(...boundaries) };
+}
