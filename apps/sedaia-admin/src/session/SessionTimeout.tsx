@@ -7,6 +7,7 @@ import {
 } from 'solid-js';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { getSession, guardSession, isUnauthorized, postKeepalive } from '~/api';
+import { toggleDialog } from '~/dialog';
 import { paths } from '~/router';
 import { trackActivity } from './activity';
 import { openSessionChannel, type SessionChannel } from './channel';
@@ -194,10 +195,4 @@ export default function SessionTimeout() {
             </dialog>
         </>
     );
-}
-
-/** Opens `dialog` as a modal or closes it, doing nothing when it is already in that state. */
-function toggleDialog(dialog: HTMLDialogElement, open: boolean): void {
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
 }

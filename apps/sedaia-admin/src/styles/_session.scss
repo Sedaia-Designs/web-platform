@@ -32,3 +32,31 @@ dialog.session-dialog {
         height: 30px;
     }
 }
+
+// The password confirmation and security key step-up (src/step-up/StepUp.tsx)
+dialog.step-up-dialog {
+    input {
+        @include mixins.glass();
+
+        box-sizing: border-box;
+        width: 100%;
+        height: 30px;
+        padding-inline: 10px;
+        border: none;
+        border-radius: 15px;
+        background-color: var(--surface-color-input);
+        color: var(--text-color-0);
+    }
+
+    .step-up-error {
+        min-height: 1lh;
+        margin: 0.5rem 0;
+        color: var(--accent-color-0);
+    }
+
+    .step-up-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+}
