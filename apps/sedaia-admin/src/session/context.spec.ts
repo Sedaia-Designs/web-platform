@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot, createSignal, flush } from 'solid-js';
 import type { SessionResponse } from '@sedaia/types/api/v2/responses';
 import { createSessionState, laterIdleExpiry, toDeadlines } from './context';
@@ -104,5 +104,24 @@ describe('createSessionState', () => {
         flush();
         expect(state.session()).toEqual(refetched);
         dispose();
+    });
+
+    describe('now', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('starts at the current time and moves only on tick', () => {
+            vi.useFakeTimers({ now: Date.UTC(2026, 10, 24, 12, 0) });
+            const { state, dispose } = setup();
+            expect(state.now()).toBe(Date.UTC(2026, 10, 24, 12, 0));
+
+            vi.setSystemTime(Date.UTC(2026, 10, 24, 12, 5));
+            expect(state.now()).toBe(Date.UTC(2026, 10, 24, 12, 0));
+            state.tick();
+            flush();
+            expect(state.now()).toBe(Date.UTC(2026, 10, 24, 12, 5));
+            dispose();
+        });
     });
 });

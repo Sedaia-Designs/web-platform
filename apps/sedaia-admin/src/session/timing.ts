@@ -88,3 +88,33 @@ export function sessionStatus(
     ].filter((at) => at > now);
     return { notice, checkDue: false, nextChangeAt: Math.min(...boundaries) };
 }
+
+/** The elevation's end while it lasts, or `null` once it has passed or when there is none. */
+export function activeElevation(
+    elevatedUntil: number | null,
+    now: number,
+): number | null {
+    return elevatedUntil !== null && now < elevatedUntil ? elevatedUntil : null;
+}
+
+/**
+ * When the session timer should next fire: at the status's next change, or at the end of a live
+ * elevation when that comes first, so the navbar's indicator clears on time.
+ */
+export function nextWakeAt(
+    statusChangeAt: number,
+    elevatedUntil: number | null,
+    now: number,
+): number {
+    const elevation = activeElevation(elevatedUntil, now);
+    return elevation === null
+        ? statusChangeAt
+        : Math.min(statusChangeAt, elevation);
+}
+
+/** A time as the local 24-hour `hh:mm`. */
+export function formatClock(time: number): string {
+    const date = new Date(time);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

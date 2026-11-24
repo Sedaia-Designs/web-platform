@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+    activeElevation,
     CHECK_RETRY_MS,
     delayUntil,
+    formatClock,
     KEEPALIVE_INTERVAL_MS,
     keepaliveDue,
+    nextWakeAt,
     sessionStatus,
     WARNING_LEAD_MS,
 } from './timing';
@@ -121,6 +124,56 @@ describe('sessionStatus', () => {
         };
         expect(sessionStatus(both, start).nextChangeAt).toBe(
             both.idleExpiresAt,
+        );
+    });
+});
+
+describe('activeElevation', () => {
+    const until = Date.UTC(2026, 10, 24, 12, 5);
+
+    it('answers the end of a live elevation', () => {
+        expect(activeElevation(until, until - 1)).toBe(until);
+    });
+
+    it('answers null once the elevation has ended', () => {
+        expect(activeElevation(until, until)).toBeNull();
+        expect(activeElevation(until, until + 60_000)).toBeNull();
+    });
+
+    it('answers null without an elevation', () => {
+        expect(activeElevation(null, until)).toBeNull();
+    });
+});
+
+describe('nextWakeAt', () => {
+    const now = Date.UTC(2026, 10, 24, 12, 0);
+
+    it("wakes at the status's next change without an elevation", () => {
+        expect(nextWakeAt(now + 600_000, null, now)).toBe(now + 600_000);
+    });
+
+    it('wakes at the end of an elevation that comes first', () => {
+        expect(nextWakeAt(now + 600_000, now + 300_000, now)).toBe(
+            now + 300_000,
+        );
+    });
+
+    it("keeps the status's change when it comes first", () => {
+        expect(nextWakeAt(now + 60_000, now + 300_000, now)).toBe(now + 60_000);
+    });
+
+    it('ignores an elevation that has already ended', () => {
+        expect(nextWakeAt(now + 600_000, now - 1, now)).toBe(now + 600_000);
+    });
+});
+
+describe('formatClock', () => {
+    it('formats a local time as 24-hour hh:mm', () => {
+        expect(formatClock(new Date(2026, 10, 24, 9, 5).getTime())).toBe(
+            '09:05',
+        );
+        expect(formatClock(new Date(2026, 10, 24, 17, 30, 59).getTime())).toBe(
+            '17:30',
         );
     });
 });

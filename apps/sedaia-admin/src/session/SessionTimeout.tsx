@@ -13,7 +13,7 @@ import { trackActivity } from './activity';
 import { openSessionChannel, type SessionChannel } from './channel';
 import { SessionContext } from './context';
 import { returnPath } from './redirect';
-import { delayUntil, keepaliveDue, sessionStatus } from './timing';
+import { delayUntil, keepaliveDue, nextWakeAt, sessionStatus } from './timing';
 
 /**
  * Keeps an active session alive and shows the client side of the idle timeout. Render it once,
@@ -69,20 +69,24 @@ export default function SessionTimeout() {
 
     onSettled(() => trackActivity(document, () => sendKeepalive()));
 
-    // The deadlines are timestamps, and `now` is the only thing that ticks: one timer moves it
-    // to the next moment the status can change. Browsers throttle timers in background tabs,
-    // so it also moves whenever the tab becomes visible again.
-    const [now, setNow] = createSignal(Date.now());
+    // The deadlines are timestamps, and `state.now` is the only thing that ticks: one timer moves
+    // it to the next moment the status or the elevation indicator can change. Browsers throttle
+    // timers in background tabs, so it also moves whenever the tab becomes visible again.
     const [lastCheckedAt, setLastCheckedAt] = createSignal<number>();
     const status = createMemo(() =>
-        sessionStatus(state.deadlines(), now(), lastCheckedAt()),
+        sessionStatus(state.deadlines(), state.now(), lastCheckedAt()),
     );
 
     createEffect(
-        () => status().nextChangeAt,
+        () =>
+            nextWakeAt(
+                status().nextChangeAt,
+                state.deadlines().elevatedUntil,
+                state.now(),
+            ),
         (at) => {
             const timer = setTimeout(
-                () => setNow(Date.now()),
+                () => state.tick(),
                 delayUntil(at, Date.now()),
             );
             return () => clearTimeout(timer);
@@ -113,7 +117,7 @@ export default function SessionTimeout() {
                     type: 'extended',
                     idleExpiresAt: session.idleExpiresAt,
                 });
-                setNow(Date.now());
+                state.tick();
             },
             (error) => {
                 if (isUnauthorized(error)) expire();
@@ -133,7 +137,7 @@ export default function SessionTimeout() {
 
     onSettled(() => {
         const onVisibilityChange = () => {
-            if (document.visibilityState === 'visible') setNow(Date.now());
+            if (document.visibilityState === 'visible') state.tick();
         };
         document.addEventListener('visibilitychange', onVisibilityChange);
         return () =>

@@ -40,6 +40,14 @@ export interface SessionState {
     setElevatedUntil(elevatedUntil: string | null): void;
     /** Takes a fresh session from `getSession()`, replacing every deadline. */
     applySession(session: SessionResponse): void;
+    /**
+     * The time the deadlines are judged against. Only `SessionTimeout` moves it, with
+     * {@link tick}: one timer for the next moment anything can change, and when the tab
+     * becomes visible again.
+     */
+    now: () => number;
+    /** Moves {@link now} to the current time. */
+    tick(): void;
 }
 
 /**
@@ -50,6 +58,7 @@ export interface SessionState {
 export function createSessionState(user: () => SessionResponse): SessionState {
     const [session, setSession] = createSignal<SessionResponse>(() => user());
     const deadlines = createMemo(() => toDeadlines(session()));
+    const [now, setNow] = createSignal(Date.now());
 
     return {
         session,
@@ -62,6 +71,8 @@ export function createSessionState(user: () => SessionResponse): SessionState {
         setElevatedUntil: (elevatedUntil) =>
             setSession((s) => ({ ...s, elevatedUntil })),
         applySession: (next) => setSession(() => next),
+        now,
+        tick: () => setNow(Date.now()),
     };
 }
 

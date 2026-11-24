@@ -1,13 +1,14 @@
 import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
 import { revalidate, useLocation, useNavigate } from '@solidjs/router';
-import { createMemo, onSettled } from 'solid-js';
+import { createMemo, onSettled, Show } from 'solid-js';
 import { isUnauthorized, postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
 import { postSessionMessage } from '~/session/channel';
 import { createSessionState, SessionContext } from '~/session/context';
 import { returnPath } from '~/session/redirect';
 import SessionTimeout from '~/session/SessionTimeout';
+import { activeElevation, formatClock } from '~/session/timing';
 
 export const route = defineFileRoute('/', {
     // pattern only types params; the real path comes from the file
@@ -25,6 +26,10 @@ export default function Protected(props: ProtectedProps) {
     const location = useLocation();
     const user = createMemo(() => requireUser(returnPath(location)));
     const session = createSessionState(user);
+    // Clears itself when the elevation ends: SessionTimeout's timer moves `now` then
+    const elevatedUntil = createMemo(() =>
+        activeElevation(session.deadlines().elevatedUntil, session.now()),
+    );
 
     async function signOut() {
         try {
@@ -47,6 +52,13 @@ export default function Protected(props: ProtectedProps) {
         <SessionContext value={session}>
             <div class={'navbar'}>
                 <span>{session.session().displayName}</span>
+                <Show when={elevatedUntil()}>
+                    {(until) => (
+                        <span class={'navbar-elevation'}>
+                            Elevated until {formatClock(until())}
+                        </span>
+                    )}
+                </Show>
                 <button type={'button'} onClick={signOut}>
                     Sign out
                 </button>
