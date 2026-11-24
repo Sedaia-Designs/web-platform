@@ -29,14 +29,41 @@ describe('/v2/health', () => {
 });
 
 describe('/v2/admin', () => {
-    it.each([
-        ['/v2/admin', 'Not Implemented'],
-        ['/v2/admin/session', 'Session Validated'],
-    ])('%s answers its plain-text placeholder', async (path, message) => {
-        const res = await get(path);
-        expect(res.status).toBe(200);
-        expect(res.headers.get('Content-Type')).toMatch(/^text\/plain/);
-        expect(await res.text()).toBe(message);
+    it('has no route at /v2/admin itself', async () => {
+        const res = await get('/v2/admin');
+        expect(res.status).toBe(404);
+    });
+
+    it('answers /v2/admin/session with 401 without a session cookie', async () => {
+        const res = await get('/v2/admin/session');
+        expect(res.status).toBe(401);
+    });
+
+    // adminCsrf
+    describe('cross-site form posts', () => {
+        const formPost = (origin: string) =>
+            createApp().request(
+                '/v2/admin/logout',
+                {
+                    method: 'POST',
+                    headers: {
+                        Origin: origin,
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'a=1',
+                },
+                env,
+            );
+
+        it('rejects a form post from another site with 403', async () => {
+            const res = await formPost('https://evil.example');
+            expect(res.status).toBe(403);
+        });
+
+        it('lets a form post from the admin app through to the route', async () => {
+            const res = await formPost('http://localhost:3004');
+            expect(res.status).toBe(401);
+        });
     });
 
     it.each([
