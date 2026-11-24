@@ -1,5 +1,5 @@
 import type { LoginResponse } from '@sedaia/types/api/v2/responses';
-import { api } from '../routes';
+import { adminRoute } from '../routes';
 import { LoginError } from './error';
 
 /** The API's generic answer to any failed sign-in; see `InvalidAttempt`. */
@@ -37,7 +37,7 @@ export async function postLogin(
     username: string,
     password: string,
 ): Promise<LoginResponse> {
-    const res = await fetch(api('/login/password'), {
+    const res = await fetch(adminRoute('/login/password'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),

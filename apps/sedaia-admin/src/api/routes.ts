@@ -5,4 +5,4 @@
 
 import { createRoutes } from '@sedaia/api';
 
-export const api = createRoutes('/v2/admin');
+export const adminRoute = createRoutes('/v2/admin');

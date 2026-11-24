@@ -4,7 +4,7 @@ import {
     type PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
 import type { PasskeyResponse } from '@sedaia/types/api/v2/responses';
-import { api } from '../routes';
+import { adminRoute } from '../routes';
 import { LoginError } from './error';
 
 /** Turns a failed passkey-step response into a message for the user. */
@@ -48,7 +48,7 @@ function webAuthnErrorMessage(error: unknown): string {
  * @throws {LoginError} When the API refuses a step or the passkey prompt fails.
  */
 export async function postPasskeyLogin(): Promise<PasskeyResponse> {
-    const optionsRes = await fetch(api('/login/passkey/options'), {
+    const optionsRes = await fetch(adminRoute('/login/passkey/options'), {
         method: 'POST',
         cache: 'no-store',
     });
@@ -69,7 +69,7 @@ export async function postPasskeyLogin(): Promise<PasskeyResponse> {
         throw new LoginError(webAuthnErrorMessage(error), 0);
     }
 
-    const verifyRes = await fetch(api('/login/passkey/verify'), {
+    const verifyRes = await fetch(adminRoute('/login/passkey/verify'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ credential }),
