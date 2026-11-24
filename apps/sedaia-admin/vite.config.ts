@@ -1,6 +1,7 @@
 import { fileRoutes } from 'filesystem-routing/vite';
 import { defineConfig } from 'vitest/config';
 import solid from '@solidjs/vite-plugin';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
     // Turnkey client mode: no index.html and no mount file — the plugin generates
@@ -12,6 +13,11 @@ export default defineConfig({
         solid({ start: true, extensions: ['.jsx', '.tsx'], diagnostics: true }), // add `ssr: true` for streaming SSR
         fileRoutes({ types: true }),
     ],
+    resolve: {
+        alias: {
+            '~': fileURLToPath(new URL('./src', import.meta.url)),
+        },
+    },
     server: {
         port: 3004,
         proxy: {
