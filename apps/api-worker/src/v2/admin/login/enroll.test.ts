@@ -1,4 +1,4 @@
-// AI-written at the user's request: specs for POST /v2/admin/login/enroll/options
+// Specs for POST /v2/admin/login/enroll/options
 // and /v2/admin/login/enroll/verify.
 import { Buffer } from 'node:buffer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

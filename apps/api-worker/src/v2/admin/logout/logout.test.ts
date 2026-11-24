@@ -1,4 +1,4 @@
-// AI-written at the user's request: specs for POST /v2/admin/logout.
+// Specs for POST /v2/admin/logout.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
 import { SESSION_COOKIE_NAME } from '~/v2/admin/constants.ts';

@@ -1,6 +1,3 @@
-// HANDWRITTEN API ONLY, NO LLM ASSISTANCE
-// Ported from the handwritten Kotlin `v2/Routes.kt` during the Workers migration, with the
-// user's permission. Keep further `/v2` changes handwritten.
 import { publicCors } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
 import { admin } from '~/v2/admin';

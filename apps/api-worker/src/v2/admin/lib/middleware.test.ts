@@ -1,4 +1,4 @@
-// AI-written at the user's request: specs for the admin session guards.
+// Specs for the admin session guards.
 import { Hono, type MiddlewareHandler } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppEnv } from '~/env';

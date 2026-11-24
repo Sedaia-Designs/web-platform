@@ -1,4 +1,4 @@
-// AI-written at the user's request: per-IP rate limit for the admin auth routes.
+// Per-IP rate limit for the admin auth routes.
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '~/env';
 import { requestMeta } from './client';

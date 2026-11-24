@@ -1,4 +1,4 @@
-// AI-written at the user's request: specs for the WebAuthn relying party settings.
+// Specs for the WebAuthn relying party settings.
 import { describe, expect, it } from 'vitest';
 import { getWebAuthnConfig } from './webauthn';
 

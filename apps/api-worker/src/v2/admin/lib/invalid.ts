@@ -97,7 +97,7 @@ export class InvalidAttempt {
             await verifyPassword(this.hazePassword, DUMMY_PASSWORD_HASH);
         }
         if (this.hazeDb) {
-            // AI-written: same statement as a real failure, but it updates nothing.
+            // Same statement as a real failure, but it updates nothing.
             await recordFailedLogin(
                 this.hazeDb,
                 NIL_UUID,

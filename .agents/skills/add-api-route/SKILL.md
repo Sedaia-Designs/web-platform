@@ -8,7 +8,7 @@ description: Add a v1 route to the Cloudflare Workers API (apps/api-worker) and 
 ## Before you start
 
 - Follow the repository's AGENTS.md instructions. Load the `nx-workspace` skill before exploring projects and use `nx-run-tasks` when running project checks (without those skills, query projects with `npx nx show` and run checks through `npx nx`).
-- This skill covers `/v1` only. `/v2` (`apps/api-worker/src/v2/`) is handwritten by the user with no LLM assistance: do not write or edit `/v2` route code. Explain or review it only when asked.
+- This skill covers `/v1` only. `/v2` (`apps/api-worker/src/v2/`) holds the admin app's routes, which are not in the public OpenAPI document; follow the existing `/v2/admin` routes and their guards in `src/v2/admin/lib/` instead.
 - Read `apps/api-worker/README.md` ("Writing a route") and the neighbouring files in `apps/api-worker/src/v1/routes/`. Choose the router that fits the resource and check where `src/v1/index.ts` mounts it. Do not infer the URL from a file name.
 - Identify the response shape from the catalog source or query that produces it. Check nullability, arrays and field names against the JSON actually returned.
 

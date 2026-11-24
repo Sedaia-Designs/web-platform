@@ -1,4 +1,4 @@
-// AI-written at the user's request: date helpers for admin auth expiries.
+// Date helpers for admin auth expiries.
 //
 // The database is the authority on every expiry: the SQL helpers compute them with
 // Postgres `now()`. These give the Worker the same times for things the database

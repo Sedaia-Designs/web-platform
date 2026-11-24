@@ -1,4 +1,4 @@
-// AI-written at the user's request: specs for POST /v2/admin/login/password/reset.
+// Specs for POST /v2/admin/login/password/reset.
 import { Buffer } from 'node:buffer';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

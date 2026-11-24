@@ -36,7 +36,7 @@ export function allowOrigins(policy: OriginPolicy) {
 }
 
 /**
- * CSRF middleware (AI-written) that answers 403 to a state-changing request a plain HTML
+ * CSRF middleware that answers 403 to a state-changing request a plain HTML
  * form could send (form-encoded, multipart or text/plain body) unless its `Origin` is
  * one of `policy`'s origins. Other requests, such as JSON, can't be sent cross-site
  * without a CORS preflight, which `allowOrigins` already refuses.

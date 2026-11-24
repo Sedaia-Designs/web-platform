@@ -1,4 +1,4 @@
-// AI-written at the user's request: specs for POST /v2/admin/auth/elevate/options
+// Specs for POST /v2/admin/auth/elevate/options
 // and /v2/admin/auth/elevate/verify.
 import { Buffer } from 'node:buffer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

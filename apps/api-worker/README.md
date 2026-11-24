@@ -2,7 +2,7 @@
 
 The public Sedaia API at `https://api.sedaia-designs.org`, running on Cloudflare Workers with [Hono](https://hono.dev), [`@hono/zod-openapi`](https://github.com/honojs/middleware/tree/main/packages/zod-openapi) and Postgres (Neon) through [Hyperdrive](https://developers.cloudflare.com/hyperdrive/).
 
-The `/v1` routes were ported from the retired Ktor API (archived under the `archive/ktor-api` Git tag) with the same paths, operation IDs, response bodies, errors and cache headers. `/v2` holds the admin app's routes (`/v2/health` and the `/v2/admin` placeholders with credentialed CORS); it was ported from the handwritten Kotlin code and stays handwritten only.
+The `/v1` routes were ported from the retired Ktor API (archived under the `archive/ktor-api` Git tag) with the same paths, operation IDs, response bodies, errors and cache headers. `/v2` holds the admin app's routes (`/v2/health` and the `/v2/admin` auth routes, with credentialed CORS); it is not part of the public OpenAPI document.
 
 ## Layout
 
@@ -15,8 +15,8 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 | `src/v1/routes/`            | `health.ts`, `products/sacr.ts`, `products/blender-development.ts` and `creations.ts`                                 |
 | `src/v1/schemas.ts`         | Zod response schemas; catalog rows are parsed through them                                                            |
 | `src/v1/catalogs/`          | Catalog source interfaces and the database-view implementation                                                        |
-| `src/v2/index.ts`           | The `/v2` router. **Handwritten only, no LLM assistance.**                                                            |
-| `src/v2/admin/`             | `/v2/admin` routes, their credentialed CORS policy (`adminCors`), and the `UserSession` types                         |
+| `src/v2/index.ts`           | The `/v2` router                                                                                                      |
+| `src/v2/admin/`             | `/v2/admin` routes, their credentialed CORS policy (`adminCors`), and the session guards and SQL in `lib/`            |
 | `src/lib/router.ts`         | `createRouter()`: an `OpenAPIHono` whose validation failures answer `invalid_request`                                 |
 | `src/lib/errors.ts`         | `ErrorResponseSchema` and the `ApiException` classes routes throw                                                     |
 | `src/lib/error-handler.ts`  | Maps exceptions and unknown routes to `ErrorResponse` JSON                                                            |

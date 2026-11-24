@@ -1,4 +1,4 @@
-// AI-written at the user's request: specs for POST /v2/admin/auth/check, the password
+// Specs for POST /v2/admin/auth/check, the password
 // confirmation before a minor destructive action.
 import { Buffer } from 'node:buffer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -29,7 +29,6 @@ export function createApp({ catalogs = databaseCatalogs }: AppOptions = {}) {
     app.use('/v1/*', publicCors);
 
     app.route('/v1', v1);
-    // HANDWRITTEN API ONLY, NO LLM ASSISTANCE
     app.route('/v2', v2);
 
     registerOpenApiDocument(app);
