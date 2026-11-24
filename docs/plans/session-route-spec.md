@@ -10,15 +10,15 @@ inactivity timeout), and query 14 (the guard).
 
 ## 1. Contract
 
-| | |
-|---|---|
-| Method and path | `GET /v2/admin/session` |
-| Router | `session` in `apps/api-worker/src/v2/admin/session/index.ts`, mounted as `admin.route('/session', session)` |
-| Guard | `requireSession()` (stage 2, `authenticated`) |
-| Request body | None |
-| Credentials | The `__Host-sedaia_admin` cookie only. No `Authorization` header, no token in the body |
-| Success | `200` JSON, see [Response body](#response-body) |
-| Failure | `401` JSON `{ "error": "<message>" }`, see [Responses](#4-responses) |
+|                 |                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------- |
+| Method and path | `GET /v2/admin/session`                                                                                     |
+| Router          | `session` in `apps/api-worker/src/v2/admin/session/index.ts`, mounted as `admin.route('/session', session)` |
+| Guard           | `requireSession()` (stage 2, `authenticated`)                                                               |
+| Request body    | None                                                                                                        |
+| Credentials     | The `__Host-sedaia_admin` cookie only. No `Authorization` header, no token in the body                      |
+| Success         | `200` JSON, see [Response body](#response-body)                                                             |
+| Failure         | `401` JSON `{ "error": "<message>" }`, see [Responses](#4-responses)                                        |
 
 ### Response body
 
@@ -79,14 +79,14 @@ The guard does all the checks. The handler only maps what it loaded.
    database again.
 2. Return `c.json<SessionResponse>(...)`:
 
-   | Field | From `SessionRow` |
-   |---|---|
-   | `username` | `username` |
-   | `displayName` | `display_name` |
-   | `role` | `role` |
-   | `idleExpiresAt` | `idle_expires_at.toISOString()` |
-   | `absoluteExpiresAt` | `absolute_expires_at.toISOString()` |
-   | `elevatedUntil` | `elevated_until?.toISOString() ?? null` |
+    | Field               | From `SessionRow`                       |
+    | ------------------- | --------------------------------------- |
+    | `username`          | `username`                              |
+    | `displayName`       | `display_name`                          |
+    | `role`              | `role`                                  |
+    | `idleExpiresAt`     | `idle_expires_at.toISOString()`         |
+    | `absoluteExpiresAt` | `absolute_expires_at.toISOString()`     |
+    | `elevatedUntil`     | `elevated_until?.toISOString() ?? null` |
 
 The handler writes no audit entry, because reads aren't audited events.
 
@@ -94,14 +94,14 @@ The handler writes no audit entry, because reads aren't audited events.
 
 `requireSession()` checks these in order and stops at the first that fails:
 
-| Status | Condition | Body `error` | Row | Cookie |
-|---|---|---|---|---|
-| `401` | No cookie, or a malformed one | `No Session located` | n/a | Deleted |
-| `401` | No matching row, revoked, past `absolute_expires_at`, or the user is disabled | `Session Revoked` | Revoked | Deleted |
-| `401` | Idle for `IDLE_TIMEOUT_MINUTES` or longer | `Timed Out` | Revoked | Deleted |
-| `401` | Live, but still in stage 1 (`password_verified`) | `Invalid attempt` | Kept | Kept |
-| `500` | Database fault | Generic, through `errorHandler` | Kept | Kept |
-| `200` | Live stage 2 session | `SessionResponse` | Unchanged | Unchanged |
+| Status | Condition                                                                     | Body `error`                    | Row       | Cookie    |
+| ------ | ----------------------------------------------------------------------------- | ------------------------------- | --------- | --------- |
+| `401`  | No cookie, or a malformed one                                                 | `No Session located`            | n/a       | Deleted   |
+| `401`  | No matching row, revoked, past `absolute_expires_at`, or the user is disabled | `Session Revoked`               | Revoked   | Deleted   |
+| `401`  | Idle for `IDLE_TIMEOUT_MINUTES` or longer                                     | `Timed Out`                     | Revoked   | Deleted   |
+| `401`  | Live, but still in stage 1 (`password_verified`)                              | `Invalid attempt`               | Kept      | Kept      |
+| `500`  | Database fault                                                                | Generic, through `errorHandler` | Kept      | Kept      |
+| `200`  | Live stage 2 session                                                          | `SessionResponse`               | Unchanged | Unchanged |
 
 A stage 1 session keeps its row and cookie so the user can finish the passkey
 step without signing in again.
@@ -137,9 +137,9 @@ before rendering each protected page:
   doesn't change what the client does; `Timed Out` may show a "signed out
   for inactivity" notice.
 - On `200`, store the body as the current user and schedule:
-  - the idle warning modal for `idleExpiresAt − 60s`, and sign out at
-    `idleExpiresAt`;
-  - the absolute-lifetime warning for `absoluteExpiresAt − 60s`.
+    - the idle warning modal for `idleExpiresAt − 60s`, and sign out at
+      `idleExpiresAt`;
+    - the absolute-lifetime warning for `absoluteExpiresAt − 60s`.
 - Reschedule the idle timers whenever a later response (keepalive, any
   write) returns a new `idleExpiresAt`.
 
@@ -156,6 +156,6 @@ before rendering each protected page:
   CORS headers are still set on the `401`, so the origin assertions can stay
   with the status check changed.
 - Test cases: no cookie, malformed cookie, revoked, expired, idle (`Timed
-  Out`), disabled user, stage 1 (row and cookie kept), stage 2 (`200` with
+Out`), disabled user, stage 1 (row and cookie kept), stage 2 (`200` with
   every field, `elevatedUntil` both null and set), and that a GET leaves
   `last_activity_at` unchanged.

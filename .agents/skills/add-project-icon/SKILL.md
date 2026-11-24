@@ -28,10 +28,10 @@ Match the **visible artwork bounds**, not just the source viewBox. Existing bran
 
 1. Determine the artwork's actual bounding box, including curves, strokes, and existing transforms. Prefer an SVG-capable renderer's bounding-box measurement; do not infer bounds solely from path endpoints or the source viewBox.
 2. For bounds `(xmin, ymin, xmax, ymax)`, compute:
-   - `width = xmax - xmin`, `height = ymax - ymin`
-   - `scale = 24 / max(width, height)`
-   - `tx = (24 - scale * width) / 2 - scale * xmin`
-   - `ty = (24 - scale * height) / 2 - scale * ymin`
+    - `width = xmax - xmin`, `height = ymax - ymin`
+    - `scale = 24 / max(width, height)`
+    - `tx = (24 - scale * width) / 2 - scale * xmin`
+    - `ty = (24 - scale * height) / 2 - scale * ymin`
 3. If normalization is needed, wrap the artwork in `<g transform="translate(tx, ty) scale(scale)">`, substituting numeric values. Include existing transforms in the measurement and preserve them inside the new wrapper.
 4. Preserve proportions; do not stretch both dimensions to 24 or add arbitrary padding. Check that no artwork or strokes are clipped. Compare at the same rendered size with similar existing icons and adjust optically only if justified.
 5. Leave already-normalized geometry intact. For example, ArtStation spans x=0–24 and y=1.439–22.561, so it already has a 24-unit longest dimension and is centered at (12, 12).
@@ -44,12 +44,12 @@ Match the **visible artwork bounds**, not just the source viewBox. Existing bran
 4. Run `git diff --check` and review the intended changes. If TypeScript or component behavior changes, run `npx nx run @sedaia/icons:typecheck` and `npx nx run @sedaia/icons:test`. The registry test already covers every registered name, so an asset and registry-only addition needs no new unit test.
 5. Report the asset path, public name, source, sizing verification, and usage:
 
-   ```svelte
-   <!-- import { IconBundle } from '@sedaia/icons/svelte'; -->
-   <IconBundle name="artstation" />
-   ```
+    ```svelte
+    <!-- import { IconBundle } from '@sedaia/icons/svelte'; -->
+    <IconBundle name="artstation" />
+    ```
 
-   ```tsx
-   // import { IconBundle } from '@sedaia/icons/solid';
-   <IconBundle name="artstation" class="your-icon-class" />
-   ```
+    ```tsx
+    // import { IconBundle } from '@sedaia/icons/solid';
+    <IconBundle name="artstation" class="your-icon-class" />
+    ```

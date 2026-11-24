@@ -24,11 +24,11 @@ Workers, and 2026-11-18 to name the three [sign-in stages](#stages).
 
 ## 1. The mental model: three separate problems
 
-| Problem | Question it answers | Your answer |
-|---|---|---|
-| **Authentication** | "Who are you?" | Password, then passkey |
-| **Session** | "Is it still you?" (after login) | A random token in a cookie, checked against a DB row on every request |
-| **Authorization** | "What may you do?" | root / sudoer / user, plus temporary elevation |
+| Problem            | Question it answers              | Your answer                                                           |
+| ------------------ | -------------------------------- | --------------------------------------------------------------------- |
+| **Authentication** | "Who are you?"                   | Password, then passkey                                                |
+| **Session**        | "Is it still you?" (after login) | A random token in a cookie, checked against a DB row on every request |
+| **Authorization**  | "What may you do?"               | root / sudoer / user, plus temporary elevation                        |
 
 Most auth bugs come from mixing these up. For example, a route checks "is there
 a session?" when it should check "is there a **stage 2 (Authenticated)**
@@ -94,11 +94,11 @@ comes only from its session cookie and the row that cookie points to, never
 from anything the client says. The `admin.stage` enum (the `Stage` type in
 `lib/sql.ts`) stores stages 1 and 2; stage 0 has no row.
 
-| Stage | Name | `stage` value | Lifetime | Reaches | Guard |
-|---|---|---|---|---|---|
-| 0 | **Signed out** | (no session) | n/a | Public routes and the password step | None |
-| 1 | **Password Verified** | `password_verified` | 5 minutes, never extended | Password reset, passkey enrollment and the passkey step | `requireStage('password_verified')` |
-| 2 | **Authenticated** | `authenticated` | 4 hours absolute, 15-minute idle | Session routes and the app routes | `requireSession()` |
+| Stage | Name                  | `stage` value       | Lifetime                         | Reaches                                                 | Guard                               |
+| ----- | --------------------- | ------------------- | -------------------------------- | ------------------------------------------------------- | ----------------------------------- |
+| 0     | **Signed out**        | (no session)        | n/a                              | Public routes and the password step                     | None                                |
+| 1     | **Password Verified** | `password_verified` | 5 minutes, never extended        | Password reset, passkey enrollment and the passkey step | `requireStage('password_verified')` |
+| 2     | **Authenticated**     | `authenticated`     | 4 hours absolute, 15-minute idle | Session routes and the app routes                       | `requireSession()`                  |
 
 - **Stage vs step.** A **step** is a sign-in route that moves a request between
   stages, or finishes account setup within one: the password step, password
@@ -146,13 +146,13 @@ Browser                                   Worker (Hono)
 - **Hashing on Workers is the one real change from the JVM plan.** Checked on
   2026-11-16 against the local Workers runtime (workerd 1.20261113.1,
   `nodejs_compat`):
-  - `node:crypto` has **no Argon2** (`argon2` is undefined).
-  - Libraries that compile WASM at runtime, such as `hash-wasm`, fail: "Wasm
-    code generation disallowed by embedder". A WASM Argon2 only works if the
-    `.wasm` file is imported as a module at build time.
-  - `node:crypto` **scrypt works natively**. OWASP's scrypt minimum (N=2^17,
-    r=8, p=1) took about 150 ms locally. It needs 128 MiB, though, which leaves
-    nothing of the 128 MB Worker limit.
+    - `node:crypto` has **no Argon2** (`argon2` is undefined).
+    - Libraries that compile WASM at runtime, such as `hash-wasm`, fail: "Wasm
+      code generation disallowed by embedder". A WASM Argon2 only works if the
+      `.wasm` file is imported as a module at build time.
+    - `node:crypto` **scrypt works natively**. OWASP's scrypt minimum (N=2^17,
+      r=8, p=1) took about 150 ms locally. It needs 128 MiB, though, which leaves
+      nothing of the 128 MB Worker limit.
 - **Chosen: scrypt** with N=2^16, r=8, p=2, a 16-byte random salt and a 64-byte
   output, over the NFKC-normalized password. OWASP lists this as equal in
   strength to N=2^17, r=8, p=1, and it needs half the memory (64 MiB instead of
@@ -163,7 +163,7 @@ Browser                                   Worker (Hono)
   in `apps/api-worker/src/v2/admin/constants.ts`;
   `database/dev/seed-admin.mjs` must hash the same way. Argon2id from a
   build-time WASM module was the alternative, but it's one more dependency to
-  vet. *Decided, see [Decisions](#decisions).*
+  vet. _Decided, see [Decisions](#decisions)._
 - **CPU limit:** the Workers Free plan allows 10 ms of CPU per request, which
   is far too little for either hash. The Paid plan allows 30 s by default.
   Measure a real hash after deploying with `wrangler tail` and the dashboard's
@@ -172,8 +172,7 @@ Browser                                   Worker (Hono)
   permanently. A permanent lockout lets anyone lock you out of your own panel.
   Per username: 5 wrong passwords lock the account for 5 minutes
   (`MAX_FAILED_LOGIN_ATTEMPTS`, `LOCKOUT_DURATION_MINUTES`). Per IP: the
-  `ADMIN_AUTH_RATE_LIMIT` binding allows 10 auth writes a minute, then answers
-  429.
+  `ADMIN_AUTH_RATE_LIMIT` binding allows 10 auth writes a minute, then answers 429.
 
 ### Passkey step
 
@@ -186,7 +185,7 @@ Browser                                   Worker (Hono)
   `requireUserVerification: true` (the default) when verifying. That forces a
   PIN or biometric on the key itself.
 - After each verify, store `authenticationInfo.newCounter` in `sign_count`. If
-  the count goes *backwards*, the key may have been cloned. Synced passkeys
+  the count goes _backwards_, the key may have been cloned. Synced passkeys
   always report 0, so only enforce this for credentials with a non-zero count.
 - At registration, set `backup_eligible` from
   `registrationInfo.credentialDeviceType`: `'multiDevice'` means synced
@@ -198,7 +197,7 @@ Browser                                   Worker (Hono)
 
 > **Warning: issue a new token when the stage changes.** Never "upgrade" the
 > existing row. Otherwise, anyone who planted or saw the stage 1 cookie now
-> holds a stage 2 session. This attack is called *session fixation*.
+> holds a stage 2 session. This attack is called _session fixation_.
 
 ### RP ID (WebAuthn's name for your site)
 
@@ -280,22 +279,22 @@ enforce the same order, so a user can't register a passkey before resetting.
   `setCookie(c, 'sedaia_admin', token, { prefix: 'host', httpOnly: true, sameSite: 'Strict' })`
   from `hono/cookie`. The prefix option adds `__Host-`, `Secure` and `Path=/`
   for you.
-  - **Pass the prefix when reading and deleting too:**
-    `getCookie(c, 'sedaia_admin', 'host')` and
-    `deleteCookie(c, 'sedaia_admin', { prefix: 'host' })`. Without it, Hono
-    looks for `sedaia_admin` and finds nothing.
-  - The cookie is set by and sent to `api.sedaia-designs.org`. The admin app at
-    `admin.sedaia-designs.org` is a different origin but the **same site**, so
-    `SameSite=Strict` still sends it. The frontend needs
-    `fetch(…, { credentials: 'include' })`, and `adminCors` already allows
-    credentials.
-  - Signed cookies (`setSignedCookie`) are optional here. The token is already
-    random and only its hash is stored, so a forged cookie matches no row.
-    Signing would only reject it before the database lookup.
-  - The `__Host-` prefix makes the browser refuse the cookie unless it's
-    Secure, has no Domain and uses Path=/.
-  - `HttpOnly` means JavaScript, and so any injected script, can't read the
-    cookie.
+    - **Pass the prefix when reading and deleting too:**
+      `getCookie(c, 'sedaia_admin', 'host')` and
+      `deleteCookie(c, 'sedaia_admin', { prefix: 'host' })`. Without it, Hono
+      looks for `sedaia_admin` and finds nothing.
+    - The cookie is set by and sent to `api.sedaia-designs.org`. The admin app at
+      `admin.sedaia-designs.org` is a different origin but the **same site**, so
+      `SameSite=Strict` still sends it. The frontend needs
+      `fetch(…, { credentials: 'include' })`, and `adminCors` already allows
+      credentials.
+    - Signed cookies (`setSignedCookie`) are optional here. The token is already
+      random and only its hash is stored, so a forged cookie matches no row.
+      Signing would only reject it before the database lookup.
+    - The `__Host-` prefix makes the browser refuse the cookie unless it's
+      Secure, has no Domain and uses Path=/.
+    - `HttpOnly` means JavaScript, and so any injected script, can't read the
+      cookie.
 - CSRF (another site tricking the browser into sending a request): because the
   admin app and the API are the same site, SameSite=Strict does most of the
   work. Also reject state-changing requests whose `Origin` header isn't the
@@ -380,10 +379,10 @@ STAGE 2 (authenticated) SESSION     → requireSession()
   `wrangler.jsonc`, read as `c.env.ADMIN_IDLE_TIMEOUT_MINUTES`. Workers have no
   startup step that can refuse to boot, so enforce the **5–60 minute** range in
   two places, never by silently clamping:
-  - At request time, the admin routes fail closed with a 500 if the value is
-    missing, not a whole number, or out of range.
-  - A Vitest test reads `wrangler.jsonc` and fails if the value is out of
-    range, so a typo is caught before deploy.
+    - At request time, the admin routes fail closed with a 500 if the value is
+      missing, not a whole number, or out of range.
+    - A Vitest test reads `wrangler.jsonc` and fails if the value is out of
+      range, so a typo is caught before deploy.
 - **Absolute lifetime: 4 hours**, fixed. Set
   `absolute_expires_at = created_at + 4h` when the session reaches stage 2, and
   never extend it. After 4 hours you sign in again, however active you've been.
@@ -399,10 +398,10 @@ STAGE 2 (authenticated) SESSION     → requireSession()
   session alive forever. The guard's rule handles this: `GET` never bumps, so
   polling has to use `GET`.
 - **Client timers:** every stage 2 response returns `idleExpiresAt`.
-  - Schedule the warning modal for `idleExpiresAt - 60s` and the sign-out for
-    `idleExpiresAt`.
-  - Store **deadlines, not countdowns**, because browsers throttle timers in
-    background tabs. Recompute on `visibilitychange`.
+    - Schedule the warning modal for `idleExpiresAt - 60s` and the sign-out for
+      `idleExpiresAt`.
+    - Store **deadlines, not countdowns**, because browsers throttle timers in
+      background tabs. Recompute on `visibilitychange`.
 - **Multiple tabs:** use a `BroadcastChannel`, so activity, "Stay signed in"
   and sign-out in one tab update all of them.
 
@@ -410,18 +409,18 @@ STAGE 2 (authenticated) SESSION     → requireSession()
 
 ## 8. Roles and sudo
 
-| Role | Unix analogy | Behaviour |
-|---|---|---|
-| **root** | `PermitRootLogin no` | **Break-glass only.** Nobody signs in as root day to day. It exists to recover access if every sudoer is locked out. It has its own YubiKey, stored offline, and every sign-in is audit-logged. |
-| **sudoer** | `sudo` | Your daily account, with enough privileges to run the platform day to day without root. For a root-level action, you invoke root privileges by re-verifying **your own** credential, not root's, using the device-bound YubiKey (`backup_eligible = false`). Success sets `elevated_until = now + 5 min`, like sudo's `timestamp_timeout`. Elevation is dropped on idle timeout and on logout. |
-| **user** | regular user | Drafts, publishes and deletes content in their own space. |
+| Role       | Unix analogy         | Behaviour                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **root**   | `PermitRootLogin no` | **Break-glass only.** Nobody signs in as root day to day. It exists to recover access if every sudoer is locked out. It has its own YubiKey, stored offline, and every sign-in is audit-logged.                                                                                                                                                                                                |
+| **sudoer** | `sudo`               | Your daily account, with enough privileges to run the platform day to day without root. For a root-level action, you invoke root privileges by re-verifying **your own** credential, not root's, using the device-bound YubiKey (`backup_eligible = false`). Success sets `elevated_until = now + 5 min`, like sudo's `timestamp_timeout`. Elevation is dropped on idle timeout and on logout. |
+| **user**   | regular user         | Drafts, publishes and deletes content in their own space.                                                                                                                                                                                                                                                                                                                                      |
 
 ### Three levels of action
 
-| Level | Examples | What it takes |
-|---|---|---|
-| **Own space** | Delete your own blog post, edit your own drafts | A stage 2 session, plus a confirmation prompt in the UI for deletes |
-| **Day to day** | Platform management that isn't destructive to the platform as a whole | `requireRole('sudoer')`, with no elevation |
+| Level          | Examples                                                                                                                                                                      | What it takes                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Own space**  | Delete your own blog post, edit your own drafts                                                                                                                               | A stage 2 session, plus a confirmation prompt in the UI for deletes                                                                                              |
+| **Day to day** | Platform management that isn't destructive to the platform as a whole                                                                                                         | `requireRole('sudoer')`, with no elevation                                                                                                                       |
 | **Root-level** | Making a user a sudoer, overriding critical safety features (for example the idle-timeout bounds or the passkey requirement), anything destructive to the platform as a whole | `requireRole('sudoer')` + `requireElevated()`: a fresh YubiKey step-up within the last 5 minutes. Root itself can do these, but only in a break-glass situation. |
 
 **Authorization checks** are small Hono middlewares: `requireRole('sudoer')`
@@ -475,14 +474,14 @@ before the next one starts.
 
 ## 10. Decisions made
 
-| Question | Decision (2026-11-12) |
-|---|---|
+| Question                            | Decision (2026-11-12)                                                                                                                                                                        |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Which actions need root privileges? | Anything destructive to the platform as a whole, such as making a user a sudoer or overriding critical safety features. Deleting content in your own space needs only a confirmation prompt. |
-| Can root sign in day to day? | No, break-glass only. Sudoers have enough privileges to run the platform day to day. |
-| What counts as activity? | Actively interacting with page elements: clicking and typing. Hovering doesn't count. |
-| Timeout limits | Idle timeout configurable from 5 to 60 minutes (default 15). Absolute session lifetime of 4 hours. |
-| API platform (2026-11-16) | Hono on Cloudflare Workers (`apps/api-worker`), PostgreSQL on Neon through Hyperdrive. Ktor is retired. WebAuthn uses `@simplewebauthn/server` and `@simplewebauthn/browser`. |
-| Password hash | Native scrypt (N=2^16, r=8, p=2), because Workers have no native Argon2. It needs 64 MiB, half of OWASP's equally strong N=2^17, r=8, p=1, so it fits the 128 MB Worker memory limit. |
+| Can root sign in day to day?        | No, break-glass only. Sudoers have enough privileges to run the platform day to day.                                                                                                         |
+| What counts as activity?            | Actively interacting with page elements: clicking and typing. Hovering doesn't count.                                                                                                        |
+| Timeout limits                      | Idle timeout configurable from 5 to 60 minutes (default 15). Absolute session lifetime of 4 hours.                                                                                           |
+| API platform (2026-11-16)           | Hono on Cloudflare Workers (`apps/api-worker`), PostgreSQL on Neon through Hyperdrive. Ktor is retired. WebAuthn uses `@simplewebauthn/server` and `@simplewebauthn/browser`.                |
+| Password hash                       | Native scrypt (N=2^16, r=8, p=2), because Workers have no native Argon2. It needs 64 MiB, half of OWASP's equally strong N=2^17, r=8, p=1, so it fits the 128 MB Worker memory limit.        |
 
 <a id="sql"></a>
 
