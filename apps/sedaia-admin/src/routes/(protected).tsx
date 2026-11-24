@@ -5,6 +5,7 @@ import { createMemo, onSettled } from 'solid-js';
 import { ApiError } from '@sedaia/api';
 import { postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
+import { postSessionMessage } from '~/session/channel';
 import { createSessionState, SessionContext } from '~/session/context';
 import { returnPath } from '~/session/redirect';
 import SessionTimeout from '~/session/SessionTimeout';
@@ -34,6 +35,8 @@ export default function Protected(props: ProtectedProps) {
             if (!(error instanceof ApiError && error.status === 401))
                 throw error;
         }
+        // The other tabs leave their protected pages too
+        postSessionMessage({ type: 'signed-out' });
         navigate(paths.login(), { replace: true });
     }
 

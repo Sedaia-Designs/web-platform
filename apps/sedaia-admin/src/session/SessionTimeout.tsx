@@ -10,6 +10,7 @@ import { ApiError } from '@sedaia/api';
 import { getSession, postKeepalive } from '~/api';
 import { paths } from '~/router';
 import { trackActivity } from './activity';
+import { openSessionChannel, type SessionChannel } from './channel';
 import { SessionContext } from './context';
 import { returnPath } from './redirect';
 import { delayUntil, keepaliveDue, sessionStatus } from './timing';
@@ -24,6 +25,25 @@ export default function SessionTimeout() {
     const navigate = useNavigate();
     const location = useLocation();
 
+    // The other admin tabs: they take this tab's new deadlines, and follow a sign-out
+    let channel: SessionChannel | undefined;
+    onSettled(() => {
+        channel = openSessionChannel((message) => {
+            if (message.type === 'extended') {
+                state.extendIdle(message.idleExpiresAt);
+            } else {
+                expire();
+            }
+        });
+        return () => channel?.close();
+    });
+
+    /** Takes a new idle deadline from the server and shares it with the other tabs. */
+    function takeIdleExpiry(idleExpiresAt: string): void {
+        state.extendIdle(idleExpiresAt);
+        channel?.post({ type: 'extended', idleExpiresAt });
+    }
+
     let lastKeepaliveAt: number | undefined;
     let keepaliveInFlight = false;
 
@@ -37,7 +57,7 @@ export default function SessionTimeout() {
         keepaliveInFlight = true;
         postKeepalive()
             .then(
-                (res) => state.extendIdle(res.idleExpiresAt),
+                (res) => takeIdleExpiry(res.idleExpiresAt),
                 // Keep the last deadlines; the deadline check confirms with the server
                 () => undefined,
             )
@@ -88,6 +108,10 @@ export default function SessionTimeout() {
         getSession().then(
             (session) => {
                 state.applySession(session);
+                channel?.post({
+                    type: 'extended',
+                    idleExpiresAt: session.idleExpiresAt,
+                });
                 setNow(Date.now());
             },
             (error) => {
