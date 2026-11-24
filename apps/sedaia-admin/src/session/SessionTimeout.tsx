@@ -5,9 +5,13 @@ import {
     onSettled,
     useContext,
 } from 'solid-js';
-import { postKeepalive } from '~/api';
+import { useLocation, useNavigate } from '@solidjs/router';
+import { ApiError } from '@sedaia/api';
+import { getSession, postKeepalive } from '~/api';
+import { paths } from '~/router';
 import { trackActivity } from './activity';
 import { SessionContext } from './context';
+import { returnPath } from './redirect';
 import { delayUntil, keepaliveDue, sessionStatus } from './timing';
 
 /**
@@ -17,6 +21,8 @@ import { delayUntil, keepaliveDue, sessionStatus } from './timing';
  */
 export default function SessionTimeout() {
     const state = useContext(SessionContext);
+    const navigate = useNavigate();
+    const location = useLocation();
 
     let lastKeepaliveAt: number | undefined;
     let keepaliveInFlight = false;
@@ -46,7 +52,10 @@ export default function SessionTimeout() {
     // to the next moment the status can change. Browsers throttle timers in background tabs,
     // so it also moves whenever the tab becomes visible again.
     const [now, setNow] = createSignal(Date.now());
-    const status = createMemo(() => sessionStatus(state.deadlines(), now()));
+    const [lastCheckedAt, setLastCheckedAt] = createSignal<number>();
+    const status = createMemo(() =>
+        sessionStatus(state.deadlines(), now(), lastCheckedAt()),
+    );
 
     createEffect(
         () => status().nextChangeAt,
@@ -58,6 +67,44 @@ export default function SessionTimeout() {
             return () => clearTimeout(timer);
         },
     );
+
+    // A passed deadline is only the client's view: another POST may have moved the idle deadline
+    // on the server. This is the one place that asks before ending the session.
+    const checkDue = createMemo(() => status().checkDue);
+    createEffect(
+        () => checkDue(),
+        (due) => {
+            if (due) checkSession();
+        },
+    );
+
+    /**
+     * Asks the server whether the session is still live, without extending it (a GET). A live
+     * session brings its new deadlines; a 401 ends it here. Any other failure leaves the status
+     * to ask again shortly.
+     */
+    function checkSession(): void {
+        setLastCheckedAt(Date.now());
+        getSession().then(
+            (session) => {
+                state.applySession(session);
+                setNow(Date.now());
+            },
+            (error) => {
+                if (error instanceof ApiError && error.status === 401) expire();
+            },
+        );
+    }
+
+    /**
+     * Leaves for the login page, which comes back here after signing in again. No logout call:
+     * the server has already ended the session.
+     */
+    function expire(): void {
+        navigate(String(paths.login({ redirect: returnPath(location) })), {
+            replace: true,
+        });
+    }
 
     onSettled(() => {
         const onVisibilityChange = () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeRedirect } from './redirect';
+import { returnPath, safeRedirect } from './redirect';
 
 describe('safeRedirect', () => {
     it('accepts a path on this site, with its query and hash', () => {
@@ -31,5 +31,16 @@ describe('safeRedirect', () => {
     it('refuses control characters the URL parser would strip', () => {
         expect(safeRedirect('/\t/evil.example')).toBeUndefined();
         expect(safeRedirect('/\n/evil.example')).toBeUndefined();
+    });
+});
+
+describe('returnPath', () => {
+    it('keeps the path and query, which safeRedirect accepts', () => {
+        const path = returnPath({
+            pathname: '/dashboard/renders',
+            search: '?page=2',
+        });
+        expect(path).toBe('/dashboard/renders?page=2');
+        expect(safeRedirect(path)).toBe(path);
     });
 });

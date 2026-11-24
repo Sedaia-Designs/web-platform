@@ -6,11 +6,8 @@ import { ApiError } from '@sedaia/api';
 import { postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
 import { createSessionState, SessionContext } from '~/session/context';
+import { returnPath } from '~/session/redirect';
 import SessionTimeout from '~/session/SessionTimeout';
-
-/** The page to come back to after signing in again. */
-const returnPath = (location: { pathname: string; search: string }) =>
-    location.pathname + location.search;
 
 export const route = defineFileRoute('/', {
     // pattern only types params; the real path comes from the file

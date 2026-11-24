@@ -14,3 +14,11 @@ export function safeRedirect(value: unknown): string | undefined {
     if (/[\u0000-\u001f\u007f]/.test(value)) return undefined;
     return value;
 }
+
+/** The page to come back to after signing in again: the current path and query. */
+export function returnPath(location: {
+    pathname: string;
+    search: string;
+}): string {
+    return location.pathname + location.search;
+}
