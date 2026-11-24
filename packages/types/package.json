@@ -5,10 +5,12 @@
     "type": "module",
     "description": "Shared TypeScript types for the Sedaia apps and packages",
     "sideEffects": false,
-    "types": "./src/index.ts",
     "exports": {
-        ".": {
-            "types": "./src/index.ts"
+        "./database": {
+            "types": "./src/database/index.ts"
+        },
+        "./api/v2/responses": {
+            "types": "./src/api/v2/responses/index.ts"
         },
         "./package.json": "./package.json"
     },

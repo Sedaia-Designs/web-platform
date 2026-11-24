@@ -18,7 +18,7 @@ import type {
     SessionRow,
     Stage,
     UserLogin,
-} from '@sedaia/types';
+} from '@sedaia/types/database';
 import {
     ELEVATION_DURATION_MINUTES,
     PRE_LOGIN_SESSION_MINUTES,

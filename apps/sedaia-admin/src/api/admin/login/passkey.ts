@@ -3,7 +3,7 @@ import {
     type AuthenticationResponseJSON,
     type PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
-import type { AccountRole } from '@sedaia/types';
+import type { AccountRole } from '@sedaia/types/database';
 import { api } from '../routes';
 import { LoginError } from './error';
 
