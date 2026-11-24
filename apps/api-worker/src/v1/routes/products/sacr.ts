@@ -13,7 +13,7 @@ import {
 import { createRouter } from '~/lib/router';
 import type { SacrCatalogSource } from '~/v1/catalogs/types';
 import { SacrCatalogSchema, SacrReleaseSchema } from '~/v1/schemas';
-import type { SacrRelease } from '~/v1/schemas';
+import type { SacrRelease } from '@sedaia/types/api/v1/responses';
 
 /*
  * Sakura Character Rig download routes, mounted at /v1/products/sakura-character-rig.

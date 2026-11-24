@@ -3,8 +3,8 @@ import type { Client } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { publicCacheHeaders } from './lib/cache-headers.ts';
+import type { ErrorResponse } from '@sedaia/types/api/v1/responses';
 import {
-    type ErrorResponse,
     ResourceNotFoundException,
     UpstreamServiceException,
 } from './lib/errors.ts';

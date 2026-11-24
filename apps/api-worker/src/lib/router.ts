@@ -1,6 +1,6 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { AppEnv } from '~/env';
-import type { ErrorResponse } from './errors.ts';
+import type { ErrorResponse } from '@sedaia/types/api/v1/responses';
 
 /**
  * Creates a router whose `openapi()` routes answer a failed request validation with a

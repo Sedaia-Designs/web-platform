@@ -15,8 +15,8 @@ import {
     blenderDevelopmentArtifacts,
     type BlenderDevelopmentCatalogSource,
 } from '~/v1/catalogs/types';
+import type { BlenderDevelopmentArtifact } from '@sedaia/types/api/v1/responses';
 import {
-    type BlenderDevelopmentArtifact,
     BlenderDevelopmentArtifactSchema,
     BlenderDevelopmentCatalogSchema,
 } from '~/v1/schemas';

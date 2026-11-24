@@ -9,6 +9,9 @@
         "./database": {
             "types": "./src/database/index.ts"
         },
+        "./api/v1/responses": {
+            "types": "./src/api/v1/responses/index.ts"
+        },
         "./api/v2/responses": {
             "types": "./src/api/v2/responses/index.ts"
         },

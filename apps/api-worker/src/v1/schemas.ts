@@ -118,9 +118,6 @@ export const SacrCatalogSchema = z
         description: 'Every SACR branch with its releases and builds.',
     });
 
-export type SacrRelease = z.infer<typeof SacrReleaseSchema>;
-export type SacrCatalog = z.infer<typeof SacrCatalogSchema>;
-
 // Blender Development
 
 export const BlenderDevelopmentArtifactSchema = z
@@ -177,13 +174,6 @@ export const BlenderDevelopmentCatalogSchema = z
             'Every Blender Dev artifact, grouped by branch and then by major version.',
     });
 
-export type BlenderDevelopmentArtifact = z.infer<
-    typeof BlenderDevelopmentArtifactSchema
->;
-export type BlenderDevelopmentCatalog = z.infer<
-    typeof BlenderDevelopmentCatalogSchema
->;
-
 // Creations
 
 export const RenderCatalogEntrySchema = z
@@ -222,5 +212,3 @@ export const RenderCatalogEntrySchema = z
     .openapi('RenderCatalogEntry', {
         description: 'One render in the portfolio gallery.',
     });
-
-export type RenderCatalogEntry = z.infer<typeof RenderCatalogEntrySchema>;

@@ -1,7 +1,8 @@
 import type { ErrorHandler, NotFoundHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { AppEnv } from '~/env';
-import { ApiException, type ErrorResponse } from './errors.ts';
+import type { ErrorResponse } from '@sedaia/types/api/v1/responses';
+import { ApiException } from './errors.ts';
 
 export const notFoundHandler: NotFoundHandler<AppEnv> = (c) =>
     c.json<ErrorResponse>(

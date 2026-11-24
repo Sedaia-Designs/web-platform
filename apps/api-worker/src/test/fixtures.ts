@@ -1,9 +1,11 @@
 import type { Catalogs } from '~/v1/catalogs/types';
 import { downloadUrl } from '~/v1/catalogs/types';
+import type {
+    BlenderDevelopmentArtifact,
+    RenderCatalogEntry,
+} from '@sedaia/types/api/v1/responses';
 import {
-    type BlenderDevelopmentArtifact,
     BlenderDevelopmentCatalogSchema,
-    type RenderCatalogEntry,
     RenderCatalogEntrySchema,
     SacrCatalogSchema,
 } from '~/v1/schemas';

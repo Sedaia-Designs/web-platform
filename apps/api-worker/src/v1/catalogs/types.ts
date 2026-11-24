@@ -3,7 +3,7 @@ import type {
     BlenderDevelopmentCatalog,
     RenderCatalogEntry,
     SacrCatalog,
-} from '~/v1/schemas';
+} from '@sedaia/types/api/v1/responses';
 
 /** The published download path and checksum for one SACR build. */
 export interface SacrArtifact {

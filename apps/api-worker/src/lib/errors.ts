@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import type { ErrorCode, ErrorResponse } from '@sedaia/types/api/v1/responses';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 export const ErrorCodeSchema = z.enum([
@@ -8,7 +9,6 @@ export const ErrorCodeSchema = z.enum([
     'not_implemented',
     'upstream_error',
 ]);
-export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
 
 /**
  * The body of every error response; `errorHandler` maps each exception to its code.
@@ -29,7 +29,6 @@ export const ErrorResponseSchema = z
     .openapi('ErrorResponse', {
         description: 'The body of every error response.',
     });
-export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
 
 /**
  * Represents an error raised while handling database-related operations.
