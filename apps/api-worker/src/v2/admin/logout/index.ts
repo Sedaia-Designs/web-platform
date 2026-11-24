@@ -1,10 +1,10 @@
 import { createRouter } from '~/lib/router.ts';
 import {
+    clearSessionCookie,
     requireSession,
     revokeSession,
     useAdminDatabase,
 } from '~/v2/admin/lib';
-import { deleteCookie } from 'hono/cookie';
 
 export const logout = createRouter();
 
@@ -15,8 +15,7 @@ logout.post('/', async (c) => {
     const db = await useAdminDatabase(c);
 
     await revokeSession(db, hash);
-    deleteCookie(c, 'adminSession');
+    clearSessionCookie(c);
 
-    return c.status(204);
-    return c.status(204);
+    return c.body(null, 204);
 });
