@@ -1,10 +1,10 @@
+import type { SessionResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
     adminAuthRateLimit,
     Audit,
     requestMeta,
     requireSession,
-    AccountRole,
     useAdminDatabase,
 } from '~/v2/admin/lib';
 
@@ -18,19 +18,6 @@ import {
 export const session = createRouter();
 
 session.use('*', adminAuthRateLimit, requireSession());
-
-/** Body of `GET /v2/admin/session`. */
-interface SessionResponse {
-    username: string;
-    displayName: string;
-    role: AccountRole;
-    /** ISO time the session signs out without activity. */
-    idleExpiresAt: string;
-    /** ISO time the session ends however active it is. */
-    absoluteExpiresAt: string;
-    /** ISO time the latest sudo elevation ends (or ended), or `null` if the session never elevated. */
-    elevatedUntil: string | null;
-}
 
 session.get('/', async (c) => {
     const adminSession = c.get('adminSession')!;
