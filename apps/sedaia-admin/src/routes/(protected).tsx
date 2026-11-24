@@ -1,7 +1,7 @@
 import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
 import { revalidate, useLocation, useNavigate } from '@solidjs/router';
-import { createMemo } from 'solid-js';
+import { createMemo, onSettled } from 'solid-js';
 import { ApiError } from '@sedaia/api';
 import { postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
@@ -35,9 +35,12 @@ export default function Protected(props: ProtectedProps) {
                 throw error;
         }
         navigate(paths.login(), { replace: true });
-        // Drop the cached session, so back navigation can't show a protected page from it
-        revalidate(requireUser.key);
     }
+
+    // Drop the cached session once this layout has gone (sign-out or expiry), so back navigation
+    // can't show a protected page from it. Revalidating while the layout is still mounted would
+    // refetch requireUser for the page being left, whose 401 redirects to /login?redirect=<it>.
+    onSettled(() => () => revalidate(requireUser.key));
 
     return (
         <SessionContext value={session}>
