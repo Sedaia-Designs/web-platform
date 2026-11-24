@@ -5,6 +5,7 @@ import { createMemo } from 'solid-js';
 import { ApiError } from '@sedaia/api';
 import { postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
+import { createSessionState, SessionContext } from '~/session/context';
 
 /** The page to come back to after signing in again. */
 const returnPath = (location: { pathname: string; search: string }) =>
@@ -25,6 +26,7 @@ export default function Protected(props: ProtectedProps) {
     const navigate = useNavigate();
     const location = useLocation();
     const user = createMemo(() => requireUser(returnPath(location)));
+    const session = createSessionState(user);
 
     async function signOut() {
         try {
@@ -40,14 +42,14 @@ export default function Protected(props: ProtectedProps) {
     }
 
     return (
-        <>
+        <SessionContext value={session}>
             <div class={'navbar'}>
-                <span>{user().displayName}</span>
+                <span>{session.session().displayName}</span>
                 <button type={'button'} onClick={signOut}>
                     Sign out
                 </button>
             </div>
             {props.children}
-        </>
+        </SessionContext>
     );
 }
