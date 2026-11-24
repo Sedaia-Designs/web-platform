@@ -1,7 +1,11 @@
 import { Bytes } from '@neondatabase/serverless';
 
 /**
- * Typescript
+ * Represents an image asset prepared for rendering, publication, and cataloging.
+ *
+ * A RenderImage record contains identifying metadata, publication and upload timing,
+ * storage path information, descriptive content, tag data, and integrity information
+ * for the original image resource.
  */
 export type RenderImage = {
     slug: string;
@@ -13,4 +17,4 @@ export type RenderImage = {
     tags: JSON;
     uploadTimestamp: Date;
     contentHash: Bytes;
-};
+}
