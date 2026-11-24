@@ -29,13 +29,26 @@ import {
 import { createRouter } from '~/lib/router.ts';
 // endregion
 
+/**
+ * The password step and the temporary password reset, under `/v2/admin/login/password`.
+ *
+ * - `POST /`: body `{ username, password }`. Starts a stage 1 session and answers
+ *   `{ next }`, the step the client takes next: `'password-reset'`,
+ *   `'enroll-passkey'` or `'check-passkey'`.
+ * - `POST /reset`: stage 1 only. Body `{ newPassword }`. Replaces a temporary
+ *   password, moves the session to a new token, signs out the user's other sessions
+ *   and answers `{ next }`: `'enroll-passkey'` or `'check-passkey'`.
+ *
+ * Most failures answer 401 without saying which check failed; the audit log records
+ * the reason. A malformed or unacceptable new password answers 400 with the problem.
+ */
 export const password = createRouter();
 
 // region Username & Password Challenge
 password.post(
     // region Params
     '/',
-    // AI-written: refuse oversized bodies before parsing them
+    // Refuse oversized bodies before parsing them
     bodyLimit({
         maxSize: PASSWORD_BODY_MAX_BYTES,
         onError: (c) => c.json({ error: 'Request too large' }, 413),
@@ -43,8 +56,8 @@ password.post(
     // endregion
     async (c) => {
         // region Request Info
-        // Extract constants from the request. A body that isn't a JSON object
-        // (invalid, `null`, a number…) counts as having no fields.
+        // A body that isn't a JSON object (invalid, `null`, a number…) counts as
+        // having no fields.
         const body: unknown = await c.req.json().catch(() => null);
         const { username, password } = (
             typeof body === 'object' && body !== null ? body : {}
@@ -74,7 +87,6 @@ password.post(
             );
         }
 
-        // Validate password length
         if ([...password].length > PASSWORD_MAX_LENGTH) {
             return audit.fail(
                 'failure',
@@ -84,10 +96,8 @@ password.post(
         }
         // endregion
         // region Load User
-        // Retrieve User Profile
         const user = await getUser(db, username);
 
-        // Ensure user exists
         if (!user) {
             return audit.fail(
                 'failure',
@@ -108,7 +118,6 @@ password.post(
             );
         }
 
-        // Ensure user is not disabled
         if (user.disabled) {
             return audit.fail(
                 'denied',
@@ -118,7 +127,6 @@ password.post(
         }
         // endregion
         // region Verify Password
-        // Verify password
         const validPassword = await verifyPassword(
             password,
             user.password_hash,
@@ -148,14 +156,13 @@ password.post(
         const previousSession = await readSessionHash(c);
         const tokenHash = await newSessionToken();
 
-        // AI-written: the session swap, counter reset and success audit commit
+        // The session swap, counter reset and success audit commit
         // together or not at all, and the cookie is only set once they have
         const next = await transaction(db, async () => {
             // Revoke the session this browser already holds, if any, so it can't
             // outlive the new one
             if (previousSession) await revokeSession(db, previousSession);
 
-            // Create the session
             await createSession(
                 db,
                 tokenHash.hash,
@@ -164,11 +171,10 @@ password.post(
                 metadata.userAgent,
             );
 
-            // Reset failed logins
             await resetFailedLogins(db, user.id);
 
-            // Pick the next step: reset the temporary password, enroll a first
-            // passkey, or check an existing one
+            // Reset the temporary password, enroll a first passkey, or check an
+            // existing one
             let next: 'password-reset' | 'enroll-passkey' | 'check-passkey';
             if (user.password_reset_required) next = 'password-reset';
             else if (!(await hasPasskey(db, user.id))) next = 'enroll-passkey';
@@ -202,7 +208,7 @@ password.post(
         // region SessionInfo
         const { session, hash } = c.get('adminSession')!;
 
-        // AI-written: the client requireStage already opened, and the request's IP and user agent
+        // The client requireStage already opened, and the request's IP and user agent
         const db = await useAdminDatabase(c);
         const metadata = requestMeta(c);
 

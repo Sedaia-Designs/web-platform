@@ -4,9 +4,17 @@ import { adminAuthRateLimit } from '~/v2/admin/lib';
 import { createRouter } from '~/lib/router.ts';
 import { enroll } from '~/v2/admin/login/enroll.ts';
 
+/**
+ * The sign-in steps, under `/v2/admin/login`. See `Stage` in lib/sql.ts for how they
+ * move a session from stage 0 to stage 2.
+ *
+ * - `/password`: the password step, and the temporary password reset
+ * - `/passkey`: the passkey step
+ * - `/enroll`: first passkey registration
+ */
 const login = createRouter();
 
-// AI-written: per-IP limit on every auth write, before any body or database work
+// Per-IP limit on every auth write, before any body or database work
 login.use('*', adminAuthRateLimit);
 
 // Each step is its own router, mounted under /v2/admin/login. The rate limit above

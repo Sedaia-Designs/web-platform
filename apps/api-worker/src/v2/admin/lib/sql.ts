@@ -1,9 +1,9 @@
-// AI-written at the user's request: thin TypeScript wrappers around the admin auth SQL.
+// Thin TypeScript wrappers around the admin auth SQL.
 //
 // Every function takes the request's client as its first argument:
 //     const db = await useAdminDatabase(c);
 //     const user = await getUser(db, username);
-// `closeDatabase` ends the client after the response, so nothing here closes it.
+// `closeAdminDatabase` ends the client after the response, so nothing here closes it.
 // region Imports
 import type { Client } from 'pg';
 import {
@@ -94,16 +94,24 @@ export async function transaction<T>(
 
 // region Login: POST /login/password
 
+/** An `admin.users` row as {@link getUser} returns it, with its time checks done by Postgres. */
 export interface UserLogin {
     id: string;
+    /** Always lowercase. */
     username: string;
     display_name: string;
+    /** The encoded scrypt hash; see `hashPassword`. */
     password_hash: string;
     role: Role;
+    /** The password is temporary and must be replaced before the passkey steps. */
     password_reset_required: boolean;
+    /** `password_expires_at` has passed. */
     password_expired: boolean;
+    /** `disabled_at` is set. */
     disabled: boolean;
+    /** `locked_until` is still in the future. */
     locked: boolean;
+    /** The WebAuthn user id, the same for all of the user's passkeys. */
     webauthn_user_handle: Buffer;
 }
 
@@ -239,6 +247,7 @@ export async function clearChallenge(
     });
 }
 
+/** A credential as offered in `allowCredentials`. */
 export interface PasskeyDescriptor {
     credential_id: string;
     transports: string[];
@@ -260,6 +269,7 @@ export async function listPasskeys(
     return rows;
 }
 
+/** A session's outstanding WebAuthn challenge and the user it belongs to. */
 export interface PendingChallenge {
     user_id: string;
     pending_challenge: string;
@@ -287,10 +297,12 @@ export async function getPendingChallenge(
     return rows[0] ?? null;
 }
 
+/** A stored credential, as `verifyAuthenticationResponse` needs it. */
 export interface Passkey {
     public_key_cose: Buffer;
     sign_count: number;
     transports: string[];
+    /** The WebAuthn BE flag: a syncable key. Only keys without it can elevate. */
     backup_eligible: boolean;
 }
 
@@ -412,6 +424,7 @@ export async function replaceTemporaryPassword(
     }
 }
 
+/** A verified registration for {@link insertPasskey}. */
 export interface NewPasskey {
     credentialId: string;
     userId: string;
@@ -446,19 +459,29 @@ export async function insertPasskey(
 
 // region The guard: requireSession()
 
+/**
+ * A session joined with its user, as {@link getSession} returns it. The boolean flags
+ * are computed by Postgres, so they never depend on the Worker's clock.
+ */
 export interface SessionRow {
     user_id: string;
     username: string;
     display_name: string;
     role: Role;
+    /** `revoked_at` is set. */
     revoked: boolean;
     stage: Stage;
+    /** Past `absolute_expires_at`. */
     expired: boolean;
+    /** No activity within the idle timeout passed to {@link getSession}. */
     idle: boolean;
+    /** The user's `disabled_at` is set. */
     disabled: boolean;
     absolute_expires_at: Date;
+    /** `last_activity_at` plus the idle timeout. */
     idle_expires_at: Date;
     elevated_until: Date | null;
+    /** `elevated_until` is still in the future. */
     elevated: boolean;
 }
 
@@ -528,7 +551,7 @@ export async function elevateSession(
 }
 
 /**
- * AI-written: confirms an authenticated session for its next minor destructive action,
+ * Confirms an authenticated session for its next minor destructive action,
  * after the user re-entered their password (`/auth/check`). `false` when the session
  * is missing, revoked, expired or in stage 1.
  */
@@ -549,7 +572,7 @@ export async function confirmDanger(
 }
 
 /**
- * AI-written: uses up a session's danger confirmation in one atomic step. `true` when
+ * Uses up a session's danger confirmation in one atomic step. `true` when
  * it was set (and is now cleared), `false` when there was none to use.
  */
 export async function consumeDanger(
@@ -593,6 +616,7 @@ export async function revokeOtherSessions(
     return result.rowCount ?? 0;
 }
 
+/** One `admin.audit_log` row, as {@link writeAudit} inserts it. */
 export interface AuditEntry {
     userId: string | null;
     username: string | null;
@@ -621,6 +645,7 @@ export async function writeAudit(db: Client, entry: AuditEntry): Promise<void> {
     });
 }
 
+/** A new account for {@link createUser}. Root can't be created this way. */
 export interface NewUser {
     username: string;
     displayName: string;

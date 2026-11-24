@@ -19,6 +19,13 @@ export function useAdminDatabase(c: Context<AppEnv>): Promise<Client> {
     return client;
 }
 
+/**
+ * Reads the client details recorded in the audit log and on session rows.
+ *
+ * @param c The request context.
+ * @return The client IP from `CF-Connecting-IP` and the `User-Agent` cut to 512
+ *     characters, each `null` when the header is missing.
+ */
 export function requestMeta(c: Context) {
     return {
         ip: c.req.header('CF-Connecting-IP') ?? null,

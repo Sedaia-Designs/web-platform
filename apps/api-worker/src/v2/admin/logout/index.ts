@@ -6,6 +6,10 @@ import {
     useAdminDatabase,
 } from '~/v2/admin/lib';
 
+/**
+ * `POST /v2/admin/logout`: revokes the signed-in session and deletes its cookie.
+ * Answers 204.
+ */
 export const logout = createRouter();
 
 logout.use('*', requireSession());

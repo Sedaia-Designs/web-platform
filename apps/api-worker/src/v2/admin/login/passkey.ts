@@ -33,6 +33,14 @@ import {
 import { bodyLimit } from 'hono/body-limit';
 // endregion
 
+/**
+ * The passkey step, under `/v2/admin/login/passkey`. Needs a stage 1 session whose
+ * password doesn't need resetting and which has at least one passkey.
+ *
+ * - `POST /options`: the challenge for `startAuthentication()`
+ * - `POST /verify`: checks the browser's answer, `{ credential }`, moves the session
+ *   to stage 2 under a new token and answers {@link PasskeyResponse}
+ */
 export const passkey = createRouter();
 
 // region Types
@@ -86,7 +94,7 @@ passkey.post('/options', async (c) => {
     // Every entry from here on belongs to the session's user
     audit.setUserId(session.user_id);
 
-    // AI-written fix: a bad session isn't a wrong password, so none of these
+    // A bad session isn't a wrong password, so none of these
     // count toward the account lockout (no `withProfile`)
     if (session.disabled || session.expired || session.revoked) {
         return audit.fail('denied', new InvalidAttempt(c), {
@@ -140,7 +148,7 @@ passkey.post('/options', async (c) => {
         'password_verified',
     );
 
-    // AI-written fix: `saveChallenge` returns null when the session expired or
+    // `saveChallenge` returns null when the session expired or
     // changed since it was loaded; stop here instead of sending unsaved options
     if (challenge === null) {
         return audit.fail('denied', new InvalidAttempt(c), {
@@ -159,9 +167,9 @@ passkey.post('/options', async (c) => {
 passkey.post(
     // region Params
     '/verify',
-    // AI-written: a failed verify uses up the challenge
+    // A failed verify uses up the challenge
     clearChallengeOnFailure('password_verified'),
-    // AI-written: refuse oversized bodies before parsing them
+    // Refuse oversized bodies before parsing them
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,
         onError: (c) => c.json({ error: 'Request too large' }, 413),
@@ -169,8 +177,7 @@ passkey.post(
     // endregion
     async (c) => {
         // region Request Info
-        // Extract constants from the request. A body that isn't a JSON object
-        // counts as having no fields.
+        // A body that isn't a JSON object counts as having no fields.
         const body: unknown = await c.req.json().catch(() => null);
         const { credential } = (
             typeof body === 'object' && body !== null ? body : {}
@@ -205,7 +212,7 @@ passkey.post(
             });
         }
 
-        // AI-written: the credential id reaches the stored-key lookup, so it must
+        // The credential id reaches the stored-key lookup, so it must
         // be a string. verifyAuthenticationResponse checks the rest of the shape.
         if (!('id' in credential) || typeof credential.id !== 'string') {
             return audit.fail('failure', new InvalidAttempt(c), {
@@ -233,7 +240,7 @@ passkey.post(
         // Every entry from here on belongs to the challenge's user
         audit.setUserId(challenge.user_id);
 
-        // AI-written: getPasskey filters on the challenge's user, so the passkey
+        // GetPasskey filters on the challenge's user, so the passkey
         // must belong to whoever passed the password step
         const stored = await getPasskey(db, credential.id, challenge.user_id);
         if (stored === null) {
@@ -245,7 +252,7 @@ passkey.post(
         // region Verify Passkey
         const rp = getWebAuthnConfig(c.env);
 
-        // AI-written: verifyAuthenticationResponse throws on most failures (bad
+        // VerifyAuthenticationResponse throws on most failures (bad
         // signature, wrong origin or challenge, counter going backwards). The
         // error goes to the audit log; the client only gets InvalidAttempt.
         let authInfo;
@@ -273,7 +280,7 @@ passkey.post(
         }
         // endregion
         // region Promote Session
-        // AI-written: promote, store the counter and audit together. A null
+        // Promote, store the counter and audit together. A null
         // promotion means someone else used the challenge first.
         const promoted = await transaction(db, async () => {
             const promote = await promoteSession(
@@ -294,7 +301,7 @@ passkey.post(
             });
         }
 
-        // AI-written: the response and cookie come from the promoted session,
+        // The response and cookie come from the promoted session,
         // which has the signed-in expiry times
         const session = await getSession(
             db,

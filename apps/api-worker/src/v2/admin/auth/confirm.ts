@@ -18,8 +18,17 @@ import {
 } from '~/v2/admin/lib';
 // endregion
 
-// AI-written: its own router, mounted at `/auth/check` by auth/index.ts, so it gets
-// that router's requireSession() and rate limit without importing it back
+/**
+ * `POST /v2/admin/auth/check`: the user re-enters their password to unlock their
+ * next minor destructive action (see `requireDangerConfirmed`).
+ *
+ * Body: `{ password }`. Answers 204 and sets the session's single-use danger
+ * confirmation on success, 401 on any failure, and 413 for an oversized body. A
+ * wrong password counts toward the account lockout, as at sign-in.
+ *
+ * Its own router, mounted by auth/index.ts, so it gets that router's
+ * `requireSession()` and rate limit without importing them back.
+ */
 export const confirm = createRouter();
 
 confirm.post(
@@ -31,8 +40,8 @@ confirm.post(
     async (c) => {
         // region Request Info
         const { session, hash } = c.get('adminSession')!;
-        // Extract constants from the request. A body that isn't a JSON object
-        // (invalid, `null`, a number…) counts as having no fields.
+        // A body that isn't a JSON object (invalid, `null`, a number…) counts as
+        // having no fields.
         const body: unknown = await c.req.json().catch(() => null);
         const { password } = (
             typeof body === 'object' && body !== null ? body : {}
@@ -54,7 +63,7 @@ confirm.post(
         });
         // endregion
         // region Validate Request
-        // AI-written: ensure the password is a string before measuring it
+        // Ensure the password is a string before measuring it
         if (typeof password !== 'string') {
             return audit.fail(
                 'failure',
@@ -63,7 +72,6 @@ confirm.post(
             );
         }
 
-        // Validate password length
         if ([...password].length > PASSWORD_MAX_LENGTH) {
             return audit.fail(
                 'failure',
@@ -73,10 +81,8 @@ confirm.post(
         }
         // endregion
         // region Load User
-        // Retrieve User Profile
         const user = await getUser(db, session.username);
 
-        // Ensure user exists
         if (!user) {
             return audit.fail(
                 'failure',
@@ -97,7 +103,6 @@ confirm.post(
             );
         }
 
-        // Ensure user is not disabled
         if (user.disabled) {
             return audit.fail(
                 'denied',
@@ -107,7 +112,6 @@ confirm.post(
         }
         // endregion
         // region Verify Password
-        // Verify password
         const validPassword = await verifyPassword(
             password,
             user.password_hash,
@@ -135,7 +139,7 @@ confirm.post(
         // endregion
 
         // region Confirm Session
-        // AI-written: set the single-use flag, clear the failed-attempt counter and
+        // Set the single-use flag, clear the failed-attempt counter and
         // audit together. `false` means the session ended since the guard loaded it.
         const confirmed = await transaction(db, async () => {
             if (!(await confirmDanger(db, hash))) return false;

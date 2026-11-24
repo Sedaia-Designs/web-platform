@@ -1,4 +1,4 @@
-// AI-written at the user's request: the WebAuthn relying party settings for admin passkeys.
+// The WebAuthn relying party settings for admin passkeys.
 //
 //     const rp = getWebAuthnConfig(c.env);
 //     await generateAuthenticationOptions({ rpID: rp.rpID, … });
@@ -18,11 +18,13 @@ export interface WebAuthnConfig {
     origin: string;
 }
 
+/** The Worker bindings {@link getWebAuthnConfig} reads. */
 type WebAuthnEnv = Pick<
     Env,
     'WEBAUTHN_RP_ID' | 'WEBAUTHN_ORIGIN' | 'WEBAUTHN_RP_NAME'
 >;
 
+/** A bare lowercase DNS host name: no scheme, port, path or trailing dot. */
 const HOSTNAME =
     /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
 

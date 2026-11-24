@@ -32,6 +32,14 @@ import { bodyLimit } from 'hono/body-limit';
 import type { PasskeyResponse } from './passkey.ts';
 // endregion
 
+/**
+ * First passkey registration, under `/v2/admin/login/enroll`. Stage 1 only, for a
+ * user who has reset their temporary password and has no passkey yet.
+ *
+ * - `POST /options`: the options for `startRegistration()`
+ * - `POST /verify`: checks the browser's answer, `{ credential }`, saves the passkey,
+ *   moves the session to stage 2 under a new token and answers `PasskeyResponse`
+ */
 export const enroll = createRouter();
 enroll.use('*', requireStage('password_verified'));
 
@@ -109,7 +117,7 @@ enroll.post('/options', async (c) => {
 // region Verify Passkey enrollment
 enroll.post(
     '/verify',
-    // AI-written: a failed verify uses up the challenge
+    // A failed verify uses up the challenge
     clearChallengeOnFailure('password_verified'),
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,
@@ -177,7 +185,6 @@ enroll.post(
         }
         // endregion
         // region Verify
-        // AI-written from here to the end of the route, at the user's request
         // The token the session moves to once the passkey is saved
         const newToken = await newSessionToken();
         const rp = getWebAuthnConfig(c.env);

@@ -39,10 +39,11 @@ export function checkPassword(password: string): boolean {
     );
 }
 
-// `$scrypt$ln=<log2 N>,r=<r>,p=<p>$<salt base64>$<hash base64>`
+/** `$scrypt$ln=<log2 N>,r=<r>,p=<p>$<salt base64>$<hash base64>`, as {@link hashPassword} writes it. */
 const STORED_HASH_FORMAT =
     /^\$scrypt\$ln=(\d{1,2}),r=(\d{1,2}),p=(\d{1,2})\$([A-Za-z0-9+/]+={0,2})\$([A-Za-z0-9+/]+={0,2})$/;
 
+/** scrypt cost settings, as stored in the hash string. */
 interface ScryptSettings {
     logN: number;
     r: number;

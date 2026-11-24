@@ -1,4 +1,4 @@
-// AI-written at the user's request: session token and cookie helpers for admin auth.
+// Session token and cookie helpers for admin auth.
 //
 // The browser holds only the raw token, in the `__Host-sedaia_admin` cookie. The
 // database holds only its SHA-256 (`admin.sessions.token_hash`), so a leaked table
@@ -23,6 +23,7 @@ export interface SessionToken {
 
 /** Base64url length of {@link SESSION_TOKEN_BYTES} bytes, without padding. */
 const TOKEN_LENGTH = Math.ceil((SESSION_TOKEN_BYTES * 4) / 3);
+/** A well-formed cookie value: exactly {@link TOKEN_LENGTH} base64url characters. */
 const TOKEN_PATTERN = new RegExp(`^[A-Za-z0-9_-]{${TOKEN_LENGTH}}$`);
 
 /**
@@ -102,6 +103,7 @@ export function clearSessionCookie(c: Context): void {
     deleteCookie(c, SESSION_COOKIE_NAME, { prefix: 'host' });
 }
 
+/** Encodes bytes as unpadded base64url, safe in a cookie value. */
 function toBase64Url(bytes: Uint8Array): string {
     let binary = '';
     for (const byte of bytes) binary += String.fromCharCode(byte);

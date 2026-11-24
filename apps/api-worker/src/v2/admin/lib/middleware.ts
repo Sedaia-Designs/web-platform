@@ -50,7 +50,7 @@ export const closeAdminDatabase = createMiddleware<AppEnv>(async (c, next) => {
 });
 
 /**
- * AI-written: makes every WebAuthn challenge single-use. Mount it first on each
+ * Makes every WebAuthn challenge single-use. Mount it first on each
  * `…/verify` route, before `bodyLimit`, so it sees every answer the route gives.
  *
  * When the response isn't 2xx (an `InvalidAttempt`, a 413, or a 500 from a thrown
@@ -108,7 +108,7 @@ async function retrieveSessionInfo(c: Context<AppEnv>) {
         throw new RevokedSessionException();
     }
 
-    // Check Idle session isn't expired
+    // Stage 0: no POST, PUT or DELETE within the idle timeout
     if (session.idle) {
         await revokeSession(db, sessionHash);
         throw new RevokedSessionException('Timed Out');
@@ -271,7 +271,7 @@ export function requireElevated() {
 }
 
 /**
- * AI-written: requires a danger confirmation, a password re-entry (`/auth/check`)
+ * Requires a danger confirmation, a password re-entry (`/auth/check`)
  * since the session's last destructive action. Use it for minor destructive actions
  * within the user's own space, such as deleting a blog post or a stored CDN file,
  * after {@link requireSession}. Dangerous operations (user creation or deletion,

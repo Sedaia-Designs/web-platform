@@ -1,4 +1,4 @@
-// AI-written at the user's request: ported and adapted from login/passkey.ts.
+// Ported and adapted from login/passkey.ts.
 // Mounted by auth/index.ts, which applies requireSession() and the rate limit.
 // region Imports
 import { createRouter } from '~/lib/router.ts';
@@ -26,6 +26,16 @@ import {
 import { bodyLimit } from 'hono/body-limit';
 // endregion
 
+/**
+ * The sudo step-up, under `/v2/admin/auth/elevate`: a fresh check with a device-bound
+ * passkey (the YubiKey) that lets `requireElevated` routes through for
+ * `ELEVATION_DURATION_MINUTES`.
+ *
+ * - `POST /options`: the challenge for `startAuthentication()`, offering only
+ *   non-syncable keys
+ * - `POST /verify`: checks the browser's answer, `{ credential }`, and answers
+ *   {@link ElevateResponse}
+ */
 export const elevate = createRouter();
 
 // region Types
@@ -99,7 +109,7 @@ elevate.post('/options', async (c) => {
 elevate.post(
     // region Params
     '/verify',
-    // AI-written: a failed verify uses up the challenge
+    // A failed verify uses up the challenge
     clearChallengeOnFailure('authenticated'),
     bodyLimit({
         maxSize: PASSKEY_BODY_MAX_BYTES,
