@@ -2,9 +2,8 @@ import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
 import { useNavigate } from '@solidjs/router';
 import { onSettled, Show } from 'solid-js';
-import { paths } from '../router';
+import { paths } from '~/router';
 import { invalidateCookie, readCookie } from '@sedaia/cookies';
-import { fetchJson } from '@sedaia/api';
 
 // TEST STUB (AI-written, temporary): trusts the client-set `authenticated` cookie from the login
 // placeholder. Replace with the server session check (requireUser) once /v2/admin/session is real.
