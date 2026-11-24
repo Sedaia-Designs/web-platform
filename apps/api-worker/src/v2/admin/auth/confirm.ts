@@ -1,4 +1,5 @@
-import { auth } from '~/v2/admin/auth/index.ts';
+// region Imports
+import { createRouter } from '~/lib/router.ts';
 import {
     PASSWORD_BODY_MAX_BYTES,
     PASSWORD_MAX_LENGTH,
@@ -6,22 +7,30 @@ import {
 import { bodyLimit } from 'hono/body-limit';
 import {
     Audit,
+    confirmDanger,
     getUser,
     InvalidAttempt,
     requestMeta,
+    resetFailedLogins,
+    transaction,
     useAdminDatabase,
     verifyPassword,
 } from '~/v2/admin/lib';
+// endregion
 
-auth.post(
-    '/check',
+// AI-written: its own router, mounted at `/auth/check` by auth/index.ts, so it gets
+// that router's requireSession() and rate limit without importing it back
+export const confirm = createRouter();
+
+confirm.post(
+    '/',
     bodyLimit({
         maxSize: PASSWORD_BODY_MAX_BYTES,
         onError: (c) => c.json({ error: 'Request too large' }, 413),
     }),
     async (c) => {
-        const { session } = c.get('adminSession')!;
         // region Request Info
+        const { session, hash } = c.get('adminSession')!;
         // Extract constants from the request. A body that isn't a JSON object
         // (invalid, `null`, a number…) counts as having no fields.
         const body: unknown = await c.req.json().catch(() => null);
@@ -34,9 +43,10 @@ auth.post(
         const db = await useAdminDatabase(c);
         // endregion
         // region Audit Setup
-        // Records this attempt as `auth.login`, under whatever username was typed
+        // Records this attempt as `auth.verify`, under the session's user
         const audit = new Audit({
             db,
+            userId: session.user_id,
             username: session.username,
             action: 'auth.verify',
             ip: metadata.ip,
@@ -44,6 +54,15 @@ auth.post(
         });
         // endregion
         // region Validate Request
+        // AI-written: ensure the password is a string before measuring it
+        if (typeof password !== 'string') {
+            return audit.fail(
+                'failure',
+                new InvalidAttempt(c).withHaze(password, db),
+                { reason: 'malformed_request' },
+            );
+        }
+
         // Validate password length
         if ([...password].length > PASSWORD_MAX_LENGTH) {
             return audit.fail(
@@ -115,7 +134,23 @@ auth.post(
         }
         // endregion
 
-        await audit.success({ reason: 'user_authorized_action' });
-        c.status(204);
+        // region Confirm Session
+        // AI-written: set the single-use flag, clear the failed-attempt counter and
+        // audit together. `false` means the session ended since the guard loaded it.
+        const confirmed = await transaction(db, async () => {
+            if (!(await confirmDanger(db, hash))) return false;
+
+            await resetFailedLogins(db, user.id);
+            await audit.success({ reason: 'user_authorized_action' });
+            return true;
+        });
+        if (!confirmed) {
+            return audit.fail('denied', new InvalidAttempt(c), {
+                reason: 'session_invalid',
+            });
+        }
+
+        return c.body(null, 204);
+        // endregion
     },
 );

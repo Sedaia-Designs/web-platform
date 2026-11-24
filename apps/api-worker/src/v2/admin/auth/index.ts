@@ -1,6 +1,7 @@
 // region Imports
 import { createRouter } from '~/lib/router.ts';
 import { adminAuthRateLimit, requireSession } from '~/v2/admin/lib';
+import { confirm } from './confirm';
 import { elevate } from './elevate';
 // endregion
 // region Create Routers
@@ -11,5 +12,6 @@ export const auth = createRouter();
 auth.use('*', requireSession(), adminAuthRateLimit);
 // endregion
 // region Routes
+auth.route('/check', confirm);
 auth.route('/elevate', elevate);
 // endregion
