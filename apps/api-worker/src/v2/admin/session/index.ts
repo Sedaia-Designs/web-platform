@@ -2,26 +2,33 @@ import { createRouter } from '~/lib/router.ts';
 import {
     adminAuthRateLimit,
     Audit,
-    InvalidAttempt,
     requestMeta,
     requireSession,
     Role,
-    touchSession,
     useAdminDatabase,
 } from '~/v2/admin/lib';
-import { IDLE_TIMEOUT_MINUTES } from '~/v2/admin/constants.ts';
 
+/**
+ * The signed-in session, under `/v2/admin/session`.
+ *
+ * - `GET /`: the session's user and expiry times, as {@link SessionResponse}.
+ *   Doesn't count as activity.
+ * - `POST /keepalive`: resets the idle timer and answers `{ idleExpiresAt }`.
+ */
 export const session = createRouter();
 
-// AI-written: per-IP limit on every auth write, before any body or database work
-session.use('*', requireSession(), adminAuthRateLimit);
+session.use('*', adminAuthRateLimit, requireSession());
 
+/** Body of `GET /v2/admin/session`. */
 interface SessionResponse {
     username: string;
     displayName: string;
     role: Role;
+    /** ISO time the session signs out without activity. */
     idleExpiresAt: string;
+    /** ISO time the session ends however active it is. */
     absoluteExpiresAt: string;
+    /** ISO time the latest sudo elevation ends (or ended), or `null` if the session never elevated. */
     elevatedUntil: string | null;
 }
 
@@ -39,27 +46,20 @@ session.get('/', async (c) => {
     });
 });
 
+// requireSession() already reset the idle timer, as it does for every POST
 session.post('/keepalive', async (c) => {
-    const adminSession = c.get('adminSession')!;
-    const { session, hash } = adminSession;
+    const { session } = c.get('adminSession')!;
     const { ip, userAgent } = requestMeta(c);
     const db = await useAdminDatabase(c);
 
-    const audit = new Audit({
+    await new Audit({
         db,
         userId: session.user_id,
         username: session.username,
         action: 'session.keepalive',
-        ip: ip,
-        userAgent: userAgent,
-    });
+        ip,
+        userAgent,
+    }).success();
 
-    if (session.expired || session.idle || session.revoked) {
-        return audit.reject('denied', new InvalidAttempt(c), {
-            reason: 'invalid_session',
-        });
-    }
-
-    const touch = await touchSession(db, hash, IDLE_TIMEOUT_MINUTES);
-    return c.json({ idleExpiresAt: touch?.toISOString() ?? null });
+    return c.json({ idleExpiresAt: session.idle_expires_at.toISOString() });
 });
