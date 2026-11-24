@@ -166,6 +166,4 @@ export async function postPasskeyLogin(): Promise<PasskeyResponse> {
     return (await verifyRes.json()) as PasskeyResponse;
 }
 
-export async function getSession() {
-
-}
+export async function getSession() {}

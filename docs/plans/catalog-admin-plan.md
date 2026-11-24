@@ -24,11 +24,11 @@ Written 2026-11-23.
 
 ## 1. Scope
 
-| Catalog                | Tables                                                    | CDN prefix (under `https://assets.sedaia-designs.org/`) | Public read                         |
-| ---------------------- | --------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------- |
-| **Renders**            | `project_renders`                                         | `creations/<year>/renders/<slug>/`                      | `/v1/creations/renders`             |
-| **Rigs** (SACR)        | `sacr_releases`, `sacr_artifacts`                         | `downloads/blender/sakura-character-rig/…`              | SACR download catalog and redirects |
-| **Plugins** (Blender Development) | `blender_development_artifacts`                | `downloads/jetbrains/blender-pycharm/<branch>/<major>/` | Blender Development catalog         |
+| Catalog                           | Tables                            | CDN prefix (under `https://assets.sedaia-designs.org/`) | Public read                         |
+| --------------------------------- | --------------------------------- | ------------------------------------------------------- | ----------------------------------- |
+| **Renders**                       | `project_renders`                 | `creations/<year>/renders/<slug>/`                      | `/v1/creations/renders`             |
+| **Rigs** (SACR)                   | `sacr_releases`, `sacr_artifacts` | `downloads/blender/sakura-character-rig/…`              | SACR download catalog and redirects |
+| **Plugins** (Blender Development) | `blender_development_artifacts`   | `downloads/jetbrains/blender-pycharm/<branch>/<major>/` | Blender Development catalog         |
 
 Out of scope for this stage:
 
@@ -47,16 +47,16 @@ Out of scope for this stage:
 
 ## 2. Decisions made
 
-| Question                         | Decision (2026-11-23)                                                                                                                                                                  |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App artifacts                    | Later. There's no table to write to yet.                                                                                                                                               |
-| Editing published rows           | Full CRUD: create, edit any field, delete. Edits to identity fields (paths, hashes) and every delete need extra confirmation. See [Permissions](#guards).                               |
-| CDN check before insert          | Yes. The Worker reads the object, computes its byte count and full-file SHA-256, and refuses the write when the object is missing or doesn't match what the form expected.              |
-| Who supplies `sha256` and size   | The Worker computes them from the object. The panel may also hash the local file in the browser (it never uploads it) and send that as `expectedSha256`, to confirm it's the same file. |
-| Public cache after a write       | Always purge. Every successful write purges the affected public catalog responses. See [Public caching](#cache).                                                                        |
-| The proof render's base path     | A data mistake. It moves to `/2026/renders/sherese-camping-with-friends/` later; until then the stricter path constraint is added `NOT VALID`.                                            |
-| R2 bucket                        | `sedaia-web-platform-storage`, bound to the Worker as `ASSETS_BUCKET`.                                                                                                                 |
-| SACR channels                    | Three: Release (`R`, branch `release`), Beta/Release Candidate (`B`, branch `beta`), Alpha/Canary (`C`, branch `canary`). See [Rigs](#sacr).                                             |
+| Question                       | Decision (2026-11-23)                                                                                                                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App artifacts                  | Later. There's no table to write to yet.                                                                                                                                                |
+| Editing published rows         | Full CRUD: create, edit any field, delete. Edits to identity fields (paths, hashes) and every delete need extra confirmation. See [Permissions](#guards).                               |
+| CDN check before insert        | Yes. The Worker reads the object, computes its byte count and full-file SHA-256, and refuses the write when the object is missing or doesn't match what the form expected.              |
+| Who supplies `sha256` and size | The Worker computes them from the object. The panel may also hash the local file in the browser (it never uploads it) and send that as `expectedSha256`, to confirm it's the same file. |
+| Public cache after a write     | Always purge. Every successful write purges the affected public catalog responses. See [Public caching](#cache).                                                                        |
+| The proof render's base path   | A data mistake. It moves to `/2026/renders/sherese-camping-with-friends/` later; until then the stricter path constraint is added `NOT VALID`.                                          |
+| R2 bucket                      | `sedaia-web-platform-storage`, bound to the Worker as `ASSETS_BUCKET`.                                                                                                                  |
+| SACR channels                  | Three: Release (`R`, branch `release`), Beta/Release Candidate (`B`, branch `beta`), Alpha/Canary (`C`, branch `canary`). See [Rigs](#sacr).                                            |
 
 <a id="access"></a>
 
@@ -160,8 +160,9 @@ inspectObject(c, key: string): Promise<{ sizeBytes: number; sha256: string; cont
     ],
     ```
 
-  The object key is the CDN path without the origin: `creations/2026/renders/…`
-  or `downloads/blender/sakura-character-rig/…`.
+    The object key is the CDN path without the origin: `creations/2026/renders/…`
+    or `downloads/blender/sakura-character-rig/…`.
+
 - **Hash as a stream.** Pipe the body through `crypto.DigestStream('SHA-256')`,
   which runs natively in the Workers runtime. A rig `.blend` file never has to
   fit in the 128 MB memory limit. CPU time isn't a problem on the Paid plan.
@@ -183,24 +184,24 @@ Every route sits under `/v2/admin/catalog` and requires `requireSession()`. Use
 `@hono/zod-openapi` schemas, as in `/v1`, with request bodies validated before
 any database call and a small body limit (32 KB covers a long changelog).
 
-| Method   | Path                                            | Does                                                                |
-| -------- | ----------------------------------------------- | ------------------------------------------------------------------- |
-| `GET`    | `/renders`                                      | Every render row with `updatedAt`, newest first                     |
-| `POST`   | `/renders/inspect`                              | Dry run: derive paths, check all three files, return hash and size  |
-| `POST`   | `/renders`                                      | Create a render                                                     |
-| `PATCH`  | `/renders/{year}/{slug}`                        | Edit a render                                                       |
-| `DELETE` | `/renders/{year}/{slug}`                        | Delete a render row (the files stay on the CDN)                     |
-| `GET`    | `/sacr`                                         | Releases with their builds, by branch                               |
-| `POST`   | `/sacr/releases`                                | Create a release, optionally with its builds, in one transaction    |
-| `PATCH`  | `/sacr/releases/{branch}/{version}`             | Edit release fields                                                 |
-| `DELETE` | `/sacr/releases/{branch}/{version}`             | Delete a release and its builds                                     |
-| `POST`   | `/sacr/releases/{branch}/{version}/builds`      | Add a build                                                         |
-| `PATCH`  | `/sacr/releases/{branch}/{version}/builds/{build}` | Edit a build                                                     |
-| `DELETE` | `/sacr/releases/{branch}/{version}/builds/{build}` | Delete a build                                                   |
-| `GET`    | `/blender-development`                          | Artifacts by branch and major                                       |
-| `POST`   | `/blender-development`                          | Create an artifact                                                  |
-| `PATCH`  | `/blender-development/{branch}/{version}`       | Edit an artifact                                                    |
-| `DELETE` | `/blender-development/{branch}/{version}`       | Delete an artifact row                                              |
+| Method   | Path                                               | Does                                                               |
+| -------- | -------------------------------------------------- | ------------------------------------------------------------------ |
+| `GET`    | `/renders`                                         | Every render row with `updatedAt`, newest first                    |
+| `POST`   | `/renders/inspect`                                 | Dry run: derive paths, check all three files, return hash and size |
+| `POST`   | `/renders`                                         | Create a render                                                    |
+| `PATCH`  | `/renders/{year}/{slug}`                           | Edit a render                                                      |
+| `DELETE` | `/renders/{year}/{slug}`                           | Delete a render row (the files stay on the CDN)                    |
+| `GET`    | `/sacr`                                            | Releases with their builds, by branch                              |
+| `POST`   | `/sacr/releases`                                   | Create a release, optionally with its builds, in one transaction   |
+| `PATCH`  | `/sacr/releases/{branch}/{version}`                | Edit release fields                                                |
+| `DELETE` | `/sacr/releases/{branch}/{version}`                | Delete a release and its builds                                    |
+| `POST`   | `/sacr/releases/{branch}/{version}/builds`         | Add a build                                                        |
+| `PATCH`  | `/sacr/releases/{branch}/{version}/builds/{build}` | Edit a build                                                       |
+| `DELETE` | `/sacr/releases/{branch}/{version}/builds/{build}` | Delete a build                                                     |
+| `GET`    | `/blender-development`                             | Artifacts by branch and major                                      |
+| `POST`   | `/blender-development`                             | Create an artifact                                                 |
+| `PATCH`  | `/blender-development/{branch}/{version}`          | Edit an artifact                                                   |
+| `DELETE` | `/blender-development/{branch}/{version}`          | Delete an artifact row                                             |
 
 Every write runs in one transaction and answers with the row as stored, so the
 panel never has to guess the result. The `inspect` dry run for renders lets the
@@ -243,11 +244,11 @@ extension, description and tags**. The server derives the rest:
 
 Three channels, each a branch with a one-letter version prefix:
 
-| Channel                 | `branch_key` | Prefix | Version  | Build keys in use            |
-| ----------------------- | ------------ | ------ | -------- | ---------------------------- |
-| Release                 | `release`    | `R`    | `R7.4.1` | `Pack`, `Standard`, `Lite`   |
-| Beta/Release Candidate  | `beta`       | `B`    | `B7.5.0` | `RC1`…, `B01`…               |
-| Alpha/Canary            | `canary`     | `C`    | `C5.2.0` | `C00`…, `C01-Development`    |
+| Channel                | `branch_key` | Prefix | Version  | Build keys in use          |
+| ---------------------- | ------------ | ------ | -------- | -------------------------- |
+| Release                | `release`    | `R`    | `R7.4.1` | `Pack`, `Standard`, `Lite` |
+| Beta/Release Candidate | `beta`       | `B`    | `B7.5.0` | `RC1`…, `B01`…             |
+| Alpha/Canary           | `canary`     | `C`    | `C5.2.0` | `C00`…, `C01-Development`  |
 
 - Release fields: `branch_key`, `version`, `release_date`, `blender_version` +
   `blender_version_basis` (both or neither), `changelog_ref`, and `changelog`
@@ -290,12 +291,12 @@ Three channels, each a branch with a one-letter version prefix:
 **Roles.** The catalogs belong to the whole platform, not to one user's space,
 so treat writes like other platform actions:
 
-| Action                                               | Guard                                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------ |
-| Read (`GET`, `inspect`)                              | `requireSession()`                                           |
-| Create, or edit metadata (text, dates, tags, notes)  | `requireRole('sudoer')`                                      |
-| Edit identity fields (slug, year, file name, path)   | `requireRole('sudoer')` + `requireDangerConfirmed()`         |
-| Delete                                               | `requireRole('sudoer')` + `requireElevated()` (passkey step-up) |
+| Action                                              | Guard                                                           |
+| --------------------------------------------------- | --------------------------------------------------------------- |
+| Read (`GET`, `inspect`)                             | `requireSession()`                                              |
+| Create, or edit metadata (text, dates, tags, notes) | `requireRole('sudoer')`                                         |
+| Edit identity fields (slug, year, file name, path)  | `requireRole('sudoer')` + `requireDangerConfirmed()`            |
+| Delete                                              | `requireRole('sudoer')` + `requireElevated()` (passkey step-up) |
 
 **Audit.** Write an `admin.audit_log` row for every write, success or failure,
 with actions `catalog.render.create`, `catalog.render.update`,
