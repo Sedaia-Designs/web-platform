@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { RenderImage } from '~/types';
 
 export default function RenderHome() {
     return (
@@ -7,13 +8,14 @@ export default function RenderHome() {
 
             <article>
                 <div class={'render-list'}>
+                    <RenderListItem />
                 </div>
             </article>
         </main>
     );
 }
 
-function RenderListItem(render: object) {
+function RenderListItem(render: RenderImage) {
     function updateRender() {
         window.alert('Submitting request');
     }
@@ -21,10 +23,8 @@ function RenderListItem(render: object) {
         <div class={'render-item'} data-expanded={false}>
             <div class={'line-display'}>
                 <img
-                    src={
-                        '/creations/2025/renders/frozen-phoenix/thumbnail.webp'
-                    }
-                    alt={'Frozen Phoenix'}
+                    src={`${render.basePath}/thumbnail.webp`}
+                    alt={render.description}
                 />
                 <span>Frozen Phoenix</span>
             </div>
