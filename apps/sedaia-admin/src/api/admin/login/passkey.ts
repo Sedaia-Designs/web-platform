@@ -1,11 +1,12 @@
 import {LoginError} from "~/api/admin";
 import {startAuthentication} from "@simplewebauthn/browser";
+import type { AccountRole } from "@sedaia/types";
 
 /** Body of a successful `POST /v2/admin/login/passkey/verify`: the signed-in session. */
 export interface PasskeyResponse {
     username: string;
     displayName: string;
-    role: Role;
+    role: AccountRole;
     /** ISO time the session signs out without activity. */
     idleExpiresAt: string;
     /** ISO time the session ends however active it is. */
