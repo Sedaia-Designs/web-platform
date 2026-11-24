@@ -5,6 +5,9 @@
 // Routess
 @use 'routes/login';
 
+// Components
+@use 'session';
+
 :root {
     --surface-color-0: var(--color-mauve-900);
     --surface-color-1: var(--color-mauve-600);

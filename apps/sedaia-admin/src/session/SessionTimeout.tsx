@@ -71,5 +71,62 @@ export default function SessionTimeout() {
             );
     });
 
-    return null;
+    // The warning dialogs follow the notice; a modal <dialog> keeps focus inside it
+    let idleDialog!: HTMLDialogElement;
+    let absoluteDialog!: HTMLDialogElement;
+    const notice = createMemo(() => status().notice);
+
+    createEffect(
+        () => notice(),
+        (current) => {
+            toggleDialog(idleDialog, current === 'idle');
+            toggleDialog(absoluteDialog, current === 'absolute');
+        },
+    );
+
+    /** Escape on the idle warning counts as staying, since the key press is activity anyway. */
+    function onIdleCancel(event: Event): void {
+        event.preventDefault();
+        sendKeepalive(true);
+    }
+
+    return (
+        <>
+            <dialog
+                ref={(el) => (idleDialog = el)}
+                class={'session-dialog'}
+                aria-labelledby={'session-idle-title'}
+                onCancel={onIdleCancel}
+            >
+                <h2 id={'session-idle-title'}>Are you still there?</h2>
+                <p>
+                    You'll be signed out in about a minute because you haven't
+                    been active.
+                </p>
+                <button type={'button'} onClick={() => sendKeepalive(true)}>
+                    Stay signed in
+                </button>
+            </dialog>
+            <dialog
+                ref={(el) => (absoluteDialog = el)}
+                class={'session-dialog'}
+                aria-labelledby={'session-absolute-title'}
+            >
+                <h2 id={'session-absolute-title'}>Your session is ending</h2>
+                <p>
+                    Sessions last 4 hours, so you'll be signed out in about a
+                    minute. Save your work, then sign in again to continue.
+                </p>
+                <form method={'dialog'}>
+                    <button type={'submit'}>OK</button>
+                </form>
+            </dialog>
+        </>
+    );
+}
+
+/** Opens `dialog` as a modal or closes it, doing nothing when it is already in that state. */
+function toggleDialog(dialog: HTMLDialogElement, open: boolean): void {
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
 }

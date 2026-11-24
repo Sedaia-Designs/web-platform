@@ -1,0 +1,34 @@
+@use '@sedaia/ui/styles/mixins';
+
+// The idle warning and the absolute-lifetime notice (src/session/SessionTimeout.tsx)
+dialog.session-dialog {
+    max-width: 22rem;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    border: 0.125rem solid hsla(from var(--accent-color-0) h s l / 50%);
+    background-color: var(--surface-color-1);
+    color: var(--text-color-0);
+
+    &::backdrop {
+        backdrop-filter: blur(4px) brightness(50%);
+    }
+
+    h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+        color: var(--accent-color-0);
+    }
+
+    p {
+        margin: 0 0 1rem;
+    }
+
+    button {
+        @include mixins.glass-button;
+
+        // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+        color: var(--text-color-0);
+        min-height: initial;
+        height: 30px;
+    }
+}
