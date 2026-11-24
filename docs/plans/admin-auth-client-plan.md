@@ -44,8 +44,9 @@ Each step ends in a commit.
       `minlength=8` / `maxlength=64` to match `PASSWORD_MIN_LENGTH` / `PASSWORD_MAX_LENGTH`.
       The server still makes the final check. On success, move to the `next` step the API
       returns.
-    - Export the length limits from `@sedaia/types` (or a small shared constant) so the two
-      apps can't drift.
+    - Keep the length limits as admin-only constants next to the client (decision 3). They
+      are only form hints, so a drift from the worker just means the server rejects the
+      password with its own message.
 3. **First passkey enrollment step.**
     - `src/api/login/enroll.ts`: `postEnrollPasskey()`: options →
       `startRegistration({ optionsJSON })` → verify, with the same error mapping as
@@ -97,8 +98,9 @@ Leave the browser event wiring thin.
 1. **Clients** in `src/api/auth/`: `postConfirmPassword(password)` (`/auth/check`) and
    `postElevate()` (elevate options → `startAuthentication` → verify →
    `ElevateResponse`).
-2. **Reusable dialogs.** One asks for the password before a minor destructive action. The
-   other runs the YubiKey step-up before a root-level action. Each wraps an action:
+2. **Reusable modal `<dialog>`s** (decision 2), opened with `showModal()` over the current
+   page. One asks for the password before a minor destructive action. The other runs the
+   YubiKey step-up before a root-level action. Each wraps an action:
    it runs the prompt, retries the action once, and gives up if the user cancels.
 3. **Elevation indicator.** Show "Elevated until hh:mm" in the navbar from
    `elevatedUntil`, clear it when that time passes, and update it after `postElevate`.
@@ -110,8 +112,9 @@ Leave the browser event wiring thin.
 ## Phase 4: Role-aware UI
 
 - Hide navigation and buttons the session's `role` can't use. Build it from a
-  `Permission → Level` map like the one suggested in section 8 of the auth plan, which
-  can live in `@sedaia/types` to be shared with the worker.
+  `Permission → Level` map like the one suggested in section 8 of the auth plan. It stays
+  private to the admin app, next to `src/types` (decision 3); the worker keeps its own map
+  for enforcement.
 - This is only a display layer; the worker stays the authority.
 
 ## Phase 5: Hardening and verification
@@ -130,12 +133,14 @@ The worker's planned routes: create user (temporary password), revoke other sess
 and changes to role and passkeys, behind `requireRole('sudoer')` plus `requireElevated()`.
 Write a spec for those routes before building the screens.
 
-## Open decisions
+## Decisions made (2026-11-24)
 
-1. **`requireUser` cache key.** It includes the return path today, so each protected page
-   change checks the session again. Keep that, which notices expiry quickly, or check once
-   per layout mount and rely on the idle timers and 401 handling?
-2. **Where to show the step-up prompts.** A modal `<dialog>` over the current page, or an
-   inline panel in the place the user acted.
-3. **Where the shared constants and permission map live.** `@sedaia/types` or a new small
-   package.
+1. **`requireUser` keeps the return path in its cache key.** The admin side has one user
+   and no plans for a large user base, and `GET /session` is cheap, so checking the
+   session again on each protected page change is fine.
+2. **Step-up prompts are modal `<dialog>`s**, not inline panels, to keep the page layouts
+   simple.
+3. **`@sedaia/types` holds only types that both apps genuinely need**, such as API
+   responses and database schemas. Private types and constants, such as the password
+   length hints and the permission map, stay in the app that uses them (`src/types` in the
+   admin app).
