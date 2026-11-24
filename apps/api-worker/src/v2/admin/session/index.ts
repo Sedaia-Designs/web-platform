@@ -49,7 +49,7 @@ session.post('/keepalive', async (c) => {
         db,
         userId: session.user_id,
         username: session.username,
-        action: 'auth.password.reset',
+        action: 'session.keepalive',
         ip: ip,
         userAgent: userAgent,
     });
