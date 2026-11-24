@@ -468,7 +468,7 @@ before the next one starts.
 > **Tests as a spec:** for each phase, Claude can write the tests first, for
 > example "password step with an unknown user returns 401 in about the same
 > time as a wrong password", or "a stage 1 cookie can't reach `/admin/`". You
-> write the code until they pass, so the `/v2` code stays handwritten.
+> or Claude write the code until they pass.
 
 <a id="decisions"></a>
 
@@ -482,6 +482,7 @@ before the next one starts.
 | Timeout limits                      | Idle timeout configurable from 5 to 60 minutes (default 15). Absolute session lifetime of 4 hours.                                                                                           |
 | API platform (2026-11-16)           | Hono on Cloudflare Workers (`apps/api-worker`), PostgreSQL on Neon through Hyperdrive. Ktor is retired. WebAuthn uses `@simplewebauthn/server` and `@simplewebauthn/browser`.                |
 | Password hash                       | Native scrypt (N=2^16, r=8, p=2), because Workers have no native Argon2. It needs 64 MiB, half of OWASP's equally strong N=2^17, r=8, p=1, so it fits the 128 MB Worker memory limit.        |
+| Multi-user support (2026-11-23)     | Only the owner's account for now. Build as if there are more users, so adding them later, once the codebase is mature, needs no retrofit.                                                    |
 
 <a id="sql"></a>
 
