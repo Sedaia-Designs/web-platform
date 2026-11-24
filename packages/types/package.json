@@ -1,0 +1,16 @@
+{
+    "name": "@sedaia/types",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "description": "Shared TypeScript types for the Sedaia apps and packages",
+    "sideEffects": false,
+    "types": "./src/index.ts",
+    "exports": {
+        ".": {
+            "types": "./src/index.ts"
+        },
+        "./package.json": "./package.json"
+    },
+    "dependencies": {}
+}

@@ -31,6 +31,7 @@
         "@sedaia/api": "workspace:*",
         "@sedaia/cookies": "workspace:*",
         "@sedaia/icons": "workspace:*",
+        "@sedaia/types": "workspace:*",
         "@sedaia/ui": "workspace:*",
         "@simplewebauthn/browser": "^14.0.0",
         "@solidjs/meta": "^1.0.0-next.2",

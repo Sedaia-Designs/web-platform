@@ -17,6 +17,9 @@
         },
         {
             "path": "./apps/api-worker"
+        },
+        {
+            "path": "./packages/types"
         }
     ],
     "compilerOptions": {}
