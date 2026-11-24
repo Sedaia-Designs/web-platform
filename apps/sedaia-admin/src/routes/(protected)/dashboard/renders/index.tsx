@@ -1,5 +1,4 @@
 import { Title } from '@solidjs/meta';
-import { RenderImage } from '~/types';
 
 export default function RenderHome() {
     return (
@@ -8,17 +7,14 @@ export default function RenderHome() {
 
             <article>
                 <div class={'render-list'}>
-                    <RenderListItem />
+                    <RenderListItem basePath={''} description={''} />
                 </div>
             </article>
         </main>
     );
 }
 
-function RenderListItem(render: RenderImage) {
-    function updateRender() {
-        window.alert('Submitting request');
-    }
+function RenderListItem(render: { basePath: string, description: string }) {
     return (
         <div class={'render-item'} data-expanded={false}>
             <div class={'line-display'}>
@@ -29,7 +25,7 @@ function RenderListItem(render: RenderImage) {
                 <span>Frozen Phoenix</span>
             </div>
             <div class={'expanded-item'}>
-                <form onSubmit={updateRender()}>
+                <form>
                     <input type={'text'} value={''} />
 
                     <input type={'submit'} value={'Submit'} />
