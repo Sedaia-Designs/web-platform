@@ -6,6 +6,7 @@ import {
 import type { PasskeyResponse } from '@sedaia/types/api/v2/responses';
 import { adminRoute } from '../routes';
 import { LoginError } from './error';
+import { webAuthnErrorMessage } from './webauthn';
 
 /** Turns a failed passkey-step response into a message for the user. */
 function passkeyErrorMessage(res: Response): string {
@@ -21,22 +22,6 @@ function passkeyErrorMessage(res: Response): string {
         default:
             return `Could not sign in: ${res.status}`;
     }
-}
-
-/** Turns an error from the browser's passkey prompt into a message for the user. */
-function webAuthnErrorMessage(error: unknown): string {
-    if (error instanceof Error) {
-        switch (error.name) {
-            case 'NotAllowedError':
-            case 'AbortError':
-                return 'The passkey prompt was cancelled or timed out.';
-            case 'SecurityError':
-                return 'This site is not allowed to use passkeys here.';
-            case 'NotSupportedError':
-                return 'This browser does not support passkeys.';
-        }
-    }
-    return 'Your passkey could not be used.';
 }
 
 /**
@@ -66,7 +51,10 @@ export async function postPasskeyLogin(): Promise<PasskeyResponse> {
         credential = await startAuthentication({ optionsJSON });
     } catch (error) {
         // Status 0: the request never reached the API
-        throw new LoginError(webAuthnErrorMessage(error), 0);
+        throw new LoginError(
+            webAuthnErrorMessage(error, 'Your passkey could not be used.'),
+            0,
+        );
     }
 
     const verifyRes = await fetch(adminRoute('/login/passkey/verify'), {

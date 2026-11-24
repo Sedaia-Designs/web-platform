@@ -54,8 +54,8 @@ main#login {
                 }
             }
 
-            // Steps the panel can't complete yet: keep their text to the form's width
-            .step-notice p {
+            // A step's explanation: keep it to the form's width
+            form > p {
                 max-width: $inner-width;
                 margin: 0 auto 1rem;
             }

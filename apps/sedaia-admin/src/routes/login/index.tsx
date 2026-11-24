@@ -1,9 +1,17 @@
 import { Title } from '@solidjs/meta';
 import { createSignal, Match, Show, Switch } from 'solid-js';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
-import { postLogin, postPasskeyLogin, postPasswordReset } from '~/api';
+import {
+    postEnrollPasskey,
+    postLogin,
+    postPasskeyLogin,
+    postPasswordReset,
+} from '~/api';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '~/types';
-import type { LoginNext } from '@sedaia/types/api/v2/responses';
+import type {
+    LoginNext,
+    PasskeyResponse,
+} from '@sedaia/types/api/v2/responses';
 import { createCookie } from '@sedaia/cookies';
 import { paths } from '../../router';
 import { useNavigate, useSearchParams } from '@solidjs/router';
@@ -47,6 +55,26 @@ export default function Login() {
         const cause = passkeyAuth.error();
         return cause === undefined ? undefined : errorMessage(cause);
     };
+
+    // First passkey enrollment step
+    const enroll = createRequest(postEnrollPasskey);
+    const enrollError = () => {
+        const cause = enroll.error();
+        return cause === undefined ? undefined : errorMessage(cause);
+    };
+
+    /**
+     * Finishes signing in once a passkey step has answered the signed-in session.
+     *
+     * @param result The session the passkey step answered.
+     */
+    function signedIn(result: PasskeyResponse): void {
+        // TEST STUB (AI-written, temporary): the protected layout still reads these
+        // cookies until it checks GET /v2/admin/session instead
+        createCookie({ name: 'authenticated', value: 'true' });
+        createCookie({ name: 'username', value: result.displayName });
+        navigate(redirectTarget(), { replace: true });
+    }
 
     /**
      * Handles password-based sign-in submission by preventing the default form submission,
@@ -108,12 +136,21 @@ export default function Login() {
     async function submitPasskey(e: SubmitEvent): Promise<void> {
         e.preventDefault();
         const result = await passkeyAuth.run();
-        if (!result) return;
-        // TEST STUB (AI-written, temporary): the protected layout still reads these
-        // cookies until it checks GET /v2/admin/session instead
-        createCookie({ name: 'authenticated', value: 'true' });
-        createCookie({ name: 'username', value: result.displayName });
-        navigate(redirectTarget(), { replace: true });
+        if (result) signedIn(result);
+    }
+
+    /**
+     * Runs the first passkey enrollment: fetches registration options, opens the
+     * browser's passkey creation prompt and sends its answer back. Started from a
+     * button, because Safari only opens the prompt after a user gesture.
+     *
+     * @param e The submit event triggered by the enrollment form.
+     * @return A promise that resolves when the enrollment has finished.
+     */
+    async function submitEnroll(e: SubmitEvent): Promise<void> {
+        e.preventDefault();
+        const result = await enroll.run();
+        if (result) signedIn(result);
     }
 
     return (
@@ -248,19 +285,31 @@ export default function Login() {
                             </Show>
                         </Match>
                         <Match when={step() === 'enroll-passkey'}>
-                            <div class={'step-notice'}>
-                                <p role="status">
+                            <form onSubmit={submitEnroll}>
+                                <p>
                                     Your account needs a passkey before you can
-                                    continue. Passkey registration isn't
-                                    available in this panel yet.
+                                    continue. Your browser will ask you to
+                                    create one, saved on this device, in your
+                                    password manager or on a security key. You
+                                    will use it each time you sign in.
                                 </p>
-                                <form onSubmit={startOver}>
-                                    <input
-                                        type={'submit'}
-                                        value={'Start over'}
-                                    />
-                                </form>
-                            </div>
+                                <input
+                                    type={'submit'}
+                                    value={
+                                        enroll.pending()
+                                            ? 'Waiting for passkey…'
+                                            : 'Create passkey'
+                                    }
+                                    disabled={enroll.pending()}
+                                />
+                            </form>
+                            <form onSubmit={startOver}>
+                                <input type={'submit'} value={'Start over'} />
+                            </form>
+
+                            <Show when={enrollError()}>
+                                {(text) => <p role="alert">{text()}</p>}
+                            </Show>
                         </Match>
                         <Match when={step() === 'check-passkey'}>
                             <form onSubmit={submitPasskey}>
