@@ -1,0 +1,15 @@
+// region Imports
+import { createRouter } from '~/lib/router.ts';
+import { adminAuthRateLimit, requireSession } from '~/v2/admin/lib';
+import { elevate } from './elevate';
+// endregion
+// region Create Routers
+export const auth = createRouter();
+
+// AI-written: every route here needs a stage 2 session; per-IP limit before any
+// body or database work
+auth.use('*', requireSession(), adminAuthRateLimit);
+// endregion
+// region Routes
+auth.route('/elevate', elevate);
+// endregion
