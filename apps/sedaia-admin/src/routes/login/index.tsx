@@ -5,7 +5,8 @@ import { postLogin, postPasskeyLogin } from '~/api';
 import type { LoginNext } from '@sedaia/types/api/v2/responses';
 import { createCookie } from '@sedaia/cookies';
 import { paths } from '../../router';
-import { useNavigate } from '@solidjs/router';
+import { useNavigate, useSearchParams } from '@solidjs/router';
+import { safeRedirect } from '~/session/redirect';
 
 export default function Login() {
     // Username and Password states for the form
@@ -15,8 +16,11 @@ export default function Login() {
     // The current sign-in step: the password form, then whatever the API says is next
     const [step, setStep] = createSignal<'password' | LoginNext>('password');
 
-    // Navigation
+    // Navigation: back to the page that sent the user here, when it is on this site
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const redirectTarget = () =>
+        safeRedirect(searchParams.redirect) ?? String(paths.dashboard());
 
     // Password step
     const auth = createRequest(postLogin);
@@ -76,7 +80,7 @@ export default function Login() {
         // cookies until it checks GET /v2/admin/session instead
         createCookie({ name: 'authenticated', value: 'true' });
         createCookie({ name: 'username', value: result.displayName });
-        navigate(paths.dashboard(), { replace: true });
+        navigate(redirectTarget(), { replace: true });
     }
 
     return (
