@@ -10,6 +10,8 @@ import { invalidateCookie, readCookie } from '@sedaia/cookies';
 const isAuthenticated = () =>
     typeof document !== 'undefined' && readCookie('authenticated') === 'true';
 
+const serverRecognizesSession = () => {};
+
 export const route = defineFileRoute('/', {
     // pattern only types params; the real path comes from the file
     // the session query that throws redirect(...)
@@ -19,6 +21,7 @@ interface ProtectedProps {
     children: JSX.Element;
 }
 
+// TODO: Write the proper authentication pipeline into this setup. Currently bypassed for the sake of development.
 export default function Protected(props: ProtectedProps) {
     const navigate = useNavigate();
     const authed = isAuthenticated();
