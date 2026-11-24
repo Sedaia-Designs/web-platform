@@ -1,7 +1,8 @@
 import { Title } from '@solidjs/meta';
 import { createSignal, Match, Show, Switch } from 'solid-js';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
-import { postLogin, postPasskeyLogin } from '~/api';
+import { postLogin, postPasskeyLogin, postPasswordReset } from '~/api';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '~/types';
 import type { LoginNext } from '@sedaia/types/api/v2/responses';
 import { createCookie } from '@sedaia/cookies';
 import { paths } from '../../router';
@@ -29,6 +30,17 @@ export default function Login() {
         return cause === undefined ? undefined : errorMessage(cause);
     };
 
+    // Temporary password reset step
+    const [newPassword, setNewPassword] = createSignal<string>('');
+    const [confirmPassword, setConfirmPassword] = createSignal<string>('');
+    const [mismatch, setMismatch] = createSignal(false);
+    const reset = createRequest(postPasswordReset);
+    const resetError = () => {
+        if (mismatch()) return 'The passwords do not match.';
+        const cause = reset.error();
+        return cause === undefined ? undefined : errorMessage(cause);
+    };
+
     // Passkey step
     const passkeyAuth = createRequest(postPasskeyLogin);
     const passkeyError = () => {
@@ -49,6 +61,27 @@ export default function Login() {
         const result = await auth.run(username(), password());
         if (!result) return;
         setPassword('');
+        setStep(() => result.next);
+    }
+
+    /**
+     * Replaces the temporary password with the one typed twice, then moves to the
+     * step the API returns. Both fields are cleared once the API has accepted it.
+     *
+     * @param e The submit event triggered by the password reset form.
+     * @return A promise that resolves when the reset has finished.
+     */
+    async function submitReset(e: SubmitEvent): Promise<void> {
+        e.preventDefault();
+        if (newPassword() !== confirmPassword()) {
+            setMismatch(true);
+            return;
+        }
+        setMismatch(false);
+        const result = await reset.run(newPassword());
+        if (!result) return;
+        setNewPassword('');
+        setConfirmPassword('');
         setStep(() => result.next);
     }
 
@@ -134,19 +167,85 @@ export default function Login() {
                             </Show>
                         </Match>
                         <Match when={step() === 'password-reset'}>
-                            <div class={'step-notice'}>
-                                <p role="status">
+                            <form onSubmit={submitReset}>
+                                <p>
                                     Your temporary password must be changed
-                                    before you can continue. That step isn't
-                                    available in this panel yet.
+                                    before you can continue. Choose a new one of{' '}
+                                    {PASSWORD_MIN_LENGTH} to{' '}
+                                    {PASSWORD_MAX_LENGTH} characters.
                                 </p>
-                                <form onSubmit={startOver}>
+
+                                {/* Lets password managers save the new password under the right account */}
+                                <input
+                                    type={'text'}
+                                    name={'username'}
+                                    autocomplete={'username'}
+                                    value={username()}
+                                    readonly={true}
+                                    hidden={true}
+                                />
+
+                                <div class={'text-contain'}>
+                                    <label for={'newPassword'}>
+                                        New password:{' '}
+                                    </label>
                                     <input
-                                        type={'submit'}
-                                        value={'Start over'}
+                                        type={'password'}
+                                        name={'newPassword'}
+                                        id={'newPassword'}
+                                        placeholder={'New password'}
+                                        autocomplete={'new-password'}
+                                        minlength={PASSWORD_MIN_LENGTH}
+                                        maxlength={PASSWORD_MAX_LENGTH}
+                                        value={newPassword()}
+                                        required={true}
+                                        onInput={(e) =>
+                                            setNewPassword(
+                                                e.currentTarget.value,
+                                            )
+                                        }
                                     />
-                                </form>
-                            </div>
+                                </div>
+
+                                <div class={'text-contain'}>
+                                    <label for={'confirmPassword'}>
+                                        Confirm password:{' '}
+                                    </label>
+                                    <input
+                                        type={'password'}
+                                        name={'confirmPassword'}
+                                        id={'confirmPassword'}
+                                        placeholder={'Confirm password'}
+                                        autocomplete={'new-password'}
+                                        minlength={PASSWORD_MIN_LENGTH}
+                                        maxlength={PASSWORD_MAX_LENGTH}
+                                        value={confirmPassword()}
+                                        required={true}
+                                        onInput={(e) =>
+                                            setConfirmPassword(
+                                                e.currentTarget.value,
+                                            )
+                                        }
+                                    />
+                                </div>
+
+                                <input
+                                    type={'submit'}
+                                    value={
+                                        reset.pending()
+                                            ? 'Changing password…'
+                                            : 'Change password'
+                                    }
+                                    disabled={reset.pending()}
+                                />
+                            </form>
+                            <form onSubmit={startOver}>
+                                <input type={'submit'} value={'Start over'} />
+                            </form>
+
+                            <Show when={resetError()}>
+                                {(text) => <p role="alert">{text()}</p>}
+                            </Show>
                         </Match>
                         <Match when={step() === 'enroll-passkey'}>
                             <div class={'step-notice'}>
