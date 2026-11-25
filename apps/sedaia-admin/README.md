@@ -4,7 +4,7 @@ The Sedaia admin panel (`@sedaia/sedaia-admin`): a private, signed-in-only app f
 
 |           |                                                                                                                             |
 | --------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Framework | SolidJS 2 (release candidate) and Solid Router 2, with file-system routing through `filesystem-routing`                     |
+| Framework | SolidJS 2 and Solid Router 2, with file-system routing through `filesystem-routing`                                       |
 | Build     | Vite, through `@solidjs/vite-plugin` in client mode: `vite build` prerenders the document shell into a static `dist/client` |
 | Styles    | Sass, with shared tokens and fonts from `@sedaia/ui`                                                                        |
 | Tests     | Vitest with jsdom and `@solidjs/testing-library`                                                                            |

@@ -5,12 +5,6 @@ packages:
     - 'apps/portfolio-svelte'
     - 'apps/sedaia-admin'
     - 'packages/*'
-# Solid 2.0 prereleases (apps/sedaia-admin) ship in frequent lockstep releases; exempt them from the
-# minimumReleaseAge policy until Solid 2.0 is stable, then remove this exclusion.
-minimumReleaseAgeExclude:
-    - solid-js
-    - '@solidjs/*'
-    - filesystem-routing
 allowBuilds:
     '@parcel/watcher': true
     '@swc/core': true
