@@ -65,7 +65,7 @@ The client for these routes is in `src/api`, built on `@sedaia/api`. Response ty
 | `src/components/`   | Layout parts: the navigation shelf and the breadcrumb bar                                                |
 | `src/api/`          | Calls to the API: sign-in, session, logout, step-up                                                      |
 | `src/session/`      | Session state, idle and absolute timeouts, and the cross-tab channel                                     |
-| `src/step-up/`      | Re-verification for sensitive actions (elevation)                                                        |
+| `src/step-up/`      | Confirmation before destructive actions: password, or security key elevation                             |
 | `src/tool-history/` | The per-user recent tools list shown in the navigation shelf                                             |
 | `src/types/`        | Types private to this app                                                                                |
 | `src/styles/`       | Sass partials, see [Styles](#styles)                                                                     |
@@ -82,10 +82,10 @@ Every page that needs a signed-in user goes inside `(protected)`. The layout's `
 ## Sessions
 
 - The protected layout provides the session (`SessionContext`) and the recent tools (`ToolHistoryContext`) to every page under it.
-- `SessionTimeout` warns before the idle or absolute deadline and sends the user to login when the session ends. Activity in one tab keeps the others alive through a `BroadcastChannel`.
+- `SessionTimeout` warns before the idle or absolute deadline and sends the user to login when the session ends. Open tabs share new deadlines through a `BroadcastChannel`, so one tab doesn't warn about a session another is still using.
 - Signing out in one tab signs out the others, and clears the recent tools for that user.
 - Calls made after sign-in go through `guardSession`, so a 401 from the server ends the session here too.
-- Sensitive actions ask for a passkey check first (`src/step-up`); the ribbon shows how long the elevation lasts.
+- Destructive actions ask the user to confirm first (`src/step-up`): their password for minor ones, a security key (passkey) step-up for root-level ones. The ribbon shows how long an elevation lasts.
 - The recent tools list is stored in `localStorage` under `sedaia-admin:tool-history:<username>`.
 
 ## Styles
