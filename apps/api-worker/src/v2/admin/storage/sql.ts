@@ -58,6 +58,108 @@ export async function getGrant(
     });
     return rows[0] ?? null;
 }
+
+/** One grant with its grantee and granter, as the folder access page lists them. */
+export interface GrantListing {
+    id: string;
+    bucket: string;
+    prefix: string;
+    level: StorageLevel;
+    user_id: string;
+    username: string;
+    display_name: string;
+    /** `null` once the granter's account is deleted. */
+    granted_by_username: string | null;
+    granted_at: Date;
+}
+
+/**
+ * The grants on a folder and every folder below it.
+ *
+ * @param db The admin database client.
+ * @param bucket The bucket.
+ * @param prefix The folder, or `''` for the whole bucket.
+ * @return The grants, by folder, then by username.
+ */
+export async function listGrants(
+    db: Client,
+    bucket: string,
+    prefix: string,
+): Promise<GrantListing[]> {
+    // starts_with, not LIKE: "_" is a LIKE wildcard and is allowed in folder names
+    const { rows } = await db.query<GrantListing>({
+        text: `SELECT g.id, g.bucket, g.prefix, g.level, g.user_id,
+                      u.username, u.display_name,
+                      granter.username AS granted_by_username, g.granted_at
+               FROM admin.storage_grants g
+               JOIN admin.users u ON u.id = g.user_id
+               LEFT JOIN admin.users granter ON granter.id = g.granted_by
+               WHERE g.bucket = $1 AND starts_with(g.prefix, $2)
+               ORDER BY g.prefix, u.username`,
+        values: [bucket, prefix],
+    });
+    return rows;
+}
+
+/** What {@link upsertGrant} stored. */
+export interface StoredGrant {
+    id: string;
+    granted_at: Date;
+    /** The level before this change, or `null` when the grant is new. */
+    previous_level: StorageLevel | null;
+}
+
+/**
+ * Creates a grant, or replaces the level of the user's existing grant on that folder.
+ *
+ * @param db The admin database client.
+ * @param grant The grant, and who is giving it.
+ * @return The stored grant's id and time, and the level it had before.
+ */
+export async function upsertGrant(
+    db: Client,
+    grant: StorageGrant & { userId: string; grantedBy: string },
+): Promise<StoredGrant> {
+    // Every part of the statement sees the same snapshot, so "previous" reads the row
+    // as it was before the update
+    const { rows } = await db.query<StoredGrant>({
+        text: `WITH previous AS (
+                   SELECT level
+                   FROM admin.storage_grants
+                   WHERE bucket = $1 AND prefix = $2 AND user_id = $3
+               )
+               INSERT INTO admin.storage_grants (bucket, prefix, user_id, level, granted_by)
+               VALUES ($1, $2, $3, $4, $5)
+               ON CONFLICT (bucket, prefix, user_id) DO UPDATE
+                   SET level = EXCLUDED.level,
+                       granted_by = EXCLUDED.granted_by,
+                       granted_at = now()
+               RETURNING id, granted_at, (SELECT level FROM previous) AS previous_level`,
+        values: [
+            grant.bucket,
+            grant.prefix,
+            grant.userId,
+            grant.level,
+            grant.grantedBy,
+        ],
+    });
+    return rows[0]!;
+}
+
+/**
+ * Deletes one grant.
+ *
+ * @param db The admin database client.
+ * @param id The grant's id.
+ * @return `false` when it was already gone.
+ */
+export async function deleteGrant(db: Client, id: string): Promise<boolean> {
+    const result = await db.query({
+        text: 'DELETE FROM admin.storage_grants WHERE id = $1',
+        values: [id],
+    });
+    return result.rowCount === 1;
+}
 // endregion
 
 // region Users

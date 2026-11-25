@@ -15,7 +15,15 @@ import {
 } from '../lib/sql.ts';
 import { newSessionToken } from '../lib/tokens.ts';
 import type { StorageGrant } from './access';
-import { getGrant, getStorageUser, getUpload, listUserGrants } from './sql';
+import {
+    deleteGrant,
+    getGrant,
+    getStorageUser,
+    getUpload,
+    listGrants,
+    listUserGrants,
+    upsertGrant,
+} from './sql';
 
 vi.mock('../lib/client.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/client.ts')>()),
@@ -31,12 +39,15 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
 }));
 vi.mock('./sql', () => ({
     listUserGrants: vi.fn(),
+    listGrants: vi.fn(),
+    upsertGrant: vi.fn(),
+    deleteGrant: vi.fn(),
     getGrant: vi.fn(),
     getStorageUser: vi.fn(),
     getUpload: vi.fn(),
 }));
 
-const db = { fake: 'client' };
+const db = { query: vi.fn() };
 const COOKIE = `__Host-${SESSION_COOKIE_NAME}`;
 const ORIGIN = 'http://localhost:3004';
 const USER_ID = '11111111-1111-1111-1111-111111111111';
@@ -75,6 +86,7 @@ beforeEach(async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(useAdminDatabase).mockResolvedValue(db as never);
+    db.query.mockResolvedValue({ rows: [], rowCount: 0 });
     vi.mocked(getSession).mockResolvedValue(session());
     vi.mocked(touchSession).mockResolvedValue(new Date('2026-11-25T12:30:00Z'));
     vi.mocked(writeAudit).mockResolvedValue(undefined);
@@ -267,47 +279,276 @@ describe('POST /move', () => {
     });
 });
 
-describe('PUT /grants', () => {
-    const body = { prefix: 'users/alice/', username: 'bob', level: 'read' };
+describe('grants', () => {
+    const GRANT_ID = '33333333-3333-4333-8333-333333333333';
+    const BOB = {
+        id: 'bob-id',
+        username: 'bob',
+        display_name: 'Bob',
+        role: 'user' as const,
+        disabled: false,
+    };
+    const GRANTED_AT = new Date('2026-11-25T12:00:00Z');
 
-    it('needs a passkey step-up first', async () => {
-        expect((await send('PUT', '/grants', body)).status).toBe(403);
-        expect(getStorageUser).not.toHaveBeenCalled();
-    });
-
-    it('needs manage on the folder', async () => {
+    /** Alice, elevated, managing users/alice/. */
+    function asManager() {
         vi.mocked(getSession).mockResolvedValue(session({ elevated: true }));
-        const res = await send('PUT', '/grants', body);
-        expect(res.status).toBe(403);
-        expect(audits()[0]?.slice(0, 2)).toEqual(['storage.grant', 'denied']);
-    });
+        vi.mocked(listUserGrants).mockResolvedValue([
+            grant('users/alice/', 'manage'),
+        ]);
+    }
 
-    it('looks the grantee up and 404s an unknown one', async () => {
-        vi.mocked(getSession).mockResolvedValue(
-            session({ role: 'root', elevated: true }),
-        );
-        vi.mocked(getStorageUser).mockResolvedValue(null);
-        const res = await send('PUT', '/grants', body);
-        expect(res.status).toBe(404);
-        expect(getStorageUser).toHaveBeenCalledWith(db, 'bob');
-        expect(audits()[0]?.[2]).toMatchObject({ reason: 'unknown_grantee' });
-    });
-});
+    /** The statements sent through the client, such as BEGIN and COMMIT. */
+    const statements = () => vi.mocked(db.query).mock.calls.map(([sql]) => sql);
 
-describe('DELETE /grants/{id}', () => {
-    it("404s a grant on a folder the caller can't read", async () => {
-        vi.mocked(getSession).mockResolvedValue(session({ elevated: true }));
-        vi.mocked(getGrant).mockResolvedValue({
-            id: UPLOAD_ID,
-            bucket: STORAGE_BUCKET,
-            prefix: 'users/bob/',
-            level: 'read',
-            user_id: 'bob-id',
-            username: 'carol',
+    describe('GET /grants', () => {
+        it('lists the grants on a managed folder and below', async () => {
+            asManager();
+            vi.mocked(listGrants).mockResolvedValue([
+                {
+                    id: GRANT_ID,
+                    bucket: STORAGE_BUCKET,
+                    prefix: 'users/alice/shared/',
+                    level: 'read',
+                    user_id: 'bob-id',
+                    username: 'bob',
+                    display_name: 'Bob',
+                    granted_by_username: null,
+                    granted_at: GRANTED_AT,
+                },
+            ]);
+            const res = await send('GET', '/grants?prefix=users/alice/');
+            expect(res.status).toBe(200);
+            expect(await res.json()).toEqual({
+                bucket: STORAGE_BUCKET,
+                prefix: 'users/alice/',
+                grants: [
+                    {
+                        id: GRANT_ID,
+                        bucket: STORAGE_BUCKET,
+                        prefix: 'users/alice/shared/',
+                        level: 'read',
+                        grantee: { username: 'bob', displayName: 'Bob' },
+                        grantedBy: null,
+                        grantedAt: GRANTED_AT.toISOString(),
+                    },
+                ],
+            });
+            expect(listGrants).toHaveBeenCalledWith(
+                db,
+                STORAGE_BUCKET,
+                'users/alice/',
+            );
+            expect(writeAudit).not.toHaveBeenCalled();
         });
-        const res = await send('DELETE', `/grants/${UPLOAD_ID}`);
-        expect(res.status).toBe(404);
-        expect(audits()[0]?.slice(0, 2)).toEqual(['storage.revoke', 'denied']);
+
+        it('answers 403 to a folder held below manage, without listing', async () => {
+            const res = await send('GET', '/grants?prefix=users/alice/');
+            expect(res.status).toBe(403);
+            expect(listGrants).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('PUT /grants', () => {
+        const body = { prefix: 'users/alice/', username: 'bob', level: 'read' };
+
+        it('needs a passkey step-up first', async () => {
+            expect((await send('PUT', '/grants', body)).status).toBe(403);
+            expect(getStorageUser).not.toHaveBeenCalled();
+        });
+
+        it('needs manage on the folder', async () => {
+            vi.mocked(getSession).mockResolvedValue(
+                session({ elevated: true }),
+            );
+            const res = await send('PUT', '/grants', body);
+            expect(res.status).toBe(403);
+            expect(audits()[0]?.slice(0, 2)).toEqual([
+                'storage.grant',
+                'denied',
+            ]);
+        });
+
+        it('refuses a folder name the database would refuse', async () => {
+            asManager();
+            const res = await send('PUT', '/grants', {
+                ...body,
+                prefix: 'users/alice/my folder/',
+            });
+            expect(res.status).toBe(400);
+            expect(audits()[0]?.slice(0, 2)).toEqual([
+                'storage.grant',
+                'failure',
+            ]);
+        });
+
+        it.each([
+            ['an unknown grantee', null, 404, 'unknown_grantee'],
+            [
+                'a disabled grantee',
+                { ...BOB, disabled: true },
+                404,
+                'grantee_disabled',
+            ],
+            ['root', { ...BOB, role: 'root' as const }, 400, 'grantee_is_root'],
+            ['the caller', { ...BOB, id: USER_ID }, 403, 'grantee_is_self'],
+        ])('refuses %s', async (_, grantee, status, reason) => {
+            asManager();
+            vi.mocked(getStorageUser).mockResolvedValue(grantee);
+            const res = await send('PUT', '/grants', body);
+            expect(res.status).toBe(status);
+            expect(getStorageUser).toHaveBeenCalledWith(db, 'bob');
+            expect(audits()[0]?.[2]).toMatchObject({ reason });
+            expect(upsertGrant).not.toHaveBeenCalled();
+        });
+
+        it('creates a grant with 201, auditing inside the transaction', async () => {
+            asManager();
+            vi.mocked(getStorageUser).mockResolvedValue(BOB);
+            vi.mocked(upsertGrant).mockResolvedValue({
+                id: GRANT_ID,
+                granted_at: GRANTED_AT,
+                previous_level: null,
+            });
+            const res = await send('PUT', '/grants', body);
+            expect(res.status).toBe(201);
+            expect(await res.json()).toEqual({
+                id: GRANT_ID,
+                bucket: STORAGE_BUCKET,
+                prefix: 'users/alice/',
+                level: 'read',
+                grantee: { username: 'bob', displayName: 'Bob' },
+                grantedBy: 'alice',
+                grantedAt: GRANTED_AT.toISOString(),
+            });
+            expect(upsertGrant).toHaveBeenCalledWith(db, {
+                bucket: STORAGE_BUCKET,
+                prefix: 'users/alice/',
+                level: 'read',
+                userId: 'bob-id',
+                grantedBy: USER_ID,
+            });
+            expect(audits()).toEqual([
+                [
+                    'storage.grant',
+                    'success',
+                    expect.objectContaining({
+                        grantId: GRANT_ID,
+                        granteeId: 'bob-id',
+                        previousLevel: null,
+                    }),
+                ],
+            ]);
+            expect(statements()).toEqual(['BEGIN', 'COMMIT']);
+        });
+
+        it('answers 200 when it replaces a level', async () => {
+            asManager();
+            vi.mocked(getStorageUser).mockResolvedValue(BOB);
+            vi.mocked(upsertGrant).mockResolvedValue({
+                id: GRANT_ID,
+                granted_at: GRANTED_AT,
+                previous_level: 'write',
+            });
+            const res = await send('PUT', '/grants', body);
+            expect(res.status).toBe(200);
+            expect(audits()[0]?.[2]).toMatchObject({ previousLevel: 'write' });
+        });
+
+        it('rolls back when the audit entry fails', async () => {
+            asManager();
+            vi.mocked(getStorageUser).mockResolvedValue(BOB);
+            vi.mocked(upsertGrant).mockResolvedValue({
+                id: GRANT_ID,
+                granted_at: GRANTED_AT,
+                previous_level: null,
+            });
+            vi.mocked(writeAudit).mockRejectedValue(new Error('audit down'));
+            const res = await send('PUT', '/grants', body);
+            expect(res.status).toBe(500);
+            expect(statements()).toEqual(['BEGIN', 'ROLLBACK']);
+        });
+    });
+
+    describe('DELETE /grants/{id}', () => {
+        const bobsGrant = (prefix: string, userId = 'bob-id') => ({
+            id: GRANT_ID,
+            bucket: STORAGE_BUCKET,
+            prefix,
+            level: 'read' as const,
+            user_id: userId,
+            username: 'bob',
+        });
+
+        it("404s a grant on a folder the caller can't read", async () => {
+            asManager();
+            vi.mocked(getGrant).mockResolvedValue(bobsGrant('users/bob/'));
+            const res = await send('DELETE', `/grants/${GRANT_ID}`);
+            expect(res.status).toBe(404);
+            expect(audits()[0]?.slice(0, 2)).toEqual([
+                'storage.revoke',
+                'denied',
+            ]);
+            expect(deleteGrant).not.toHaveBeenCalled();
+        });
+
+        it('404s an unknown or malformed id', async () => {
+            asManager();
+            vi.mocked(getGrant).mockResolvedValue(null);
+            expect((await send('DELETE', `/grants/${GRANT_ID}`)).status).toBe(
+                404,
+            );
+            expect((await send('DELETE', '/grants/not-a-uuid')).status).toBe(
+                404,
+            );
+        });
+
+        it("refuses the caller's own grant", async () => {
+            asManager();
+            vi.mocked(getGrant).mockResolvedValue(
+                bobsGrant('users/alice/', USER_ID),
+            );
+            const res = await send('DELETE', `/grants/${GRANT_ID}`);
+            expect(res.status).toBe(403);
+            expect(audits()[0]?.[2]).toMatchObject({
+                reason: 'grantee_is_self',
+            });
+        });
+
+        it('revokes with 204, auditing inside the transaction', async () => {
+            asManager();
+            vi.mocked(getGrant).mockResolvedValue(bobsGrant('users/alice/x/'));
+            vi.mocked(deleteGrant).mockResolvedValue(true);
+            const res = await send('DELETE', `/grants/${GRANT_ID}`);
+            expect(res.status).toBe(204);
+            expect(deleteGrant).toHaveBeenCalledWith(db, GRANT_ID);
+            expect(audits()).toEqual([
+                [
+                    'storage.revoke',
+                    'success',
+                    expect.objectContaining({
+                        grantId: GRANT_ID,
+                        prefix: 'users/alice/x/',
+                    }),
+                ],
+            ]);
+            expect(statements()).toEqual(['BEGIN', 'COMMIT']);
+        });
+
+        it('404s when someone else revoked it first', async () => {
+            asManager();
+            vi.mocked(getGrant).mockResolvedValue(bobsGrant('users/alice/x/'));
+            vi.mocked(deleteGrant).mockResolvedValue(false);
+            const res = await send('DELETE', `/grants/${GRANT_ID}`);
+            expect(res.status).toBe(404);
+            expect(audits()).toEqual([
+                [
+                    'storage.revoke',
+                    'denied',
+                    expect.objectContaining({ reason: 'unknown_grant' }),
+                ],
+            ]);
+        });
     });
 });
 

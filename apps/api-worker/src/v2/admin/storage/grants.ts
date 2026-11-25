@@ -1,13 +1,12 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
 import { createRouter } from '~/lib/router.ts';
-import { InvalidAttempt, requireElevated } from '~/v2/admin/lib';
-import { checkAccess } from './access';
+import { InvalidAttempt, requireElevated, transaction } from '~/v2/admin/lib';
+import { checkAccess, type StorageLevel } from './access';
 import { storageAudit } from './audit';
 import {
     badRequest,
     notFound,
-    notImplemented,
     openStorageRequest,
     parse,
     readJson,
@@ -15,7 +14,14 @@ import {
     storageBodyLimit,
 } from './request';
 import { grantBody, grantsQuery, idParam } from './schemas';
-import { getGrant, getStorageUser } from './sql';
+import {
+    deleteGrant,
+    getGrant,
+    getStorageUser,
+    type GrantListing,
+    listGrants,
+    upsertGrant,
+} from './sql';
 // endregion
 
 /**
@@ -27,10 +33,46 @@ import { getGrant, getStorageUser } from './sql';
  * Root holds `manage` on the whole bucket without any grant rows.
  *
  * Nobody can grant a level higher than they hold on that folder, or grant on a folder
- * outside the ones they manage. Grants are read only through `resolveGrants` in
- * `access.ts`, which is what changes when groups are added.
+ * outside the ones they manage. Nobody changes or revokes their own grants, so a
+ * manager can't lock themselves out by mistake; someone who manages the folder above
+ * does it for them. Grants are read only through `resolveGrants` in `access.ts`, which
+ * is what changes when groups are added.
  */
 export const grants = createRouter();
+
+// region Responses
+// Local until the panel consumes them; then they move to @sedaia/types.
+/** One grant, as `GET /grants` lists it and `PUT /grants` answers it. */
+interface GrantResponse {
+    id: string;
+    bucket: string;
+    prefix: string;
+    level: StorageLevel;
+    grantee: { username: string; displayName: string };
+    /** The granter's username, or `null` once their account is deleted. */
+    grantedBy: string | null;
+    grantedAt: string;
+}
+
+/** `GET /grants` */
+interface GrantsResponse {
+    bucket: string;
+    prefix: string;
+    grants: GrantResponse[];
+}
+
+function toResponse(row: GrantListing): GrantResponse {
+    return {
+        id: row.id,
+        bucket: row.bucket,
+        prefix: row.prefix,
+        level: row.level,
+        grantee: { username: row.username, displayName: row.display_name },
+        grantedBy: row.granted_by_username,
+        grantedAt: row.granted_at.toISOString(),
+    };
+}
+// endregion
 
 // region GET /grants
 /**
@@ -39,8 +81,9 @@ export const grants = createRouter();
  * Needs: `manage` on the folder; 404 for a folder the user can't `read`, 403 for one
  * they can read but not manage.
  *
- * Answers each grant's `id`, `prefix`, `level`, the grantee's username and display name,
- * who granted it, and when.
+ * Answers {@link GrantsResponse}: each grant's `id`, `prefix`, `level`, the grantee's
+ * username and display name, who granted it, and when, by folder, then by username.
+ * Grants on folders above `prefix` aren't listed, even though they also apply in it.
  *
  * Audit: `storage.list_grants`, `denied` only (with bucket and prefix).
  */
@@ -50,7 +93,7 @@ grants.get('/', async (c) => {
     if (!query.ok) return badRequest(c, query.message);
     const { bucket, prefix } = query.data;
 
-    const { grants } = await openStorageRequest(c);
+    const { db, grants } = await openStorageRequest(c);
     const audit = await storageAudit(c, 'storage.list_grants');
     // endregion
 
@@ -59,8 +102,12 @@ grants.get('/', async (c) => {
     if (!access.ok) return refuse(c, audit, access, { bucket, prefix });
     // endregion
 
-    // TODO: list the grants on prefix and its subfolders, with grantee and granter
-    return notImplemented(c);
+    const rows = await listGrants(db, bucket, prefix);
+    return c.json<GrantsResponse>({
+        bucket,
+        prefix,
+        grants: rows.map(toResponse),
+    });
 });
 // endregion
 
@@ -69,22 +116,26 @@ grants.get('/', async (c) => {
  * `PUT /grants`: create a grant, or change the level of an existing one.
  *
  * Body: `{ bucket, prefix, username, level }`. One grant per (bucket, prefix, user):
- * an existing grant has its level replaced.
+ * an existing grant has its level replaced, and its granter and time updated.
  *
- * Needs: `manage` on the folder, a passkey step-up (`requireElevated`), and `level` no
- * higher than the caller's own level there. The prefix must be `''` or a folder ending
- * in `/`, matching the database CHECK.
+ * Needs: `manage` on the folder and a passkey step-up (`requireElevated`). `manage` is
+ * the highest level, so holding it also means `level` can't be above the caller's. The
+ * prefix must be `''` or an ASCII folder ending in `/`, matching the database CHECK.
  *
  * Upserts the `admin.storage_grants` row with `granted_by` set to the caller, and writes
- * the audit entry (`storage.grant`, with bucket, prefix, grantee, and old and new
- * level). Answers the grant as stored. An unknown or disabled grantee answers 404.
+ * the audit entry in the same transaction. Answers the grant as a {@link GrantResponse}:
+ * 201 when it's new, 200 when it replaced a level.
  *
- * Audit: `storage.grant`: `success` in the transaction, `failure` for an unknown grantee
- * or an invalid prefix, `denied` for missing `manage` or a level above the caller's.
+ * Refuses an unknown or disabled grantee (404), root (400: root already has full
+ * access), and the caller themselves (403).
+ *
+ * Audit: `storage.grant`: `success` in the transaction (with bucket, prefix, grantee,
+ * level and the previous level), `failure` for a malformed body, an unknown or disabled
+ * grantee or root, `denied` for missing `manage` or a grant to oneself.
  */
 grants.put('/', requireElevated(), storageBodyLimit, async (c) => {
     // region Request
-    const { db, grants } = await openStorageRequest(c);
+    const { session, db, grants } = await openStorageRequest(c);
     const audit = await storageAudit(c, 'storage.grant');
 
     const body = parse(grantBody, await readJson(c));
@@ -94,7 +145,6 @@ grants.put('/', requireElevated(), storageBodyLimit, async (c) => {
     // endregion
 
     // region Access
-    // manage is the highest level, so holding it also covers "no higher than your own"
     const access = checkAccess(grants, bucket, prefix, 'manage');
     if (!access.ok) return refuse(c, audit, access, target);
     // endregion
@@ -119,11 +169,48 @@ grants.put('/', requireElevated(), storageBodyLimit, async (c) => {
             { reason: 'grantee_is_root', ...target },
         );
     }
+    if (grantee.id === session.user_id) {
+        return audit.fail(
+            'denied',
+            new InvalidAttempt(c, "You can't change your own access", 403),
+            { reason: 'grantee_is_self', ...target },
+        );
+    }
     // endregion
 
-    // TODO: upsert the grant for grantee.id with granted_by the caller, and
-    //       audit.success() with the old and new level in the same transaction
-    return notImplemented(c);
+    // region Store Grant
+    const stored = await transaction(db, async () => {
+        const stored = await upsertGrant(db, {
+            bucket,
+            prefix,
+            level,
+            userId: grantee.id,
+            grantedBy: session.user_id,
+        });
+        await audit.success({
+            ...target,
+            grantId: stored.id,
+            granteeId: grantee.id,
+            previousLevel: stored.previous_level,
+        });
+        return stored;
+    });
+
+    return c.json<GrantResponse>(
+        toResponse({
+            id: stored.id,
+            bucket,
+            prefix,
+            level,
+            user_id: grantee.id,
+            username: grantee.username,
+            display_name: grantee.display_name,
+            granted_by_username: session.username,
+            granted_at: stored.granted_at,
+        }),
+        stored.previous_level === null ? 201 : 200,
+    );
+    // endregion
 });
 // endregion
 
@@ -132,18 +219,18 @@ grants.put('/', requireElevated(), storageBodyLimit, async (c) => {
  * `DELETE /grants/{id}`: revoke a grant.
  *
  * Needs: `manage` on the grant's folder and a passkey step-up (`requireElevated`).
- * Revoking someone's home folder grant is allowed; it's a normal grant row.
+ * Revoking someone's home folder grant is allowed; it's a normal grant row. Revoking
+ * one's own grant isn't (403).
  *
- * Deletes the row and writes the audit entry (`storage.revoke`, with bucket, prefix,
- * grantee and level). Answers 204, or 404 for a grant that doesn't exist or sits on a
- * folder the caller can't `read`.
+ * Deletes the row and writes the audit entry in the same transaction. Answers 204, or
+ * 404 for a grant that doesn't exist or sits on a folder the caller can't `read`.
  *
- * Audit: `storage.revoke`: `success` in the transaction, `denied` for missing `manage`
- * or a grant the caller can't see.
+ * Audit: `storage.revoke`: `success` in the transaction (with bucket, prefix, grantee
+ * and level), `denied` for missing `manage`, a grant the caller can't see, or their own.
  */
 grants.delete('/:id', requireElevated(), async (c) => {
     // region Request
-    const { db, grants } = await openStorageRequest(c);
+    const { session, db, grants } = await openStorageRequest(c);
     const audit = await storageAudit(c, 'storage.revoke');
 
     const params = parse(idParam, c.req.param());
@@ -167,9 +254,27 @@ grants.delete('/:id', requireElevated(), async (c) => {
     // region Access
     const access = checkAccess(grants, grant.bucket, grant.prefix, 'manage');
     if (!access.ok) return refuse(c, audit, access, target);
+
+    if (grant.user_id === session.user_id) {
+        return audit.fail(
+            'denied',
+            new InvalidAttempt(c, "You can't change your own access", 403),
+            { reason: 'grantee_is_self', ...target },
+        );
+    }
     // endregion
 
-    // TODO: delete the row and audit.success(target) in one transaction; answer 204
-    return notImplemented(c);
+    // region Revoke
+    // false: someone else revoked it since it was loaded
+    const revoked = await transaction(db, async () => {
+        if (!(await deleteGrant(db, id))) return false;
+        await audit.success(target);
+        return true;
+    });
+    if (!revoked)
+        return notFound(c, audit, { reason: 'unknown_grant', grantId: id });
+
+    return c.body(null, 204);
+    // endregion
 });
 // endregion
