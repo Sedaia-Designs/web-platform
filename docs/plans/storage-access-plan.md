@@ -315,8 +315,9 @@ Each step ends in a commit, with tests. Progress is marked on each step.
    answers `501` where its R2 or database work starts. `/roots` is done, and so
    is the ancestor-folder case of `/list`.
 4. Grant routes, and a home folder grant on user creation.
-   **Routes scaffolded (2026-11-25)**, as in step 3, with `requireElevated()` on
-   `PUT` and `DELETE`. The home folder grant waits on user creation.
+   **Grant routes done (2026-11-25).** Nobody can change or revoke their own
+   grants, and root can't be a grantee. The home folder grant waits on user
+   creation and [open question 1](#open).
 5. Uploads: secrets, presigning, finish, cleanup cron.
    **Routes scaffolded (2026-11-25)**, as in step 3. Secrets and the cron aren't
    set up.
