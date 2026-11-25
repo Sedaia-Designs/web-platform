@@ -300,18 +300,30 @@ No route, check or listing code changes.
 
 ## 11. Build order
 
-Each step ends in a commit, with tests.
+Each step ends in a commit, with tests. Progress is marked on each step.
 
 1. Migration 019 and the `ASSETS_BUCKET` binding (if the catalog work hasn't
-   added it yet).
+   added it yet). **Migration done (2026-11-25).** The binding isn't in
+   `wrangler.jsonc` yet.
 2. `access.ts`: key normalization, `resolveGrants`, effective level, with unit
    tests for prefix edge cases (`users/al/` vs `users/alice/`, `..`, Unicode).
+   **Not started.**
 3. Read routes: `/roots`, `/list`, `/object`.
+   **Scaffolded (2026-11-25):** the routes exist in `v2/admin/storage/` and are
+   mounted, each answering `501` with its spec in its JSDoc and its audit
+   entry set up (`storage/audit.ts`).
 4. Grant routes, and a home folder grant on user creation.
+   **Routes scaffolded (2026-11-25)**, as in step 3, with `requireElevated()` on
+   `PUT` and `DELETE`. The home folder grant waits on user creation.
 5. Uploads: secrets, presigning, finish, cleanup cron.
+   **Routes scaffolded (2026-11-25)**, as in step 3. Secrets and the cron aren't
+   set up.
 6. Delete, move and cache purge.
-7. Panel: file browser, then folder access, then user storage.
-8. Usage, then bucket analytics.
+   **Routes scaffolded (2026-11-25)**, as in step 3, with
+   `requireDangerConfirmed()` on `DELETE /object`. The purge isn't written.
+7. Panel: file browser, then folder access, then user storage. **Not started.**
+8. Usage, then bucket analytics. **Routes scaffolded (2026-11-25)**, as in
+   step 3.
 
 <a id="open"></a>
 

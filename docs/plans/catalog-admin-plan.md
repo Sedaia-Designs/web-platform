@@ -340,24 +340,32 @@ shared elsewhere. Cleaning up R2 stays manual.
 ## 9. Build order
 
 Each step is testable with Vitest and with curl against `npx nx dev api-worker`.
+Progress is marked on each step.
 
 1. **Admin database role**: you create `sedaia_admin_api` in Neon, apply `020`,
    and point `HYPERDRIVE_ADMIN` at it. Confirm the existing admin routes still
-   work.
+   work. **Migration done (2026-11-25).** It creates a login-less placeholder
+   role where `sedaia_admin_api` doesn't exist, so local databases migrate too.
+   Still to do in Neon: create the role, apply `020`, update Hyperdrive.
 2. **Migration `021`** (`updated_at`, deferrable order constraints, the
    `NOT VALID` render path constraint, the SACR version prefix check). You apply
-   it to Neon yourself.
+   it to Neon yourself. **Migration done (2026-11-25)** and rehearsed on a
+   throwaway local database. It also adds a trigger that sets `updated_at` on
+   every update. Not yet applied to Neon.
 3. **R2 binding, `inspectObject` and the cache purge helper**, with tests for
    missing, empty, mismatched and out-of-prefix keys, streaming a large object,
-   and a failed purge.
+   and a failed purge. **Not started.**
 4. **Renders**: Zod schemas, SQL helpers, the five routes, audit entries and
    the purge. Tests: path derivation, tag normalization, collision suggestion,
    stale `updated_at`, role guards, and a delete without elevation refused.
+   **Not started.**
 5. **Admin panel renders page**: list, create form with a browser-side
    SHA-256 of the local file, edit dialog, delete with the passkey step-up.
    Move the proof render into `renders/` with it, then validate the constraint.
+   **Not started.**
 6. **Blender Development**, then **SACR**, in the same pattern. SACR comes
-   last because of its release/build nesting and order shifting.
+   last because of its release/build nesting and order shifting. **Not
+   started.**
 
 <a id="open"></a>
 
