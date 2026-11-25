@@ -7,9 +7,9 @@ export const route = defineFileRoute('/dashboard', {
 
 export default function DashboardHome() {
     return (
-        <main>
+        <article id={'dashboardHome'}>
             <Title>Home - Sedaia Admin</Title>
             <h1>Management Panel</h1>
-        </main>
+        </article>
     );
 }
