@@ -11,6 +11,7 @@ import { returnPath } from '~/session/redirect';
 import SessionTimeout from '~/session/SessionTimeout';
 import { StepUp } from '~/step-up';
 import { activeElevation, formatClock } from '~/session/timing';
+import NavShelf from '~/components/NavShelf';
 
 export const route = defineFileRoute('/', {
     // pattern only types params; the real path comes from the file
@@ -52,7 +53,6 @@ export default function Protected(props: ProtectedProps) {
 
     // region Sidebar Logic
     const [isNavShelfOpen, toggleNavShelf] = createSignal(false);
-
     // endregion
 
     return (
@@ -93,20 +93,7 @@ export default function Protected(props: ProtectedProps) {
             </div>
             <main class={'route-container'}>
                 {/* inert while closed: off-screen links can't be tabbed to, selected, or read out */}
-                <nav
-                    id={'navigation-shelf'}
-                    data-expanded={isNavShelfOpen()}
-                    inert={!isNavShelfOpen()}
-                >
-                    <aside class={'navigation-shelf'}>
-                        <div class={'recent'}>
-                            <h2>Recent Pages</h2>
-                            <ul>
-                                <li>Recent Item 1</li>
-                            </ul>
-                        </div>
-                    </aside>
-                </nav>
+                <NavShelf isOpen={isNavShelfOpen()} />
                 <StepUp>{props.children}</StepUp>
             </main>
             <SessionTimeout />
