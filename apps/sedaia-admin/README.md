@@ -1,3 +1,101 @@
+# Sedaia Admin
+
+The Sedaia admin panel (`@sedaia/sedaia-admin`): a private, signed-in-only app for managing Sedaia's content, talking to the `/v2/admin` routes of the API Worker.
+
+|           |                                                                                                                             |
+| --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Framework | SolidJS 2 (release candidate) and Solid Router 2, with file-system routing through `filesystem-routing`                     |
+| Build     | Vite, through `@solidjs/vite-plugin` in client mode: `vite build` prerenders the document shell into a static `dist/client` |
+| Styles    | Sass, with shared tokens and fonts from `@sedaia/ui`                                                                        |
+| Tests     | Vitest with jsdom and `@solidjs/testing-library`                                                                            |
+| Lint      | oxlint with `eslint-plugin-solid`'s `v2` rules                                                                              |
+| Hosting   | Vercel, as a static site                                                                                                    |
+| Local URL | http://localhost:3004                                                                                                       |
+
+Solid 2 differs from both Solid 1.x and React. Read [AGENTS.md](AGENTS.md) (the Solid 2 primer) and the docs at https://v2.solidjs.com before writing components.
+
+## Getting started
+
+Run everything from the repository root. Install dependencies once with `pnpm install`; the workspace shares the root lockfile.
+
+The panel needs the API Worker, and the API needs a database with an admin account in it:
+
+```sh
+npx nx run database:dev-seed            # local Postgres, migrations, and the `test` account (Docker must be running)
+npx nx run api-worker:dev               # the API on http://localhost:8080 (needs apps/api-worker/.env)
+npx nx run @sedaia/sedaia-admin:dev     # the panel on http://localhost:3004
+```
+
+Then sign in as described in [Accounts](#accounts). See the [database README](../../database/README.md) and the [API README](../api-worker/README.md) for their setup.
+
+## Nx targets
+
+Run each target with `npx nx run @sedaia/sedaia-admin:<target>`, not with the package manager. Nx takes them from the scripts in `package.json`; the workspace's `@nx/vite` and `@nx/js/typescript` plugins skip this app.
+
+| Target      | Runs               | Notes                                                                                |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------ |
+| `dev`       | `vite --port 3004` | Dev server with the API proxies below                                                |
+| `build`     | `vite build`       | Static site in `dist/client`; cached, and builds its workspace dependencies first    |
+| `serve`     | `vite preview`     | Serves the production build locally                                                  |
+| `test`      | `vitest --run`     | Cached                                                                               |
+| `lint`      | `oxlint src`       | The app's linter. Nx also infers an `eslint:lint` target from the root ESLint config |
+| `typecheck` | `tsc --noEmit`     |                                                                                      |
+
+To check only what a change touches, use `npx nx affected -t lint test typecheck build`.
+
+## API and proxies
+
+The browser calls the API on the panel's own origin, so the session cookie stays first-party and no API URL is built into the app:
+
+| Path             | Development (`vite.config.ts`)             | Production (`vercel.json`)          |
+| ---------------- | ------------------------------------------ | ----------------------------------- |
+| `/v1/*`, `/v2/*` | `http://localhost:8080` (the local Worker) | `https://api.sedaia-designs.org`    |
+| `/creations/*`   | `https://assets.sedaia-designs.org`        | `https://assets.sedaia-designs.org` |
+
+The client for these routes is in `src/api`, built on `@sedaia/api`. Response types shared with the Worker come from `@sedaia/types`.
+
+## Project layout
+
+| Path                | Holds                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`       | The router and the root `<Loading>` boundary; imports `app.scss` once                                    |
+| `src/Document.tsx`  | The HTML document shell (replaces `index.html`)                                                          |
+| `src/router.ts`     | The router, built from the file routes, and its typed `paths`                                            |
+| `src/routes/`       | File routes. `(protected).tsx` is the signed-in layout; `(protected)/dashboard/` holds the panel's pages |
+| `src/components/`   | Layout parts: the navigation shelf and the breadcrumb bar                                                |
+| `src/api/`          | Calls to the API: sign-in, session, logout, step-up                                                      |
+| `src/session/`      | Session state, idle and absolute timeouts, and the cross-tab channel                                     |
+| `src/step-up/`      | Re-verification for sensitive actions (elevation)                                                        |
+| `src/tool-history/` | The per-user recent tools list shown in the navigation shelf                                             |
+| `src/types/`        | Types private to this app                                                                                |
+| `src/styles/`       | Sass partials, see [Styles](#styles)                                                                     |
+| `file-routes.d.ts`  | Route manifest types, regenerated by the `fileRoutes` Vite plugin when routes change                     |
+
+Import from `src` through the `~` alias (`~/api`, `~/session/context`), and leave the `.ts` extension off relative imports.
+
+### Routes
+
+File names follow the SolidStart convention: `index.tsx` is `/`, `[id].tsx` is a parameter, `[...404].tsx` is a catch-all, and a `(group)` folder nests routes in a layout without adding to the path. Each route exports `route = defineFileRoute(pattern, { ... })`; set `info.breadcrumb` there to give the page a crumb in the ribbon's address bar.
+
+Every page that needs a signed-in user goes inside `(protected)`. The layout's `preload` calls `requireUser`, which redirects to `/login?redirect=<path>` without a session, before the page loads.
+
+## Sessions
+
+- The protected layout provides the session (`SessionContext`) and the recent tools (`ToolHistoryContext`) to every page under it.
+- `SessionTimeout` warns before the idle or absolute deadline and sends the user to login when the session ends. Activity in one tab keeps the others alive through a `BroadcastChannel`.
+- Signing out in one tab signs out the others, and clears the recent tools for that user.
+- Calls made after sign-in go through `guardSession`, so a 401 from the server ends the session here too.
+- Sensitive actions ask for a passkey check first (`src/step-up`); the ribbon shows how long the elevation lasts.
+- The recent tools list is stored in `localStorage` under `sedaia-admin:tool-history:<username>`.
+
+## Styles
+
+`src/app.scss` is the only stylesheet. It loads `@sedaia/ui`'s shared styles and each partial in `src/styles/`; every partial scopes its rules with its own selectors, since all of them apply on every page.
+
+- Colour tokens for the panel live in the `:root` block of `src/styles/_dashboard.scss`.
+- Transition timing and reduced-motion handling come from `@sedaia/ui`'s global styles. Don't set durations per component.
+- Fonts are stored locally; images load from the CDN. Don't load assets from any other domain (the CSP blocks them in production anyway).
+
 ## Accounts
 
 > [!NOTE]
@@ -56,58 +154,11 @@ When changing routes:
 - Don't add a catch-all elsewhere that matches `/dashboard` paths.
 - Keep the root 404 generic: no panel layout, no links into the panel, nothing that says this is an admin panel.
 
-## Solid `with-sass` template
-
-This is `basic` plus [Sass](https://sass-lang.com) — same routes, same demo, same tests; `src/App.css` becomes `src/styles/dashboard.scss`, re-expressed with variables and nesting. The diff against `basic` is the documentation of what Sass changes.
-
-**Deployment contract** (inherited from `basic`): zero server dependencies — `vite build` emits a purely static site; deploy `dist/client` anywhere. No server, no `start` script: Node hosts that run `npm start` after building (Firebase App Hosting, most buildpacks) need either the platform's static product or the SSR flip — see `basic`'s README.
-
-## How Sass fits this stack
-
-- Vite compiles `.scss` files natively once the `sass` package is installed — there is no plugin and no config; the delta is one devDependency and the file extension.
-- `src/styles/dashboard.scss` stays imported by `src/App.tsx`, so it flows into the prerendered document shell exactly like any app CSS; nothing about the turnkey setup changes. Everything Sass compiles to plain CSS at build time and ships zero runtime.
-- Scoped styles work the same way: name a file `*.module.scss` and import it for CSS-modules class objects.
-- If an `.scss` import fails, the `sass` package is missing — Vite names the fix in its error.
-
-Everything else — file-system routing, data loading, testing, the one-boolean `ssr: true` flip — is `basic`; see its README.
-
-## Usage
-
-Those templates dependencies are maintained via [pnpm](https://pnpm.io) via `pnpm up -Lri`.
-
-This is the reason you see a `pnpm-lock.yaml`. That being said, any package manager will work. This file can be safely be removed once you clone a template.
-
-```bash
-$ npm install # or pnpm install or yarn install
-```
-
-### Learn more on the [Solid Website](https://solidjs.com) and come chat with us on our [Discord](https://discord.com/invite/solidjs)
-
-## Available Scripts
-
-In the project directory, you can run:
-
-### `npm run dev`
-
-Runs the app in the development mode.<br>
-Open [http://localhost:3004](http://localhost:3004) to view it in the browser.
-
-The page will reload if you make edits.<br>
-
-### `npm run build`
-
-Builds the static production site to `dist/client`, routes code-split.
-
-### `npm run serve`
-
-Serves the production build locally.
-
-### `npm test`
-
-Runs the test suite.
-
 ## Deployment
 
-Deploy the `dist/client` folder to any static host provider (netlify, surge, now, etc.)
+The panel is its own Vercel project, configured in `vercel.json`:
 
-## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)
+- Vercel builds with `npx nx run @sedaia/sedaia-admin:build` and serves `dist/client`. Every path without a file falls back to `index.html`, so the client router handles it.
+- `scripts/vercel-ignore-build.sh` skips the deployment unless `apps/sedaia-admin` or `packages/icons`, or their lockfile entries, changed since the last one. Add a package to that list when the app starts depending on it.
+- Every response sends a strict Content-Security-Policy, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex`; `Document.tsx` repeats the noindex rule as a meta tag. Hashed files under `/assets/` are cached for a year.
+- The build is client-only. Passing `ssr: true` to the Solid plugin in `vite.config.ts` switches to streaming SSR, which needs a server runtime instead of static hosting.
