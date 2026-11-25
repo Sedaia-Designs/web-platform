@@ -1,0 +1,150 @@
+// The navigation shelf's contents, laid out like Cloudflare's dashboard pane: section headings
+// that only label, top-level rows with an icon, and collapsible groups whose routes hang off a
+// rail. The shelf's position and slide-in live in _layout.scss.
+
+aside.navigation-shelf {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 0.875rem;
+    color: var(--text-color-nav-shelf);
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .nav-section > ul,
+    ul.nav-section,
+    .nav-group-routes {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+    }
+
+    // Labels a run of items; it is not a link or a control
+    .nav-heading {
+        margin: 0 0 0.375rem;
+        padding-inline: 0.5rem;
+        font-size: 0.8125rem;
+        font-weight: normal;
+        color: var(--text-color-nav-shelf-muted);
+    }
+
+    // Shared by the links and the group toggles
+    .nav-row {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        width: 100%;
+        min-height: 2rem;
+        padding: 0.375rem 0.5rem;
+        border: none;
+        border-radius: 0.375rem;
+        background-color: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+        transition-property: background-color, color;
+
+        &:hover {
+            background-color: var(--surface-color-nav-row-hover);
+            color: var(--text-color-0);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--accent-color-0);
+            outline-offset: -2px;
+        }
+
+        &[aria-current='page'] {
+            background-color: var(--surface-color-nav-row-current);
+            color: var(--text-color-0);
+        }
+    }
+
+    .nav-icon {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 1rem;
+        height: 1rem;
+
+        .icon,
+        svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    .nav-label {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // Points right while collapsed and down while open
+    .nav-chevron {
+        display: block;
+        width: 1rem;
+        height: 1rem;
+        flex: none;
+        color: var(--text-color-nav-shelf-muted);
+        transform: rotate(-90deg);
+        transition-property: transform;
+    }
+
+    .nav-group {
+        // A collapsed group still shows when the current page is inside it
+        > .nav-row[data-active] {
+            color: var(--text-color-0);
+        }
+
+        &[data-open] .nav-chevron {
+            transform: rotate(0deg);
+        }
+    }
+
+    // Animates its height from nothing to its content's through the grid row
+    .nav-group-panel {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition-property: grid-template-rows;
+
+        > ul {
+            min-height: 0;
+            overflow: hidden;
+        }
+    }
+
+    .nav-group[data-open] > .nav-group-panel {
+        grid-template-rows: 1fr;
+    }
+
+    // Routes indent past the group's icon and hang off a rail in line with it
+    .nav-group-routes {
+        margin-left: 1rem;
+        padding: 0.125rem 0 0.125rem 0.625rem;
+        border-left: 1px solid var(--border-color-nav-rail);
+
+        .nav-row {
+            padding-left: 0.875rem;
+        }
+
+        .empty {
+            padding: 0.375rem 0.875rem;
+            color: var(--text-color-nav-shelf-muted);
+            font-style: italic;
+        }
+    }
+}

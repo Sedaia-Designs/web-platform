@@ -1,5 +1,6 @@
 // The protected pages: the layout around them (navbar) and each route's own styles.
 @use 'dashboard/layout';
+@use 'dashboard/nav-shelf';
 
 // Routes
 @use 'dashboard/index';
@@ -8,6 +9,11 @@
 :root {
     --surface-color-page-ribbon: var(--color-mauve-800);
     --surface-color-nav-shelf: var(--color-zinc-900);
+    --surface-color-nav-row-hover: var(--color-zinc-800);
+    --surface-color-nav-row-current: var(--color-zinc-700);
+    --border-color-nav-rail: var(--color-zinc-700);
+    --text-color-nav-shelf: var(--color-zinc-200);
+    --text-color-nav-shelf-muted: var(--color-zinc-400);
 
     // Breadcrumb, styled as a browser address bar on the ribbon
     --surface-color-address-bar: var(--color-mauve-950);
