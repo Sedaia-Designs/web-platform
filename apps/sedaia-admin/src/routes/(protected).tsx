@@ -12,6 +12,7 @@ import SessionTimeout from '~/session/SessionTimeout';
 import { StepUp } from '~/step-up';
 import { activeElevation, formatClock } from '~/session/timing';
 import NavShelf from '~/components/NavShelf';
+import { createToolHistory, ToolHistoryContext } from '~/tool-history';
 
 export const route = defineFileRoute('/', {
     // pattern only types params; the real path comes from the file
@@ -33,6 +34,7 @@ export default function Protected(props: ProtectedProps) {
     const elevatedUntil = createMemo(() =>
         activeElevation(session.deadlines().elevatedUntil, session.now()),
     );
+    const toolHistory = createToolHistory(() => session.session().username);
 
     async function signOut() {
         try {
@@ -41,6 +43,8 @@ export default function Protected(props: ProtectedProps) {
             // 401: the session had already ended, which is what signing out wants anyway
             if (!isUnauthorized(error)) throw error;
         }
+        // Clearing storage also clears the shelf in the other tabs, through the storage event
+        toolHistory.clear();
         // The other tabs leave their protected pages too
         postSessionMessage({ type: 'signed-out' });
         navigate(paths.login(), { replace: true });
@@ -57,46 +61,48 @@ export default function Protected(props: ProtectedProps) {
 
     return (
         <SessionContext value={session}>
-            <div class={'page-ribbon'}>
-                <div class={'left'}>
-                    <button
-                        type={'button'}
-                        onClick={() => toggleNavShelf(!isNavShelfOpen())}
-                        aria-controls={'navigation-shelf'}
-                        aria-expanded={isNavShelfOpen() ? 'true' : 'false'}
-                        aria-label={'open-navigation'}
-                        title={'open-navigation'}
-                    >
-                        <IconBundle name={'hamburger'} />
-                    </button>
+            <ToolHistoryContext value={toolHistory}>
+                <div class={'page-ribbon'}>
+                    <div class={'left'}>
+                        <button
+                            type={'button'}
+                            onClick={() => toggleNavShelf(!isNavShelfOpen())}
+                            aria-controls={'navigation-shelf'}
+                            aria-expanded={isNavShelfOpen() ? 'true' : 'false'}
+                            aria-label={'open-navigation'}
+                            title={'open-navigation'}
+                        >
+                            <IconBundle name={'hamburger'} />
+                        </button>
+                    </div>
+                    <div class={'center'}>{document.title}</div>
+                    <div class={'right'}>
+                        <Show when={elevatedUntil()}>
+                            {(until) => (
+                                <span class={'navbar-elevation'}>
+                                    Elevated until {formatClock(until())}
+                                </span>
+                            )}
+                        </Show>
+                        <span>{session.session().displayName}</span>
+                        <button
+                            type={'button'}
+                            onClick={signOut}
+                            aria-label={'Sign out'}
+                            title={'Sign out'}
+                            class={'sign-out'}
+                        >
+                            <IconBundle name={'sign-out'} />
+                        </button>
+                    </div>
                 </div>
-                <div class={'center'}>{document.title}</div>
-                <div class={'right'}>
-                    <Show when={elevatedUntil()}>
-                        {(until) => (
-                            <span class={'navbar-elevation'}>
-                                Elevated until {formatClock(until())}
-                            </span>
-                        )}
-                    </Show>
-                    <span>{session.session().displayName}</span>
-                    <button
-                        type={'button'}
-                        onClick={signOut}
-                        aria-label={'Sign out'}
-                        title={'Sign out'}
-                        class={'sign-out'}
-                    >
-                        <IconBundle name={'sign-out'} />
-                    </button>
-                </div>
-            </div>
-            <main class={'route-container'}>
-                {/* inert while closed: off-screen links can't be tabbed to, selected, or read out */}
-                <NavShelf isOpen={isNavShelfOpen()} />
-                <StepUp>{props.children}</StepUp>
-            </main>
-            <SessionTimeout />
+                <main class={'route-container'}>
+                    {/* inert while closed: off-screen links can't be tabbed to, selected, or read out */}
+                    <NavShelf isOpen={isNavShelfOpen()} />
+                    <StepUp>{props.children}</StepUp>
+                </main>
+                <SessionTimeout />
+            </ToolHistoryContext>
         </SessionContext>
     );
 }

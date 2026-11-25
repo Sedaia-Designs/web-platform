@@ -1,4 +1,9 @@
+import { For, useContext } from 'solid-js';
+import { ToolHistoryContext } from '~/tool-history';
+
 export default function NavShelf(props: { isOpen: boolean }) {
+    const toolHistory = useContext(ToolHistoryContext);
+
     return (
         <nav
             id={'navigation-shelf'}
@@ -9,10 +14,21 @@ export default function NavShelf(props: { isOpen: boolean }) {
                 <div class={'recent'}>
                     <h2>Recent Pages</h2>
                     <ul>
-                        <li>Recent Item 1</li>
+                        {/* The placeholder is display-only; it is never stored as a record */}
+                        <For
+                            each={toolHistory.history()}
+                            keyed={(tool) => tool.path}
+                            fallback={<li class={'empty'}>No History</li>}
+                        >
+                            {(tool) => (
+                                <li>
+                                    <a href={tool().path}>{tool().name}</a>
+                                </li>
+                            )}
+                        </For>
                     </ul>
                 </div>
             </aside>
         </nav>
     );
-};
+}
