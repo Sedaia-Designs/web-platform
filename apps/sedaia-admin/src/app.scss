@@ -1,0 +1,13 @@
+// The app's one stylesheet, imported once by App.tsx so Tailwind and the shared variables load
+// a single time. Each partial keeps to its own layout through its selectors (main#login,
+// div.navbar, …): every rule here applies on every page.
+@use 'styles/shared';
+
+// Layouts
+@use 'styles/login';
+// The underscore is deliberate: Vite resolves a bare 'styles/dashboard' to the folder's
+// dashboard/_index.scss instead of this partial, and drops the layout styles with it.
+@use 'styles/_dashboard';
+
+// Components
+@use 'styles/session';

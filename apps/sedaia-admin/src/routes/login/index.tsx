@@ -14,7 +14,6 @@ import type { LoginNext } from '@sedaia/types/api/v2/responses';
 import { paths } from '~/router';
 import { revalidate, useNavigate, useSearchParams } from '@solidjs/router';
 import { safeRedirect } from '~/session/redirect';
-import '../../styles/login.scss';
 
 export default function Login() {
     // Username and Password states for the form

@@ -1,0 +1,5 @@
+// The protected pages: the layout around them (navbar) and each route's own styles.
+@use 'dashboard/layout';
+
+// Routes
+@use 'dashboard/index';
