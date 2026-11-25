@@ -12,7 +12,7 @@ export default function NavShelf(props: { isOpen: boolean }) {
         >
             <aside class={'navigation-shelf'}>
                 <div class={'recent'}>
-                    <h2>Recent Pages</h2>
+                    <h2>Recent Tools</h2>
                     <ul>
                         {/* The placeholder is display-only; it is never stored as a record */}
                         <For
