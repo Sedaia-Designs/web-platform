@@ -30,11 +30,23 @@ div.page-ribbon {
     height: 3rem;
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
-    align-content: center;
+    // Centre each cell in the row, which the 2rem breadcrumb bar makes taller than a text line
+    align-items: center;
     color: var(--color-text-0);
 
+    .left,
+    .right {
+        display: flex;
+        align-items: center;
+
+        button {
+            display: flex;
+            align-items: center;
+        }
+    }
+
     .left {
-        text-align: left;
+        justify-content: flex-start;
         button {
             background-color: transparent;
             border: none;
@@ -43,7 +55,7 @@ div.page-ribbon {
             cursor: pointer;
 
             .icon {
-                transform: scale(150%) translateY(1px);
+                transform: scale(150%);
             }
         }
     }
@@ -55,7 +67,7 @@ div.page-ribbon {
     }
 
     .right {
-        text-align: right;
+        justify-content: flex-end;
         padding-right: 1rem;
 
         button.sign-out {
@@ -63,7 +75,6 @@ div.page-ribbon {
             border: none;
             color: inherit;
             padding-left: 0.5rem;
-            transform: translateY(1px);
 
             &:hover {
                 cursor: pointer;
