@@ -59,6 +59,12 @@ declare module "virtual:file-routes" {
       $$route: FileRouteEagerRef<Pick<typeof import("./src/routes/(protected)/dashboard/index"), Extract<"route", keyof typeof import("./src/routes/(protected)/dashboard/index")>>>;
     },
     {
+      path: "/(protected)/dashboard/renders/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/(protected)/dashboard/renders/index"), Extract<"default", keyof typeof import("./src/routes/(protected)/dashboard/renders/index")>>>;
+      $$route: FileRouteEagerRef<Pick<typeof import("./src/routes/(protected)/dashboard/renders/index"), Extract<"route", keyof typeof import("./src/routes/(protected)/dashboard/renders/index")>>>;
+    },
+    {
       path: "/*404";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/[...404]"), Extract<"default", keyof typeof import("./src/routes/[...404]")>>>;
@@ -134,7 +140,16 @@ declare module "virtual:file-routes" {
               $component: FileRouteLazyRef<Pick<typeof import("./src/routes/(protected)/dashboard/[...404]"), Extract<"default", keyof typeof import("./src/routes/(protected)/dashboard/[...404]")>>>;
               $$route: FileRouteEagerRef<Pick<typeof import("./src/routes/(protected)/dashboard/[...404]"), Extract<"route", keyof typeof import("./src/routes/(protected)/dashboard/[...404]")>>>;
               children?: undefined;
+            },
+            {
+              path: "/renders/";
+              id: "/renders/";
+              page: true;
+              $component: FileRouteLazyRef<Pick<typeof import("./src/routes/(protected)/dashboard/renders/index"), Extract<"default", keyof typeof import("./src/routes/(protected)/dashboard/renders/index")>>>;
+              $$route: FileRouteEagerRef<Pick<typeof import("./src/routes/(protected)/dashboard/renders/index"), Extract<"route", keyof typeof import("./src/routes/(protected)/dashboard/renders/index")>>>;
+              children?: undefined;
             }
+          ];
         }
       ];
     }
