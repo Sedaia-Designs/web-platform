@@ -33,6 +33,29 @@ After the password step, the panel shows the step the API returns:
 - **Passkey enrollment**, while the account has no passkey yet.
 - **Passkey check** otherwise. Until the passkey routes exist, it is a stand-in code form; enter `123456`.
 
+## Not-found pages
+
+The panel has two 404 pages on purpose. Which one a visitor sees depends on where the path is, not on whether they are signed in:
+
+| Path               | Page                                            | Signed in                                    | Signed out     |
+| ------------------ | ----------------------------------------------- | -------------------------------------------- | -------------- |
+| Under `/dashboard` | `src/routes/(protected)/dashboard/[...404].tsx` | 404 inside the panel layout, with navigation | Login redirect |
+| Anywhere else      | `src/routes/[...404].tsx`                       | Generic 404                                  | Generic 404    |
+
+### Why signed-out visitors never see the panel's 404
+
+If a signed-out visitor got a 404 for a missing page under `/dashboard` but a login redirect for a real one, comparing the two responses would show which pages exist. Anyone could probe for them without an account.
+
+Instead, the protected layout checks the session before any page under it loads, the 404 included. So a signed-out visitor gets the same login redirect for every path under `/dashboard`, real or not, and learns nothing about which ones exist. Only a signed-in user, who can already see the panel, gets the 404 with navigation.
+
+The repository is public, so the routes can be read from the source anyway. The concealment still matters: it keeps a live deployment from confirming what it serves, which version it runs, or whether a page exists there at all. Expose as little as possible.
+
+When changing routes:
+
+- Keep every panel page, and the panel's 404, inside the `(protected)` group, so the session check runs first.
+- Don't add a catch-all elsewhere that matches `/dashboard` paths.
+- Keep the root 404 generic: no panel layout, no links into the panel, nothing that says this is an admin panel.
+
 ## Solid `with-sass` template
 
 This is `basic` plus [Sass](https://sass-lang.com) — same routes, same demo, same tests; `src/App.css` becomes `src/styles/dashboard.scss`, re-expressed with variables and nesting. The diff against `basic` is the documentation of what Sass changes.

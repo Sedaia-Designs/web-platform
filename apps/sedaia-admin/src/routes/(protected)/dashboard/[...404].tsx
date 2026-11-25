@@ -9,7 +9,8 @@ import { ToolHistoryContext } from '~/tool-history';
 
 // Unknown paths under /dashboard land here, inside the protected layout. Signed-out visitors
 // never reach it: the layout's preload sends them to login first, so the panel's paths can't be
-// probed by comparing a 404 against a login redirect.
+// probed by comparing a 404 against a login redirect. Keep it in the (protected) group; see
+// "Not-found pages" in the app's README.
 export const route = defineFileRoute('/dashboard/*404', {
     info: { breadcrumb: 'Not Found' },
     // A no-op in the browser; sets the status under SSR
