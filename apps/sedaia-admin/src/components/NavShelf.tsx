@@ -1,4 +1,4 @@
-import { createSignal, For, Show, useContext } from 'solid-js';
+import { createSignal, For, Show, untrack, useContext } from 'solid-js';
 import { useLinkState, useLocation } from '@solidjs/router';
 import { IconBundle, type IconName } from '@sedaia/icons/solid';
 import { Anchor } from '@sedaia/ui/solid';
@@ -77,7 +77,9 @@ function NavLink(props: {
     end?: boolean;
 }) {
     // Options are read once, when the link is made
-    const link = useLinkState(() => props.route.path, { end: props.end });
+    const link = useLinkState(() => props.route.path, {
+        end: untrack(() => props.end),
+    });
 
     return (
         <Anchor
@@ -110,7 +112,10 @@ function NavGroup(props: {
     const [isOpen, setOpen] = createSignal<boolean>(
         (wasOpen) => !!wasOpen || containsCurrent(),
     );
-    const panelId = `nav-group-${props.name.toLowerCase().replace(/\W+/g, '-')}`;
+    // The id is fixed once the group is made; its name doesn't change
+    const panelId = untrack(
+        () => `nav-group-${props.name.toLowerCase().replace(/\W+/g, '-')}`,
+    );
 
     return (
         <div class={'nav-group'} data-open={isOpen() || undefined}>
