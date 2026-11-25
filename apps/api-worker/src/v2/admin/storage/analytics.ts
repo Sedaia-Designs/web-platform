@@ -1,7 +1,8 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
-import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
+import { InvalidAttempt } from '~/v2/admin/lib';
+import { storageAudit } from './audit';
 // endregion
 
 /**
@@ -21,10 +22,18 @@ export const analytics = createRouter();
  *
  * Sums `size_bytes` and counts rows in `admin.storage_objects`, by `uploaded_by` or by
  * key prefix. Answers `{ bytes, files }`.
+ *
+ * Audit: `storage.usage`, `denied` only (with the user or prefix asked for).
  */
-analytics.get('/usage', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+analytics.get('/usage', async (c) => {
+    const audit = await storageAudit(c, 'storage.usage');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion
 
 // region GET /analytics
@@ -37,8 +46,17 @@ analytics.get('/usage', (c) =>
  * count and operation counts (Class A and B, by status) over the range, with the
  * `CLOUDFLARE_ANALYTICS_TOKEN` secret (Account Analytics: Read; the browser never sees
  * it). Caches the answer for a few minutes per range.
+ *
+ * Audit: `storage.analytics`: `denied` for anyone without `manage` on `''`,
+ * `failure` when the Cloudflare query fails.
  */
-analytics.get('/analytics', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+analytics.get('/analytics', async (c) => {
+    const audit = await storageAudit(c, 'storage.analytics');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion

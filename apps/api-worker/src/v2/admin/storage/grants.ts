@@ -1,8 +1,8 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
-import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
-import { requireElevated } from '~/v2/admin/lib';
+import { storageAudit } from './audit';
+import { InvalidAttempt, requireElevated } from '~/v2/admin/lib';
 // endregion
 
 /**
@@ -28,10 +28,18 @@ export const grants = createRouter();
  *
  * Answers each grant's `id`, `prefix`, `level`, the grantee's username and display name,
  * who granted it, and when.
+ *
+ * Audit: `storage.list_grants`, `denied` only (with bucket and prefix).
  */
-grants.get('/', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+grants.get('/', async (c) => {
+    const audit = await storageAudit(c, 'storage.list_grants');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion
 
 // region PUT /grants
@@ -48,10 +56,19 @@ grants.get('/', (c) =>
  * Upserts the `admin.storage_grants` row with `granted_by` set to the caller, and writes
  * the audit entry (`storage.grant`, with bucket, prefix, grantee, and old and new
  * level). Answers the grant as stored. An unknown or disabled grantee answers 404.
+ *
+ * Audit: `storage.grant`: `success` in the transaction, `failure` for an unknown grantee
+ * or an invalid prefix, `denied` for missing `manage` or a level above the caller's.
  */
-grants.put('/', requireElevated(), (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+grants.put('/', requireElevated(), async (c) => {
+    const audit = await storageAudit(c, 'storage.grant');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion
 
 // region DELETE /grants/{id}
@@ -64,8 +81,17 @@ grants.put('/', requireElevated(), (c) =>
  * Deletes the row and writes the audit entry (`storage.revoke`, with bucket, prefix,
  * grantee and level). Answers 204, or 404 for a grant that doesn't exist or sits on a
  * folder the caller can't `read`.
+ *
+ * Audit: `storage.revoke`: `success` in the transaction, `denied` for missing `manage`
+ * or a grant the caller can't see.
  */
-grants.delete('/:id', requireElevated(), (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+grants.delete('/:id', requireElevated(), async (c) => {
+    const audit = await storageAudit(c, 'storage.revoke');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion

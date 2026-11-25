@@ -1,7 +1,8 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
-import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
+import { InvalidAttempt } from '~/v2/admin/lib';
+import { storageAudit } from './audit';
 // endregion
 
 /**
@@ -45,11 +46,31 @@ export const create = createRouter();
  *    that one key, with the content type and length signed in, expiring in 10 minutes
  *    (the row's `expires_at`).
  *
- * Answers `{ id, url, expiresAt }`. The upload isn't audit-logged until it finishes.
+ * Answers `{ id, url, expiresAt }`.
+ *
+ * Audit: `storage.overwrite` when the body's `overwrite` is true, else
+ * `storage.upload`: `denied` for missing access, `failure` for an existing or missing
+ * key, a refused file type or a quota. A started upload records nothing; `/finish`
+ * records the success.
  */
-create.post('/', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+create.post('/', async (c) => {
+    // A body that isn't a JSON object counts as having no fields; the schema
+    // validation that replaces this rejects it.
+    const body: unknown = await c.req.json().catch(() => null);
+    const { overwrite } = (
+        typeof body === 'object' && body !== null ? body : {}
+    ) as { overwrite?: unknown };
+    const audit = await storageAudit(
+        c,
+        overwrite === true ? 'storage.overwrite' : 'storage.upload',
+    );
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion
 
 // region POST /uploads/{id}/finish
@@ -68,8 +89,18 @@ create.post('/', (c) =>
  *   After an overwrite, purge the file's URL on `assets.sedaia-designs.org` with the
  *   `CLOUDFLARE_PURGE_TOKEN` secret. Answers the file's details, as `GET /object` does.
  * - **Missing or mismatched:** delete the object and the upload row, and answer 422.
+ *
+ * Audit: `storage.upload`, or `storage.overwrite` once the row shows `overwrite`:
+ * `success` in the finishing transaction, `failure` for a mismatch. An unknown, expired
+ * or other user's upload records `storage.upload` `denied`.
  */
-create.post('/:id/finish', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+create.post('/:id/finish', async (c) => {
+    const audit = await storageAudit(c, 'storage.upload');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion

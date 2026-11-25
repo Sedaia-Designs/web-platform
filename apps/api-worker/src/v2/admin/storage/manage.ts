@@ -1,8 +1,8 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
-import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
-import { requireDangerConfirmed } from '~/v2/admin/lib';
+import { storageAudit } from './audit';
+import { InvalidAttempt, requireDangerConfirmed } from '~/v2/admin/lib';
 // endregion
 
 /**
@@ -31,10 +31,19 @@ export const manage = createRouter();
  * then deletes `from`. Moves the `admin.storage_objects` row to the new key in the same
  * transaction as the audit entry (`storage.move`, with bucket, both keys and whether it
  * overwrote). Purges both URLs. Answers the new file's details.
+ *
+ * Audit: `storage.move`: `success` in the transaction, `failure` for a missing source or
+ * a taken destination, `denied` for missing access on either end.
  */
-manage.post('/move', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+manage.post('/move', async (c) => {
+    const audit = await storageAudit(c, 'storage.move');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion
 
 // region DELETE /object
@@ -48,8 +57,17 @@ manage.post('/move', (c) =>
  * Deletes the object from R2 and its `admin.storage_objects` row (if any), writes the
  * audit entry (`storage.delete`, with bucket and key), and purges its URL. Answers 204.
  * A key R2 doesn't have answers 404.
+ *
+ * Audit: `storage.delete`: `success`, `failure` for a missing key, `denied` for
+ * missing access. A missing confirmation is refused by the guard before this runs.
  */
-manage.delete('/object', requireDangerConfirmed(), (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+manage.delete('/object', requireDangerConfirmed(), async (c) => {
+    const audit = await storageAudit(c, 'storage.delete');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion

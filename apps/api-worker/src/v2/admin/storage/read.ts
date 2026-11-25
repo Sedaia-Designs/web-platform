@@ -2,6 +2,8 @@
 // region Imports
 import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
+import { InvalidAttempt } from '~/v2/admin/lib';
+import { storageAudit } from './audit';
 // endregion
 
 /**
@@ -27,6 +29,8 @@ export const read = createRouter();
  * Answers `{ roots: { bucket, prefix, level }[] }` from `resolveGrants(db, session)`.
  * Root gets one entry for `''` (the bucket root) at `manage`. A user with no grants
  * gets an empty list, not a 404. The panel's file browser starts here.
+ *
+ * Audit: None: it only reads the caller's own grants and can't be refused.
  */
 read.get('/roots', (c) =>
     c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
@@ -51,10 +55,18 @@ read.get('/roots', (c) =>
  *
  * Files put in the bucket outside the panel (by hand, or by CI) list too: the browser
  * reads R2 directly, not `storage_objects`.
+ *
+ * Audit: `storage.list`, `denied` only (with bucket and prefix).
  */
-read.get('/list', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+read.get('/list', async (c) => {
+    const audit = await storageAudit(c, 'storage.list');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion
 
 // region GET /object
@@ -67,8 +79,16 @@ read.get('/list', (c) =>
  * and upload time, plus its public URL on `assets.sedaia-designs.org`. When the file has
  * an `admin.storage_objects` row, also answers who uploaded it through the panel; files
  * added outside the panel have no uploader.
+ *
+ * Audit: `storage.view`, `denied` only (with bucket and key).
  */
-read.get('/object', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+read.get('/object', async (c) => {
+    const audit = await storageAudit(c, 'storage.view');
+
+    return audit.fail(
+        'failure',
+        new InvalidAttempt(c, 'Not implemented', 501),
+        { reason: 'not_implemented' },
+    );
+});
 // endregion
