@@ -1,7 +1,7 @@
 import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
 import { revalidate, useLocation, useNavigate } from '@solidjs/router';
-import { createMemo, onSettled, Show } from 'solid-js';
+import {createMemo, createSignal, onSettled, Show} from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { isUnauthorized, postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
@@ -50,27 +50,65 @@ export default function Protected(props: ProtectedProps) {
     // refetch requireUser for the page being left, whose 401 redirects to /login?redirect=<it>.
     onSettled(() => () => revalidate(requireUser.key));
 
+    // region Sidebar Logic
+    const [isNavShelfOpen, toggleNavShelf] = createSignal(false);
+
+    // endregion
+
     return (
         <SessionContext value={session}>
-            <div class={'navbar'}>
-                <span>{session.session().displayName}</span>
-                <Show when={elevatedUntil()}>
-                    {(until) => (
-                        <span class={'navbar-elevation'}>
-                            Elevated until {formatClock(until())}
-                        </span>
-                    )}
-                </Show>
-                <button
-                    type={'button'}
-                    onClick={signOut}
-                    aria-label={'Sign out'}
-                    title={'Sign out'}
-                >
-                    <IconBundle name={'sign-out'} />
-                </button>
+            <div class={'page-ribbon'}>
+                <div class={'left'}>
+                    <button
+                        type={'button'}
+                        onClick={() => toggleNavShelf(!isNavShelfOpen())}
+                        aria-controls={'navigation-shelf'}
+                        aria-expanded={isNavShelfOpen() ? 'true' : 'false'}
+                        aria-label={'open-navigation'}
+                        title={'open-navigation'}
+                    >
+                        <IconBundle name={'hamburger'} />
+                    </button>
+                </div>
+                <div class={'center'}>{document.title}</div>
+                <div class={'right'}>
+                    <Show when={elevatedUntil()}>
+                        {(until) => (
+                            <span class={'navbar-elevation'}>
+                                Elevated until {formatClock(until())}
+                            </span>
+                        )}
+                    </Show>
+                    <span>{session.session().displayName}</span>
+                    <button
+                        type={'button'}
+                        onClick={signOut}
+                        aria-label={'Sign out'}
+                        title={'Sign out'}
+                        class={'sign-out'}
+                    >
+                        <IconBundle name={'sign-out'} />
+                    </button>
+                </div>
             </div>
-            <StepUp>{props.children}</StepUp>
+            <main class={'route-container'}>
+                {/* inert while closed: off-screen links can't be tabbed to, selected, or read out */}
+                <nav
+                    id={'navigation-shelf'}
+                    data-expanded={isNavShelfOpen()}
+                    inert={!isNavShelfOpen()}
+                >
+                    <aside class={'navigation-shelf'}>
+                        <div class={'recent'}>
+                            <h2>Recent Pages</h2>
+                            <ul>
+                                <li>Recent Item 1</li>
+                            </ul>
+                        </div>
+                    </aside>
+                </nav>
+                <StepUp>{props.children}</StepUp>
+            </main>
             <SessionTimeout />
         </SessionContext>
     );
