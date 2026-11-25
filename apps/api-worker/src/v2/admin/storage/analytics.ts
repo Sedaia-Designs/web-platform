@@ -1,8 +1,20 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
+import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
+import { STORAGE_BUCKET } from '~/v2/admin/constants.ts';
 import { InvalidAttempt } from '~/v2/admin/lib';
+import { checkAccess } from './access';
 import { storageAudit } from './audit';
+import {
+    badRequest,
+    notImplemented,
+    openStorageRequest,
+    parse,
+    refuse,
+} from './request';
+import { analyticsQuery, usageQuery } from './schemas';
+import { getStorageUser } from './sql';
 // endregion
 
 /**
@@ -26,13 +38,43 @@ export const analytics = createRouter();
  * Audit: `storage.usage`, `denied` only (with the user or prefix asked for).
  */
 analytics.get('/usage', async (c) => {
-    const audit = await storageAudit(c, 'storage.usage');
+    // region Request
+    const query = parse(usageQuery, c.req.query());
+    if (!query.ok) return badRequest(c, query.message);
+    const { bucket, username, prefix } = query.data;
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
-    );
+    const { session, db, grants } = await openStorageRequest(c);
+    const audit = await storageAudit(c, 'storage.usage');
+    // endregion
+
+    // region Access
+    // A folder's total needs manage on that folder
+    if (prefix !== undefined) {
+        const access = checkAccess(grants, bucket, prefix, 'manage');
+        if (!access.ok)
+            return refuse(c, audit, access, { bucket, prefix, username });
+    }
+
+    // Another user's usage is for whoever manages accounts: sudoers and root
+    const otherUser = username !== undefined && username !== session.username;
+    if (otherUser && session.role === 'user') {
+        return audit.fail('denied', new InvalidAttempt(c, 'Not found', 404), {
+            reason: 'other_user_usage',
+            username,
+        });
+    }
+    // endregion
+
+    // region Load User
+    const user = otherUser ? await getStorageUser(db, username) : null;
+    if (otherUser && !user)
+        return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    // endregion
+
+    // TODO: sum size_bytes and count admin.storage_objects rows for
+    //       (user?.id ?? session.user_id) unless only a prefix was asked for,
+    //       within prefix when given; answer { bytes, files }
+    return notImplemented(c);
 });
 // endregion
 
@@ -51,12 +93,23 @@ analytics.get('/usage', async (c) => {
  * `failure` when the Cloudflare query fails.
  */
 analytics.get('/analytics', async (c) => {
-    const audit = await storageAudit(c, 'storage.analytics');
+    // region Request
+    const query = parse(analyticsQuery, c.req.query());
+    if (!query.ok) return badRequest(c, query.message);
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
-    );
+    const { grants } = await openStorageRequest(c);
+    const audit = await storageAudit(c, 'storage.analytics');
+    // endregion
+
+    // region Access
+    const access = checkAccess(grants, STORAGE_BUCKET, '', 'manage');
+    if (!access.ok)
+        return refuse(c, audit, access, { bucket: STORAGE_BUCKET, prefix: '' });
+    // endregion
+
+    // TODO: query Cloudflare's GraphQL API for query.data.from to query.data.to
+    //       with CLOUDFLARE_ANALYTICS_TOKEN, cached for a few minutes per range;
+    //       a failed query records audit.record('failure', ...)
+    return notImplemented(c);
 });
 // endregion

@@ -1,8 +1,19 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
 import { createRouter } from '~/lib/router.ts';
+import { checkAccess } from './access';
 import { storageAudit } from './audit';
-import { InvalidAttempt, requireDangerConfirmed } from '~/v2/admin/lib';
+import {
+    badRequest,
+    notImplemented,
+    openStorageRequest,
+    parse,
+    readJson,
+    refuse,
+    storageBodyLimit,
+    useConfirmation,
+} from './request';
+import { moveBody, objectQuery } from './schemas';
 // endregion
 
 /**
@@ -35,14 +46,36 @@ export const manage = createRouter();
  * Audit: `storage.move`: `success` in the transaction, `failure` for a missing source or
  * a taken destination, `denied` for missing access on either end.
  */
-manage.post('/move', async (c) => {
+manage.post('/move', storageBodyLimit, async (c) => {
+    // region Request
+    const { grants } = await openStorageRequest(c);
     const audit = await storageAudit(c, 'storage.move');
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
+    const body = parse(moveBody, await readJson(c));
+    if (!body.ok) return badRequest(c, body.message, audit);
+    const { bucket, from, to, overwrite } = body.data;
+    const target = { bucket, from, to, overwrite };
+    // endregion
+
+    // region Access
+    // Both ends: delete on the source, write (or delete, to overwrite) on the target
+    const source = checkAccess(grants, bucket, from, 'delete');
+    if (!source.ok) return refuse(c, audit, source, { ...target, end: 'from' });
+
+    const destination = checkAccess(
+        grants,
+        bucket,
+        to,
+        overwrite ? 'delete' : 'write',
     );
+    if (!destination.ok)
+        return refuse(c, audit, destination, { ...target, end: 'to' });
+    // endregion
+
+    // TODO: 404 for a missing source, 409 for a taken destination without
+    //       overwrite; copy, delete, move the storage_objects row with
+    //       audit.success() in one transaction, then purge both URLs
+    return notImplemented(c);
 });
 // endregion
 
@@ -50,24 +83,40 @@ manage.post('/move', async (c) => {
 /**
  * `DELETE /object?key=`: delete one file.
  *
- * Needs: `delete` on the key, and a danger confirmation (`requireDangerConfirmed`, the
- * single-use password check from migration 018). The confirmation is consumed before the
- * access check, so a refused request uses it up too.
+ * Needs: `delete` on the key, and a danger confirmation (`/auth/check`, the
+ * single-use password check from migration 018). The confirmation is used up only after
+ * the access check passes, so a refused request leaves it for the next try.
  *
  * Deletes the object from R2 and its `admin.storage_objects` row (if any), writes the
  * audit entry (`storage.delete`, with bucket and key), and purges its URL. Answers 204.
  * A key R2 doesn't have answers 404.
  *
  * Audit: `storage.delete`: `success`, `failure` for a missing key, `denied` for
- * missing access. A missing confirmation is refused by the guard before this runs.
+ * missing access or a missing confirmation.
  */
-manage.delete('/object', requireDangerConfirmed(), async (c) => {
+manage.delete('/object', async (c) => {
+    // region Request
+    const request = await openStorageRequest(c);
     const audit = await storageAudit(c, 'storage.delete');
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
-    );
+    const query = parse(objectQuery, c.req.query());
+    if (!query.ok) return badRequest(c, query.message, audit);
+    const { bucket, key } = query.data;
+    // endregion
+
+    // region Access
+    const access = checkAccess(request.grants, bucket, key, 'delete');
+    if (!access.ok) return refuse(c, audit, access, { bucket, key });
+
+    const unconfirmed = await useConfirmation(c, request, audit, {
+        bucket,
+        key,
+    });
+    if (unconfirmed) return unconfirmed;
+    // endregion
+
+    // TODO: 404 for a missing key; delete the object and its storage_objects row
+    //       with audit.success(), then purge its URL
+    return notImplemented(c);
 });
 // endregion

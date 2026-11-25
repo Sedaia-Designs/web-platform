@@ -1,9 +1,21 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
-import type { ErrorResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
-import { InvalidAttempt } from '~/v2/admin/lib';
+import {
+    ancestorFolders,
+    checkAccess,
+    type StorageGrant,
+    type StorageLevel,
+} from './access';
 import { storageAudit } from './audit';
+import {
+    badRequest,
+    notImplemented,
+    openStorageRequest,
+    parse,
+    refuse,
+} from './request';
+import { listQuery, objectQuery } from './schemas';
 // endregion
 
 /**
@@ -20,6 +32,27 @@ import { storageAudit } from './audit';
  */
 export const read = createRouter();
 
+// region Responses
+// Local until the panel consumes them; then they move to @sedaia/types.
+/** `GET /roots` */
+interface RootsResponse {
+    roots: StorageGrant[];
+}
+
+/** `GET /list` */
+interface ListResponse {
+    bucket: string;
+    prefix: string;
+    /** The caller's level here, or `null` in a folder that only leads to their grants. */
+    level: StorageLevel | null;
+    /** Child folders, each ending in `/`. */
+    folders: string[];
+    files: { key: string; size: number; etag: string; uploaded: string }[];
+    /** Pass back as `cursor` for the next page; `null` on the last. */
+    cursor: string | null;
+}
+// endregion
+
 // region GET /roots
 /**
  * `GET /roots`: the folders this user can open, from their grants' prefixes.
@@ -32,9 +65,16 @@ export const read = createRouter();
  *
  * Audit: None: it only reads the caller's own grants and can't be refused.
  */
-read.get('/roots', (c) =>
-    c.json<ErrorResponse>({ error: 'Not implemented' }, 501),
-);
+read.get('/roots', async (c) => {
+    const { grants } = await openStorageRequest(c);
+    const roots = [...grants].sort(
+        (a, b) =>
+            a.bucket.localeCompare(b.bucket) ||
+            a.prefix.localeCompare(b.prefix),
+    );
+
+    return c.json<RootsResponse>({ roots });
+});
 // endregion
 
 // region GET /list
@@ -59,13 +99,37 @@ read.get('/roots', (c) =>
  * Audit: `storage.list`, `denied` only (with bucket and prefix).
  */
 read.get('/list', async (c) => {
-    const audit = await storageAudit(c, 'storage.list');
+    // region Request
+    const query = parse(listQuery, c.req.query());
+    if (!query.ok) return badRequest(c, query.message);
+    const { bucket, prefix } = query.data;
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
-    );
+    const { grants } = await openStorageRequest(c);
+    const audit = await storageAudit(c, 'storage.list');
+    // endregion
+
+    // region Access
+    const access = checkAccess(grants, bucket, prefix, 'read');
+    if (!access.ok) {
+        // Only an ancestor of the caller's grants: lead them there without R2
+        const folders = ancestorFolders(grants, bucket, prefix);
+        if (folders.length === 0)
+            return refuse(c, audit, access, { bucket, prefix });
+
+        return c.json<ListResponse>({
+            bucket,
+            prefix,
+            level: null,
+            folders,
+            files: [],
+            cursor: null,
+        });
+    }
+    // endregion
+
+    // TODO: list ASSETS_BUCKET with { prefix, delimiter: '/', cursor: query.data.cursor },
+    //       and answer its delimitedPrefixes, objects and next cursor with access.level
+    return notImplemented(c);
 });
 // endregion
 
@@ -83,12 +147,22 @@ read.get('/list', async (c) => {
  * Audit: `storage.view`, `denied` only (with bucket and key).
  */
 read.get('/object', async (c) => {
-    const audit = await storageAudit(c, 'storage.view');
+    // region Request
+    const query = parse(objectQuery, c.req.query());
+    if (!query.ok) return badRequest(c, query.message);
+    const { bucket, key } = query.data;
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
-    );
+    const { grants } = await openStorageRequest(c);
+    const audit = await storageAudit(c, 'storage.view');
+    // endregion
+
+    // region Access
+    const access = checkAccess(grants, bucket, key, 'read');
+    if (!access.ok) return refuse(c, audit, access, { bucket, key });
+    // endregion
+
+    // TODO: head() the key through ASSETS_BUCKET (404 when missing), and add the
+    //       uploader from its admin.storage_objects row, if any
+    return notImplemented(c);
 });
 // endregion

@@ -1,8 +1,21 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
 import { createRouter } from '~/lib/router.ts';
-import { InvalidAttempt } from '~/v2/admin/lib';
+import { checkAccess } from './access';
 import { storageAudit } from './audit';
+import {
+    badRequest,
+    notFound,
+    notImplemented,
+    openStorageRequest,
+    parse,
+    readJson,
+    refuse,
+    storageBodyLimit,
+    useConfirmation,
+} from './request';
+import { idParam, uploadBody } from './schemas';
+import { getUpload } from './sql';
 // endregion
 
 /**
@@ -31,9 +44,9 @@ export const create = createRouter();
  * Body: `{ key, size, contentType, overwrite }`.
  *
  * Needs: `write` on the key's folder, or `delete` when `overwrite` is true. Overwriting
- * also needs a danger confirmation (`requireDangerConfirmed`): a public file's old copies
- * stay cached, so it's destructive. The guard is conditional on the body, so the
- * handler applies it after reading `overwrite`, not as route middleware.
+ * also needs a danger confirmation (`/auth/check`): a public file's old copies stay
+ * cached, so it's destructive. It depends on the body, so the handler uses it up after
+ * the access check passes, rather than as route middleware.
  *
  * 1. Normalize the key and check access. A key the user can't `read` answers 404.
  * 2. Refuse a key that already exists unless `overwrite`, and a missing one if it is
@@ -53,23 +66,38 @@ export const create = createRouter();
  * key, a refused file type or a quota. A started upload records nothing; `/finish`
  * records the success.
  */
-create.post('/', async (c) => {
-    // A body that isn't a JSON object counts as having no fields; the schema
-    // validation that replaces this rejects it.
-    const body: unknown = await c.req.json().catch(() => null);
-    const { overwrite } = (
-        typeof body === 'object' && body !== null ? body : {}
-    ) as { overwrite?: unknown };
+create.post('/', storageBodyLimit, async (c) => {
+    // region Request
+    const request = await openStorageRequest(c);
+    const body = parse(uploadBody, await readJson(c));
     const audit = await storageAudit(
         c,
-        overwrite === true ? 'storage.overwrite' : 'storage.upload',
+        body.ok && body.data.overwrite ? 'storage.overwrite' : 'storage.upload',
     );
+    if (!body.ok) return badRequest(c, body.message, audit);
+    const { bucket, key, overwrite } = body.data;
+    const target = { bucket, key, size: body.data.size };
+    // endregion
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
+    // region Access
+    const access = checkAccess(
+        request.grants,
+        bucket,
+        key,
+        overwrite ? 'delete' : 'write',
     );
+    if (!access.ok) return refuse(c, audit, access, target);
+
+    if (overwrite) {
+        const unconfirmed = await useConfirmation(c, request, audit, target);
+        if (unconfirmed) return unconfirmed;
+    }
+    // endregion
+
+    // TODO: refuse an existing key unless overwrite (and a missing one if it is),
+    //       check body.data.contentType against the allowlist and any quota, insert
+    //       the admin.storage_uploads row, and sign the PUT URL with aws4fetch
+    return notImplemented(c);
 });
 // endregion
 
@@ -95,12 +123,44 @@ create.post('/', async (c) => {
  * or other user's upload records `storage.upload` `denied`.
  */
 create.post('/:id/finish', async (c) => {
+    // region Request
+    const { session, db, grants } = await openStorageRequest(c);
     const audit = await storageAudit(c, 'storage.upload');
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
+    const params = parse(idParam, c.req.param());
+    if (!params.ok) return notFound(c, audit, { reason: 'unknown_upload' });
+    const { id } = params.data;
+    // endregion
+
+    // region Load Upload
+    // Only the caller's own uploads load, so another user's reads as missing
+    const upload = await getUpload(db, id, session.user_id);
+    if (!upload)
+        return notFound(c, audit, { reason: 'unknown_upload', uploadId: id });
+    if (upload.expired)
+        return notFound(c, audit, { reason: 'upload_expired', uploadId: id });
+
+    // Every entry from here on records what the upload does
+    const finishing = upload.overwrite
+        ? await storageAudit(c, 'storage.overwrite')
+        : audit;
+    const target = { bucket: upload.bucket, key: upload.key, uploadId: id };
+    // endregion
+
+    // region Access
+    // Checked again: the grant may have changed since the upload started
+    const access = checkAccess(
+        grants,
+        upload.bucket,
+        upload.key,
+        upload.overwrite ? 'delete' : 'write',
     );
+    if (!access.ok) return refuse(c, finishing, access, target);
+    // endregion
+
+    // TODO: head() the object and compare it with upload.expected_size and
+    //       upload.content_type; on a match, record it in one transaction with
+    //       finishing.success(); on a mismatch, delete the object and answer 422
+    return notImplemented(c);
 });
 // endregion

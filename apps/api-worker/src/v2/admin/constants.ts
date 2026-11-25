@@ -131,3 +131,22 @@ export const HASH_DELAY_MAX_MS = 250;
  */
 export const DUMMY_PASSWORD_HASH =
     '$scrypt$ln=16,r=8,p=2$IlXcUAYZLtSfuDy0/1tQHg==$/uXbtZ6TF9fSasSQVI9uBseusiUyEtVewpRxN/OW1HjDClNNm024V9c3yecl6Kz3QfnQL3kRMbTUrLvAS/EN8A==';
+
+/**
+ * The R2 bucket behind the `ASSETS_BUCKET` binding, as storage grants name it. Every
+ * file in it is public on `assets.sedaia-designs.org`.
+ */
+export const STORAGE_BUCKET = 'sedaia-web-platform-storage';
+
+/**
+ * Largest request body the storage routes read, in bytes. Their bodies are a few keys
+ * and flags (no file bytes, which go straight to R2); anything bigger is answered 413
+ * before it is parsed.
+ */
+export const STORAGE_BODY_MAX_BYTES = 4 * 1024;
+
+/** Longest R2 object key, in UTF-8 bytes. */
+export const STORAGE_KEY_MAX_BYTES = 1024;
+
+/** Largest file one presigned PUT can upload to R2 (5 GiB, its single-request limit). */
+export const STORAGE_UPLOAD_MAX_BYTES = 5 * 1024 * 1024 * 1024;

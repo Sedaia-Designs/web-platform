@@ -1,8 +1,21 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
 import { createRouter } from '~/lib/router.ts';
-import { storageAudit } from './audit';
 import { InvalidAttempt, requireElevated } from '~/v2/admin/lib';
+import { checkAccess } from './access';
+import { storageAudit } from './audit';
+import {
+    badRequest,
+    notFound,
+    notImplemented,
+    openStorageRequest,
+    parse,
+    readJson,
+    refuse,
+    storageBodyLimit,
+} from './request';
+import { grantBody, grantsQuery, idParam } from './schemas';
+import { getGrant, getStorageUser } from './sql';
 // endregion
 
 /**
@@ -32,13 +45,22 @@ export const grants = createRouter();
  * Audit: `storage.list_grants`, `denied` only (with bucket and prefix).
  */
 grants.get('/', async (c) => {
-    const audit = await storageAudit(c, 'storage.list_grants');
+    // region Request
+    const query = parse(grantsQuery, c.req.query());
+    if (!query.ok) return badRequest(c, query.message);
+    const { bucket, prefix } = query.data;
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
-    );
+    const { grants } = await openStorageRequest(c);
+    const audit = await storageAudit(c, 'storage.list_grants');
+    // endregion
+
+    // region Access
+    const access = checkAccess(grants, bucket, prefix, 'manage');
+    if (!access.ok) return refuse(c, audit, access, { bucket, prefix });
+    // endregion
+
+    // TODO: list the grants on prefix and its subfolders, with grantee and granter
+    return notImplemented(c);
 });
 // endregion
 
@@ -60,14 +82,48 @@ grants.get('/', async (c) => {
  * Audit: `storage.grant`: `success` in the transaction, `failure` for an unknown grantee
  * or an invalid prefix, `denied` for missing `manage` or a level above the caller's.
  */
-grants.put('/', requireElevated(), async (c) => {
+grants.put('/', requireElevated(), storageBodyLimit, async (c) => {
+    // region Request
+    const { db, grants } = await openStorageRequest(c);
     const audit = await storageAudit(c, 'storage.grant');
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
-    );
+    const body = parse(grantBody, await readJson(c));
+    if (!body.ok) return badRequest(c, body.message, audit);
+    const { bucket, prefix, username, level } = body.data;
+    const target = { bucket, prefix, grantee: username, level };
+    // endregion
+
+    // region Access
+    // manage is the highest level, so holding it also covers "no higher than your own"
+    const access = checkAccess(grants, bucket, prefix, 'manage');
+    if (!access.ok) return refuse(c, audit, access, target);
+    // endregion
+
+    // region Load Grantee
+    const grantee = await getStorageUser(db, username);
+    if (!grantee || grantee.disabled) {
+        return audit.fail(
+            'failure',
+            new InvalidAttempt(c, 'Unknown user', 404),
+            {
+                reason: grantee ? 'grantee_disabled' : 'unknown_grantee',
+                ...target,
+            },
+        );
+    }
+    // Root already holds manage on everything; a row would add nothing
+    if (grantee.role === 'root') {
+        return audit.fail(
+            'failure',
+            new InvalidAttempt(c, 'Root already has full access', 400),
+            { reason: 'grantee_is_root', ...target },
+        );
+    }
+    // endregion
+
+    // TODO: upsert the grant for grantee.id with granted_by the caller, and
+    //       audit.success() with the old and new level in the same transaction
+    return notImplemented(c);
 });
 // endregion
 
@@ -86,12 +142,34 @@ grants.put('/', requireElevated(), async (c) => {
  * or a grant the caller can't see.
  */
 grants.delete('/:id', requireElevated(), async (c) => {
+    // region Request
+    const { db, grants } = await openStorageRequest(c);
     const audit = await storageAudit(c, 'storage.revoke');
 
-    return audit.fail(
-        'failure',
-        new InvalidAttempt(c, 'Not implemented', 501),
-        { reason: 'not_implemented' },
-    );
+    const params = parse(idParam, c.req.param());
+    if (!params.ok) return notFound(c, audit, { reason: 'unknown_grant' });
+    const { id } = params.data;
+    // endregion
+
+    // region Load Grant
+    const grant = await getGrant(db, id);
+    if (!grant)
+        return notFound(c, audit, { reason: 'unknown_grant', grantId: id });
+    const target = {
+        grantId: id,
+        bucket: grant.bucket,
+        prefix: grant.prefix,
+        grantee: grant.username,
+        level: grant.level,
+    };
+    // endregion
+
+    // region Access
+    const access = checkAccess(grants, grant.bucket, grant.prefix, 'manage');
+    if (!access.ok) return refuse(c, audit, access, target);
+    // endregion
+
+    // TODO: delete the row and audit.success(target) in one transaction; answer 204
+    return notImplemented(c);
 });
 // endregion
