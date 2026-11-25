@@ -11,6 +11,7 @@ import { returnPath } from '~/session/redirect';
 import SessionTimeout from '~/session/SessionTimeout';
 import { StepUp } from '~/step-up';
 import { activeElevation, formatClock } from '~/session/timing';
+import Breadcrumbs from '~/components/Breadcrumbs';
 import NavShelf from '~/components/NavShelf';
 import { createToolHistory, ToolHistoryContext } from '~/tool-history';
 
@@ -75,7 +76,9 @@ export default function Protected(props: ProtectedProps) {
                             <IconBundle name={'hamburger'} />
                         </button>
                     </div>
-                    <div class={'center'}>{document.title}</div>
+                    <div class={'center'}>
+                        <Breadcrumbs />
+                    </div>
                     <div class={'right'}>
                         <Show when={elevatedUntil()}>
                             {(until) => (

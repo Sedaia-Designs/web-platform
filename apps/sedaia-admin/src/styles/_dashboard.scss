@@ -8,4 +8,10 @@
 :root {
     --surface-color-page-ribbon: var(--color-mauve-800);
     --surface-color-nav-shelf: var(--color-zinc-900);
+
+    // Breadcrumb, styled as a browser address bar on the ribbon
+    --surface-color-address-bar: var(--color-mauve-950);
+    --surface-color-address-bar-hover: var(--color-mauve-900);
+    --border-color-address-bar: var(--color-mauve-700);
+    --text-color-address-bar-muted: var(--color-mauve-300);
 }
