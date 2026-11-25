@@ -41,6 +41,12 @@ declare module "virtual:file-routes" {
       $$route: FileRouteEagerRef<Pick<typeof import("./src/routes/(protected)"), Extract<"route", keyof typeof import("./src/routes/(protected)")>>>;
     },
     {
+      path: "/(protected)/dashboard/*404";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/(protected)/dashboard/[...404]"), Extract<"default", keyof typeof import("./src/routes/(protected)/dashboard/[...404]")>>>;
+      $$route: FileRouteEagerRef<Pick<typeof import("./src/routes/(protected)/dashboard/[...404]"), Extract<"route", keyof typeof import("./src/routes/(protected)/dashboard/[...404]")>>>;
+    },
+    {
       path: "/(protected)/dashboard/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/(protected)/dashboard/index"), Extract<"default", keyof typeof import("./src/routes/(protected)/dashboard/index")>>>;
@@ -106,6 +112,14 @@ declare module "virtual:file-routes" {
           page: true;
           $component: FileRouteLazyRef<Pick<typeof import("./src/routes/(protected)/dashboard/index"), Extract<"default", keyof typeof import("./src/routes/(protected)/dashboard/index")>>>;
           $$route: FileRouteEagerRef<Pick<typeof import("./src/routes/(protected)/dashboard/index"), Extract<"route", keyof typeof import("./src/routes/(protected)/dashboard/index")>>>;
+          children?: undefined;
+        },
+        {
+          path: "/dashboard/*404";
+          id: "/dashboard/*404";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/(protected)/dashboard/[...404]"), Extract<"default", keyof typeof import("./src/routes/(protected)/dashboard/[...404]")>>>;
+          $$route: FileRouteEagerRef<Pick<typeof import("./src/routes/(protected)/dashboard/[...404]"), Extract<"route", keyof typeof import("./src/routes/(protected)/dashboard/[...404]")>>>;
           children?: undefined;
         }
       ];
