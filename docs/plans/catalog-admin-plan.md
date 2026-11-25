@@ -71,7 +71,7 @@ role instead:
 1. **Create the role in the Neon console** (Roles → New role) as
    `sedaia_admin_api`. Neon generates the password, so it never appears in a
    migration or in the repository.
-2. **Apply `019_admin_api_role.sql`**, which grants only what the admin routes
+2. **Apply `020_admin_api_role.sql`**, which grants only what the admin routes
    use:
 
     ```sql
@@ -102,7 +102,7 @@ role instead:
    `permission denied for table …`.
 
 Future migrations that add admin tables must grant on them too; `ALTER DEFAULT
-PRIVILEGES IN SCHEMA admin … GRANT … TO sedaia_admin_api` in `019` covers
+PRIVILEGES IN SCHEMA admin … GRANT … TO sedaia_admin_api` in `020` covers
 tables created later by the same owner. Local dev keeps using its own
 connection from `.env`. The public `HYPERDRIVE` binding stays read-only. Keep the catalog SQL helpers in a
 new `v2/admin/catalog/sql.ts`, next to the routes, and out of the auth-focused
@@ -112,7 +112,7 @@ new `v2/admin/catalog/sql.ts`, next to the routes, and out of the auth-focused
 
 ## 4. Schema changes
 
-One migration, `020_catalog_admin.sql`:
+One migration, `021_catalog_admin.sql`:
 
 - **Row versions for safe edits.** Add `updated_at timestamptz NOT NULL DEFAULT now()`
   to `project_renders`, `sacr_releases`, `sacr_artifacts` and
@@ -256,7 +256,7 @@ Three channels, each a branch with a one-letter version prefix:
   default.
 - **Version** must match `^[RBC][0-9]+\.[0-9]+\.[0-9]+$`, and its prefix must
   match the branch (`R` ↔ `release`, `B` ↔ `beta`, `C` ↔ `canary`). Add the
-  same rule as a CHECK in `020` so the database refuses a mismatch too.
+  same rule as a CHECK in `021` so the database refuses a mismatch too.
 - Build fields: `build_key`, `label`, `notes`, `file_name`. The server builds
   `cdn_path` from the version, matching every existing row:
   `blender/sakura-character-rig/<branch>/<prefix><major>/<x.y.z>/<file_name>`,
@@ -341,10 +341,10 @@ shared elsewhere. Cleaning up R2 stays manual.
 
 Each step is testable with Vitest and with curl against `npx nx dev api-worker`.
 
-1. **Admin database role**: you create `sedaia_admin_api` in Neon, apply `019`,
+1. **Admin database role**: you create `sedaia_admin_api` in Neon, apply `020`,
    and point `HYPERDRIVE_ADMIN` at it. Confirm the existing admin routes still
    work.
-2. **Migration `020`** (`updated_at`, deferrable order constraints, the
+2. **Migration `021`** (`updated_at`, deferrable order constraints, the
    `NOT VALID` render path constraint, the SACR version prefix check). You apply
    it to Neon yourself.
 3. **R2 binding, `inspectObject` and the cache purge helper**, with tests for
