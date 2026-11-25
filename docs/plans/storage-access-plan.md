@@ -307,11 +307,13 @@ Each step ends in a commit, with tests. Progress is marked on each step.
    `wrangler.jsonc` yet.
 2. `access.ts`: key normalization, `resolveGrants`, effective level, with unit
    tests for prefix edge cases (`users/al/` vs `users/alice/`, `..`, Unicode).
-   **Not started.**
+   **Done (2026-11-25)**, with `access.test.ts`.
 3. Read routes: `/roots`, `/list`, `/object`.
    **Scaffolded (2026-11-25):** the routes exist in `v2/admin/storage/` and are
-   mounted, each answering `501` with its spec in its JSDoc and its audit
-   entry set up (`storage/audit.ts`).
+   mounted. Each one validates its request, checks access, sets up its audit
+   entry and looks up any user or row it names (`request.ts`, `sql.ts`), then
+   answers `501` where its R2 or database work starts. `/roots` is done, and so
+   is the ancestor-folder case of `/list`.
 4. Grant routes, and a home folder grant on user creation.
    **Routes scaffolded (2026-11-25)**, as in step 3, with `requireElevated()` on
    `PUT` and `DELETE`. The home folder grant waits on user creation.
