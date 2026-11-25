@@ -3,6 +3,8 @@
 @use 'shared';
 
 // Routes
+@use 'dashboard/index';
+@use 'dashboard/layout';
 
 // Components
 @use 'session';

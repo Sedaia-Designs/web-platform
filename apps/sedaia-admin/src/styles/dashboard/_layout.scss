@@ -1,0 +1,7 @@
+@use '@sedaia/ui/styles/mixins';
+
+div.navbar {
+  background-color: var(--surface-color-1);
+  height: 3rem;
+  align-content: center;
+}
