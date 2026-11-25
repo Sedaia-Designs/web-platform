@@ -2,6 +2,7 @@ import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
 import { revalidate, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, onSettled, Show } from 'solid-js';
+import { IconBundle } from '@sedaia/icons/solid';
 import { isUnauthorized, postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
 import { postSessionMessage } from '~/session/channel';
@@ -61,8 +62,13 @@ export default function Protected(props: ProtectedProps) {
                         </span>
                     )}
                 </Show>
-                <button type={'button'} onClick={signOut}>
-                    Sign out
+                <button
+                    type={'button'}
+                    onClick={signOut}
+                    aria-label={'Sign out'}
+                    title={'Sign out'}
+                >
+                    <IconBundle name={'sign-out'} />
                 </button>
             </div>
             <StepUp>{props.children}</StepUp>
