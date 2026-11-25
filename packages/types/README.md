@@ -4,11 +4,11 @@ Shared TypeScript types for the Sedaia apps and packages. The package is types-o
 
 Types are grouped into categories by where they live, and each category is its own entry point. There is no root export, so every import names its category, and two categories can each have a type with the same name.
 
-| Import path                       | Contents                                         |
-| --------------------------------- | ------------------------------------------------ |
-| `@sedaia/types/database`          | Postgres rows, inserts and enums                 |
-| `@sedaia/types/api/v1/responses`  | Response bodies of the v1 API                    |
-| `@sedaia/types/api/v2/responses`  | Response bodies of the v2 API                    |
+| Import path                      | Contents                         |
+| -------------------------------- | -------------------------------- |
+| `@sedaia/types/database`         | Postgres rows, inserts and enums |
+| `@sedaia/types/api/v1/responses` | Response bodies of the v1 API    |
+| `@sedaia/types/api/v2/responses` | Response bodies of the v2 API    |
 
 Each API version has its own category, so a type from one version is never reused by another, even when the shapes match. The v1 types mirror the API worker's zod schemas; `apps/api-worker/src/v1/schemas.test.ts` fails the typecheck when they drift apart.
 

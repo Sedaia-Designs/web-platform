@@ -1,7 +1,7 @@
 import { defineFileRoute } from '@solidjs/router/fs';
 import { JSX } from '@solidjs/web';
 import { revalidate, useLocation, useNavigate } from '@solidjs/router';
-import {createMemo, createSignal, onSettled, Show} from 'solid-js';
+import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { isUnauthorized, postLogout, requireUser } from '~/api';
 import { paths } from '~/router';

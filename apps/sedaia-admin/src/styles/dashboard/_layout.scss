@@ -1,68 +1,68 @@
 @use '@sedaia/ui/styles/mixins';
 
 main.route-container {
-  nav {
-    aside.navigation-shelf {
-      transform: translateX(-100%);
-      background-color: var(--surface-color-nav-shelf);
-      width: 20rem;
-      text-align: left;
-      padding-top: 1rem;
-      padding-inline: 1rem;
-      position: absolute;
-      display: block;
-      bottom: 0;
-      left: 0;
-      top: 3rem;
-      box-shadow: 5px 0 10px black;
-      z-index: 998;
+    nav {
+        aside.navigation-shelf {
+            transform: translateX(-100%);
+            background-color: var(--surface-color-nav-shelf);
+            width: 20rem;
+            text-align: left;
+            padding-top: 1rem;
+            padding-inline: 1rem;
+            position: absolute;
+            display: block;
+            bottom: 0;
+            left: 0;
+            top: 3rem;
+            box-shadow: 5px 0 10px black;
+            z-index: 998;
+        }
     }
-  }
-  nav[data-expanded] aside.navigation-shelf {
-    transform: translateX(0);
-  }
+    nav[data-expanded] aside.navigation-shelf {
+        transform: translateX(0);
+    }
 }
 
 div.page-ribbon {
-  background-color: var(--surface-color-page-ribbon);
-  z-index: 999;
-  position: relative;
-  height: 3rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  align-content: center;
-  color: var(--color-text-0);
+    background-color: var(--surface-color-page-ribbon);
+    z-index: 999;
+    position: relative;
+    height: 3rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-content: center;
+    color: var(--color-text-0);
 
-  .left {
-    text-align: left;
-    button {
-      background-color: transparent;
-      border: none;
-      color: inherit;
-      padding: 0 0 0 1rem;
-      cursor: pointer;
+    .left {
+        text-align: left;
+        button {
+            background-color: transparent;
+            border: none;
+            color: inherit;
+            padding: 0 0 0 1rem;
+            cursor: pointer;
 
-      .icon {
-        transform: scale(150%) translateY(1px);
-      }
+            .icon {
+                transform: scale(150%) translateY(1px);
+            }
+        }
     }
-  }
 
-  .right {
-    text-align: right;
-    padding-right: 1rem;
+    .right {
+        text-align: right;
+        padding-right: 1rem;
 
-    button.sign-out {
-      background-color: transparent;
-      border: none;
-      color: inherit;
-      padding-left: .5rem;
-      transform: translateY(1px);
+        button.sign-out {
+            background-color: transparent;
+            border: none;
+            color: inherit;
+            padding-left: 0.5rem;
+            transform: translateY(1px);
 
-      &:hover {
-        cursor: pointer;
-        color: red;
-      }
+            &:hover {
+                cursor: pointer;
+                color: red;
+            }
+        }
     }
-  }
 }
