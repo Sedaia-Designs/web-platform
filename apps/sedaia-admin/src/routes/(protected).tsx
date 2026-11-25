@@ -10,6 +10,7 @@ import { returnPath } from '~/session/redirect';
 import SessionTimeout from '~/session/SessionTimeout';
 import { StepUp } from '~/step-up';
 import { activeElevation, formatClock } from '~/session/timing';
+import '../styles/dashboard.scss';
 
 export const route = defineFileRoute('/', {
     // pattern only types params; the real path comes from the file

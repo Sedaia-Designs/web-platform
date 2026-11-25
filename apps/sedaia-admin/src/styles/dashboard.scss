@@ -1,0 +1,8 @@
+// basic's App.css, expressed as Sass: variables for the palette, nesting
+// for scope. Vite compiles it because the file ends in .scss — no config.
+@use 'shared';
+
+// Routes
+
+// Components
+@use 'session';
