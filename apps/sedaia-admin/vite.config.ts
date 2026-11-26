@@ -1,4 +1,3 @@
-import { fileRoutes } from 'filesystem-routing/vite';
 import { defineConfig } from 'vitest/config';
 import solid from '@solidjs/vite-plugin';
 import { fileURLToPath } from 'node:url';
@@ -8,10 +7,8 @@ export default defineConfig({
     // the entries around src/App.tsx (wrapped in src/Document.tsx) and `vite build`
     // prerenders the shell into a purely static dist/client.
     plugins: [
-        // `extensions` makes @solidjs/vite-plugin also compile the `?pick=` route
-        // modules the fileRoutes plugin emits (their ids end in a query string).
-        solid({ start: true, extensions: ['.jsx', '.tsx'], diagnostics: true }), // add `ssr: true` for streaming SSR
-        fileRoutes({ types: true }),
+        // Routes are defined statically in src/router.ts
+        solid({ start: true, diagnostics: true }), // add `ssr: true` for streaming SSR
     ],
     resolve: {
         alias: {

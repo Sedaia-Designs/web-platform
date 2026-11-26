@@ -1,11 +1,56 @@
-import { pageRoutes } from 'virtual:file-routes';
 import { createRouter, intentPreload } from '@solidjs/router';
-import { fileRoutes } from '@solidjs/router/fs';
+import { httpStatus } from '@solidjs/web';
+import { lazy } from 'solid-js';
+import { requireUser } from '~/api';
+import { returnPath } from '~/session/redirect';
 
-// Link preloading is opt-in. intentPreload() warms a link's code and runs
-// its preload when the pointer rests on it (or on focus/touch).
+// The whole route tree. Pages and layouts load on demand through lazy(); preload and info stay
+// here, so the tree can be read in one place without loading any page.
+//
+// Keep every panel page, and the panel's 404, under /dashboard: the Protected layout's preload
+// checks the session before anything under it loads. See "Not-found pages" in the README.
 export const Router = createRouter({
-    routes: fileRoutes(pageRoutes),
+    routes: [
+        // No page of its own: sends signed-in users to the dashboard and everyone else to login
+        { path: '/', component: lazy(() => import('./pages/Index')) },
+        { path: '/login', component: lazy(() => import('./pages/Login')) },
+        {
+            path: '/dashboard',
+            component: lazy(() => import('./layouts/Protected')),
+            // Starts the session check before the layout renders, or on link hover. Without a
+            // session, requireUser redirects to /login?redirect=<path>
+            preload: ({ location }) => requireUser(returnPath(location)),
+            // Every page under /dashboard gets a "Dashboard" crumb; the home page's replaces it
+            info: { breadcrumb: 'Dashboard' },
+            children: [
+                {
+                    path: '/',
+                    component: lazy(() => import('./pages/dashboard/Home')),
+                    info: { breadcrumb: 'Dashboard' },
+                },
+                {
+                    path: '/renders',
+                    component: lazy(() => import('./pages/dashboard/Renders')),
+                    info: { breadcrumb: 'Renders' },
+                },
+                {
+                    path: '*404',
+                    component: lazy(() => import('./pages/dashboard/NotFound')),
+                    info: { breadcrumb: 'Not Found' },
+                    // A no-op in the browser; sets the status under SSR
+                    preload: () => httpStatus(404),
+                },
+            ],
+        },
+        // Paths outside /dashboard. Keep it generic: nothing that says this is an admin panel
+        {
+            path: '*404',
+            component: lazy(() => import('./pages/NotFound')),
+            preload: () => httpStatus(404),
+        },
+    ],
+    // Link preloading is opt-in. intentPreload() warms a link's code and runs
+    // its preload when the pointer rests on it (or on focus/touch).
     preloadLinks: intentPreload(),
 });
 

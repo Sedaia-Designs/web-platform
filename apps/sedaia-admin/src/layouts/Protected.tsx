@@ -1,6 +1,9 @@
-import { defineFileRoute } from '@solidjs/router/fs';
-import { JSX } from '@solidjs/web';
-import { revalidate, useLocation, useNavigate } from '@solidjs/router';
+import {
+    revalidate,
+    type RouteSectionProps,
+    useLocation,
+    useNavigate,
+} from '@solidjs/router';
 import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { isUnauthorized, postLogout, requireUser } from '~/api';
@@ -15,18 +18,11 @@ import Breadcrumbs from '~/components/Breadcrumbs';
 import NavShelf from '~/components/NavShelf';
 import { createToolHistory, ToolHistoryContext } from '~/tool-history';
 
-export const route = defineFileRoute('/', {
-    // pattern only types params; the real path comes from the file
-    // Starts the session check before the layout renders, or on link hover
-    preload: ({ location }) => requireUser(returnPath(location)),
-});
-
-interface ProtectedProps {
-    children: JSX.Element;
-}
-
-/** Every page in this group needs a signed-in session; without one, requireUser redirects to login. */
-export default function Protected(props: ProtectedProps) {
+/**
+ * The layout of every page under /dashboard. Each needs a signed-in session; without one,
+ * requireUser redirects to login. Its route in router.ts starts the same check in `preload`.
+ */
+export default function Protected(props: RouteSectionProps) {
     const navigate = useNavigate();
     const location = useLocation();
     const user = createMemo(() => requireUser(returnPath(location)));
