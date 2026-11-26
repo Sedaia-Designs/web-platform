@@ -3,7 +3,7 @@
 // @solidjs/router's `A`. The `.link` and `.button` looks live in ../styles/app.scss.
 import type { JSX } from '@solidjs/web';
 import { omit } from 'solid-js';
-import { anchorTargetRel } from '../href.ts';
+import { anchorTargetRel } from '../href.js';
 
 export type AnchorProps = JSX.AnchorHTMLAttributes<HTMLAnchorElement> & {
     href: string;
