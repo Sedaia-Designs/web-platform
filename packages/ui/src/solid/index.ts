@@ -1,4 +1,4 @@
 // SolidJS 2 components for the admin panel (apps/sedaia-admin). Framework-neutral helpers are
 // exported from `@sedaia/ui`.
 
-export { Anchor, type AnchorProps } from './anchor.tsx';
+export { Anchor, type AnchorProps } from './anchor';
