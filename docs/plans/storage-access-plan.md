@@ -262,7 +262,8 @@ Dev values go in `.env.example`, as with `COOKIE_SECRET`.
 
 ## 9. Admin panel
 
-New pages under `(protected)` in `apps/sedaia-admin` (SolidJS 2):
+New pages under `/dashboard` (the `Protected` layout's route in `src/router.ts`) in
+`apps/sedaia-admin` (SolidJS 2):
 
 - **Files.** A folder browser rooted at `/roots`, with breadcrumbs, upload
   (drag and drop, with progress from the PUT), file details, move and delete.

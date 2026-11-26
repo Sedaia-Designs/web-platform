@@ -12,7 +12,7 @@ below), which needs new worker routes first.
 - `src/api/session`: `getSession`, `postKeepalive`, and the `requireUser` query, which
   redirects to `/login?redirect=<path>` on a 401.
 - `src/api/logout.ts`: `postLogout`.
-- `(protected).tsx`: guarded by `requireUser` (in its `preload` and a `createMemo`), shows
+- `layouts/Protected.tsx`: guarded by `requireUser` (in its `preload` and a `createMemo`), shows
   `displayName`, and signs out through the API.
 
 **Worker routes the client doesn't call yet:**
@@ -27,7 +27,7 @@ below), which needs new worker routes first.
 | `POST /v2/admin/auth/elevate/verify`  | `{ credential }` → `ElevateResponse` (`elevatedUntil`)     |
 
 **Test stubs to remove:** the login page still sets the `authenticated` and `username`
-cookies, and `routes/index.tsx` still reads `authenticated` to pick between the dashboard
+cookies, and `pages/Index.tsx` still reads `authenticated` to pick between the dashboard
 and the login page.
 
 ## Phase 1: Finish the sign-in flow
@@ -54,11 +54,11 @@ Each step ends in a commit.
     - Login page `enroll-passkey` step: explain what is about to happen. Start it from a
       button, because Safari only opens the prompt after a user gesture.
 4. **Remove the test cookies.**
-    - `routes/index.tsx`: decide with `getSession()` (a 401 goes to login, success goes to
+    - `pages/Index.tsx`: decide with `getSession()` (a 401 goes to login, success goes to
       the dashboard).
     - Login page: stop setting the cookies. If a session already exists, send the user
       straight to the redirect target.
-    - `(protected).tsx`: drop the `invalidateCookie` calls.
+    - `layouts/Protected.tsx`: drop the `invalidateCookie` calls.
 5. **Sign-in and sign-out invalidate the session query.** Call `revalidate(requireUser.key)`
    after a successful sign-in and after sign-out, so the 5-second query cache can't serve
    a stale session.
@@ -68,7 +68,7 @@ Each step ends in a commit.
 From section 7 of the auth plan. The server enforces the timeout; the client only shows
 it and keeps an active session alive.
 
-1. **Session context.** `(protected).tsx` provides `SessionResponse` plus the latest
+1. **Session context.** `layouts/Protected.tsx` provides `SessionResponse` plus the latest
    `idleExpiresAt` through a context (`src/session/context.ts`). `postKeepalive` and
    elevation update the deadlines without refetching the whole session.
 2. **Activity tracking.** Listen for `pointerdown` and `keydown` on `document`, ignore
