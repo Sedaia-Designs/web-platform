@@ -5,6 +5,7 @@
 // Routes
 @use 'dashboard/index';
 @use 'dashboard/not-found';
+@use 'dashboard/renders';
 
 // Specific styles for this route in particular
 :root {
