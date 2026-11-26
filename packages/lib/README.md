@@ -1,4 +1,4 @@
-# Cookies
+# Lib
 
 Browser cookie helpers shared by the Sedaia sites. The package has no runtime dependencies and is imported from source, so it needs no build step. It reads and writes `document.cookie`, so call it only in the browser, not during server-side rendering.
 
@@ -10,7 +10,7 @@ Browser cookie helpers shared by the Sedaia sites. The package has no runtime de
 The `Cookie` and `CookieOptions` types are exported too.
 
 ```ts
-import { createCookie, readCookie, invalidateCookie } from '@sedaia/cookies';
+import { createCookie, readCookie, invalidateCookie } from '@sedaia/lib';
 
 createCookie({
     name: 'theme',
@@ -23,8 +23,8 @@ invalidateCookie('theme');
 
 Cookies set from JavaScript can't be `HttpOnly`, so any script on the page can read them. Use these helpers for preferences and other non-sensitive values; session tokens should be set by the server with a `Set-Cookie` header.
 
-To use it in an app, add `"@sedaia/cookies": "workspace:*"` to the app's dependencies, run `pnpm install`, and import from `@sedaia/cookies`.
+To use it in an app, add `"@sedaia/lib": "workspace:*"` to the app's dependencies, run `pnpm install`, and import from `@sedaia/lib`.
 
 ## Tests
 
-Run `npx nx run @sedaia/cookies:test`.
+Run `npx nx run @sedaia/lib:test`.

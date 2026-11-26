@@ -2,9 +2,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig(() => ({
     root: import.meta.dirname,
-    cacheDir: '../../node_modules/.vite/packages/cookies',
+    cacheDir: '../../node_modules/.vite/packages/lib',
     test: {
-        name: '@sedaia/cookies',
+        name: '@sedaia/lib',
         watch: false,
         globals: true,
         environment: 'jsdom',

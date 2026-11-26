@@ -7,7 +7,7 @@
             "path": "./packages/api"
         },
         {
-            "path": "./packages/cookies"
+            "path": "./packages/lib"
         },
         {
             "path": "./packages/icons"

@@ -28,7 +28,7 @@
     },
     "dependencies": {
         "@sedaia/api": "workspace:*",
-        "@sedaia/cookies": "workspace:*",
+        "@sedaia/lib": "workspace:*",
         "@sedaia/icons": "workspace:*",
         "@sedaia/types": "workspace:*",
         "@sedaia/ui": "workspace:*",
