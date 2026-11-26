@@ -23,7 +23,7 @@ export class Time {
     }
 
     private convert(outputUnit: TimeUnit) {
-        let newValue = this.value
+        let newValue = this.value;
         for (let i = outputUnit; i < this.unit; i++)
             newValue *= this.modifiers[i];
         for (let i = this.unit; i < outputUnit; i++)
