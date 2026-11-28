@@ -183,7 +183,7 @@ export async function uploadRenderVariant(
     onProgress?: UploadProgress,
 ): Promise<void> {
     await upload(
-        `${renderImageRoute(id)}/${variant}`,
+        stagedVariantUrl(id, variant),
         webp,
         `Could not upload the ${variant}`,
         onProgress,
@@ -279,6 +279,14 @@ export function renderImageUrl(render: RenderResponse): string {
 /** GET and PUT /v2/admin/renders/{id}/image. */
 function renderImageRoute(id: string): string {
     return adminRoute(`/renders/${encodeURIComponent(id)}/image`);
+}
+
+/**
+ * GET /v2/admin/renders/{id}/image/{variant} — an unpublished render's staged preview or
+ * thumbnail. Once it's published, its variants are on the CDN beside its image instead.
+ */
+export function stagedVariantUrl(id: string, variant: VariantName): string {
+    return `${renderImageRoute(id)}/${variant}`;
 }
 
 /**

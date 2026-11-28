@@ -8,6 +8,7 @@ import {
     listRenders,
     listRenderTags,
     renderErrorMessage,
+    stagedVariantUrl,
 } from '~/api';
 import { toggleDialog } from '~/dialog';
 import { isStepUpCancelled, StepUpContext } from '~/step-up';
@@ -83,18 +84,23 @@ export default function RenderListItem(props: RenderListItemProps) {
         }
     }
 
+    const unpublished = data.publishDate == null;
+
     return (
-        <div class={'render-list-item'}>
+        <div
+            class={'render-list-item'}
+            data-unfinished={unpublished}
+        >
             <div class={'image-container'}>
                 {/* Unpublished renders have no base path: their files are still in staging */}
-                <Show when={data.basePath}>
-                    {(basePath) => (
-                        <img
-                            src={`/creations${basePath()}thumbnail.webp`}
-                            alt={data.imageAlt ?? data.displayName}
-                        />
-                    )}
-                </Show>
+                <img
+                    src={
+                        data.basePath === null
+                            ? stagedVariantUrl(data.id, 'thumbnail')
+                            : `/creations${data.basePath}thumbnail.webp`
+                    }
+                    alt={data.imageAlt ?? data.displayName}
+                />
             </div>
             <div class={'title'}>{data.displayName}</div>
             <div class={'tags'}>
