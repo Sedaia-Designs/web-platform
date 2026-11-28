@@ -18,15 +18,25 @@ import {
     RENDER_IMAGE_TYPES,
     renderImageUrl,
     uploadRenderImage,
+    uploadRenderVariant,
     type RenderCreate,
     type RenderEdit,
+    type UploadProgress,
 } from '~/api';
+import ProgressBar from '~/components/progress-bar';
 import TagPicker from '~/components/renders/tag-picker';
+import {
+    makeVariants,
+    type Progress,
+    type VariantJob,
+} from '~/images/make-variants';
+import { VARIANT_NAMES } from '~/images/variants';
 import { toggleDialog } from '~/dialog';
 
 /**
  * The render editor. /edit/:id edits that render; /create, which has no id, starts a new one with
- * the same layout, plus a picker for its one image.
+ * the same layout, plus a picker for its one image. Picking it starts making its preview and
+ * thumbnail in the browser; saving uploads all three.
  */
 export default function ModifyRender(props: RouteSectionProps) {
     return (
@@ -96,8 +106,15 @@ function RenderEditor(props: { render?: RenderResponse }) {
     // retries the upload, rather than adding a second render
     const [created, setCreated] = createSignal<RenderResponse>();
     let previewUrl: string | undefined;
+    // Making the picked image's preview and thumbnail, from the pick until they're ready
+    let variantJob: VariantJob | undefined;
+    const [variantProgress, setVariantProgress] = createSignal<Progress>();
+    const [variantsReady, setVariantsReady] = createSignal(false);
+    // Sending a new render's files, while a save does
+    const [uploadProgress, setUploadProgress] = createSignal<Progress>();
     onSettled(() => () => {
         if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
+        variantJob?.cancel();
     });
 
     const navigate = useNavigate();
@@ -108,8 +125,9 @@ function RenderEditor(props: { render?: RenderResponse }) {
     };
 
     /**
-     * Reads the picked file's size and shows it in the preview. A type renders can't have, or a
-     * file the browser can't decode, is refused with a message.
+     * Reads the picked file's size, shows it in the preview, and starts making its preview and
+     * thumbnail. A type renders can't have, or a file the browser can't decode, is refused with
+     * a message.
      */
     async function pickImage(e: Event & { currentTarget: HTMLInputElement }) {
         const input = e.currentTarget;
@@ -138,6 +156,20 @@ function RenderEditor(props: { render?: RenderResponse }) {
         if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
         previewUrl = URL.createObjectURL(file);
         setImage({ file, contentType, ...size, url: previewUrl });
+
+        variantJob?.cancel();
+        setVariantsReady(false);
+        setVariantProgress({ label: 'Starting', fraction: 0 });
+        const job = makeVariants(file, setVariantProgress);
+        variantJob = job;
+        job.result.then(
+            () => {
+                if (variantJob === job) setVariantsReady(true);
+            },
+            (cause: unknown) => {
+                if (variantJob === job) refuseImage(input, errorMessage(cause));
+            },
+        );
     }
 
     /** Clears a refused pick, so the form can't be sent with it. */
@@ -145,6 +177,10 @@ function RenderEditor(props: { render?: RenderResponse }) {
         input.value = '';
         setImage(undefined);
         setImageError(message);
+        variantJob?.cancel();
+        variantJob = undefined;
+        setVariantProgress(undefined);
+        setVariantsReady(false);
     }
 
     /**
@@ -161,7 +197,12 @@ function RenderEditor(props: { render?: RenderResponse }) {
         }
 
         const picked = image();
-        if (picked === undefined) throw new Error('Choose an image first.');
+        const job = variantJob;
+        if (picked === undefined || job === undefined) {
+            throw new Error('Choose an image first.');
+        }
+        // Waited for before anything is saved, so a render isn't added without them
+        const variants = await job.result;
 
         let render = created();
         if (render === undefined) {
@@ -193,13 +234,46 @@ function RenderEditor(props: { render?: RenderResponse }) {
         }
         setCreated(render);
 
+        const id = render.id;
+        const uploads: {
+            label: string;
+            file: Blob;
+            send: (onProgress: UploadProgress) => Promise<void>;
+        }[] = [
+            {
+                label: 'Uploading the image',
+                file: picked.file,
+                send: (onProgress) =>
+                    uploadRenderImage(id, picked.file, onProgress),
+            },
+            ...VARIANT_NAMES.map((name) => ({
+                label: `Uploading the ${name}`,
+                file: variants[name],
+                send: (onProgress: UploadProgress) =>
+                    uploadRenderVariant(id, name, variants[name], onProgress),
+            })),
+        ];
+        // One bar for all three, filled by bytes sent
+        const total = uploads.reduce((sum, upload) => sum + upload.file.size, 0);
+        let sent = 0;
         try {
-            await uploadRenderImage(render.id, picked.file);
+            for (const upload of uploads) {
+                setUploadProgress({ label: upload.label, fraction: sent / total });
+                await upload.send((bytes) =>
+                    setUploadProgress({
+                        label: upload.label,
+                        fraction: (sent + bytes) / total,
+                    }),
+                );
+                sent += upload.file.size;
+            }
         } catch (cause) {
             throw new Error(
-                `The render was saved, but its image didn't upload: ${errorMessage(cause)} Save again to retry the upload.`,
+                `The render was saved, but its images didn't upload: ${errorMessage(cause)} Save again to retry the upload.`,
                 { cause },
             );
+        } finally {
+            setUploadProgress(undefined);
         }
         return render;
     }
@@ -376,6 +450,8 @@ function RenderEditor(props: { render?: RenderResponse }) {
                                     type={'file'}
                                     accept={RENDER_IMAGE_TYPES.join(',')}
                                     required
+                                    // Holds still while a save is using the picked image
+                                    disabled={save.pending()}
                                     aria-describedby={'image-error'}
                                     onChange={pickImage}
                                 />
@@ -387,6 +463,15 @@ function RenderEditor(props: { render?: RenderResponse }) {
                                     )}
                                 </Show>
                             </div>
+                            <Show when={variantProgress()}>
+                                {(progress) => (
+                                    <ProgressBar
+                                        id={'variant-progress'}
+                                        progress={progress()}
+                                        active={!variantsReady()}
+                                    />
+                                )}
+                            </Show>
                             <Show when={imageError()}>
                                 {(message) => (
                                     <p
@@ -600,6 +685,16 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         <p class={'form-error'} role={'alert'}>
                             {message()}
                         </p>
+                    )}
+                </Show>
+
+                <Show when={uploadProgress()}>
+                    {(progress) => (
+                        <ProgressBar
+                            id={'upload-progress'}
+                            progress={progress()}
+                            active={true}
+                        />
                     )}
                 </Show>
 
