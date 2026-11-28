@@ -1,5 +1,5 @@
 import { query } from '@solidjs/router';
-import { ApiError, fetchJson } from '@sedaia/api';
+import { ApiError, errorMessage, fetchJson, request } from '@sedaia/api';
 import type {
     ErrorResponse,
     RenderResponse,
@@ -94,11 +94,43 @@ export async function patchRender(
             ),
         );
     } catch (error) {
-        const body = (error as ApiError | undefined)?.body as
-            Partial<ErrorResponse> | undefined;
-        if (error instanceof ApiError && typeof body?.error === 'string') {
-            throw new Error(body.error, { cause: error });
-        }
+        const message = apiRefusal(error);
+        if (message !== undefined) throw new Error(message, { cause: error });
         throw error;
     }
+}
+
+/**
+ * DELETE /v2/admin/renders/{id} — deletes a render, after the user typed its slug to confirm.
+ * Its failure is left as the `ApiError`, so a step-up wrapper can read a 403 and retry: wrap it
+ * in `withConfirmation`, since the API asks for a password confirmation first.
+ *
+ * @throws {ApiError} 403 `'Confirmation required'` without a password confirmation, 400 when
+ *     `slug` isn't the render's, or 404 when no render has that id.
+ */
+export async function deleteRender(id: string, slug: string): Promise<void> {
+    await guardSession(
+        request(
+            adminRoute(`/renders/${encodeURIComponent(id)}`),
+            'Could not delete the render',
+            {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slug }),
+                cache: 'no-store',
+            },
+        ),
+    );
+}
+
+/** The message to show for a failed render call: the API's own when it gave one. */
+export function renderErrorMessage(error: unknown): string {
+    return apiRefusal(error) ?? errorMessage(error);
+}
+
+/** The `error` an `ApiError`'s body carries, which can be shown as-is, or `undefined`. */
+function apiRefusal(error: unknown): string | undefined {
+    if (!(error instanceof ApiError)) return undefined;
+    const body = error.body as Partial<ErrorResponse> | undefined;
+    return typeof body?.error === 'string' ? body.error : undefined;
 }

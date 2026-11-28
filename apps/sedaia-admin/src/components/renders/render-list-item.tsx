@@ -1,7 +1,16 @@
-import { useNavigate } from '@solidjs/router';
+import { revalidate, useNavigate } from '@solidjs/router';
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { IconBundle } from '@sedaia/icons/solid';
-import { createUniqueId, For, Show } from 'solid-js';
+import { createSignal, createUniqueId, For, Show, useContext } from 'solid-js';
+import {
+    deleteRender,
+    getRender,
+    listRenders,
+    listRenderTags,
+    renderErrorMessage,
+} from '~/api';
+import { toggleDialog } from '~/dialog';
+import { isStepUpCancelled, StepUpContext } from '~/step-up';
 
 interface RenderListItemProps {
     data: RenderResponse;
@@ -27,8 +36,52 @@ export default function RenderListItem(props: RenderListItemProps) {
                     `/dashboard/renders/edit/${encodeURIComponent(data.id)}`,
                 ),
         },
-        { label: 'Delete', action: () => {}, danger: true },
+        { label: 'Delete', action: openDelete, danger: true },
     ];
+
+    // Deleting asks for the render's slug here, then the API asks for a password confirmation,
+    // which the step-up dialog collects before the delete is retried
+    const stepUp = useContext(StepUpContext);
+    if (stepUp === undefined) {
+        throw new Error('RenderListItem needs the StepUp provider');
+    }
+    let deleteDialog!: HTMLDialogElement;
+    const deleteTitleId = `render-delete-title-${createUniqueId()}`;
+    const [typedSlug, setTypedSlug] = createSignal('');
+    const [deleteError, setDeleteError] = createSignal<string>();
+    const [deleting, setDeleting] = createSignal(false);
+    const slugMatches = () => typedSlug().trim() === data.slug;
+
+    function openDelete() {
+        setTypedSlug('');
+        setDeleteError(undefined);
+        toggleDialog(deleteDialog, true);
+    }
+
+    async function onDeleteSubmit(event: SubmitEvent) {
+        event.preventDefault();
+        const slug = typedSlug().trim();
+        if (slug !== data.slug || deleting()) return;
+
+        setDeleting(true);
+        setDeleteError(undefined);
+        try {
+            await stepUp!.withConfirmation(() => deleteRender(data.id, slug));
+            toggleDialog(deleteDialog, false);
+            revalidate([
+                listRenders.key,
+                listRenderTags.key,
+                getRender.keyFor(data.id),
+            ]);
+        } catch (error) {
+            // Cancelling the password dialog leaves this one open, to try again or cancel
+            if (!isStepUpCancelled(error)) {
+                setDeleteError(renderErrorMessage(error));
+            }
+        } finally {
+            setDeleting(false);
+        }
+    }
 
     return (
         <div class={'render-list-item'}>
@@ -100,6 +153,51 @@ export default function RenderListItem(props: RenderListItemProps) {
                         )}
                     </For>
                 </div>
+                <dialog
+                    ref={(el) => (deleteDialog = el)}
+                    class={'session-dialog step-up-dialog delete-render-dialog'}
+                    aria-labelledby={deleteTitleId}
+                >
+                    <h2 id={deleteTitleId}>Delete {data.displayName}?</h2>
+                    <p>
+                        This removes the render from the catalog and can't be
+                        undone. Type <code>{data.slug}</code> to confirm.
+                    </p>
+                    <form onSubmit={onDeleteSubmit}>
+                        <input
+                            type={'text'}
+                            name={'slug'}
+                            value={typedSlug()}
+                            onInput={(e) => setTypedSlug(e.currentTarget.value)}
+                            aria-label={'Render slug'}
+                            autocomplete={'off'}
+                            autocapitalize={'off'}
+                            spellcheck={'false'}
+                            required
+                            disabled={deleting()}
+                        />
+                        <p class={'step-up-error'} role={'alert'}>
+                            {deleteError()}
+                        </p>
+                        <div class={'step-up-actions'}>
+                            <button
+                                type={'button'}
+                                onClick={() =>
+                                    toggleDialog(deleteDialog, false)
+                                }
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type={'submit'}
+                                class={'danger'}
+                                disabled={!slugMatches() || deleting()}
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
             </div>
         </div>
     );

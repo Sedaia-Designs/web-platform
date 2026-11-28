@@ -60,3 +60,15 @@ dialog.step-up-dialog {
         gap: 0.5rem;
     }
 }
+
+// The render list's delete confirmation, which reuses the step-up dialog's look
+// (src/components/renders/render-list-item.tsx)
+dialog.delete-render-dialog {
+    code {
+        user-select: all;
+    }
+
+    button.danger:enabled {
+        color: hsl(0 85% 72%);
+    }
+}
