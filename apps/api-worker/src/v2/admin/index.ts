@@ -7,6 +7,7 @@ import { closeAdminDatabase } from '~/v2/admin/lib';
 import { session } from '~/v2/admin/session';
 import { auth } from '~/v2/admin/auth';
 import { storage } from '~/v2/admin/storage';
+import { renders } from '~/v2/admin/renders';
 // endregion
 
 // region Origins, CORS and CSRF
@@ -42,6 +43,7 @@ export const adminCsrf = requireOrigins(adminOrigins);
  * - `/logout`: ends the session
  * - `/auth`: password confirmation and the sudo step-up
  * - `/storage`: R2 file management and per-folder access grants
+ * - `/renders`: the render catalog
  */
 export const admin = createRouter();
 
@@ -54,6 +56,7 @@ admin.route('/session', session);
 admin.route('/logout', logout);
 admin.route('/auth', auth);
 admin.route('/storage', storage);
+admin.route('/renders', renders);
 // endregion
 
 // region Planned Routes
