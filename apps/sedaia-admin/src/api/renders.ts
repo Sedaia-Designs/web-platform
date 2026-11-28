@@ -5,6 +5,22 @@ import { adminRoute } from './routes';
 import { guardSession } from './session';
 
 /**
+ * GET /v2/admin/renders — every render in the catalog, hidden and unpublished ones included:
+ * unpublished first, then newest publish date first.
+ */
+export const listRenders = query(
+    (): Promise<RenderResponse[]> =>
+        guardSession(
+            fetchJson<RenderResponse[]>(
+                adminRoute('/renders'),
+                'Could not load the renders',
+                { cache: 'no-store' },
+            ),
+        ),
+    'listRenders',
+);
+
+/**
  * GET /v2/admin/renders/{id} — one render from the catalog, hidden and unpublished ones
  * included. Cached per id, so a route's preload and its page share one request.
  *

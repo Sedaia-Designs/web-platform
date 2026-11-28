@@ -1,10 +1,11 @@
 import { Title } from '@solidjs/meta';
 import { TimeUnit } from '@sedaia/lib';
 import { createMemo, createSignal, For, merge, Show } from 'solid-js';
-import RenderCatalog from '~/components/render-catalog-testing.json';
+import { listRenders } from '~/api';
 import RenderListItem from '~/components/renders/render-list-item';
 
 export default function Renders() {
+    const renders = createMemo(() => listRenders());
     const [activeTags, setActiveTags] = createSignal<string[]>([]);
     const [searchName, setSearchName] = createSignal<string>('');
 
@@ -87,7 +88,7 @@ export default function Renders() {
                         </tbody>
                     </table>
                 </div>
-                <For each={RenderCatalog}>
+                <For each={renders()}>
                     {(render) => (
                         <Show
                             when={

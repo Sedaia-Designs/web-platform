@@ -1,14 +1,16 @@
-import { RenderCatalogEntry } from '@sedaia/ui';
+import { useNavigate } from '@solidjs/router';
+import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { IconBundle } from '@sedaia/icons/solid';
-import { createUniqueId, For } from 'solid-js';
+import { createUniqueId, For, Show } from 'solid-js';
 
 interface RenderListItemProps {
-    data: RenderCatalogEntry;
+    data: RenderResponse;
     addTag: (tag: string) => void;
 }
 
 export default function RenderListItem(props: RenderListItemProps) {
     const data = props.data;
+    const navigate = useNavigate();
 
     // The menu is a native popover: it opens in the top layer (clear of the row's overflow
     // and masks), and closes on Escape or a click outside. CSS anchors it to its button.
@@ -18,17 +20,28 @@ export default function RenderListItem(props: RenderListItemProps) {
     let menu: HTMLDivElement | undefined;
 
     const options = [
-        { label: 'Edit', action: () => {} },
+        {
+            label: 'Edit',
+            action: () =>
+                navigate(
+                    `/dashboard/renders/edit/${encodeURIComponent(data.id)}`,
+                ),
+        },
         { label: 'Delete', action: () => {}, danger: true },
     ];
 
     return (
         <div class={'render-list-item'}>
             <div class={'image-container'}>
-                <img
-                    src={`/creations${data.basePath}thumbnail.webp`}
-                    alt={data.displayName}
-                />
+                {/* Unpublished renders have no base path: their files are still in staging */}
+                <Show when={data.basePath}>
+                    {(basePath) => (
+                        <img
+                            src={`/creations${basePath()}thumbnail.webp`}
+                            alt={data.imageAlt ?? data.displayName}
+                        />
+                    )}
+                </Show>
             </div>
             <div class={'title'}>{data.displayName}</div>
             <div class={'tags'}>
