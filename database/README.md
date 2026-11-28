@@ -5,20 +5,25 @@ Hyperdrive. Changing rows does not require a site or API deployment.
 
 ## Layout
 
-| Path                | Purpose                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_profiles.sql` creates the admin panel's `admin` schema |
-| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                             |
-| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                            |
-| `pg-client.mjs`     | Minimal `pg` wrapper used by the runner                                                           |
-| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                       |
-| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                   |
+| Path                | Purpose                                                                                      |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin panel and `/v2` renders |
+| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                        |
+| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                       |
+| `pg-client.mjs`     | Minimal `pg` wrapper used by the runner                                                      |
+| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                  |
+| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                              |
 
 `001`–`015` are the files production's ledger records, byte for byte, so their
 checksums match it. Number `003` is retired: `003_split_plugin_artifacts.sql`
 was a one-off upgrade for databases older than production and never entered
 its ledger. Importers, rehearsal records, and the legacy upgrade path were
 removed on 2026-11-17 and remain in Git history.
+
+`016_admin_panel.sql` combines the former `016`–`024`, which never reached
+production, into one file (2026-11-28). A local database that applied those
+files has ledger entries the runner no longer knows; rebuild it with
+`npx nx run database:dev-reset` and `dev-migrate`.
 
 ## How migrations work
 

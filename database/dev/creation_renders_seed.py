@@ -6,7 +6,7 @@
 
 The catalog comes from the public API, so no database credentials are needed. Each render is
 checked against the legacy project_renders schema it was stored under, converted to the
-creation_renders schema (022_creation_renders.sql), and checked against that too. Renders that
+creation_renders schema (016_admin_panel.sql), and checked against that too. Renders that
 fail either check are listed and left out of the seed rather than written as rows the database
 would reject. Image sizes are read from the original image on the CDN with Pillow.
 
@@ -39,7 +39,7 @@ HEX64 = re.compile(r"^[0-9a-f]{64}$")
 OLD_BASE_PATH = re.compile(r"^/[0-9]{4}/([a-z0-9]+(-[a-z0-9]+)*/)*$")
 OLD_ORIGINAL_IMAGE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+$")
 
-# creation_renders (022_creation_renders.sql).
+# creation_renders (016_admin_panel.sql).
 NEW_BASE_PATH = re.compile(r"^/[0-9]{4}/renders/[a-z0-9]+(-[a-z0-9]+)*/$")
 NEW_ORIGINAL_IMAGE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\.(avif|png|jpe?g|webp)$")
 
