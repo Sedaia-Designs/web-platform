@@ -58,6 +58,8 @@ export const Router = createRouter({
                                 () =>
                                     import('./pages/dashboard/renders/ModifyRender'),
                             ),
+                            // The editor's tag suggestions
+                            preload: () => listRenderTags(),
                             info: { breadcrumb: 'Create' },
                         },
                     ],

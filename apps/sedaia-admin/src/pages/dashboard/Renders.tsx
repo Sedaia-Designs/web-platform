@@ -58,7 +58,7 @@ export default function Renders() {
                     <div class={'list-actions'}>
                         <a
                             class={'create-render-button'}
-                            href={''} // Put creation endpoint here
+                            href={'/dashboard/renders/create'}
                         >
                             +
                         </a>
