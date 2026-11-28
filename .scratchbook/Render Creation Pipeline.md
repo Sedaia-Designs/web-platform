@@ -44,7 +44,6 @@ Migration Plan steps 3–4 in `Render Editor.md`.
 ## 6. Infrastructure
 
 - `ASSETS_BUCKET` → `sedaia-web-platform-storage` is in `wrangler.jsonc`. Check that this is really the bucket behind `assets.sedaia-designs.org`. If it is, objects stored as `creations/<year>/renders/<slug>/…` appear at `/creations/<year>/renders/<slug>/…`.
-- `scripts/Scripts/README.md` (the legacy `web-optimizer`) says base paths are relative to `https://assets.sedaia-designs.org/images/creations`, but the API stores under `creations/` (`CREATIONS_PREFIX`) and the admin proxies `/creations/` to the CDN root. One of them is wrong; check where existing renders really are on the CDN before publishing for real.
 - Local `wrangler dev` uses a simulated R2, while the admin's `/creations` proxy points at the real CDN. Images you publish locally won't show up in local dev.
 
 ## Suggested order
