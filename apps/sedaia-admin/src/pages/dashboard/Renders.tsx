@@ -2,37 +2,36 @@ import { Title } from '@solidjs/meta';
 import { TimeUnit } from '@sedaia/lib';
 import { createMemo, createSignal, For, merge, Show } from 'solid-js';
 import { listRenders } from '~/api';
+import FilterPane from '~/components/renders/filter-pane';
+import {
+    countActiveFilters,
+    matchesFilters,
+    NO_FILTERS,
+    type RenderFilters,
+} from '~/components/renders/render-filters';
 import RenderListItem from '~/components/renders/render-list-item';
 
 export default function Renders() {
     const renders = createMemo(() => listRenders());
-    const [activeTags, setActiveTags] = createSignal<string[]>([]);
-    const [searchName, setSearchName] = createSignal<string>('');
+    const [filters, setFilters] = createSignal<RenderFilters>(NO_FILTERS);
+    const activeFilterCount = createMemo(() => countActiveFilters(filters()));
+    const knownTags = createMemo(() =>
+        [...new Set(renders().flatMap((render) => render.tags))].toSorted(),
+    );
 
-    // Signals compare by reference, so build a new array instead of pushing into the current one
+    // Clicking a row's tag filters by it, and opens the pane so the filter can be seen and removed
     function addTag(tag: string) {
-        setActiveTags((tags) => (tags.includes(tag) ? tags : [...tags, tag]));
+        setFilters((current) =>
+            current.tags.includes(tag)
+                ? current
+                : { ...current, tags: [...current.tags, tag] },
+        );
+        setHideFilters(false);
     }
 
-    function removeTag(tag: string) {
-        setActiveTags((tags) => tags.filter((t) => t !== tag));
-    }
-
-    // True when the row has every active tag (or no tags are active)
-    function compareTags(rowTags: string[]) {
-        const tags = activeTags();
-        return tags.every((tag) => rowTags.includes(tag));
-    }
-
-    // Fuzzy match: the search letters must appear in order, with anything between them ("ctynt" matches "City at Night")
-    function compareName(renderName: string, searchName: string) {
-        const term = searchName.replace(/\s+/g, '');
-        if (!term) return true;
-
-        const pattern = [...term]
-            .map((char) => char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-            .join('.*');
-        return new RegExp(pattern, 'i').test(renderName);
+    const [hideFilters, setHideFilters] = createSignal<boolean>(true);
+    function toggleFilters() {
+        setHideFilters((state) => !state);
     }
 
     return (
@@ -46,77 +45,71 @@ export default function Renders() {
                     valueHistory={[12, 18, 9, 24, 30, 22, 35, 28, 42]}
                 />
             </div>
-            <div class={'render-list'}>
-                <h2>Render List</h2>
-                <div class={'active-filters'}>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Name:</th>
-                                <th>Tags:</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <input
-                                        name={'name-search'}
-                                        type={'text'}
-                                        placeholder={'Search Name...'}
-                                        onInput={(e) =>
-                                            setSearchName(e.currentTarget.value)
-                                        }
-                                        value={searchName()}
-                                    />
-                                </td>
-                                <td>
-                                    <div class={'active-tags'}>
-                                        <For each={activeTags()}>
-                                            {(tag: string) => (
-                                                <button
-                                                    class={'tag-pill'}
-                                                    type={'button'}
-                                                    onClick={() => removeTag(tag)}
-                                                >
-                                                    {tag} x
-                                                </button>
-                                            )}
-                                        </For>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="render-list-item">
-                    <div
-                        class={'image-container'}
-                        style={{
-                            'align-content': 'center',
-                            'padding-left': '1rem',
-                        }}
-                    >
-                        Preview
-                    </div>
-                    <div class={'title'}>Name</div>
-                    <div class={'tags'}>Tags</div>
-                    <div class={'published-date'}>Published</div>
-                    <div class={'updated-date'}>Updated</div>
-                    <div class={'actions'}>Actions</div>
-                </div>
-
-                <For each={renders()}>
-                    {(render) => (
-                        <Show
-                            when={
-                                compareTags(render.tags) &&
-                                compareName(render.displayName, searchName())
-                            }
+            <div
+                class={'render-list'}
+                style={{
+                    // A length, not fr, so the column animates at an even rate
+                    'grid-template-columns': `minmax(0, 1fr) ${hideFilters() ? '0rem' : 'var(--filter-pane-width)'}`,
+                }}
+            >
+                <header class={'list-header'}>
+                    <h2>Render List</h2>
+                    <div class={'active-filters'}>
+                        <button
+                            class={'openFilterBox'}
+                            type={'button'}
+                            aria-expanded={hideFilters() ? 'false' : 'true'}
+                            aria-controls={'render-filters'}
+                            onClick={toggleFilters}
                         >
-                            <RenderListItem data={render} addTag={addTag} />
-                        </Show>
-                    )}
-                </For>
+                            Search
+                            <Show when={activeFilterCount()}>
+                                {(count) => (
+                                    <span class={'filter-count'}>
+                                        {count()}
+                                    </span>
+                                )}
+                            </Show>
+                        </button>
+                    </div>
+                </header>
+                <aside
+                    id={'render-filters'}
+                    class={'filterBox'}
+                    hidden={hideFilters()}
+                >
+                    <FilterPane
+                        filters={filters()}
+                        onChange={setFilters}
+                        knownTags={knownTags()}
+                    />
+                </aside>
+                <div class={'list-container'}>
+                    <div class="render-list-item">
+                        <div
+                            class={'image-container'}
+                            style={{
+                                'align-content': 'center',
+                                'padding-left': '1rem',
+                            }}
+                        >
+                            Preview
+                        </div>
+                        <div class={'title'}>Name</div>
+                        <div class={'tags'}>Tags</div>
+                        <div class={'published-date'}>Published</div>
+                        <div class={'updated-date'}>Updated</div>
+                        <div class={'actions'}>Actions</div>
+                    </div>
+
+                    <For each={renders()}>
+                        {(render) => (
+                            <Show when={matchesFilters(render, filters())}>
+                                <RenderListItem data={render} addTag={addTag} />
+                            </Show>
+                        )}
+                    </For>
+                </div>
             </div>
         </article>
     );

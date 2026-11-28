@@ -2,12 +2,29 @@
 
 // The Renders page's catalog list and its items (components/renders/render-list-item.tsx).
 .render-list {
-    max-width: 1024px;
+    max-width: 80%;
     margin: 0 auto;
     border-radius: 1.5rem;
     overflow: hidden;
     box-shadow: 1px 2px 10px black;
     background-color: var(--surface-color-2);
+    display: grid;
+    grid-template-areas:
+        "header header"
+        "list filters"
+    ;
+    grid-template-rows: 59px 1fr;
+
+    header {
+        grid-area: header;
+        height: fit-content;
+    }
+    aside {
+        grid-area: filters;
+    }
+    .list-container {
+        grid-area: list;
+    }
 }
 
 .render-list-item {
