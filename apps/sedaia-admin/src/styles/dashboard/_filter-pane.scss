@@ -47,11 +47,14 @@ $field-border: var(--color-mauve-500);
 }
 
 $pane-duration: 300ms;
-$pane-easing: cubic-bezier(0.2, 0, 0, 1);
+$pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
 
 // The page swaps the grid between `1fr 0fr` and `1fr 1fr`; animate between them so the list
 // widens and narrows smoothly instead of jumping
 .render-list {
+    // The open pane's column; the page sets the column to this or 0rem
+    --filter-pane-width: 26rem;
+
     transition-property: grid-template-columns;
     transition-duration: $pane-duration;
     transition-timing-function: $pane-easing;
@@ -67,12 +70,12 @@ $pane-easing: cubic-bezier(0.2, 0, 0, 1);
     min-width: 0;
     overflow: hidden;
 
-    // The pane fades while its column slides shut; display flips to none only once the column
-    // has finished, so nothing jumps at the end
+    // The pane fades on the column's timing, so the two read as one motion; display flips to none
+    // only once the column has shut, so nothing jumps at the end
     transition-property: opacity, display;
     transition-behavior: allow-discrete;
-    transition-duration: 200ms, $pane-duration;
-    transition-timing-function: ease-out, linear;
+    transition-duration: $pane-duration;
+    transition-timing-function: $pane-easing;
 
     @starting-style {
         opacity: 0;
@@ -89,7 +92,7 @@ $pane-easing: cubic-bezier(0.2, 0, 0, 1);
 
     // Keep the fields from rewrapping as the column narrows; they're clipped instead
     > .filter-pane {
-        min-width: 20rem;
+        min-width: var(--filter-pane-width);
     }
 }
 
