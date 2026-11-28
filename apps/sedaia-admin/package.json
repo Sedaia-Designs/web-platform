@@ -27,9 +27,11 @@
         "vitest": "^5.1.0"
     },
     "dependencies": {
+        "@jsquash/resize": "^2.1.1",
+        "@jsquash/webp": "^1.5.0",
         "@sedaia/api": "workspace:*",
-        "@sedaia/lib": "workspace:*",
         "@sedaia/icons": "workspace:*",
+        "@sedaia/lib": "workspace:*",
         "@sedaia/types": "workspace:*",
         "@sedaia/ui": "workspace:*",
         "@simplewebauthn/browser": "^14.0.0",

@@ -34,6 +34,14 @@ export default defineConfig({
             },
         },
     },
+    // jSquash finds its .wasm files beside its modules; pre-bundling would move them apart
+    optimizeDeps: {
+        exclude: ['@jsquash/resize', '@jsquash/webp'],
+    },
+    // The render variant worker imports modules, so it's built as one too
+    worker: {
+        format: 'es',
+    },
     test: {
         environment: 'jsdom',
         globals: false,
