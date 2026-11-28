@@ -49,8 +49,8 @@ $field-border: var(--color-mauve-500);
 $pane-duration: 300ms;
 $pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
 
-// The page swaps the grid between `1fr 0fr` and `1fr 1fr`; animate between them so the list
-// widens and narrows smoothly instead of jumping
+// The page swaps the pane's column between 0rem and --filter-pane-width; animate between them so
+// the list widens and narrows smoothly instead of jumping
 .render-list {
     // The open pane's column; the page sets the column to this or 0rem
     --filter-pane-width: 26rem;
@@ -69,25 +69,29 @@ $pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
     // Without these, the column can't shrink past the pane's content while it closes
     min-width: 0;
     overflow: hidden;
+    // A long height to shrink from on close; see the closed state below
+    max-height: 200rem;
 
-    // The pane fades on the column's timing, so the two read as one motion; display flips to none
-    // only once the column has shut, so nothing jumps at the end
-    transition-property: opacity, display;
-    transition-behavior: allow-discrete;
-    transition-duration: $pane-duration;
+    // The pane fades on the column's timing, so the two read as one motion
+    transition-property: opacity, visibility, max-height;
+    transition-duration: $pane-duration, $pane-duration, 0s;
     transition-timing-function: $pane-easing;
 
-    @starting-style {
-        opacity: 0;
-    }
-
+    // Hidden by visibility rather than display: browsers that can't transition display would
+    // drop the fields at once. Visibility stays visible until the transition ends, then takes
+    // the fields out of the tab order and accessibility tree, as display: none would.
     &[hidden] {
-        display: none;
+        display: block;
+        visibility: hidden;
         opacity: 0;
+        // Once the column has shut, stop the closed pane's height from stretching the list's row
+        max-height: 0;
+        transition-delay: 0s, 0s, $pane-duration;
     }
 
     @media (prefers-reduced-motion) {
         transition-duration: 0ms;
+        transition-delay: 0s;
     }
 
     // Keep the fields from rewrapping as the column narrows; they're clipped instead
