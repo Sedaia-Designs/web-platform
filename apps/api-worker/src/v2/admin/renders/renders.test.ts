@@ -1,17 +1,24 @@
-// Specs for GET /v2/admin/renders, /renders/tags and /renders/{id}, and PATCH /renders/{id}.
+// Specs for GET /v2/admin/renders, /renders/tags and /renders/{id}, and PATCH and DELETE /renders/{id}.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
 import { SESSION_COOKIE_NAME } from '~/v2/admin/constants.ts';
 import { useAdminDatabase } from '../lib/client.ts';
 import {
+    consumeDanger,
     getSession,
     touchSession,
     writeAudit,
     type SessionRow,
 } from '../lib/sql.ts';
 import { newSessionToken } from '../lib/tokens.ts';
-import { getRender, listRenders, listRenderTags, updateRender } from './sql.ts';
+import {
+    deleteRender,
+    getRender,
+    listRenders,
+    listRenderTags,
+    updateRender,
+} from './sql.ts';
 
 vi.mock('../lib/client.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/client.ts')>()),
@@ -19,11 +26,13 @@ vi.mock('../lib/client.ts', async (importOriginal) => ({
 }));
 vi.mock('../lib/sql.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/sql.ts')>()),
+    consumeDanger: vi.fn(),
     getSession: vi.fn(),
     touchSession: vi.fn(),
     writeAudit: vi.fn(),
 }));
 vi.mock('./sql.ts', () => ({
+    deleteRender: vi.fn(),
     getRender: vi.fn(),
     listRenders: vi.fn(),
     listRenderTags: vi.fn(),
@@ -290,5 +299,107 @@ describe('PATCH /v2/admin/renders/{id}', () => {
 
         expect(res.status).toBe(401);
         expect(updateRender).not.toHaveBeenCalled();
+    });
+});
+
+describe('DELETE /v2/admin/renders/{id}', () => {
+    const SLUG = render().slug;
+
+    function del(id: string, body: unknown, { signedIn = true } = {}) {
+        const headers: Record<string, string> = {
+            Origin: ORIGIN,
+            'Content-Type': 'application/json',
+        };
+        if (signedIn) headers.Cookie = `${COOKIE}=${token}`;
+        return createApp().request(
+            `/v2/admin/renders/${id}`,
+            { method: 'DELETE', headers, body: JSON.stringify(body) },
+            env,
+        );
+    }
+
+    function lastAudit() {
+        return vi.mocked(writeAudit).mock.calls.at(-1)?.[1];
+    }
+
+    beforeEach(() => {
+        vi.mocked(consumeDanger).mockResolvedValue(true);
+    });
+
+    it('deletes the render and answers 204', async () => {
+        vi.mocked(deleteRender).mockResolvedValue({ status: 'deleted' });
+
+        const res = await del(RENDER_ID, { slug: SLUG });
+
+        expect(res.status).toBe(204);
+        expect(deleteRender).toHaveBeenCalledWith(db, RENDER_ID, SLUG);
+        expect(lastAudit()).toMatchObject({
+            action: 'render.delete',
+            result: 'success',
+            details: { id: RENDER_ID, slug: SLUG },
+        });
+    });
+
+    it('trims the typed slug', async () => {
+        vi.mocked(deleteRender).mockResolvedValue({ status: 'deleted' });
+
+        await del(RENDER_ID, { slug: `  ${SLUG} ` });
+
+        expect(deleteRender).toHaveBeenCalledWith(db, RENDER_ID, SLUG);
+    });
+
+    it('answers 403 without deleting when there is no password confirmation', async () => {
+        vi.mocked(consumeDanger).mockResolvedValue(false);
+
+        const res = await del(RENDER_ID, { slug: SLUG });
+
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: 'Confirmation required' });
+        expect(deleteRender).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 when the slug does not match', async () => {
+        vi.mocked(deleteRender).mockResolvedValue({ status: 'mismatch' });
+
+        const res = await del(RENDER_ID, { slug: 'another-render' });
+
+        expect(res.status).toBe(400);
+        expect(lastAudit()).toMatchObject({
+            action: 'render.delete',
+            result: 'failure',
+            details: { reason: 'slug_mismatch', id: RENDER_ID },
+        });
+    });
+
+    it('answers 400 without deleting when the slug is missing or blank', async () => {
+        expect((await del(RENDER_ID, {})).status).toBe(400);
+        expect((await del(RENDER_ID, { slug: '   ' })).status).toBe(400);
+        expect(deleteRender).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'invalid_request' },
+        });
+    });
+
+    it('answers 404 for an unknown id', async () => {
+        vi.mocked(deleteRender).mockResolvedValue({ status: 'missing' });
+
+        const res = await del(RENDER_ID, { slug: SLUG });
+
+        expect(res.status).toBe(404);
+    });
+
+    it('answers 404 without deleting for an id that is not a UUID', async () => {
+        const res = await del('not-a-uuid', { slug: SLUG });
+
+        expect(res.status).toBe(404);
+        expect(deleteRender).not.toHaveBeenCalled();
+    });
+
+    it('needs a session', async () => {
+        const res = await del(RENDER_ID, { slug: SLUG }, { signedIn: false });
+
+        expect(res.status).toBe(401);
+        expect(deleteRender).not.toHaveBeenCalled();
     });
 });

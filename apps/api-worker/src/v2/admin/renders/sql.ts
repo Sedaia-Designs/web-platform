@@ -116,3 +116,28 @@ export async function updateRender(
     });
     return rowCount ? { status: 'conflict' } : { status: 'missing' };
 }
+
+/**
+ * Deletes one render, but only when `slug` is its slug, so a stale or mistyped confirmation
+ * can't delete another render.
+ *
+ * @return `deleted`, `mismatch` when the render's slug isn't `slug`, or `missing` when no render
+ *     has that id.
+ */
+export async function deleteRender(
+    db: Client,
+    id: string,
+    slug: string,
+): Promise<{ status: 'deleted' | 'mismatch' | 'missing' }> {
+    const { rowCount } = await db.query({
+        text: `DELETE FROM creation_renders WHERE id = $1 AND slug = $2`,
+        values: [id, slug],
+    });
+    if (rowCount) return { status: 'deleted' };
+
+    const { rowCount: exists } = await db.query({
+        text: `SELECT 1 FROM creation_renders WHERE id = $1`,
+        values: [id],
+    });
+    return exists ? { status: 'mismatch' } : { status: 'missing' };
+}
