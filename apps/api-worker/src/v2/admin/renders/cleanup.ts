@@ -8,8 +8,9 @@ import {
     RENDER_STAGING_PREFIX,
 } from '~/v2/admin/constants.ts';
 import { Audit } from '~/v2/admin/lib/audit.ts';
-import { stagingFolder, stagingKey } from './index.ts';
+import { stagingFolder, stagingKey } from './paths.ts';
 import {
+    type DueRender,
     listDueRenders,
     listStaleUnpublished,
     purgeRender,
@@ -71,14 +72,7 @@ export async function purgeDueRenders(
     for (const render of due) {
         const audit = cronAudit(db, 'render.purge');
         try {
-            const folders = [stagingFolder(render)];
-            if (render.basePath !== null) {
-                folders.push(`${CREATIONS_PREFIX}${render.basePath}`);
-            }
-            let objects = 0;
-            for (const folder of folders) {
-                objects += await deleteFolder(bucket, folder);
-            }
+            const objects = await removeRenderFiles(bucket, render);
             const purged = await purgeRender(db, render.id);
             await audit.record('success', {
                 id: render.id,
@@ -96,6 +90,27 @@ export async function purgeDueRenders(
             });
         }
     }
+}
+
+/**
+ * Deletes a render's files from R2: its staging folder and, once published, its CDN folder. The
+ * row is left for `purgeRender`, so a render whose files can't all be removed stays listed.
+ *
+ * @return How many objects were deleted.
+ */
+export async function removeRenderFiles(
+    bucket: R2Bucket,
+    render: Pick<DueRender, 'id' | 'basePath'>,
+): Promise<number> {
+    const folders = [stagingFolder(render)];
+    if (render.basePath !== null) {
+        folders.push(`${CREATIONS_PREFIX}${render.basePath}`);
+    }
+    let objects = 0;
+    for (const folder of folders) {
+        objects += await deleteFolder(bucket, folder);
+    }
+    return objects;
 }
 
 /**

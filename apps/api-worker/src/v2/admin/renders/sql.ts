@@ -127,8 +127,12 @@ export async function updateRender(
  * published, both as Postgres intervals such as `1 day`. Until then {@link restoreRender} can
  * bring it back.
  *
- * @return `deleted` with the scheduled render, `already` when it was already scheduled,
- *     `mismatch` when its slug isn't `slug`, or `missing` when no render has that id.
+ * Deleting a render that's already scheduled makes it due now, so it can no longer be restored
+ * and the caller removes it at once (the cron trigger does, should that fail).
+ *
+ * @return `deleted` with the scheduled render, `due` with a render that was already scheduled
+ *     and is now due, `mismatch` when its slug isn't `slug`, or `missing` when no render has
+ *     that id.
  */
 export async function deleteRender(
     db: Client,
@@ -137,33 +141,33 @@ export async function deleteRender(
     grace: { unpublishedGrace: string; publishedGrace: string },
 ): Promise<
     | { status: 'deleted'; render: RenderResponse }
-    | { status: 'already' }
+    | { status: 'due'; render: RenderResponse }
     | { status: 'mismatch' }
     | { status: 'missing' }
 > {
-    const { rows } = await db.query<{ render: RenderResponse }>({
+    // now() is fixed for the statement, and both graces are positive, so `due` is only true for
+    // a render that was already scheduled
+    const { rows } = await db.query<{ render: RenderResponse; due: boolean }>({
         text: `UPDATE creation_renders
-               SET delete_after = now() + CASE
-                   WHEN publish_date IS NULL THEN $3::interval
-                   ELSE $4::interval
+               SET delete_after = CASE
+                   WHEN delete_after IS NOT NULL THEN LEAST(delete_after, now())
+                   WHEN publish_date IS NULL THEN now() + $3::interval
+                   ELSE now() + $4::interval
                END
-               WHERE id = $1 AND slug = $2 AND delete_after IS NULL
-               RETURNING ${renderJson} AS render`,
+               WHERE id = $1 AND slug = $2
+               RETURNING ${renderJson} AS render, delete_after <= now() AS due`,
         values: [id, slug, grace.unpublishedGrace, grace.publishedGrace],
     });
-    if (rows[0]) return { status: 'deleted', render: rows[0].render };
+    if (rows[0]) {
+        const { render, due } = rows[0];
+        return due ? { status: 'due', render } : { status: 'deleted', render };
+    }
 
-    const { rows: found } = await db.query<{
-        matches: boolean;
-        deleted: boolean;
-    }>({
-        text: `SELECT slug = $2 AS matches, delete_after IS NOT NULL AS deleted
-               FROM creation_renders WHERE id = $1`,
-        values: [id, slug],
+    const { rows: found } = await db.query({
+        text: `SELECT 1 FROM creation_renders WHERE id = $1`,
+        values: [id],
     });
-    if (!found[0]) return { status: 'missing' };
-    if (!found[0].matches) return { status: 'mismatch' };
-    return { status: 'already' };
+    return found.length > 0 ? { status: 'mismatch' } : { status: 'missing' };
 }
 
 /**

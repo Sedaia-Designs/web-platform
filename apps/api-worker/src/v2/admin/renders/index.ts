@@ -4,6 +4,7 @@ import type {
 } from '@sedaia/types/api/v2/responses';
 import { z } from 'zod';
 import type { Context } from 'hono';
+import type { Client } from 'pg';
 import type { AppEnv } from '~/env.ts';
 import { createRouter } from '~/lib/router.ts';
 import {
@@ -11,7 +12,6 @@ import {
     RENDER_DELETE_GRACE,
     RENDER_IMAGE_MAX_BYTES,
     RENDER_IMAGE_TYPES,
-    RENDER_STAGING_PREFIX,
     RENDER_VARIANT_MAX_BYTES,
     RENDER_VARIANTS,
 } from '~/v2/admin/constants.ts';
@@ -31,9 +31,12 @@ import {
     listRenders,
     listRenderTags,
     publishRender,
+    purgeRender,
     restoreRender,
     updateRender,
 } from './sql';
+import { removeRenderFiles } from './cleanup';
+import { stagingFolder, stagingKey } from './paths';
 
 /**
  * The render catalog (`creation_renders`), under `/v2/admin/renders`.
@@ -52,8 +55,10 @@ import {
  *   {@link RenderResponse}, whose `deleteAfter` says when the cron trigger removes its files and
  *   row (see `RENDER_DELETE_GRACE`). Needs a password confirmation (see
  *   `requireDangerConfirmed`), and the render's slug in the body (see {@link renderDelete}) as a
- *   second check that the right render is going. 400 when the slug doesn't match, 409 when it's
- *   already scheduled. Audited as `render.delete`.
+ *   second check that the right render is going. 400 when the slug doesn't match. Deleting a
+ *   render that's already scheduled removes its files and row at once and answers 204 (502 when
+ *   R2 fails; the cron trigger then finishes it, and it can't be restored). Audited as
+ *   `render.delete`, with `immediate` for the second.
  * - `POST /{id}/restore`: cancels a scheduled deletion and answers the {@link RenderResponse}.
  *   409 when it isn't scheduled, or its time has passed. Audited as `render.restore`.
  * - A render scheduled for deletion can't be edited, uploaded to or published (409) until it's
@@ -279,15 +284,8 @@ renders.delete('/:id', requireDangerConfirmed(), async (c) => {
             400,
         );
     }
-    if (result.status === 'already') {
-        await audit.record('failure', {
-            reason: 'already_deleted',
-            id: id.data,
-        });
-        return c.json<ErrorResponse>(
-            { error: 'This render is already scheduled for deletion.' },
-            409,
-        );
+    if (result.status === 'due') {
+        return deleteNow(c, audit, db, result.render);
     }
 
     await audit.record('success', {
@@ -297,6 +295,46 @@ renders.delete('/:id', requireDangerConfirmed(), async (c) => {
     });
     return c.json<RenderResponse>(result.render);
 });
+
+/**
+ * Removes a render that a second delete made due: its files, then its row, answering 204. When R2
+ * fails, the row stays due for the cron trigger to finish, and this answers 502.
+ */
+async function deleteNow(
+    c: Context<AppEnv>,
+    audit: Audit,
+    db: Client,
+    render: RenderResponse,
+) {
+    const { id, slug, basePath } = render;
+    try {
+        const objects = await removeRenderFiles(c.env.ASSETS_BUCKET, render);
+        const purged = await purgeRender(db, id);
+        await audit.record('success', {
+            id,
+            slug,
+            basePath,
+            immediate: true,
+            objects,
+            purged,
+        });
+        return c.body(null, 204);
+    } catch (error) {
+        console.error(`Could not remove render ${id}`, error);
+        await audit.record('failure', {
+            reason: 'r2_error',
+            id,
+            immediate: true,
+            message: error instanceof Error ? error.message : String(error),
+        });
+        return c.json<ErrorResponse>(
+            {
+                error: "This render can't be restored any more, but its files couldn't all be removed. The hourly cleanup will finish deleting it.",
+            },
+            502,
+        );
+    }
+}
 
 renders.post('/:id/restore', async (c) => {
     const id = renderId.safeParse(c.req.param('id'));
@@ -714,16 +752,4 @@ function imageType(originalImage: string): string | undefined {
     return Object.entries(RENDER_IMAGE_TYPES).find(
         ([, saved]) => saved === extension,
     )?.[0];
-}
-
-/** The R2 folder an unpublished render's files wait in, under its id. */
-export function stagingFolder(render: Pick<RenderResponse, 'id'>): string {
-    return `${RENDER_STAGING_PREFIX}${render.id}/`;
-}
-
-/** Where an unpublished render's image waits in R2. */
-export function stagingKey(
-    render: Pick<RenderResponse, 'id' | 'originalImage'>,
-): string {
-    return stagingFolder(render) + render.originalImage;
 }

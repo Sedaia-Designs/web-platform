@@ -27,6 +27,7 @@ import {
     listRenders,
     listRenderTags,
     publishRender,
+    purgeRender,
     restoreRender,
     updateRender,
 } from './sql.ts';
@@ -47,6 +48,7 @@ vi.mock('./sql.ts', () => ({
     createRender: vi.fn(),
     currentDate: vi.fn(),
     publishRender: vi.fn(),
+    purgeRender: vi.fn(),
     deleteRender: vi.fn(),
     getRender: vi.fn(),
     listRenders: vi.fn(),
@@ -341,6 +343,11 @@ describe('PATCH /v2/admin/renders/{id}', () => {
 
 describe('DELETE /v2/admin/renders/{id}', () => {
     const SLUG = render().slug;
+    const bucket = {
+        list: vi.fn(),
+        delete: vi.fn(),
+    };
+    const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
 
     function del(id: string, body: unknown, { signedIn = true } = {}) {
         const headers: Record<string, string> = {
@@ -351,7 +358,7 @@ describe('DELETE /v2/admin/renders/{id}', () => {
         return createApp().request(
             `/v2/admin/renders/${id}`,
             { method: 'DELETE', headers, body: JSON.stringify(body) },
-            env,
+            bucketEnv,
         );
     }
 
@@ -413,15 +420,71 @@ describe('DELETE /v2/admin/renders/{id}', () => {
         );
     });
 
-    it('answers 409 when the render is already scheduled for deletion', async () => {
-        vi.mocked(deleteRender).mockResolvedValue({ status: 'already' });
+    describe('of a render already scheduled for deletion', () => {
+        const CDN_FOLDER = `creations${render().basePath}`;
+        const STAGING_FOLDER = `staging/renders/${RENDER_ID}/`;
 
-        const res = await del(RENDER_ID, { slug: SLUG });
+        beforeEach(() => {
+            vi.mocked(deleteRender).mockResolvedValue({
+                status: 'due',
+                render: scheduled(),
+            });
+            bucket.list.mockImplementation(
+                async ({ prefix }: { prefix: string }) => ({
+                    objects:
+                        prefix === CDN_FOLDER
+                            ? [
+                                  { key: `${CDN_FOLDER}preview.webp` },
+                                  { key: `${CDN_FOLDER}thumbnail.webp` },
+                              ]
+                            : [],
+                    truncated: false,
+                }),
+            );
+            vi.mocked(purgeRender).mockResolvedValue(true);
+        });
 
-        expect(res.status).toBe(409);
-        expect(lastAudit()).toMatchObject({
-            result: 'failure',
-            details: { reason: 'already_deleted', id: RENDER_ID },
+        it('removes its files and row at once and answers 204', async () => {
+            const res = await del(RENDER_ID, { slug: SLUG });
+
+            expect(res.status).toBe(204);
+            expect(bucket.list).toHaveBeenCalledWith({
+                prefix: STAGING_FOLDER,
+                cursor: undefined,
+            });
+            expect(bucket.delete).toHaveBeenCalledWith([
+                `${CDN_FOLDER}preview.webp`,
+                `${CDN_FOLDER}thumbnail.webp`,
+            ]);
+            expect(purgeRender).toHaveBeenCalledWith(db, RENDER_ID);
+            expect(lastAudit()).toMatchObject({
+                action: 'render.delete',
+                result: 'success',
+                details: {
+                    id: RENDER_ID,
+                    slug: SLUG,
+                    immediate: true,
+                    objects: 2,
+                    purged: true,
+                },
+            });
+        });
+
+        it('keeps the row for the cron trigger and answers 502 when R2 fails', async () => {
+            bucket.list.mockRejectedValue(new Error('R2 is down'));
+
+            const res = await del(RENDER_ID, { slug: SLUG });
+
+            expect(res.status).toBe(502);
+            expect(purgeRender).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                result: 'failure',
+                details: {
+                    reason: 'r2_error',
+                    id: RENDER_ID,
+                    immediate: true,
+                },
+            });
         });
     });
 
