@@ -46,6 +46,7 @@ const iconFiles = {
     hamburger: 'ui/hamburger',
     'heart-book': 'ui/heart-book',
     passkey: 'ui/passkey',
+    reset: 'ui/reset',
     'sign-out': 'ui/sign-out',
 
     // Features
