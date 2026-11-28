@@ -1,6 +1,9 @@
 import { query } from '@solidjs/router';
-import { fetchJson } from '@sedaia/api';
-import type { RenderResponse } from '@sedaia/types/api/v2/responses';
+import { ApiError, fetchJson } from '@sedaia/api';
+import type {
+    ErrorResponse,
+    RenderResponse,
+} from '@sedaia/types/api/v2/responses';
 import { adminRoute } from './routes';
 import { guardSession } from './session';
 
@@ -53,3 +56,49 @@ export const getRender = query(
         ),
     'getRender',
 );
+
+/** The render editor's fields, sent with the `updatedAt` of the version it loaded. */
+export interface RenderEdit {
+    updatedAt: string;
+    displayName: string;
+    description: string;
+    /** Empty or `null` falls back to the display name. */
+    imageAlt: string | null;
+    tags: string[];
+    hidden: boolean;
+    mature: boolean;
+}
+
+/**
+ * PATCH /v2/admin/renders/{id} — saves the editor's fields and answers the saved render.
+ *
+ * @throws {Error} With the API's own message, which can be shown as-is, when it refuses the save:
+ *     409 when the render changed since `edit.updatedAt`, 404 when no render has that id, or 400
+ *     for a field it rejects. The `ApiError` is its `cause`.
+ */
+export async function patchRender(
+    id: string,
+    edit: RenderEdit,
+): Promise<RenderResponse> {
+    try {
+        return await guardSession(
+            fetchJson<RenderResponse>(
+                adminRoute(`/renders/${encodeURIComponent(id)}`),
+                'Could not save the render',
+                {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(edit),
+                    cache: 'no-store',
+                },
+            ),
+        );
+    } catch (error) {
+        const body = (error as ApiError | undefined)?.body as
+            Partial<ErrorResponse> | undefined;
+        if (error instanceof ApiError && typeof body?.error === 'string') {
+            throw new Error(body.error, { cause: error });
+        }
+        throw error;
+    }
+}

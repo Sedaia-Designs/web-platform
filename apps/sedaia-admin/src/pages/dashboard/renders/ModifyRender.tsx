@@ -1,8 +1,13 @@
 import { Title } from '@solidjs/meta';
-import type { RouteSectionProps } from '@solidjs/router';
+import {
+    revalidate,
+    useNavigate,
+    type RouteSectionProps,
+} from '@solidjs/router';
 import { createMemo, createSignal, Show } from 'solid-js';
+import { createRequest, errorMessage } from '@sedaia/api/solid';
 import { Anchor } from '@sedaia/ui/solid';
-import { getRender, listRenderTags } from '~/api';
+import { getRender, listRenders, listRenderTags, patchRender } from '~/api';
 import TagPicker from '~/components/renders/tag-picker';
 
 export default function ModifyRender(props: RouteSectionProps) {
@@ -15,8 +20,45 @@ export default function ModifyRender(props: RouteSectionProps) {
     // A published render's date is part of its path (/<year>/renders/<slug>/), so it's fixed
     const published = () => render().publishDate !== null;
 
-    function submitChanges(e: SubmitEvent) {
+    const navigate = useNavigate();
+    const save = createRequest(patchRender);
+    const saveError = () => {
+        const cause = save.error();
+        return cause === undefined ? undefined : errorMessage(cause);
+    };
+
+    /**
+     * Saves the form to the render's row. "Save & Exit" then returns to the render list; "Save"
+     * stays, and the refetched render carries the new `updatedAt` for the next save. A refused
+     * save (such as someone else's change since this one loaded) stays on the form with its
+     * message.
+     *
+     * @param e The submit event; its submitter says which button was used.
+     */
+    async function submitChanges(e: SubmitEvent) {
         e.preventDefault();
+        const exit =
+            (e.submitter as HTMLButtonElement | null)?.value === 'exit';
+        const form = new FormData(e.currentTarget as HTMLFormElement);
+        const text = (name: string) => String(form.get(name) ?? '');
+
+        const saved = await save.run(props.params.id!, {
+            updatedAt: text('updatedAt'),
+            displayName: text('name'),
+            description: text('description'),
+            imageAlt: text('imageAlt'),
+            tags: tags(),
+            mature: form.has('mature'),
+            hidden: form.has('hidden'),
+        });
+        if (!saved) return;
+
+        revalidate([
+            getRender.keyFor(saved.id),
+            listRenders.key,
+            listRenderTags.key,
+        ]);
+        if (exit) navigate('/dashboard/renders');
     }
 
     return (
@@ -131,11 +173,28 @@ export default function ModifyRender(props: RouteSectionProps) {
                     <dd>{formatTime(render().updatedAt)}</dd>
                 </dl>
 
+                <Show when={saveError()}>
+                    {(message) => (
+                        <p class={'form-error'} role={'alert'}>
+                            {message()}
+                        </p>
+                    )}
+                </Show>
+
                 <div class={'form-actions'}>
-                    <button type={'submit'} class={'button'}>
+                    <button
+                        type={'submit'}
+                        class={'button'}
+                        disabled={save.pending()}
+                    >
                         Save
                     </button>
-                    <button type={'submit'} class={'button'}>
+                    <button
+                        type={'submit'}
+                        class={'button'}
+                        value={'exit'}
+                        disabled={save.pending()}
+                    >
                         Save & Exit
                     </button>
                     <Anchor href={'/dashboard/renders'}>Cancel</Anchor>
