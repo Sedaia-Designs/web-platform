@@ -15,11 +15,17 @@ Done in the browser, not by Cloudflare: Images can't read AVIF below Enterprise,
 - Staged previews and thumbnails can be read back with `GET /renders/{id}/image/{preview|thumbnail}` (404 once published or before upload). The render list uses the staged thumbnail for unpublished renders.
 - If the preview and thumbnail fail to upload and you leave the page, the render can't get them, because the edit page has no image picker (section 3).
 
-## 2. Cleaning up leftovers
+## 2. Deleting and cleaning up
 
-- Deleting a render leaves its files in R2, whether they're in staging or in the CDN folder.
-- A create that saves the row but never uploads its image (and is never retried) leaves a row with no image.
-- There's no cron trigger in `wrangler.jsonc` yet to clear out either of these.
+Built, not yet deployed. Needs migration `024_creation_renders_scheduled_deletion.sql` applied before the Worker that reads `delete_after` goes out.
+
+- Deleting a render (`DELETE /renders/{id}`) no longer removes it. It sets `delete_after` to a day from now while unpublished, or 7 days once published (`RENDER_DELETE_GRACE`). The public catalog view hides it at once.
+- Until then `POST /renders/{id}/restore` clears the flag. While it's set, edits, uploads and publishing answer 409.
+- An hourly cron trigger (`0 * * * *`, `src/v2/admin/renders/cleanup.ts`) removes each due render's staging folder and CDN folder from R2, then its row. If R2 fails, the row stays and the next run tries again. Each run is audited as `render.purge` under the username `cron`.
+- The same run schedules abandoned creates for deletion: unpublished renders unchanged for a day with no image in staging. They get the usual one-day grace, so they show red and can be restored first. Restoring one gives it another day before it's rescheduled.
+- In the admin list, deleted renders have a red background (orange is unpublished), a hover title with the removal time, and Restore in place of Delete.
+- Deleting from R2 doesn't purge Cloudflare's cache, so a removed published image can stay reachable at its CDN URL until the cache expires.
+- Try it locally with `wrangler dev --test-scheduled`, then open `/__scheduled?cron=0+*+*+*+*`.
 
 ## 3. Editing after the first save
 
@@ -29,7 +35,7 @@ Done in the browser, not by Cloudflare: Images can't read AVIF below Enterprise,
 
 ## 4. After publishing
 
-- There's no unpublish route, and no way to change a scheduled date. Fixing a mistake means deleting the render.
+- There's no unpublish route, and no way to change a scheduled date. Fixing a mistake means deleting the render (restorable for 7 days).
 - Scheduled renders' files are reachable on the CDN by URL before their date, because the move happens when you schedule (the schema requires `base_path` whenever there's a `publish_date`). The public catalog view still hides them until the date.
 - "Today" is Postgres' `CURRENT_DATE`, probably UTC. On a US evening, scheduling for your local today can be refused as being in the past, and an immediate publish may be stamped with tomorrow's date.
 
@@ -50,5 +56,5 @@ Migration Plan steps 3–4 in `Render Editor.md`.
 
 1. ~~Preview and thumbnail generation~~ (done, section 1). Try create → upload → publish in the real editor.
 2. The public `/v2` route and the business site cutover (section 5). This decides when any of this reaches the public site.
-3. Staging cleanup and abandoned creates (section 2).
+3. ~~Staging cleanup and abandoned creates~~ (built, section 2). Apply migration 024, deploy, and try a delete → restore → delete in the real panel.
 4. Image replacement before publishing, unpublish and rescheduling (sections 3–4).
