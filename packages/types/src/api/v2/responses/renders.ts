@@ -23,4 +23,9 @@ export interface RenderResponse {
     updatedAt: string;
     hidden: boolean;
     mature: boolean;
+    /**
+     * ISO time a deleted render's files and row are removed, or `null` while it isn't deleted.
+     * Until then it can be restored.
+     */
+    deleteAfter: string | null;
 }

@@ -55,6 +55,10 @@
     ],
     // Coarse per-IP filter for /v2/admin/login/* writes. Counts are kept per Cloudflare
     // location and are approximate; the per-account lockout in Postgres is the real one.
+    // Hourly: removes deleted renders whose time has passed (src/v2/admin/renders/cleanup.ts)
+    "triggers": {
+        "crons": ["0 * * * *"],
+    },
     "ratelimits": [
         {
             "name": "ADMIN_AUTH_RATE_LIMIT",

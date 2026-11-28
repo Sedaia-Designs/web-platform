@@ -180,3 +180,22 @@ export const RENDER_STAGING_PREFIX = 'staging/renders/';
 
 /** The R2 folder published creations live in; a render's `base_path` follows it. */
 export const CREATIONS_PREFIX = 'creations';
+
+/**
+ * How long a deleted render waits before the cron trigger removes its files and row, as
+ * Postgres intervals: a day while it's unpublished, a week once it's published. Until then it
+ * can be restored.
+ */
+export const RENDER_DELETE_GRACE = {
+    unpublishedGrace: '1 day',
+    publishedGrace: '7 days',
+} as const;
+
+/**
+ * How long an unpublished render can go unchanged without its image before the cron trigger
+ * treats it as an abandoned create and schedules it for deletion, as a Postgres interval.
+ */
+export const RENDER_ABANDONED_AGE = '1 day';
+
+/** Most renders one cron run removes; the rest wait for the next run. */
+export const RENDER_PURGE_BATCH = 25;

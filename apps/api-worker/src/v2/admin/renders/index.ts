@@ -8,6 +8,7 @@ import type { AppEnv } from '~/env.ts';
 import { createRouter } from '~/lib/router.ts';
 import {
     CREATIONS_PREFIX,
+    RENDER_DELETE_GRACE,
     RENDER_IMAGE_MAX_BYTES,
     RENDER_IMAGE_TYPES,
     RENDER_STAGING_PREFIX,
@@ -30,6 +31,7 @@ import {
     listRenders,
     listRenderTags,
     publishRender,
+    restoreRender,
     updateRender,
 } from './sql';
 
@@ -46,10 +48,16 @@ import {
  * - `PATCH /{id}`: saves the editor's fields (see {@link renderEdit}) and answers the saved
  *   {@link RenderResponse}. 409 when the render changed since the `updatedAt` sent, so a save
  *   can't overwrite someone else's. Audited as `render.update`.
- * - `DELETE /{id}`: deletes the render's row and answers 204. Needs a password confirmation
- *   (see `requireDangerConfirmed`), and the render's slug in the body (see {@link renderDelete})
- *   as a second check that the right render is going. 400 when the slug doesn't match. Audited
- *   as `render.delete`. The render's files on the CDN are left in place.
+ * - `DELETE /{id}`: schedules the render for deletion and answers the scheduled
+ *   {@link RenderResponse}, whose `deleteAfter` says when the cron trigger removes its files and
+ *   row (see `RENDER_DELETE_GRACE`). Needs a password confirmation (see
+ *   `requireDangerConfirmed`), and the render's slug in the body (see {@link renderDelete}) as a
+ *   second check that the right render is going. 400 when the slug doesn't match, 409 when it's
+ *   already scheduled. Audited as `render.delete`.
+ * - `POST /{id}/restore`: cancels a scheduled deletion and answers the {@link RenderResponse}.
+ *   409 when it isn't scheduled, or its time has passed. Audited as `render.restore`.
+ * - A render scheduled for deletion can't be edited, uploaded to or published (409) until it's
+ *   restored.
  * - `PUT /{id}/image`: streams the request body into R2 staging as an unpublished render's one
  *   image, replacing any earlier upload, and answers 204. Its `Content-Type` must be the type
  *   its `originalImage` was named for. 409 once the render is published. Audited as
@@ -135,7 +143,8 @@ async function renderAudit(
         | 'render.update'
         | 'render.delete'
         | 'render.image'
-        | 'render.publish',
+        | 'render.publish'
+        | 'render.restore',
 ): Promise<Audit> {
     const { session } = c.get('adminSession')!;
     return new Audit({
@@ -216,6 +225,10 @@ renders.patch('/:id', async (c) => {
     if (result.status === 'missing') {
         return c.json<ErrorResponse>({ error: 'Not found' }, 404);
     }
+    if (result.status === 'deleted') {
+        await audit.record('failure', { reason: 'deleted', id: id.data });
+        return deletedConflict(c);
+    }
     if (result.status === 'conflict') {
         await audit.record('failure', { reason: 'conflict', id: id.data });
         return c.json<ErrorResponse>(
@@ -249,7 +262,12 @@ renders.delete('/:id', requireDangerConfirmed(), async (c) => {
     }
 
     const db = await useAdminDatabase(c);
-    const result = await deleteRender(db, id.data, body.data.slug);
+    const result = await deleteRender(
+        db,
+        id.data,
+        body.data.slug,
+        RENDER_DELETE_GRACE,
+    );
 
     if (result.status === 'missing') {
         return c.json<ErrorResponse>({ error: 'Not found' }, 404);
@@ -261,10 +279,66 @@ renders.delete('/:id', requireDangerConfirmed(), async (c) => {
             400,
         );
     }
+    if (result.status === 'already') {
+        await audit.record('failure', {
+            reason: 'already_deleted',
+            id: id.data,
+        });
+        return c.json<ErrorResponse>(
+            { error: 'This render is already scheduled for deletion.' },
+            409,
+        );
+    }
 
-    await audit.record('success', { id: id.data, slug: body.data.slug });
-    return c.body(null, 204);
+    await audit.record('success', {
+        id: id.data,
+        slug: body.data.slug,
+        deleteAfter: result.render.deleteAfter,
+    });
+    return c.json<RenderResponse>(result.render);
 });
+
+renders.post('/:id/restore', async (c) => {
+    const id = renderId.safeParse(c.req.param('id'));
+    if (!id.success) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+
+    const audit = await renderAudit(c, 'render.restore');
+    const db = await useAdminDatabase(c);
+    const result = await restoreRender(db, id.data);
+
+    if (result.status === 'missing') {
+        return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    }
+    if (result.status === 'not_deleted') {
+        await audit.record('failure', { reason: 'not_deleted', id: id.data });
+        return c.json<ErrorResponse>(
+            { error: "This render isn't scheduled for deletion." },
+            409,
+        );
+    }
+    if (result.status === 'expired') {
+        await audit.record('failure', { reason: 'expired', id: id.data });
+        return c.json<ErrorResponse>(
+            {
+                error: "This render's files are being removed; it can't be restored.",
+            },
+            409,
+        );
+    }
+
+    await audit.record('success', { id: id.data });
+    return c.json<RenderResponse>(result.render);
+});
+
+/** The 409 for a change to a render scheduled for deletion. */
+function deletedConflict(c: Context<AppEnv>) {
+    return c.json<ErrorResponse>(
+        {
+            error: 'This render is scheduled for deletion. Restore it before changing it.',
+        },
+        409,
+    );
+}
 
 renders.put('/:id/image', async (c) => {
     const id = renderId.safeParse(c.req.param('id'));
@@ -320,6 +394,11 @@ async function stageUpload(
 ) {
     const { id } = render;
     const variant = upload.variant;
+
+    if (render.deleteAfter !== null) {
+        await audit.record('failure', { reason: 'deleted', id, variant });
+        return deletedConflict(c);
+    }
 
     // A published render's files have moved to its CDN folder, out of staging
     if (render.basePath !== null) {
@@ -455,6 +534,10 @@ renders.post('/:id/publish', async (c) => {
     const db = await useAdminDatabase(c);
     const render = await getRender(db, id.data);
     if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    if (render.deleteAfter !== null) {
+        await audit.record('failure', { reason: 'deleted', id: id.data });
+        return deletedConflict(c);
+    }
     if (render.basePath !== null || render.updatedAt !== body.data.updatedAt) {
         await audit.record('failure', { reason: 'conflict', id: id.data });
         return publishConflict(c);
@@ -634,11 +717,13 @@ function imageType(originalImage: string): string | undefined {
 }
 
 /** The R2 folder an unpublished render's files wait in, under its id. */
-function stagingFolder(render: RenderResponse): string {
+export function stagingFolder(render: Pick<RenderResponse, 'id'>): string {
     return `${RENDER_STAGING_PREFIX}${render.id}/`;
 }
 
 /** Where an unpublished render's image waits in R2. */
-function stagingKey(render: RenderResponse): string {
+export function stagingKey(
+    render: Pick<RenderResponse, 'id' | 'originalImage'>,
+): string {
     return stagingFolder(render) + render.originalImage;
 }

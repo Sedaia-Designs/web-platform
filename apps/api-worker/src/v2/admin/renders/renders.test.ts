@@ -1,10 +1,13 @@
 // Specs for GET and POST /v2/admin/renders, GET /renders/tags and /renders/{id}, PATCH and DELETE
-// /renders/{id}, PUT and GET /renders/{id}/image and /renders/{id}/image/{variant}, and POST
-// /renders/{id}/publish.
+// /renders/{id}, POST /renders/{id}/restore, PUT and GET /renders/{id}/image and
+// /renders/{id}/image/{variant}, and POST /renders/{id}/publish.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
-import { SESSION_COOKIE_NAME } from '~/v2/admin/constants.ts';
+import {
+    RENDER_DELETE_GRACE,
+    SESSION_COOKIE_NAME,
+} from '~/v2/admin/constants.ts';
 import { useAdminDatabase } from '../lib/client.ts';
 import {
     consumeDanger,
@@ -24,6 +27,7 @@ import {
     listRenders,
     listRenderTags,
     publishRender,
+    restoreRender,
     updateRender,
 } from './sql.ts';
 
@@ -47,6 +51,7 @@ vi.mock('./sql.ts', () => ({
     getRender: vi.fn(),
     listRenders: vi.fn(),
     listRenderTags: vi.fn(),
+    restoreRender: vi.fn(),
     updateRender: vi.fn(),
 }));
 
@@ -106,7 +111,13 @@ function render(): RenderResponse {
         updatedAt: '2026-11-27T23:29:08+00:00',
         hidden: false,
         mature: false,
+        deleteAfter: null,
     };
+}
+
+/** {@link render} after it was deleted: scheduled for removal in a week. */
+function scheduled(): RenderResponse {
+    return { ...render(), deleteAfter: '2026-12-05T19:00:00+00:00' };
 }
 
 function get(path: string, { signedIn = true } = {}) {
@@ -255,6 +266,21 @@ describe('PATCH /v2/admin/renders/{id}', () => {
         });
     });
 
+    it('answers 409 when the render is scheduled for deletion', async () => {
+        vi.mocked(updateRender).mockResolvedValue({ status: 'deleted' });
+
+        const res = await patch(RENDER_ID, edit());
+
+        expect(res.status).toBe(409);
+        expect(await res.json()).toEqual({
+            error: 'This render is scheduled for deletion. Restore it before changing it.',
+        });
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'deleted', id: RENDER_ID },
+        });
+    });
+
     it('answers 409 when the render changed since it was loaded', async () => {
         vi.mocked(updateRender).mockResolvedValue({ status: 'conflict' });
 
@@ -337,26 +363,66 @@ describe('DELETE /v2/admin/renders/{id}', () => {
         vi.mocked(consumeDanger).mockResolvedValue(true);
     });
 
-    it('deletes the render and answers 204', async () => {
-        vi.mocked(deleteRender).mockResolvedValue({ status: 'deleted' });
+    it('schedules the render for deletion and answers it', async () => {
+        vi.mocked(deleteRender).mockResolvedValue({
+            status: 'deleted',
+            render: scheduled(),
+        });
 
         const res = await del(RENDER_ID, { slug: SLUG });
 
-        expect(res.status).toBe(204);
-        expect(deleteRender).toHaveBeenCalledWith(db, RENDER_ID, SLUG);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(scheduled());
+        expect(deleteRender).toHaveBeenCalledWith(
+            db,
+            RENDER_ID,
+            SLUG,
+            RENDER_DELETE_GRACE,
+        );
         expect(lastAudit()).toMatchObject({
             action: 'render.delete',
             result: 'success',
-            details: { id: RENDER_ID, slug: SLUG },
+            details: {
+                id: RENDER_ID,
+                slug: SLUG,
+                deleteAfter: scheduled().deleteAfter,
+            },
+        });
+    });
+
+    it('waits a day for an unpublished render and a week for a published one', () => {
+        expect(RENDER_DELETE_GRACE).toEqual({
+            unpublishedGrace: '1 day',
+            publishedGrace: '7 days',
         });
     });
 
     it('trims the typed slug', async () => {
-        vi.mocked(deleteRender).mockResolvedValue({ status: 'deleted' });
+        vi.mocked(deleteRender).mockResolvedValue({
+            status: 'deleted',
+            render: scheduled(),
+        });
 
         await del(RENDER_ID, { slug: `  ${SLUG} ` });
 
-        expect(deleteRender).toHaveBeenCalledWith(db, RENDER_ID, SLUG);
+        expect(deleteRender).toHaveBeenCalledWith(
+            db,
+            RENDER_ID,
+            SLUG,
+            RENDER_DELETE_GRACE,
+        );
+    });
+
+    it('answers 409 when the render is already scheduled for deletion', async () => {
+        vi.mocked(deleteRender).mockResolvedValue({ status: 'already' });
+
+        const res = await del(RENDER_ID, { slug: SLUG });
+
+        expect(res.status).toBe(409);
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'already_deleted', id: RENDER_ID },
+        });
     });
 
     it('answers 403 without deleting when there is no password confirmation', async () => {
@@ -412,6 +478,78 @@ describe('DELETE /v2/admin/renders/{id}', () => {
 
         expect(res.status).toBe(401);
         expect(deleteRender).not.toHaveBeenCalled();
+    });
+});
+
+describe('POST /v2/admin/renders/{id}/restore', () => {
+    function restore(id: string, { signedIn = true } = {}) {
+        const headers: Record<string, string> = { Origin: ORIGIN };
+        if (signedIn) headers.Cookie = `${COOKIE}=${token}`;
+        return createApp().request(
+            `/v2/admin/renders/${id}/restore`,
+            { method: 'POST', headers },
+            env,
+        );
+    }
+
+    it('cancels the deletion and answers the render', async () => {
+        vi.mocked(restoreRender).mockResolvedValue({
+            status: 'restored',
+            render: render(),
+        });
+
+        const res = await restore(RENDER_ID);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(render());
+        expect(restoreRender).toHaveBeenCalledWith(db, RENDER_ID);
+        expect(lastAudit()).toMatchObject({
+            action: 'render.restore',
+            result: 'success',
+            details: { id: RENDER_ID },
+        });
+    });
+
+    it('answers 409 for a render that is not scheduled for deletion', async () => {
+        vi.mocked(restoreRender).mockResolvedValue({ status: 'not_deleted' });
+
+        const res = await restore(RENDER_ID);
+
+        expect(res.status).toBe(409);
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'not_deleted' },
+        });
+    });
+
+    it('answers 409 once its time has passed', async () => {
+        vi.mocked(restoreRender).mockResolvedValue({ status: 'expired' });
+
+        const res = await restore(RENDER_ID);
+
+        expect(res.status).toBe(409);
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'expired' },
+        });
+    });
+
+    it('answers 404 for an unknown id', async () => {
+        vi.mocked(restoreRender).mockResolvedValue({ status: 'missing' });
+
+        expect((await restore(RENDER_ID)).status).toBe(404);
+    });
+
+    it('answers 404 without querying for an id that is not a UUID', async () => {
+        expect((await restore('not-a-uuid')).status).toBe(404);
+        expect(restoreRender).not.toHaveBeenCalled();
+    });
+
+    it('needs a session', async () => {
+        const res = await restore(RENDER_ID, { signedIn: false });
+
+        expect(res.status).toBe(401);
+        expect(restoreRender).not.toHaveBeenCalled();
     });
 });
 
@@ -614,6 +752,22 @@ describe('/v2/admin/renders/{id}/image', () => {
                 action: 'render.image',
                 result: 'success',
                 details: { id: RENDER_ID, key: STAGED_KEY, first: true },
+            });
+        });
+
+        it('answers 409 without uploading for a render scheduled for deletion', async () => {
+            vi.mocked(getRender).mockResolvedValue({
+                ...unpublished(),
+                deleteAfter: '2026-11-29T19:00:00+00:00',
+            });
+
+            const res = await put('png bytes');
+
+            expect(res.status).toBe(409);
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                result: 'failure',
+                details: { reason: 'deleted', id: RENDER_ID },
             });
         });
 
@@ -916,6 +1070,27 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         const basePath = `/${publishDate.slice(0, 4)}/renders/${slug}/`;
         return { ...unpublished(), slug, basePath, publishDate };
     }
+
+    it('answers 409 without moving files for a render scheduled for deletion', async () => {
+        vi.mocked(getRender).mockResolvedValue({
+            ...unpublished(),
+            deleteAfter: '2026-11-29T19:00:00+00:00',
+        });
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(409);
+        expect(bucket.put).not.toHaveBeenCalled();
+        expect(publishRender).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            action: 'render.publish',
+            result: 'failure',
+            details: { reason: 'deleted', id: RENDER_ID },
+        });
+    });
 
     it("publishes today without a date, moving the staged files to the render's folder", async () => {
         vi.mocked(publishRender).mockResolvedValue({

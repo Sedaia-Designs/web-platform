@@ -20,12 +20,13 @@ const renderJson = `jsonb_build_object(
     'uploadTimestamp', upload_timestamp,
     'updatedAt', updated_at,
     'hidden', hidden,
-    'mature', mature
+    'mature', mature,
+    'deleteAfter', delete_after
 )`;
 
 /**
- * Lists every render, hidden and unpublished ones included: unpublished first, then newest
- * publish date first.
+ * Lists every render, hidden, unpublished and deleted ones included: unpublished first, then
+ * newest publish date first.
  */
 export async function listRenders(db: Client): Promise<RenderResponse[]> {
     const { rows } = await db.query<{ render: RenderResponse }>(
@@ -72,10 +73,10 @@ export interface RenderEdit {
 
 /**
  * Saves an edit to one render, but only while its `updated_at` still matches the one the
- * editor loaded, so a save can't overwrite a change made since.
+ * editor loaded, so a save can't overwrite a change made since, and while it isn't deleted.
  *
- * @return `updated` with the saved render, `conflict` when it changed since `updatedAt`, or
- *     `missing` when no render has that id.
+ * @return `updated` with the saved render, `deleted` when it is scheduled for deletion,
+ *     `conflict` when it changed since `updatedAt`, or `missing` when no render has that id.
  */
 export async function updateRender(
     db: Client,
@@ -84,6 +85,7 @@ export async function updateRender(
     edit: RenderEdit,
 ): Promise<
     | { status: 'updated'; render: RenderResponse }
+    | { status: 'deleted' }
     | { status: 'conflict' }
     | { status: 'missing' }
 > {
@@ -95,7 +97,7 @@ export async function updateRender(
                    tags = $6::text[],
                    hidden = $7,
                    mature = $8
-               WHERE id = $1 AND updated_at = $2::timestamptz
+               WHERE id = $1 AND updated_at = $2::timestamptz AND delete_after IS NULL
                RETURNING ${renderJson} AS render`,
         values: [
             id,
@@ -110,36 +112,168 @@ export async function updateRender(
     });
     if (rows[0]) return { status: 'updated', render: rows[0].render };
 
-    const { rowCount } = await db.query({
-        text: `SELECT 1 FROM creation_renders WHERE id = $1`,
+    const { rows: found } = await db.query<{ deleted: boolean }>({
+        text: `SELECT delete_after IS NOT NULL AS deleted FROM creation_renders WHERE id = $1`,
         values: [id],
     });
-    return rowCount ? { status: 'conflict' } : { status: 'missing' };
+    if (!found[0]) return { status: 'missing' };
+    return found[0].deleted ? { status: 'deleted' } : { status: 'conflict' };
 }
 
 /**
- * Deletes one render, but only when `slug` is its slug, so a stale or mistyped confirmation
- * can't delete another render.
+ * Schedules one render for deletion, but only when `slug` is its slug, so a stale or mistyped
+ * confirmation can't delete another render. The cron trigger removes it once `delete_after`
+ * passes: `unpublishedGrace` from now while it's unpublished, or `publishedGrace` once it's
+ * published, both as Postgres intervals such as `1 day`. Until then {@link restoreRender} can
+ * bring it back.
  *
- * @return `deleted`, `mismatch` when the render's slug isn't `slug`, or `missing` when no render
- *     has that id.
+ * @return `deleted` with the scheduled render, `already` when it was already scheduled,
+ *     `mismatch` when its slug isn't `slug`, or `missing` when no render has that id.
  */
 export async function deleteRender(
     db: Client,
     id: string,
     slug: string,
-): Promise<{ status: 'deleted' | 'mismatch' | 'missing' }> {
-    const { rowCount } = await db.query({
-        text: `DELETE FROM creation_renders WHERE id = $1 AND slug = $2`,
+    grace: { unpublishedGrace: string; publishedGrace: string },
+): Promise<
+    | { status: 'deleted'; render: RenderResponse }
+    | { status: 'already' }
+    | { status: 'mismatch' }
+    | { status: 'missing' }
+> {
+    const { rows } = await db.query<{ render: RenderResponse }>({
+        text: `UPDATE creation_renders
+               SET delete_after = now() + CASE
+                   WHEN publish_date IS NULL THEN $3::interval
+                   ELSE $4::interval
+               END
+               WHERE id = $1 AND slug = $2 AND delete_after IS NULL
+               RETURNING ${renderJson} AS render`,
+        values: [id, slug, grace.unpublishedGrace, grace.publishedGrace],
+    });
+    if (rows[0]) return { status: 'deleted', render: rows[0].render };
+
+    const { rows: found } = await db.query<{
+        matches: boolean;
+        deleted: boolean;
+    }>({
+        text: `SELECT slug = $2 AS matches, delete_after IS NOT NULL AS deleted
+               FROM creation_renders WHERE id = $1`,
         values: [id, slug],
     });
-    if (rowCount) return { status: 'deleted' };
+    if (!found[0]) return { status: 'missing' };
+    if (!found[0].matches) return { status: 'mismatch' };
+    return { status: 'already' };
+}
 
-    const { rowCount: exists } = await db.query({
-        text: `SELECT 1 FROM creation_renders WHERE id = $1`,
+/**
+ * Restores a render scheduled for deletion, while its `delete_after` hasn't passed: once it
+ * has, the cron trigger may already be removing its files.
+ *
+ * @return `restored` with the render, `not_deleted` when it isn't scheduled for deletion,
+ *     `expired` when its time has passed, or `missing` when no render has that id.
+ */
+export async function restoreRender(
+    db: Client,
+    id: string,
+): Promise<
+    | { status: 'restored'; render: RenderResponse }
+    | { status: 'not_deleted' }
+    | { status: 'expired' }
+    | { status: 'missing' }
+> {
+    const { rows } = await db.query<{ render: RenderResponse }>({
+        text: `UPDATE creation_renders
+               SET delete_after = NULL
+               WHERE id = $1 AND delete_after > now()
+               RETURNING ${renderJson} AS render`,
         values: [id],
     });
-    return exists ? { status: 'mismatch' } : { status: 'missing' };
+    if (rows[0]) return { status: 'restored', render: rows[0].render };
+
+    const { rows: found } = await db.query<{ deleted: boolean }>({
+        text: `SELECT delete_after IS NOT NULL AS deleted FROM creation_renders WHERE id = $1`,
+        values: [id],
+    });
+    if (!found[0]) return { status: 'missing' };
+    return found[0].deleted ? { status: 'expired' } : { status: 'not_deleted' };
+}
+
+/** A render the cron trigger removes: where its files are in R2. */
+export interface DueRender {
+    id: string;
+    slug: string;
+    basePath: string | null;
+}
+
+/** Lists the renders whose `delete_after` has passed, oldest first, up to `limit`. */
+export async function listDueRenders(
+    db: Client,
+    limit: number,
+): Promise<DueRender[]> {
+    const { rows } = await db.query<DueRender>({
+        text: `SELECT id, slug, base_path AS "basePath"
+               FROM creation_renders
+               WHERE delete_after <= now()
+               ORDER BY delete_after
+               LIMIT $1`,
+        values: [limit],
+    });
+    return rows;
+}
+
+/**
+ * Removes a render's row once its files are gone, but only while its `delete_after` has still
+ * passed, so a render restored meanwhile stays.
+ *
+ * @return Whether the row was removed.
+ */
+export async function purgeRender(db: Client, id: string): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `DELETE FROM creation_renders WHERE id = $1 AND delete_after <= now()`,
+        values: [id],
+    });
+    return Boolean(rowCount);
+}
+
+/**
+ * Lists unpublished renders that aren't scheduled for deletion and haven't changed for `age`
+ * (a Postgres interval), as candidates for an abandoned create: one whose image never arrived.
+ */
+export async function listStaleUnpublished(
+    db: Client,
+    age: string,
+): Promise<{ id: string; originalImage: string }[]> {
+    const { rows } = await db.query<{ id: string; originalImage: string }>({
+        text: `SELECT id, original_image AS "originalImage"
+               FROM creation_renders
+               WHERE publish_date IS NULL AND delete_after IS NULL
+                 AND updated_at < now() - $1::interval`,
+        values: [age],
+    });
+    return rows;
+}
+
+/**
+ * Schedules an abandoned create for deletion `grace` from now, while it's still unpublished,
+ * not scheduled, and unchanged since it was listed.
+ *
+ * @return Whether it was scheduled.
+ */
+export async function scheduleAbandoned(
+    db: Client,
+    id: string,
+    age: string,
+    grace: string,
+): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `UPDATE creation_renders
+               SET delete_after = now() + $3::interval
+               WHERE id = $1 AND publish_date IS NULL AND delete_after IS NULL
+                 AND updated_at < now() - $2::interval`,
+        values: [id, age, grace],
+    });
+    return Boolean(rowCount);
 }
 
 /** A new render's fields: the editor's, and the names and size of its one image. */
@@ -223,7 +357,7 @@ export async function publishRender(
         text: `UPDATE creation_renders
                SET slug = $3, base_path = $4, publish_date = $5::date
                WHERE id = $1 AND updated_at = $2::timestamptz
-                 AND publish_date IS NULL AND base_path IS NULL
+                 AND publish_date IS NULL AND base_path IS NULL AND delete_after IS NULL
                RETURNING ${renderJson} AS render`,
         values: [
             id,
