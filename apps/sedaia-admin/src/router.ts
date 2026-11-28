@@ -30,7 +30,23 @@ export const Router = createRouter({
                 },
                 {
                     path: '/renders',
-                    component: lazy(() => import('./pages/dashboard/Renders')),
+                    children: [
+                        {
+                            path: '/',
+                            component: lazy(
+                                () => import('./pages/dashboard/Renders'),
+                            ),
+                            info: { breadcrumb: 'Renders' },
+                        },
+                        {
+                            path: '/edit/:id',
+                            component: lazy(
+                                () =>
+                                    import('./pages/dashboard/renders/ModifyRender'),
+                            ),
+                            info: { breadcrumb: 'Edit' },
+                        },
+                    ],
                     info: { breadcrumb: 'Renders' },
                 },
                 {
