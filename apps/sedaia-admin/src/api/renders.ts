@@ -1,5 +1,5 @@
 import { query } from '@solidjs/router';
-import { ApiError, errorMessage, fetchJson } from '@sedaia/api';
+import { ApiError, errorMessage, fetchJson, request } from '@sedaia/api';
 import type {
     ErrorResponse,
     RenderResponse,
@@ -293,19 +293,20 @@ export function stagedVariantUrl(id: string, variant: VariantName): string {
  * DELETE /v2/admin/renders/{id} — schedules a render for deletion, after the user typed its slug
  * to confirm, and answers it with its `deleteAfter`. Its files and row are removed a day later
  * while it's unpublished, or a week later once it's published; until then {@link restoreRender}
- * brings it back. Its failure is left as the `ApiError`, so a step-up wrapper can read a 403 and
- * retry: wrap it in `withConfirmation`, since the API asks for a password confirmation first.
+ * brings it back. Deleting a render that's already scheduled removes it at once, answering
+ * `null`. Its failure is left as the `ApiError`, so a step-up wrapper can read a 403 and retry:
+ * wrap it in `withConfirmation`, since the API asks for a password confirmation first.
  *
  * @throws {ApiError} 403 `'Confirmation required'` without a password confirmation, 400 when
- *     `slug` isn't the render's, 404 when no render has that id, or 409 when it's already
- *     scheduled.
+ *     `slug` isn't the render's, 404 when no render has that id, or 502 when an immediate delete
+ *     couldn't remove every file (the API's hourly cleanup then finishes it).
  */
 export async function deleteRender(
     id: string,
     slug: string,
-): Promise<RenderResponse> {
-    return guardSession(
-        fetchJson<RenderResponse>(
+): Promise<RenderResponse | null> {
+    const res = await guardSession(
+        request(
             adminRoute(`/renders/${encodeURIComponent(id)}`),
             'Could not delete the render',
             {
@@ -316,6 +317,7 @@ export async function deleteRender(
             },
         ),
     );
+    return res.status === 204 ? null : ((await res.json()) as RenderResponse);
 }
 
 /**

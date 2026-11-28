@@ -7,6 +7,7 @@ import {
     getRender,
     listRenders,
     listRenderTags,
+    publishRender,
     renderErrorMessage,
     restoreRender,
     stagedVariantUrl,
@@ -17,6 +18,13 @@ import { isStepUpCancelled, StepUpContext } from '~/step-up';
 interface RenderListItemProps {
     data: RenderResponse;
     addTag: (tag: string) => void;
+}
+
+/** One entry in a render's options menu. */
+interface MenuOption {
+    label: string;
+    action: () => void;
+    danger?: boolean;
 }
 
 export default function RenderListItem(props: RenderListItemProps) {
@@ -30,10 +38,15 @@ export default function RenderListItem(props: RenderListItemProps) {
     // eslint-disable-next-line no-unassigned-vars
     let menu: HTMLDivElement | undefined;
 
-    // A deleted render waits for the cron trigger to remove it, and can be restored until then
+    // A deleted render waits for the cron trigger to remove it, and can be restored until then.
+    // Once its time has passed the trigger may already be removing its files, so it can't be.
     const scheduledForDeletion = data.deleteAfter !== null;
+    const restorable =
+        scheduledForDeletion && Date.parse(data.deleteAfter!) > Date.now();
+    const unpublished = data.publishDate == null;
 
-    const options = [
+    // Deleting a render that's already scheduled removes it at once, so its label says so
+    const options: MenuOption[] = [
         {
             label: 'Edit',
             action: () =>
@@ -41,9 +54,15 @@ export default function RenderListItem(props: RenderListItemProps) {
                     `/dashboard/renders/edit/${encodeURIComponent(data.id)}`,
                 ),
         },
-        scheduledForDeletion
-            ? { label: 'Restore', action: onRestore }
-            : { label: 'Delete', action: openDelete, danger: true },
+        ...(unpublished && !scheduledForDeletion
+            ? [{ label: 'Publish', action: openPublish }]
+            : []),
+        ...(restorable ? [{ label: 'Restore', action: onRestore }] : []),
+        {
+            label: scheduledForDeletion ? 'Delete now' : 'Delete',
+            action: openDelete,
+            danger: true,
+        },
     ];
 
     function refresh() {
@@ -63,6 +82,45 @@ export default function RenderListItem(props: RenderListItemProps) {
             refresh();
         } catch (error) {
             setRestoreError(renderErrorMessage(error));
+        }
+    }
+
+    // Publishing goes out today, or on a later date chosen here, the way the editor's does
+    let publishDialog!: HTMLDialogElement;
+    const publishTitleId = `render-publish-title-${createUniqueId()}`;
+    const [publishDate, setPublishDate] = createSignal('');
+    const [publishError, setPublishError] = createSignal<string>();
+    const [publishing, setPublishing] = createSignal(false);
+    const scheduledPublish = () => publishDate() > localToday();
+
+    function openPublish() {
+        setPublishDate(localToday());
+        setPublishError(undefined);
+        toggleDialog(publishDialog, true);
+    }
+
+    async function onPublishSubmit(event: SubmitEvent) {
+        event.preventDefault();
+        if (publishing()) return;
+        const date = publishDate();
+        if (date !== '' && date < localToday()) {
+            setPublishError("A scheduled publish date can't be in the past.");
+            return;
+        }
+
+        setPublishing(true);
+        setPublishError(undefined);
+        try {
+            await publishRender(data.id, {
+                updatedAt: data.updatedAt,
+                publishDate: scheduledPublish() ? date : null,
+            });
+            toggleDialog(publishDialog, false);
+            refresh();
+        } catch (error) {
+            setPublishError(renderErrorMessage(error));
+        } finally {
+            setPublishing(false);
         }
     }
 
@@ -105,8 +163,6 @@ export default function RenderListItem(props: RenderListItemProps) {
             setDeleting(false);
         }
     }
-
-    const unpublished = data.publishDate == null;
 
     return (
         <div
@@ -205,14 +261,29 @@ export default function RenderListItem(props: RenderListItemProps) {
                     class={'session-dialog step-up-dialog delete-render-dialog'}
                     aria-labelledby={deleteTitleId}
                 >
-                    <h2 id={deleteTitleId}>Delete {data.displayName}?</h2>
-                    <p>
-                        This takes the render off the site at once. Its files
-                        and entry are removed for good after{' '}
-                        {unpublished ? 'a day' : '7 days'}; until then you can
-                        restore it from its options. Type{' '}
-                        <code>{data.slug}</code> to confirm.
-                    </p>
+                    <h2 id={deleteTitleId}>
+                        Delete {data.displayName}
+                        {scheduledForDeletion ? ' now' : ''}?
+                    </h2>
+                    <Show
+                        when={scheduledForDeletion}
+                        fallback={
+                            <p>
+                                This takes the render off the site at once. Its
+                                files and entry are removed for good after{' '}
+                                {unpublished ? 'a day' : '7 days'}; until then
+                                you can restore it from its options. Type{' '}
+                                <code>{data.slug}</code> to confirm.
+                            </p>
+                        }
+                    >
+                        <p>
+                            This skips the wait and removes the render's files
+                            and entry for good right away; it can't be restored
+                            afterwards. Type <code>{data.slug}</code> to
+                            confirm.
+                        </p>
+                    </Show>
                     <form onSubmit={onDeleteSubmit}>
                         <input
                             type={'text'}
@@ -243,7 +314,53 @@ export default function RenderListItem(props: RenderListItemProps) {
                                 class={'danger'}
                                 disabled={!slugMatches() || deleting()}
                             >
-                                Delete
+                                {scheduledForDeletion ? 'Delete now' : 'Delete'}
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
+                <dialog
+                    ref={(el) => (publishDialog = el)}
+                    class={'session-dialog step-up-dialog'}
+                    aria-labelledby={publishTitleId}
+                >
+                    <h2 id={publishTitleId}>
+                        {scheduledPublish() ? 'Schedule' : 'Publish'}{' '}
+                        {data.displayName}?
+                    </h2>
+                    <p>
+                        {scheduledPublish()
+                            ? `It goes public on ${publishDate()}. Its files move to the CDN now.`
+                            : 'It goes public today.'}{' '}
+                        Choose a later date to schedule it. Once published, its
+                        date and image can't be changed.
+                    </p>
+                    <form onSubmit={onPublishSubmit}>
+                        <input
+                            type={'date'}
+                            name={'publishDate'}
+                            aria-label={'Publish date'}
+                            min={localToday()}
+                            value={publishDate()}
+                            onInput={(e) =>
+                                setPublishDate(e.currentTarget.value)
+                            }
+                            disabled={publishing()}
+                        />
+                        <p class={'step-up-error'} role={'alert'}>
+                            {publishError()}
+                        </p>
+                        <div class={'step-up-actions'}>
+                            <button
+                                type={'button'}
+                                onClick={() =>
+                                    toggleDialog(publishDialog, false)
+                                }
+                            >
+                                Cancel
+                            </button>
+                            <button type={'submit'} disabled={publishing()}>
+                                {scheduledPublish() ? 'Schedule' : 'Publish'}
                             </button>
                         </div>
                     </form>
@@ -261,6 +378,11 @@ export default function RenderListItem(props: RenderListItemProps) {
 function localDate(iso: string): string {
     // The en-CA locale formats dates as YYYY-MM-DD
     return new Date(iso).toLocaleDateString('en-CA');
+}
+
+/** Today's local date, in the same YYYY-MM-DD form as a publish date. */
+function localToday(): string {
+    return new Date().toLocaleDateString('en-CA');
 }
 
 /** An ISO timestamp as its local date and time, such as `2026-12-05 13:00`. */
