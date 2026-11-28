@@ -3,6 +3,7 @@
     python3 database/dev/creation_renders_seed.py                  # writes creation_renders_seed.sql
     python3 database/dev/creation_renders_seed.py -o FILE          # writes FILE instead
     python3 database/dev/creation_renders_seed.py --catalog FILE   # reads a saved catalog JSON
+    python3 database/dev/creation_renders_seed.py --apply          # loads it into the local dev database
 
 The catalog comes from the public API, so no database credentials are needed. Each render is
 checked against the legacy project_renders schema it was stored under, converted to the
@@ -13,12 +14,17 @@ would reject. Image sizes are read from the original image on the CDN with Pillo
 Every row gets a fresh UUID v4, so regenerating the file changes the ids. The inserts use
 ON CONFLICT DO NOTHING, which skips a render already present by id or by base path, so the
 file is safe to re-apply. Apply the output with your own database tool.
+
+--apply runs the seed through psql inside the dev compose container (dev/compose.yaml), so it
+only ever reaches the local database; it writes no file unless -o is also given. Production
+gets the file, applied by hand.
 """
 
 import argparse
 import io
 import json
 import re
+import subprocess
 import sys
 import urllib.request
 import uuid
@@ -31,6 +37,7 @@ CATALOG_URL = "https://api.sedaia-designs.org/v1/creations/renders"
 CDN_BASE = "https://assets.sedaia-designs.org/creations"
 USER_AGENT = "sedaia-render-seed/1.0"
 DEFAULT_OUTPUT = Path("creation_renders_seed.sql")
+COMPOSE_FILE = Path(__file__).resolve().parent / "compose.yaml"
 
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -179,11 +186,26 @@ def insert_statement(row: dict) -> str:
     )
 
 
+def apply_locally(sql: str) -> None:
+    """Runs the seed in the dev compose database, stopping at the first error."""
+    command = [
+        "docker", "compose", "-f", str(COMPOSE_FILE), "exec", "-T", "postgres",
+        "psql", "-q", "-v", "ON_ERROR_STOP=1", "-U", "sedaia", "-d", "sedaia",
+    ]
+    result = subprocess.run(command, input=sql, text=True)
+    if result.returncode != 0:
+        raise SystemExit("creation_renders_seed: psql failed; nothing was committed")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("-o", "--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("-o", "--output", type=Path)
     parser.add_argument("--catalog", type=Path, help="read the catalog from a JSON file")
+    parser.add_argument("--apply", action="store_true",
+                        help="load the seed into the local dev compose database")
     args = parser.parse_args()
+    if args.output is None and not args.apply:
+        args.output = DEFAULT_OUTPUT
 
     catalog = load_catalog(args.catalog)
     rows, failures, retagged = [], [], []
@@ -216,13 +238,19 @@ def main() -> int:
     for name, stage, errors in failures:
         header.append(f"-- Skipped {name} ({stage}): {'; '.join(errors)}")
     body = "\n\n".join(insert_statement(row) for row in rows)
-    args.output.write_text("\n".join(header) + "\n\nBEGIN;\n\n" + body + "\n\nCOMMIT;\n")
+    sql = "\n".join(header) + "\n\nBEGIN;\n\n" + body + "\n\nCOMMIT;\n"
 
     for name, before, after in retagged:
         print(f"tags lowercased  {name}: {before} -> {after}", file=sys.stderr)
     for name, stage, errors in failures:
         print(f"SKIPPED  {name} ({stage}): {'; '.join(errors)}", file=sys.stderr)
-    print(f"Wrote {len(rows)} of {len(catalog)} renders to {args.output}", file=sys.stderr)
+    if args.output:
+        args.output.write_text(sql)
+        print(f"Wrote {len(rows)} of {len(catalog)} renders to {args.output}", file=sys.stderr)
+    if args.apply:
+        apply_locally(sql)
+        print(f"Applied {len(rows)} of {len(catalog)} renders to the local dev database "
+              "(renders already present are left alone)", file=sys.stderr)
     return 1 if failures else 0
 
 

@@ -72,6 +72,12 @@ on the admin login. Run `node database/dev/seed-admin.mjs --temporary` instead t
 give it a temporary password, which starts the account-setup flow. The script
 refuses any database that isn't on localhost.
 
+`python3 database/dev/creation_renders_seed.py --apply` fills the `/v2`
+`creation_renders` table from the live `/v1` render catalog, measuring each
+image on the CDN (needs Pillow). It only reaches the dev container and is safe
+to rerun. Without `--apply` it writes `creation_renders_seed.sql` for applying
+to production by hand.
+
 `dev-migrate` hardcodes the local connection string, so it cannot reach Neon,
 and it is safe to rerun. To point `wrangler dev` at it, set
 `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in
