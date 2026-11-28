@@ -25,6 +25,7 @@ function render(overrides: Partial<RenderResponse> = {}): RenderResponse {
         updatedAt: '2025-06-15T00:00:00Z',
         hidden: false,
         mature: false,
+        deleteAfter: null,
         ...overrides,
     };
 }

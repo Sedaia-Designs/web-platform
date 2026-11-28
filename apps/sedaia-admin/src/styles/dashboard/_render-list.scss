@@ -66,6 +66,11 @@
         background-color: var(--color-orange-800);
     }
 
+    // After [data-unfinished], so a deleted unpublished render shows as deleted
+    &[data-deleting] {
+        background-color: var(--color-red-800);
+    }
+
     > div {
         display: block;
         min-width: 0;

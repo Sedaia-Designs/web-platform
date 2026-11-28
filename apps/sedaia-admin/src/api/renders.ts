@@ -1,5 +1,5 @@
 import { query } from '@solidjs/router';
-import { ApiError, errorMessage, fetchJson, request } from '@sedaia/api';
+import { ApiError, errorMessage, fetchJson } from '@sedaia/api';
 import type {
     ErrorResponse,
     RenderResponse,
@@ -290,16 +290,22 @@ export function stagedVariantUrl(id: string, variant: VariantName): string {
 }
 
 /**
- * DELETE /v2/admin/renders/{id} — deletes a render, after the user typed its slug to confirm.
- * Its failure is left as the `ApiError`, so a step-up wrapper can read a 403 and retry: wrap it
- * in `withConfirmation`, since the API asks for a password confirmation first.
+ * DELETE /v2/admin/renders/{id} — schedules a render for deletion, after the user typed its slug
+ * to confirm, and answers it with its `deleteAfter`. Its files and row are removed a day later
+ * while it's unpublished, or a week later once it's published; until then {@link restoreRender}
+ * brings it back. Its failure is left as the `ApiError`, so a step-up wrapper can read a 403 and
+ * retry: wrap it in `withConfirmation`, since the API asks for a password confirmation first.
  *
  * @throws {ApiError} 403 `'Confirmation required'` without a password confirmation, 400 when
- *     `slug` isn't the render's, or 404 when no render has that id.
+ *     `slug` isn't the render's, 404 when no render has that id, or 409 when it's already
+ *     scheduled.
  */
-export async function deleteRender(id: string, slug: string): Promise<void> {
-    await guardSession(
-        request(
+export async function deleteRender(
+    id: string,
+    slug: string,
+): Promise<RenderResponse> {
+    return guardSession(
+        fetchJson<RenderResponse>(
             adminRoute(`/renders/${encodeURIComponent(id)}`),
             'Could not delete the render',
             {
@@ -310,6 +316,26 @@ export async function deleteRender(id: string, slug: string): Promise<void> {
             },
         ),
     );
+}
+
+/**
+ * POST /v2/admin/renders/{id}/restore — cancels a render's scheduled deletion and answers it.
+ *
+ * @throws {Error} With the API's own message when it refuses: 409 when it isn't scheduled for
+ *     deletion, or its time has passed. The `ApiError` is its `cause`.
+ */
+export async function restoreRender(id: string): Promise<RenderResponse> {
+    try {
+        return await guardSession(
+            fetchJson<RenderResponse>(
+                adminRoute(`/renders/${encodeURIComponent(id)}/restore`),
+                'Could not restore the render',
+                { method: 'POST', cache: 'no-store' },
+            ),
+        );
+    } catch (error) {
+        throw withApiMessage(error);
+    }
 }
 
 /** The message to show for a failed render call: the API's own when it gave one. */

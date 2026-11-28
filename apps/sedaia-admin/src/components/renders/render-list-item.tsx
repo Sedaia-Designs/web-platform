@@ -8,6 +8,7 @@ import {
     listRenders,
     listRenderTags,
     renderErrorMessage,
+    restoreRender,
     stagedVariantUrl,
 } from '~/api';
 import { toggleDialog } from '~/dialog';
@@ -29,6 +30,9 @@ export default function RenderListItem(props: RenderListItemProps) {
     // eslint-disable-next-line no-unassigned-vars
     let menu: HTMLDivElement | undefined;
 
+    // A deleted render waits for the cron trigger to remove it, and can be restored until then
+    const scheduledForDeletion = data.deleteAfter !== null;
+
     const options = [
         {
             label: 'Edit',
@@ -37,8 +41,30 @@ export default function RenderListItem(props: RenderListItemProps) {
                     `/dashboard/renders/edit/${encodeURIComponent(data.id)}`,
                 ),
         },
-        { label: 'Delete', action: openDelete, danger: true },
+        scheduledForDeletion
+            ? { label: 'Restore', action: onRestore }
+            : { label: 'Delete', action: openDelete, danger: true },
     ];
+
+    function refresh() {
+        revalidate([
+            listRenders.key,
+            listRenderTags.key,
+            getRender.keyFor(data.id),
+        ]);
+    }
+
+    const [restoreError, setRestoreError] = createSignal<string>();
+
+    async function onRestore() {
+        setRestoreError(undefined);
+        try {
+            await restoreRender(data.id);
+            refresh();
+        } catch (error) {
+            setRestoreError(renderErrorMessage(error));
+        }
+    }
 
     // Deleting asks for the render's slug here, then the API asks for a password confirmation,
     // which the step-up dialog collects before the delete is retried
@@ -69,11 +95,7 @@ export default function RenderListItem(props: RenderListItemProps) {
         try {
             await stepUp!.withConfirmation(() => deleteRender(data.id, slug));
             toggleDialog(deleteDialog, false);
-            revalidate([
-                listRenders.key,
-                listRenderTags.key,
-                getRender.keyFor(data.id),
-            ]);
+            refresh();
         } catch (error) {
             // Cancelling the password dialog leaves this one open, to try again or cancel
             if (!isStepUpCancelled(error)) {
@@ -87,7 +109,16 @@ export default function RenderListItem(props: RenderListItemProps) {
     const unpublished = data.publishDate == null;
 
     return (
-        <div class={'render-list-item'} data-unfinished={unpublished}>
+        <div
+            class={'render-list-item'}
+            data-unfinished={unpublished}
+            data-deleting={scheduledForDeletion}
+            title={
+                scheduledForDeletion
+                    ? `Deleted: removed for good after ${localDateTime(data.deleteAfter!)}`
+                    : undefined
+            }
+        >
             <div class={'image-container'}>
                 {/* Unpublished renders have no base path: their files are still in staging */}
                 <img
@@ -115,10 +146,23 @@ export default function RenderListItem(props: RenderListItemProps) {
             </div>
             <div class={'published-date'}>
                 <Show
-                    when={data.publishDate}
-                    fallback={<span class={'unpublished'}>Unpublished</span>}
+                    when={restoreError()}
+                    fallback={
+                        <Show
+                            when={data.publishDate}
+                            fallback={
+                                <span class={'unpublished'}>Unpublished</span>
+                            }
+                        >
+                            {(date) => date()}
+                        </Show>
+                    }
                 >
-                    {(date) => date()}
+                    {(message) => (
+                        <span role={'alert'} title={message()}>
+                            {message()}
+                        </span>
+                    )}
                 </Show>
             </div>
             <div class={'updated-date'}>{localDate(data.updatedAt)}</div>
@@ -163,8 +207,11 @@ export default function RenderListItem(props: RenderListItemProps) {
                 >
                     <h2 id={deleteTitleId}>Delete {data.displayName}?</h2>
                     <p>
-                        This removes the render from the catalog and can't be
-                        undone. Type <code>{data.slug}</code> to confirm.
+                        This takes the render off the site at once. Its files
+                        and entry are removed for good after{' '}
+                        {unpublished ? 'a day' : '7 days'}; until then you can
+                        restore it from its options. Type{' '}
+                        <code>{data.slug}</code> to confirm.
                     </p>
                     <form onSubmit={onDeleteSubmit}>
                         <input
@@ -214,4 +261,14 @@ export default function RenderListItem(props: RenderListItemProps) {
 function localDate(iso: string): string {
     // The en-CA locale formats dates as YYYY-MM-DD
     return new Date(iso).toLocaleDateString('en-CA');
+}
+
+/** An ISO timestamp as its local date and time, such as `2026-12-05 13:00`. */
+function localDateTime(iso: string): string {
+    const date = new Date(iso);
+    const time = date.toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+    return `${localDate(iso)} ${time}`;
 }
