@@ -1,6 +1,8 @@
 import { Title } from '@solidjs/meta';
 import { TimeUnit } from '@sedaia/lib';
-import { createMemo, merge, Show } from 'solid-js';
+import { createMemo, For, merge, Show } from 'solid-js';
+import RenderCatalog from '~/components/render-catalog-testing.json';
+import RenderListItem from '~/components/renders/render-list-item';
 
 export default function Renders() {
     return (
@@ -8,13 +10,18 @@ export default function Renders() {
             <Title>Renders - Sedaia Admin</Title>
             <div class={'information'}>
                 <h2>Statistics</h2>
-                <div class={'card'} data-type={'graph'}>
-                    <GraphCard
-                        name={'Renders'}
-                        value={42}
-                        valueHistory={[12, 18, 9, 24, 30, 22, 35, 28, 42]}
-                    />
-                </div>
+                <HistoryGraph
+                    name={'Renders'}
+                    value={42}
+                    valueHistory={[12, 18, 9, 24, 30, 22, 35, 28, 42]}
+                />
+            </div>
+            <div class={'render-list'}>
+                <For each={RenderCatalog}>
+                    {(render) => (
+                        <RenderListItem data={render}/>
+                    )}
+                </For>
             </div>
         </article>
     );
@@ -27,7 +34,7 @@ type GraphCardOptions = {
     timeUnit?: TimeUnit;
 };
 
-function GraphCard(props: GraphCardOptions) {
+function HistoryGraph(props: GraphCardOptions) {
     const config = merge({ timeUnit: TimeUnit.HOUR }, props);
     return (
         <div class={'graph-card'}>
@@ -58,7 +65,10 @@ function Polyline(props: { values: number[] }) {
         return values
             .map((value, i) => {
                 const x = i * stepX;
-                const y = PADDING + usableHeight - ((value - min) / range) * usableHeight;
+                const y =
+                    PADDING +
+                    usableHeight -
+                    ((value - min) / range) * usableHeight;
                 return `${x.toFixed(2)},${y.toFixed(2)}`;
             })
             .join(' ');
