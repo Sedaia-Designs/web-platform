@@ -217,6 +217,21 @@ export const catalogChecks = [
         true,
     ],
     [
+        'creation render view',
+        'SELECT jsonb_typeof(data) AS shape FROM creation_render_catalog',
+        'array',
+    ],
+    [
+        'creation render view lists every public render',
+        'SELECT jsonb_array_length(data) = (SELECT count(*) FROM creation_renders WHERE publish_date <= CURRENT_DATE AND NOT hidden) AS ok FROM creation_render_catalog',
+        true,
+    ],
+    [
+        'creation render fields',
+        "SELECT COALESCE(bool_and(item.value ?& ARRAY['id','slug','publishDate','imagePath','imageWidth','imageHeight','imageAlt','tags','mature']), true) AS ok FROM creation_render_catalog, jsonb_array_elements(data) item",
+        true,
+    ],
+    [
         'SACR artifact fields',
         "SELECT bool_and(a.value ?& ARRAY['buildKey','path','sizeBytes','sha256']) AS ok FROM sacr_download_catalog, jsonb_each(data->'branches') b, jsonb_array_elements(b.value->'versions') v, jsonb_array_elements(v.value->'builds') a",
         true,
