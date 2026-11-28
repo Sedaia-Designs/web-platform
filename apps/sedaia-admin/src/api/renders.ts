@@ -21,6 +21,22 @@ export const listRenders = query(
 );
 
 /**
+ * GET /v2/admin/renders/tags — every tag any render uses, hidden and unpublished ones included,
+ * once each and sorted.
+ */
+export const listRenderTags = query(
+    (): Promise<string[]> =>
+        guardSession(
+            fetchJson<string[]>(
+                adminRoute('/renders/tags'),
+                'Could not load the render tags',
+                { cache: 'no-store' },
+            ),
+        ),
+    'listRenderTags',
+);
+
+/**
  * GET /v2/admin/renders/{id} — one render from the catalog, hidden and unpublished ones
  * included. Cached per id, so a route's preload and its page share one request.
  *

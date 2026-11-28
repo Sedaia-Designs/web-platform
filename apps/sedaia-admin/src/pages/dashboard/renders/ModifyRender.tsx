@@ -1,12 +1,16 @@
 import { Title } from '@solidjs/meta';
 import type { RouteSectionProps } from '@solidjs/router';
-import { createMemo } from 'solid-js';
-import { getRender } from '~/api';
+import { createMemo, createSignal } from 'solid-js';
+import { getRender, listRenderTags } from '~/api';
+import TagPicker from '~/components/renders/tag-picker';
 
 export default function ModifyRender(props: RouteSectionProps) {
     // Refetches when the id in the path changes; the route's preload has usually started it.
     // The route only matches /edit/:id, so the param is always there
     const render = createMemo(() => getRender(props.params.id!));
+    const knownTags = createMemo(() => listRenderTags());
+    // Starts from the loaded render's tags and resets when another render loads
+    const [tags, setTags] = createSignal(() => render().tags);
 
     function submitChanges(e: SubmitEvent) {
         e.preventDefault();
@@ -36,6 +40,15 @@ export default function ModifyRender(props: RouteSectionProps) {
 
                 <label for={'name'}>Image Alt:</label>
                 <input type={'text'} value={render().imageAlt ?? ''} />
+
+                <label for={'tags'}>Tags:</label>
+                <TagPicker
+                    id={'tags'}
+                    name={'tags'}
+                    tags={tags()}
+                    knownTags={knownTags()}
+                    onChange={setTags}
+                />
 
                 <label for={'mature'}>Mature:</label>
                 <input

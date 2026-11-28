@@ -1,7 +1,7 @@
 import { createRouter, intentPreload } from '@solidjs/router';
 import { httpStatus } from '@solidjs/web';
 import { lazy } from 'solid-js';
-import { getRender, listRenders, requireUser } from '~/api';
+import { getRender, listRenders, listRenderTags, requireUser } from '~/api';
 import { returnPath } from '~/session/redirect';
 
 // The whole route tree. Pages and layouts load on demand through lazy(); preload and info stay
@@ -45,7 +45,11 @@ export const Router = createRouter({
                                 () =>
                                     import('./pages/dashboard/renders/ModifyRender'),
                             ),
-                            preload: ({ params }) => getRender(params.id!),
+                            preload: ({ params }) => {
+                                // The editor's tag suggestions load beside the render
+                                void listRenderTags();
+                                return getRender(params.id!);
+                            },
                             info: { breadcrumb: 'Edit' },
                         },
                     ],
