@@ -1,8 +1,8 @@
 # Render Creation Pipeline: What's Left
 
-State as of 2026-11-28. Done so far: creating a render from the editor (`POST /v2/admin/renders`), streaming its one image into R2 staging (`PUT /renders/{id}/image`), showing a staged image (`GET /renders/{id}/image`), and publishing on demand, either today or on a scheduled date (`POST /renders/{id}/publish`). Saving never publishes.
+State as of 2026-11-28. Done so far: creating a render from the editor (`POST /v2/admin/renders`), streaming its one image into R2 staging (`PUT /renders/{id}/image`), making and staging its preview and thumbnail in the browser (`PUT /renders/{id}/image/{preview|thumbnail}`), showing any staged file (`GET /renders/{id}/image` and `GET /renders/{id}/image/{preview|thumbnail}`), and publishing on demand, either today or on a scheduled date (`POST /renders/{id}/publish`). Saving never publishes.
 
-Nothing has been tried in the browser yet. Start with a real run of create → upload → publish.
+The render list now shows unpublished renders too: their thumbnail comes from staging through the admin API instead of the CDN, and their row has an orange background (`data-unfinished`). A full create → upload → publish run in the real editor still hasn't been recorded here; do that first.
 
 ## 1. Preview and thumbnail generation
 
@@ -12,6 +12,7 @@ Done in the browser, not by Cloudflare: Images can't read AVIF below Enterprise,
 - Save waits for them, creates the render, then uploads all three with a byte-level progress bar. `PUT /renders/{id}/image/{preview|thumbnail}` stages them beside the image.
 - Publish refuses (409) until the image, preview and thumbnail are all staged, so nothing can be stranded in staging.
 - Checked in headless Chromium against a 4K AVIF and PNG: about 0.8 s, output sizes within a few bytes of Pillow's. Not yet tried in the real editor, or in Safari or Firefox.
+- Staged previews and thumbnails can be read back with `GET /renders/{id}/image/{preview|thumbnail}` (404 once published or before upload). The render list uses the staged thumbnail for unpublished renders.
 - If the preview and thumbnail fail to upload and you leave the page, the render can't get them, because the edit page has no image picker (section 3).
 
 ## 2. Cleaning up leftovers
@@ -43,6 +44,7 @@ Migration Plan steps 3–4 in `Render Editor.md`.
 ## 6. Infrastructure
 
 - `ASSETS_BUCKET` → `sedaia-web-platform-storage` is in `wrangler.jsonc`. Check that this is really the bucket behind `assets.sedaia-designs.org`. If it is, objects stored as `creations/<year>/renders/<slug>/…` appear at `/creations/<year>/renders/<slug>/…`.
+- `scripts/Scripts/README.md` (the legacy `web-optimizer`) says base paths are relative to `https://assets.sedaia-designs.org/images/creations`, but the API stores under `creations/` (`CREATIONS_PREFIX`) and the admin proxies `/creations/` to the CDN root. One of them is wrong; check where existing renders really are on the CDN before publishing for real.
 - Local `wrangler dev` uses a simulated R2, while the admin's `/creations` proxy points at the real CDN. Images you publish locally won't show up in local dev.
 
 ## Suggested order
