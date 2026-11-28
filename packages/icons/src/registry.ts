@@ -40,6 +40,7 @@ const iconFiles = {
     // UI
     'arrow-down': 'ui/arrow-down',
     'bi-external-link': 'ui/external-link',
+    'dots-vertical': 'ui/dots-vertical',
     envelope: 'ui/envelope',
     globe: 'ui/globe',
     hamburger: 'ui/hamburger',
