@@ -17,7 +17,8 @@ const fireEvent = {
     input: (el: Element) => (fire.input(el), flush()),
     click: (el: Element) => (fire.click(el), flush()),
     keyDown: (el: Element, init: KeyboardEventInit) => (
-        fire.keyDown(el, init), flush()
+        fire.keyDown(el, init),
+        flush()
     ),
 };
 
@@ -90,7 +91,9 @@ describe('TagPicker', () => {
     it('removes tags by their pill or with Backspace in an empty input', () => {
         const { tags, input } = setup(['taiga', 'cave', 'camping']);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Remove the cave tag' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Remove the cave tag' }),
+        );
         expect(tags()).toEqual(['taiga', 'camping']);
 
         fireEvent.keyDown(input, { key: 'Backspace' });

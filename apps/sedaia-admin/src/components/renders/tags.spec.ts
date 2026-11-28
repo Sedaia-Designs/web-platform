@@ -18,7 +18,14 @@ describe('normalizeTag', () => {
 });
 
 describe('suggestTags', () => {
-    const known = ['taiga', 'camping', 'songs_of_war', 'sacr', 'cave', 'minecraft'];
+    const known = [
+        'taiga',
+        'camping',
+        'songs_of_war',
+        'sacr',
+        'cave',
+        'minecraft',
+    ];
 
     it('offers every unassigned tag, sorted, for an empty query', () => {
         expect(suggestTags(known, ['sacr', 'taiga'], '')).toEqual([
@@ -30,9 +37,9 @@ describe('suggestTags', () => {
     });
 
     it('ranks exact, then prefix, then contains, then in-order letters', () => {
-        expect(suggestTags(['cave', 'cavern', 'scaves', 'cxaxvxe'], [], 'cave')).toEqual(
-            ['cave', 'cavern', 'scaves', 'cxaxvxe'],
-        );
+        expect(
+            suggestTags(['cave', 'cavern', 'scaves', 'cxaxvxe'], [], 'cave'),
+        ).toEqual(['cave', 'cavern', 'scaves', 'cxaxvxe']);
     });
 
     it('matches typed words against underscored tags', () => {

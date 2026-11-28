@@ -254,11 +254,17 @@ function RenderEditor(props: { render?: RenderResponse }) {
             })),
         ];
         // One bar for all three, filled by bytes sent
-        const total = uploads.reduce((sum, upload) => sum + upload.file.size, 0);
+        const total = uploads.reduce(
+            (sum, upload) => sum + upload.file.size,
+            0,
+        );
         let sent = 0;
         try {
             for (const upload of uploads) {
-                setUploadProgress({ label: upload.label, fraction: sent / total });
+                setUploadProgress({
+                    label: upload.label,
+                    fraction: sent / total,
+                });
                 await upload.send((bytes) =>
                     setUploadProgress({
                         label: upload.label,

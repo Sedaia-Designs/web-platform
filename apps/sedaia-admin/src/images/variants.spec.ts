@@ -27,7 +27,9 @@ describe('fitWithin', () => {
     });
 
     it('shrinks an image that is too wide but not too tall', () => {
-        expect(fitWithin({ width: 4000, height: 500 }, VARIANTS.preview)).toEqual({
+        expect(
+            fitWithin({ width: 4000, height: 500 }, VARIANTS.preview),
+        ).toEqual({
             width: 1920,
             height: 240,
         });
@@ -35,18 +37,24 @@ describe('fitWithin', () => {
 
     // Pillow: Image.new('RGB', (1001, 1000)).thumbnail((320, 320)) gives (320, 320)
     it('rounds the way Pillow does', () => {
-        expect(fitWithin({ width: 1001, height: 1000 }, VARIANTS.thumbnail)).toEqual({
+        expect(
+            fitWithin({ width: 1001, height: 1000 }, VARIANTS.thumbnail),
+        ).toEqual({
             width: 320,
             height: 320,
         });
-        expect(fitWithin({ width: 3000, height: 1999 }, VARIANTS.thumbnail)).toEqual({
+        expect(
+            fitWithin({ width: 3000, height: 1999 }, VARIANTS.thumbnail),
+        ).toEqual({
             width: 320,
             height: 213,
         });
     });
 
     it('keeps at least one pixel on a very thin image', () => {
-        expect(fitWithin({ width: 10_000, height: 2 }, VARIANTS.thumbnail)).toEqual({
+        expect(
+            fitWithin({ width: 10_000, height: 2 }, VARIANTS.thumbnail),
+        ).toEqual({
             width: 320,
             height: 1,
         });
