@@ -88,6 +88,23 @@ export default function Renders() {
                         </tbody>
                     </table>
                 </div>
+                <div class="render-list-item">
+                    <div
+                        class={'image-container'}
+                        style={{
+                            'align-content': 'center',
+                            'padding-left': '1rem',
+                        }}
+                    >
+                        Preview
+                    </div>
+                    <div class={'title'}>Name</div>
+                    <div class={'tags'}>Tags</div>
+                    <div class={'published-date'}>Published</div>
+                    <div class={'updated-date'}>Updated</div>
+                    <div class={'actions'}>Actions</div>
+                </div>
+
                 <For each={renders()}>
                     {(render) => (
                         <Show

@@ -57,7 +57,15 @@ export default function RenderListItem(props: RenderListItemProps) {
                     )}
                 </For>
             </div>
-
+            <div class={'published-date'}>
+                <Show
+                    when={data.publishDate}
+                    fallback={<span class={'unpublished'}>Unpublished</span>}
+                >
+                    {(date) => date()}
+                </Show>
+            </div>
+            <div class={'updated-date'}>{localDate(data.updatedAt)}</div>
             <div class={'actions'}>
                 <button
                     type={'button'}
@@ -95,4 +103,14 @@ export default function RenderListItem(props: RenderListItemProps) {
             </div>
         </div>
     );
+}
+
+/**
+ * An ISO timestamp as its local calendar date, in the same YYYY-MM-DD form as a publish date.
+ *
+ * @param iso The timestamp, such as a render's `updatedAt`.
+ */
+function localDate(iso: string): string {
+    // The en-CA locale formats dates as YYYY-MM-DD
+    return new Date(iso).toLocaleDateString('en-CA');
 }

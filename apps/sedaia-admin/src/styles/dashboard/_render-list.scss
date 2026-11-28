@@ -7,23 +7,28 @@
     border-radius: 1.5rem;
     overflow: hidden;
     box-shadow: 1px 2px 10px black;
-    background-color: var(--surface-color-1);
+    background-color: var(--surface-color-2);
 }
 
 .render-list-item {
     --height: 3rem;
     display: grid;
-    grid-template-columns: .5fr 1fr 2fr .5fr;
-    gap: 0;
+    // Each row is its own grid, so every column but the flexible name and tags has a fixed width
+    // to keep the rows lined up: thumbnail, name, tags, published and updated dates (each fits
+    // YYYY-MM-DD), options button
+    grid-template-columns: 6rem minmax(8rem, 1.25fr) minmax(0, 2fr) 6.5rem 6.5rem 4.5rem;
+    column-gap: 1rem;
+    padding-right: 1rem;
     height: var(--height);
     align-content: center;
     align-items: center;
     border-bottom: 1px solid dimgrey;
+    background-color: var(--surface-color-1);
     background-image: linear-gradient(to top, hsla(from var(--surface-color-2) h s l / 25%), transparent);
 
     > div {
-        padding-inline: 1rem;
         display: block;
+        min-width: 0;
     }
 
     .image-container {
@@ -98,6 +103,18 @@
                 outline-offset: 0.125rem;
             }
         }
+    }
+
+    .published-date,
+    .updated-date {
+        text-align: left;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .unpublished {
+        color: var(--color-mauve-400);
+        font-style: italic;
     }
 
     .actions {
