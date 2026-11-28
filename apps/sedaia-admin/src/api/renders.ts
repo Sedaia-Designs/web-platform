@@ -171,6 +171,37 @@ export async function uploadRenderImage(
 }
 
 /**
+ * POST /v2/admin/renders/{id}/publish — publishes a saved, unpublished render and answers it:
+ * today when `publishDate` is `null`, or scheduled for that date. Saving never publishes; only
+ * this does. Its staged files move to its CDN folder either way.
+ *
+ * @throws {Error} With the API's own message when it refuses: 400 for a date before today, or
+ *     409 when the render changed or was published since `updatedAt`, or has no image yet. The
+ *     `ApiError` is its `cause`.
+ */
+export async function publishRender(
+    id: string,
+    publish: { updatedAt: string; publishDate: string | null },
+): Promise<RenderResponse> {
+    try {
+        return await guardSession(
+            fetchJson<RenderResponse>(
+                adminRoute(`/renders/${encodeURIComponent(id)}/publish`),
+                'Could not publish the render',
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(publish),
+                    cache: 'no-store',
+                },
+            ),
+        );
+    } catch (error) {
+        throw withApiMessage(error);
+    }
+}
+
+/**
  * Where a render's image is shown from: the CDN once it's published, or the API's copy of the
  * staged upload before then.
  */

@@ -257,8 +257,24 @@
             margin-top: 2.5rem;
         }
 
-        .publish-date {
+        .publish-date,
+        .publish,
+        .publish-note {
             grid-column: 1 / -1;
+        }
+
+        .publish {
+            margin-top: 0.5rem;
+        }
+
+        .publish-note {
+            margin: 0;
+            font-size: 0.8rem;
+            color: var(--color-mauve-200);
+        }
+
+        .form-error.publish-note {
+            color: var(--accent-color-0);
         }
     }
 

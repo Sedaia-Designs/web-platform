@@ -14,6 +14,7 @@ import {
     listRenders,
     listRenderTags,
     patchRender,
+    publishRender,
     RENDER_IMAGE_TYPES,
     renderImageUrl,
     uploadRenderImage,
@@ -21,6 +22,7 @@ import {
     type RenderEdit,
 } from '~/api';
 import TagPicker from '~/components/renders/tag-picker';
+import { toggleDialog } from '~/dialog';
 
 /**
  * The render editor. /edit/:id edits that render; /create, which has no id, starts a new one with
@@ -72,8 +74,20 @@ function RenderEditor(props: { render?: RenderResponse }) {
     const imageAlt = createEditable(() =>
         props.render === undefined ? undefined : (props.render.imageAlt ?? ''),
     );
-    // Whether the publish date field is in use; also resets when another render loads
+    // Whether the publish date field is in use, and its date; both reset when another render
+    // loads. Neither is part of a save: only the Publish button publishes
     const [scheduled, setScheduled] = createSignal(() => published());
+    const [publishDate, setPublishDate] = createSignal(
+        () => props.render?.publishDate ?? '',
+    );
+    let publishDialog!: HTMLDialogElement;
+    const publish = createRequest(publishRender);
+    const publishError = () => {
+        const cause = publish.error();
+        return cause === undefined ? undefined : errorMessage(cause);
+    };
+    // Checked before the confirmation opens; the API checks the date against its own today too
+    const [publishProblem, setPublishProblem] = createSignal<string>();
 
     // A new render's image, picked here and uploaded once the render is saved
     const [image, setImage] = createSignal<PickedImage>();
@@ -233,6 +247,42 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 },
             );
         }
+    }
+
+    /**
+     * Opens the publish confirmation, once the schedule makes sense: a scheduled publish needs a
+     * date on or after today.
+     */
+    function openPublish() {
+        setPublishProblem(undefined);
+        if (scheduled()) {
+            const date = publishDate();
+            if (date === '') {
+                setPublishProblem('Choose a date to schedule the publish for.');
+                return;
+            }
+            if (date < localToday()) {
+                setPublishProblem(
+                    "A scheduled publish date can't be in the past.",
+                );
+                return;
+            }
+        }
+        toggleDialog(publishDialog, true);
+    }
+
+    /** Publishes the saved render, today or on the scheduled date, then shows it as published. */
+    async function confirmPublish() {
+        const render = props.render;
+        if (render === undefined) return;
+        const done = await publish.run(render.id, {
+            updatedAt: render.updatedAt,
+            publishDate: scheduled() ? publishDate() : null,
+        });
+        if (!done) return;
+
+        toggleDialog(publishDialog, false);
+        revalidate([getRender.keyFor(done.id), listRenders.key]);
     }
 
     return (
@@ -495,19 +545,52 @@ function RenderEditor(props: { render?: RenderResponse }) {
                                     class={'publish-date'}
                                     for={'schedule-publish'}
                                 >
-                                    {props.render?.publishDate}
+                                    {(props.render?.publishDate ?? '') >
+                                    localToday()
+                                        ? `Scheduled for ${props.render?.publishDate}`
+                                        : `Published ${props.render?.publishDate}`}
                                 </output>
                             }
                         >
+                            {/* No name: the date is sent by Publish, never by a save */}
                             <input
-                                name={'publishDate'}
                                 id={'publish-date'}
                                 class={'publish-date'}
                                 type={'date'}
                                 aria-label={'Publish date'}
+                                min={localToday()}
                                 disabled={!scheduled()}
-                                value={props.render?.publishDate ?? ''}
+                                value={publishDate()}
+                                onInput={(e) =>
+                                    setPublishDate(e.currentTarget.value)
+                                }
                             />
+                            <button
+                                type={'button'}
+                                class={'button publish'}
+                                disabled={creating() || publish.pending()}
+                                aria-describedby={'publish-note'}
+                                onClick={openPublish}
+                            >
+                                {scheduled() ? 'Schedule Publish' : 'Publish'}
+                            </button>
+                            <p id={'publish-note'} class={'publish-note'}>
+                                {creating()
+                                    ? 'Save the render first, then publish it.'
+                                    : scheduled()
+                                      ? 'Publishes on the chosen date.'
+                                      : 'Publishes today.'}
+                            </p>
+                            <Show when={publishProblem()}>
+                                {(message) => (
+                                    <p
+                                        class={'form-error publish-note'}
+                                        role={'alert'}
+                                    >
+                                        {message()}
+                                    </p>
+                                )}
+                            </Show>
                         </Show>
                     </fieldset>
                 </div>
@@ -541,6 +624,49 @@ function RenderEditor(props: { render?: RenderResponse }) {
                     </a>
                 </div>
             </form>
+
+            <Show when={props.render}>
+                {(render) => (
+                    <dialog
+                        ref={(el) => (publishDialog = el)}
+                        class={'session-dialog step-up-dialog'}
+                        aria-labelledby={'publish-render-title'}
+                    >
+                        <h2 id={'publish-render-title'}>
+                            {scheduled() ? 'Schedule' : 'Publish'}{' '}
+                            {render().displayName}?
+                        </h2>
+                        <p>
+                            {scheduled()
+                                ? `It goes public on ${publishDate()}. Its files move to the CDN now.`
+                                : 'It goes public today.'}{' '}
+                            This publishes the saved render: save any changes in
+                            the form first. Once published, its date and image
+                            can't be changed here.
+                        </p>
+                        <p class={'step-up-error'} role={'alert'}>
+                            {publishError()}
+                        </p>
+                        <div class={'step-up-actions'}>
+                            <button
+                                type={'button'}
+                                onClick={() =>
+                                    toggleDialog(publishDialog, false)
+                                }
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type={'button'}
+                                disabled={publish.pending()}
+                                onClick={confirmPublish}
+                            >
+                                {scheduled() ? 'Schedule' : 'Publish'}
+                            </button>
+                        </div>
+                    </dialog>
+                )}
+            </Show>
         </article>
     );
 }
@@ -604,6 +730,11 @@ function extensionOf(
     contentType: RenderCreate['image']['contentType'],
 ): string {
     return contentType === 'image/jpeg' ? '.jpg' : `.${contentType.slice(6)}`;
+}
+
+/** Today's date where the browser is, as YYYY-MM-DD, like a date input's value. */
+function localToday(): string {
+    return new Date().toLocaleDateString('en-CA');
 }
 
 /** An ISO time as a local date and time, e.g. "Oct 6, 2026, 6:08 PM". */
