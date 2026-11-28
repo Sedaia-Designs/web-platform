@@ -22,28 +22,6 @@ export default function ModifyRender(props: RouteSectionProps) {
     return (
         <article id={'modify-render'}>
             <Title>Edit {render().displayName} - Sedaia Admin</Title>
-            <pre>{JSON.stringify(render(), null, 4)}</pre>
-
-            <dl class={'render-details'}>
-                <dt>Slug</dt>
-                <dd>
-                    <code>{render().slug}</code>
-                </dd>
-                <dt>Image</dt>
-                <dd>
-                    <code>
-                        {(render().basePath ?? '') + render().originalImage}
-                    </code>
-                </dd>
-                <dt>Size</dt>
-                <dd>
-                    {render().imageWidth} × {render().imageHeight}
-                </dd>
-                <dt>Uploaded</dt>
-                <dd>{formatTime(render().uploadTimestamp)}</dd>
-                <dt>Last changed</dt>
-                <dd>{formatTime(render().updatedAt)}</dd>
-            </dl>
 
             <form class={'render-form'} onSubmit={submitChanges}>
                 {/* The version this form edits, so a save can't overwrite someone else's */}
@@ -132,9 +110,33 @@ export default function ModifyRender(props: RouteSectionProps) {
                     />
                 </fieldset>
 
+                <dl class={'render-details'}>
+                    <dt>Slug</dt>
+                    <dd>
+                        <code>{render().slug}</code>
+                    </dd>
+                    <dt>Image</dt>
+                    <dd>
+                        <code>
+                            {(render().basePath ?? '') + render().originalImage}
+                        </code>
+                    </dd>
+                    <dt>Size</dt>
+                    <dd>
+                        {render().imageWidth} × {render().imageHeight}
+                    </dd>
+                    <dt>Uploaded</dt>
+                    <dd>{formatTime(render().uploadTimestamp)}</dd>
+                    <dt>Last changed</dt>
+                    <dd>{formatTime(render().updatedAt)}</dd>
+                </dl>
+
                 <div class={'form-actions'}>
                     <button type={'submit'} class={'button'}>
                         Save
+                    </button>
+                    <button type={'submit'} class={'button'}>
+                        Save & Exit
                     </button>
                     <Anchor href={'/dashboard/renders'}>Cancel</Anchor>
                 </div>
