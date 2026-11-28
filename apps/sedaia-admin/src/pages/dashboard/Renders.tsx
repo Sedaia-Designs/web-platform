@@ -36,7 +36,7 @@ export default function Renders() {
     }
 
     return (
-        <article>
+        <article id={'renderDashboard'}>
             <Title>Renders - Sedaia Admin</Title>
             <div class={'information'}>
                 <h2>Statistics</h2>
