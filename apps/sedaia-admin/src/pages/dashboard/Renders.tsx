@@ -10,6 +10,7 @@ import {
     type RenderFilters,
 } from '~/components/renders/render-filters';
 import RenderListItem from '~/components/renders/render-list-item';
+import {Anchor} from "@sedaia/ui/solid";
 
 export default function Renders() {
     const renders = createMemo(() => listRenders());
@@ -54,7 +55,14 @@ export default function Renders() {
             >
                 <header class={'list-header'}>
                     <h2>Render List</h2>
-                    <div class={'active-filters'}>
+                    <div class={'list-actions'}>
+                        <a
+                            class={'create-render-button'}
+                            href={''} // Put creation endpoint here
+                        >
+                            +
+                        </a>
+
                         <button
                             class={'openFilterBox'}
                             type={'button'}

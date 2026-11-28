@@ -52,6 +52,14 @@ export const Router = createRouter({
                             },
                             info: { breadcrumb: 'Edit' },
                         },
+                        {
+                            path: '/create',
+                            component: lazy(
+                                () =>
+                                    import('./pages/dashboard/renders/ModifyRender'),
+                            ),
+                            info: { breadcrumb: 'Create' },
+                        },
                     ],
                     info: { breadcrumb: 'Renders' },
                 },

@@ -18,6 +18,20 @@
     header {
         grid-area: header;
         height: fit-content;
+
+        button, a {
+            @include mixins.glass-button;
+
+            // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+            color: var(--text-color-0);
+            min-height: initial;
+            height: 2.125rem;
+            gap: 0.5rem;
+
+            &[aria-expanded='true'] {
+                background-color: hsl(220 100% 90% / 25%);
+            }
+        }
     }
     aside {
         grid-area: filters;
