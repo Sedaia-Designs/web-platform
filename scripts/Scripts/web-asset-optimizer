@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+python="$script_dir/.venv/bin/python"
+if [[ ! -x "$python" ]]; then
+  echo "web-asset-optimizer: virtual environment missing; run 'uv venv .venv' and 'uv pip install --python .venv/bin/python -r Python/requirements.txt'" >&2
+  exit 1
+fi
+
+if [[ $# -eq 0 ]]; then
+  input_paths=()
+  while true; do
+    read -e -p "Input Path (blank to finish): " input_path
+    [[ -z "$input_path" ]] && break
+    input_paths+=("$input_path")
+  done
+  read -e -p "Output Path: " output_path
+  if [[ ${#input_paths[@]} -eq 0 || -z "$output_path" ]]; then
+    echo "web-asset-optimizer: at least one input path and an output path are required" >&2
+    exit 1
+  fi
+  while true; do
+    read -r -p "Output format [AVIF/webp]: " format_answer
+    case "$format_answer" in
+      ""|avif|AVIF|Avif) output_format=avif; break ;;
+      webp|WEBP|WebP) output_format=webp; break ;;
+      *) echo "Please answer AVIF or WebP." >&2 ;;
+    esac
+  done
+  while true; do
+    read -r -p "Create thumbnail? [Y/n]: " thumbnail_answer
+    case "$thumbnail_answer" in
+      ""|y|Y|yes|Yes|YES)
+        exec "$python" "$script_dir/Python/web_asset_optimizer.py" "${input_paths[@]}" "$output_path" --format "$output_format"
+        ;;
+      n|N|no|No|NO)
+        exec "$python" "$script_dir/Python/web_asset_optimizer.py" "${input_paths[@]}" "$output_path" --format "$output_format" --no-thumbnail
+        ;;
+      *) echo "Please answer yes or no." >&2 ;;
+    esac
+  done
+fi
+exec "$python" "$script_dir/Python/web_asset_optimizer.py" "$@"
