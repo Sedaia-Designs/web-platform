@@ -7,6 +7,7 @@ import type { Context } from 'hono';
 import type { AppEnv } from '~/env.ts';
 import { createRouter } from '~/lib/router.ts';
 import {
+    CREATIONS_PREFIX,
     RENDER_IMAGE_MAX_BYTES,
     RENDER_IMAGE_TYPES,
     RENDER_STAGING_PREFIX,
@@ -19,11 +20,14 @@ import {
     useAdminDatabase,
 } from '~/v2/admin/lib';
 import {
+    basePathTaken,
     createRender,
+    currentDate,
     deleteRender,
     getRender,
     listRenders,
     listRenderTags,
+    publishRender,
     updateRender,
 } from './sql';
 
@@ -48,6 +52,13 @@ import {
  *   image, replacing any earlier upload, and answers 204. Its `Content-Type` must be the type
  *   its `originalImage` was named for. 409 once the render is published. Audited as
  *   `render.image`.
+ * - `POST /{id}/publish`: publishes an unpublished render (see {@link renderPublish}) on the
+ *   date sent, or today without one, and answers the published {@link RenderResponse}. Its
+ *   staged files move to `/<year>/renders/<slug>/` on the CDN; when another render has that
+ *   folder, the slug gets a short prefix of the id. A future date schedules it: its files are
+ *   on the CDN, but the public catalog lists it from that date. 400 for a date before today,
+ *   409 when it changed or was published since the `updatedAt` sent, or before its image was
+ *   uploaded. Saving never publishes; only this route does. Audited as `render.publish`.
  * - `GET /{id}/image`: an unpublished render's staged image. 404 once it is published (its
  *   image is then on the CDN) or before one was uploaded.
  */
@@ -96,6 +107,15 @@ const renderCreate = renderEdit.omit({ updatedAt: true }).extend({
     }),
 });
 
+/**
+ * The body of `POST /{id}/publish`: the row version the editor loaded, and the scheduled date,
+ * or `null` to publish today.
+ */
+const renderPublish = z.object({
+    updatedAt: z.iso.datetime({ offset: true }),
+    publishDate: z.iso.date().nullable(),
+});
+
 /** The body of `DELETE /{id}`: the slug of the render being deleted, as the user typed it. */
 const renderDelete = z.object({
     slug: z.string().trim().min(1),
@@ -105,7 +125,11 @@ const renderDelete = z.object({
 async function renderAudit(
     c: Context<AppEnv>,
     action:
-        'render.create' | 'render.update' | 'render.delete' | 'render.image',
+        | 'render.create'
+        | 'render.update'
+        | 'render.delete'
+        | 'render.image'
+        | 'render.publish',
 ): Promise<Audit> {
     const { session } = c.get('adminSession')!;
     return new Audit({
@@ -330,6 +354,139 @@ renders.get('/:id/image', async (c) => {
     return new Response(object.body, { headers });
 });
 
+renders.post('/:id/publish', async (c) => {
+    const id = renderId.safeParse(c.req.param('id'));
+    if (!id.success) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+
+    const audit = await renderAudit(c, 'render.publish');
+    const body = renderPublish.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) {
+        const message = issueMessage(body.error);
+        await audit.record('failure', {
+            reason: 'invalid_request',
+            id: id.data,
+            message,
+        });
+        return c.json<ErrorResponse>({ error: message }, 400);
+    }
+
+    const db = await useAdminDatabase(c);
+    const render = await getRender(db, id.data);
+    if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    if (render.basePath !== null || render.updatedAt !== body.data.updatedAt) {
+        await audit.record('failure', { reason: 'conflict', id: id.data });
+        return publishConflict(c);
+    }
+
+    // The public catalog compares with the database's date, so this does too
+    const today = await currentDate(db);
+    const publishDate = body.data.publishDate ?? today;
+    if (publishDate < today) {
+        await audit.record('failure', {
+            reason: 'past_date',
+            id: id.data,
+            publishDate,
+        });
+        return c.json<ErrorResponse>(
+            { error: `Choose a publish date on or after ${today}.` },
+            400,
+        );
+    }
+
+    const bucket = c.env.ASSETS_BUCKET;
+    const staging = stagingFolder(render);
+    const staged = await bucket.list({ prefix: staging });
+    const keys = staged.objects.map((object) => object.key);
+    if (!keys.includes(stagingKey(render))) {
+        await audit.record('failure', { reason: 'no_image', id: id.data });
+        return c.json<ErrorResponse>(
+            { error: "Upload the render's image before publishing it." },
+            409,
+        );
+    }
+
+    // Two renders in one year can share a name; the second takes a prefix of its id
+    const year = publishDate.slice(0, 4);
+    let slug = render.slug;
+    let basePath = `/${year}/renders/${slug}/`;
+    if (await basePathTaken(db, basePath)) {
+        slug = `${render.slug}-${render.id.slice(0, 8)}`;
+        basePath = `/${year}/renders/${slug}/`;
+        if (await basePathTaken(db, basePath)) {
+            await audit.record('failure', {
+                reason: 'path_taken',
+                id: id.data,
+                basePath,
+            });
+            return c.json<ErrorResponse>(
+                { error: `Another render already uses ${basePath}.` },
+                409,
+            );
+        }
+    }
+
+    // Copied before the row changes, so a published row always has its files. R2 can't move
+    // objects, so the staged copies are deleted once the row is saved.
+    const folder = `${CREATIONS_PREFIX}${basePath}`;
+    const copies: string[] = [];
+    for (const key of keys) {
+        const target = folder + key.slice(staging.length);
+        await copyObject(bucket, key, target);
+        copies.push(target);
+    }
+
+    const result = await publishRender(db, id.data, body.data.updatedAt, {
+        slug,
+        basePath,
+        publishDate,
+    });
+    if (result.status === 'conflict') {
+        await bucket.delete(copies);
+        await audit.record('failure', { reason: 'conflict', id: id.data });
+        return publishConflict(c);
+    }
+    await bucket.delete(keys);
+
+    await audit.record('success', {
+        id: id.data,
+        basePath,
+        publishDate,
+        scheduled: publishDate > today,
+    });
+    return c.json<RenderResponse>(result.render);
+});
+
+/** The 409 for a publish of a render that changed or was published since the editor loaded it. */
+function publishConflict(c: Context<AppEnv>) {
+    return c.json<ErrorResponse>(
+        {
+            error: 'This render was changed or published since you opened it. Reload it, then try again.',
+        },
+        409,
+    );
+}
+
+/**
+ * Copies one R2 object, streaming it. R2 only takes a stream of a known length, so the body goes
+ * through a `FixedLengthStream` of the object's size.
+ */
+async function copyObject(
+    bucket: R2Bucket,
+    from: string,
+    to: string,
+): Promise<void> {
+    const object = await bucket.get(from);
+    if (!object) throw new Error(`R2 object ${from} vanished while publishing`);
+    await bucket.put(
+        to,
+        object.body.pipeThrough(new FixedLengthStream(object.size)),
+        {
+            httpMetadata: object.httpMetadata,
+            customMetadata: object.customMetadata,
+        },
+    );
+}
+
 /** A refused body's first issue as a message, with the field it is about. */
 function issueMessage(error: z.ZodError): string {
     const issue = error.issues[0];
@@ -361,7 +518,12 @@ function imageType(originalImage: string): string | undefined {
     )?.[0];
 }
 
-/** Where an unpublished render's image waits in R2, under its id. */
+/** The R2 folder an unpublished render's files wait in, under its id. */
+function stagingFolder(render: RenderResponse): string {
+    return `${RENDER_STAGING_PREFIX}${render.id}/`;
+}
+
+/** Where an unpublished render's image waits in R2. */
 function stagingKey(render: RenderResponse): string {
-    return `${RENDER_STAGING_PREFIX}${render.id}/${render.originalImage}`;
+    return stagingFolder(render) + render.originalImage;
 }

@@ -182,3 +182,58 @@ export async function createRender(
     });
     return rows[0]!.render;
 }
+
+/** Postgres' current date, which the public view compares publish dates with. */
+export async function currentDate(db: Client): Promise<string> {
+    const { rows } = await db.query<{ today: string }>(
+        `SELECT CURRENT_DATE::text AS today`,
+    );
+    return rows[0]!.today;
+}
+
+/** Whether another render already has `basePath`. */
+export async function basePathTaken(
+    db: Client,
+    basePath: string,
+): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `SELECT 1 FROM creation_renders WHERE base_path = $1`,
+        values: [basePath],
+    });
+    return Boolean(rowCount);
+}
+
+/**
+ * Publishes one render under `basePath` on `publishDate`, but only while it is still unpublished
+ * and its `updated_at` still matches the one the editor loaded. `slug` replaces its slug, since a
+ * collision in that year can lengthen it.
+ *
+ * @return `published` with the saved render, or `conflict` when it changed or was published since
+ *     `updatedAt`.
+ */
+export async function publishRender(
+    db: Client,
+    id: string,
+    updatedAt: string,
+    publish: { slug: string; basePath: string; publishDate: string },
+): Promise<
+    { status: 'published'; render: RenderResponse } | { status: 'conflict' }
+> {
+    const { rows } = await db.query<{ render: RenderResponse }>({
+        text: `UPDATE creation_renders
+               SET slug = $3, base_path = $4, publish_date = $5::date
+               WHERE id = $1 AND updated_at = $2::timestamptz
+                 AND publish_date IS NULL AND base_path IS NULL
+               RETURNING ${renderJson} AS render`,
+        values: [
+            id,
+            updatedAt,
+            publish.slug,
+            publish.basePath,
+            publish.publishDate,
+        ],
+    });
+    return rows[0]
+        ? { status: 'published', render: rows[0].render }
+        : { status: 'conflict' };
+}

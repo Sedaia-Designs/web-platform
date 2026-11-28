@@ -167,3 +167,6 @@ export const RENDER_IMAGE_TYPES = {
 
 /** The R2 folder an unpublished render's files wait in, under its id, until it is published. */
 export const RENDER_STAGING_PREFIX = 'staging/renders/';
+
+/** The R2 folder published creations live in; a render's `base_path` follows it. */
+export const CREATIONS_PREFIX = 'creations';

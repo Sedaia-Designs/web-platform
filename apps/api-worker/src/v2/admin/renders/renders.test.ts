@@ -1,5 +1,5 @@
 // Specs for GET and POST /v2/admin/renders, GET /renders/tags and /renders/{id}, PATCH and DELETE
-// /renders/{id}, and PUT and GET /renders/{id}/image.
+// /renders/{id}, PUT and GET /renders/{id}/image, and POST /renders/{id}/publish.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
@@ -15,11 +15,14 @@ import {
 import { newSessionToken } from '../lib/tokens.ts';
 import { slugify } from './index.ts';
 import {
+    basePathTaken,
     createRender,
+    currentDate,
     deleteRender,
     getRender,
     listRenders,
     listRenderTags,
+    publishRender,
     updateRender,
 } from './sql.ts';
 
@@ -35,7 +38,10 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     writeAudit: vi.fn(),
 }));
 vi.mock('./sql.ts', () => ({
+    basePathTaken: vi.fn(),
     createRender: vi.fn(),
+    currentDate: vi.fn(),
+    publishRender: vi.fn(),
     deleteRender: vi.fn(),
     getRender: vi.fn(),
     listRenders: vi.fn(),
@@ -697,5 +703,203 @@ describe('/v2/admin/renders/{id}/image', () => {
             expect(res.status).toBe(404);
             expect(bucket.get).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('POST /v2/admin/renders/{id}/publish', () => {
+    const bucket = {
+        list: vi.fn(),
+        get: vi.fn(),
+        put: vi.fn(),
+        delete: vi.fn(),
+    };
+    const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
+    const PREVIEW_KEY = `staging/renders/${RENDER_ID}/preview.webp`;
+
+    beforeEach(() => {
+        // A Workers global: passes the stream through, as the real one does at its length
+        vi.stubGlobal(
+            'FixedLengthStream',
+            class extends TransformStream {
+                constructor(_length: number) {
+                    super();
+                }
+            },
+        );
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+        vi.mocked(currentDate).mockResolvedValue('2026-11-28');
+        vi.mocked(basePathTaken).mockResolvedValue(false);
+        bucket.list.mockResolvedValue({
+            objects: [{ key: STAGED_KEY }, { key: PREVIEW_KEY }],
+        });
+        bucket.get.mockImplementation(async () => ({
+            body: new Blob(['bytes']).stream(),
+            size: 5,
+            httpMetadata: { contentType: 'image/png' },
+            customMetadata: {},
+        }));
+    });
+
+    function publish(body: unknown, { signedIn = true } = {}) {
+        const headers: Record<string, string> = {
+            Origin: ORIGIN,
+            'Content-Type': 'application/json',
+        };
+        if (signedIn) headers.Cookie = `${COOKIE}=${token}`;
+        return createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/publish`,
+            { method: 'POST', headers, body: JSON.stringify(body) },
+            bucketEnv,
+        );
+    }
+
+    function published(publishDate: string, slug = 'sherese-camping') {
+        const basePath = `/${publishDate.slice(0, 4)}/renders/${slug}/`;
+        return { ...unpublished(), slug, basePath, publishDate };
+    }
+
+    it("publishes today without a date, moving the staged files to the render's folder", async () => {
+        vi.mocked(publishRender).mockResolvedValue({
+            status: 'published',
+            render: published('2026-11-28'),
+        });
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(published('2026-11-28'));
+        expect(publishRender).toHaveBeenCalledWith(
+            db,
+            RENDER_ID,
+            unpublished().updatedAt,
+            {
+                slug: 'sherese-camping',
+                basePath: '/2026/renders/sherese-camping/',
+                publishDate: '2026-11-28',
+            },
+        );
+        expect(bucket.put.mock.calls.map((call) => call[0])).toEqual([
+            'creations/2026/renders/sherese-camping/sherese-camping.png',
+            'creations/2026/renders/sherese-camping/preview.webp',
+        ]);
+        expect(bucket.delete).toHaveBeenCalledWith([STAGED_KEY, PREVIEW_KEY]);
+        expect(lastAudit()).toMatchObject({
+            action: 'render.publish',
+            result: 'success',
+            details: { id: RENDER_ID, scheduled: false },
+        });
+    });
+
+    it('schedules a later date, under that year', async () => {
+        vi.mocked(publishRender).mockResolvedValue({
+            status: 'published',
+            render: published('2027-01-02'),
+        });
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: '2027-01-02',
+        });
+
+        expect(res.status).toBe(200);
+        expect(vi.mocked(publishRender).mock.calls[0]?.[3]).toEqual({
+            slug: 'sherese-camping',
+            basePath: '/2027/renders/sherese-camping/',
+            publishDate: '2027-01-02',
+        });
+        expect(lastAudit()).toMatchObject({ details: { scheduled: true } });
+    });
+
+    it('answers 400 for a date before today, without touching R2', async () => {
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: '2026-11-27',
+        });
+
+        expect(res.status).toBe(400);
+        expect(bucket.put).not.toHaveBeenCalled();
+        expect(publishRender).not.toHaveBeenCalled();
+    });
+
+    it("adds a prefix of the id to the slug when the year's folder is taken", async () => {
+        vi.mocked(basePathTaken).mockResolvedValueOnce(true);
+        vi.mocked(publishRender).mockResolvedValue({
+            status: 'published',
+            render: published('2026-11-28', 'sherese-camping-59ff6ab1'),
+        });
+
+        await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(vi.mocked(publishRender).mock.calls[0]?.[3]).toMatchObject({
+            slug: 'sherese-camping-59ff6ab1',
+            basePath: '/2026/renders/sherese-camping-59ff6ab1/',
+        });
+    });
+
+    it('answers 409 before the image was uploaded', async () => {
+        bucket.list.mockResolvedValue({ objects: [] });
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(409);
+        expect(publishRender).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({ details: { reason: 'no_image' } });
+    });
+
+    it('answers 409 for a render that is already published', async () => {
+        vi.mocked(getRender).mockResolvedValue(render());
+
+        const res = await publish({
+            updatedAt: render().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(409);
+        expect(bucket.put).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 for a stale version, without touching R2', async () => {
+        const res = await publish({
+            updatedAt: '2026-01-01T00:00:00+00:00',
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(409);
+        expect(bucket.put).not.toHaveBeenCalled();
+    });
+
+    it('removes the copies and keeps the staged files when the row changed mid-publish', async () => {
+        vi.mocked(publishRender).mockResolvedValue({ status: 'conflict' });
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(409);
+        expect(bucket.delete).toHaveBeenCalledTimes(1);
+        expect(bucket.delete).toHaveBeenCalledWith([
+            'creations/2026/renders/sherese-camping/sherese-camping.png',
+            'creations/2026/renders/sherese-camping/preview.webp',
+        ]);
+    });
+
+    it('needs a session', async () => {
+        const res = await publish(
+            { updatedAt: unpublished().updatedAt, publishDate: null },
+            { signedIn: false },
+        );
+
+        expect(res.status).toBe(401);
+        expect(publishRender).not.toHaveBeenCalled();
     });
 });
