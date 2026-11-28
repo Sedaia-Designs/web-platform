@@ -1,10 +1,31 @@
 import { Title } from '@solidjs/meta';
 import { TimeUnit } from '@sedaia/lib';
-import { createMemo, For, merge, Show } from 'solid-js';
+import { createMemo, createSignal, For, merge, Show } from 'solid-js';
 import RenderCatalog from '~/components/render-catalog-testing.json';
 import RenderListItem from '~/components/renders/render-list-item';
 
 export default function Renders() {
+    const [activeTags, setActiveTags] = createSignal<string[]>([]);
+    const [searchName, setSearchName] = createSignal<string>('');
+
+    // Signals compare by reference, so build a new array instead of pushing into the current one
+    function addTag(tag: string) {
+        setActiveTags((tags) => (tags.includes(tag) ? tags : [...tags, tag]));
+    }
+
+    function removeTag(tag: string) {
+        setActiveTags((tags) => tags.filter((t) => t !== tag));
+    }
+
+    // True when the row has every active tag (or no tags are active)
+    function compareTags(rowTags: string[]) {
+        const tags = activeTags();
+        return tags.every((tag) => rowTags.includes(tag));
+    }
+
+    function compareName(renderName: string, searchName: string) {
+    }
+
     return (
         <article>
             <Title>Renders - Sedaia Admin</Title>
@@ -17,9 +38,57 @@ export default function Renders() {
                 />
             </div>
             <div class={'render-list'}>
+                <h2>Render List</h2>
+                <div class={'active-filters'}>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name:</th>
+                                <th>Tags:</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <input
+                                        name={'name-search'}
+                                        type={'text'}
+                                        placeholder={'Search Name...'}
+                                        onInput={(e) =>
+                                            setSearchName(e.currentTarget.value)
+                                        }
+                                        value={searchName()}
+                                    />
+                                </td>
+                                <td>
+                                    <div class={'active-tags'}>
+                                        <For each={activeTags()}>
+                                            {(tag: string) => (
+                                                <button
+                                                    class={'tag-pill'}
+                                                    type={'button'}
+                                                    onClick={() => removeTag(tag)}
+                                                >
+                                                    {tag} x
+                                                </button>
+                                            )}
+                                        </For>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
                 <For each={RenderCatalog}>
                     {(render) => (
-                        <RenderListItem data={render}/>
+                        <Show
+                            when={
+                                compareTags(render.tags) &&
+                                compareName(render.displayName, searchName())
+                            }
+                        >
+                            <RenderListItem data={render} addTag={addTag} />
+                        </Show>
                     )}
                 </For>
             </div>
@@ -83,7 +152,10 @@ function Polyline(props: { values: number[] }) {
             aria-label={`Trend of ${props.values.length} values`}
         >
             <Show when={points()}>
-                <polyline points={points()} vector-effect={'non-scaling-stroke'} />
+                <polyline
+                    points={points()}
+                    vector-effect={'non-scaling-stroke'}
+                />
             </Show>
         </svg>
     );

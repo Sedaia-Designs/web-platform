@@ -5,8 +5,9 @@ Shared Variables used by both apps.
 @use '@sedaia/ui/styles/tailwind';
 
 :root {
-    --surface-color-0: var(--color-zinc-950);
+    --surface-color-0: var(--color-zinc-900);
     --surface-color-1: var(--color-mauve-800);
+    --surface-color-2: var(--color-mauve-700);
 
     --surface-color-input: var(--color-mauve-400);
     --surface-color-button: var(--color-pink-500);
