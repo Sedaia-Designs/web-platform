@@ -1,4 +1,7 @@
-/** Body of `GET /v2/admin/renders/{id}`: one `creation_renders` row, hidden or not. */
+/**
+ * One `creation_renders` row, hidden or not: the body of `GET /v2/admin/renders/{id}`, and each
+ * item of `GET /v2/admin/renders`.
+ */
 export interface RenderResponse {
     id: string;
     slug: string;

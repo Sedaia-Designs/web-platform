@@ -5,11 +5,12 @@ import type {
 import { z } from 'zod';
 import { createRouter } from '~/lib/router.ts';
 import { requireSession, useAdminDatabase } from '~/v2/admin/lib';
-import { getRender } from './sql';
+import { getRender, listRenders } from './sql';
 
 /**
  * The render catalog (`creation_renders`), under `/v2/admin/renders`.
  *
+ * - `GET /`: every render, as {@link RenderResponse}s, unpublished first and then newest first
  * - `GET /{id}`: one render, as {@link RenderResponse}. An id that isn't a UUID can't
  *   name a render, so it answers 404 like an unknown one.
  */
@@ -18,6 +19,11 @@ export const renders = createRouter();
 renders.use('*', requireSession());
 
 const renderId = z.uuid();
+
+renders.get('/', async (c) => {
+    const db = await useAdminDatabase(c);
+    return c.json<RenderResponse[]>(await listRenders(db));
+});
 
 renders.get('/:id', async (c) => {
     const id = renderId.safeParse(c.req.param('id'));
