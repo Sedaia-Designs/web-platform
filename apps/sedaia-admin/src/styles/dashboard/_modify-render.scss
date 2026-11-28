@@ -184,6 +184,28 @@
         border-radius: 0.6rem;
         background-color: var(--surface-color-1);
     }
+
+    // A new render's image picker, below the picked image's preview
+    .image-picker {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    img + .image-picker {
+        margin-top: 0.75rem;
+    }
+
+    .image-size {
+        font-variant-numeric: tabular-nums;
+        color: var(--color-mauve-200);
+    }
+
+    .form-error {
+        margin: 0.5rem 0 0;
+        color: var(--accent-color-0);
+    }
 }
 
 .render-form {

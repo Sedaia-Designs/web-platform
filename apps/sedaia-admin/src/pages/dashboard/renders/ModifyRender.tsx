@@ -4,41 +4,197 @@ import {
     useNavigate,
     type RouteSectionProps,
 } from '@solidjs/router';
-import { createMemo, createSignal, Show } from 'solid-js';
+import type { RenderResponse } from '@sedaia/types/api/v2/responses';
+import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
-import { getRender, listRenders, listRenderTags, patchRender } from '~/api';
+import {
+    createRender,
+    getRender,
+    listRenders,
+    listRenderTags,
+    patchRender,
+    RENDER_IMAGE_TYPES,
+    renderImageUrl,
+    uploadRenderImage,
+    type RenderCreate,
+    type RenderEdit,
+} from '~/api';
 import TagPicker from '~/components/renders/tag-picker';
 
+/**
+ * The render editor. /edit/:id edits that render; /create, which has no id, starts a new one with
+ * the same layout, plus a picker for its one image.
+ */
 export default function ModifyRender(props: RouteSectionProps) {
-    // Refetches when the id in the path changes; the route's preload has usually started it.
-    // The route only matches /edit/:id, so the param is always there
-    const render = createMemo(() => getRender(props.params.id!));
+    return (
+        <Show when={props.params.id} fallback={<RenderEditor />}>
+            {(id) => <EditRender id={id()} />}
+        </Show>
+    );
+}
+
+/** The editor for one saved render, which it loads (the route's preload has usually started it). */
+function EditRender(props: { id: string }) {
+    // Refetches when the id in the path changes
+    const render = createMemo(() => getRender(props.id));
+    return <RenderEditor render={render()} />;
+}
+
+/** The fields the form sends whether it creates or edits a render. */
+type RenderFields = Omit<RenderEdit, 'updatedAt'>;
+
+/** The image picked for a new render, with its size and a URL to preview it. */
+interface PickedImage {
+    file: File;
+    contentType: RenderCreate['image']['contentType'];
+    width: number;
+    height: number;
+    url: string;
+}
+
+/**
+ * The editor's layout and form.
+ *
+ * @param props.render The render being edited, or none for a new one.
+ */
+function RenderEditor(props: { render?: RenderResponse }) {
+    const creating = () => props.render === undefined;
     const knownTags = createMemo(() => listRenderTags());
     // Starts from the loaded render's tags and resets when another render loads
-    const [tags, setTags] = createSignal(() => render().tags);
+    const [tags, setTags] = createSignal(() => props.render?.tags ?? []);
     // A published render's date is part of its path (/<year>/renders/<slug>/), so it's fixed
-    const published = () => render().publishDate !== null;
+    const published = () => (props.render?.publishDate ?? null) !== null;
     // The text fields' values; each starts from the loaded render and resets when it reloads,
     // including the refetch after a save, so "modified" always means "differs from what's saved"
-    const name = createEditable(() => render().displayName);
-    const description = createEditable(() => render().description);
-    const imageAlt = createEditable(() => render().imageAlt ?? '');
+    const name = createEditable(() => props.render?.displayName);
+    const description = createEditable(() => props.render?.description);
+    const imageAlt = createEditable(() =>
+        props.render === undefined ? undefined : (props.render.imageAlt ?? ''),
+    );
     // Whether the publish date field is in use; also resets when another render loads
     const [scheduled, setScheduled] = createSignal(() => published());
 
+    // A new render's image, picked here and uploaded once the render is saved
+    const [image, setImage] = createSignal<PickedImage>();
+    const [imageError, setImageError] = createSignal<string>();
+    // The render a save made before its image failed to upload: saving again updates it and
+    // retries the upload, rather than adding a second render
+    const [created, setCreated] = createSignal<RenderResponse>();
+    let previewUrl: string | undefined;
+    onSettled(() => () => {
+        if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
+    });
+
     const navigate = useNavigate();
-    const save = createRequest(patchRender);
+    const save = createRequest(saveRender);
     const saveError = () => {
         const cause = save.error();
         return cause === undefined ? undefined : errorMessage(cause);
     };
 
     /**
-     * Saves the form to the render's row. "Save & Exit" then returns to the render list; "Save"
-     * stays, and the refetched render carries the new `updatedAt` for the next save. A refused
-     * save (such as someone else's change since this one loaded) stays on the form with its
-     * message.
+     * Reads the picked file's size and shows it in the preview. A type renders can't have, or a
+     * file the browser can't decode, is refused with a message.
+     */
+    async function pickImage(e: Event & { currentTarget: HTMLInputElement }) {
+        const input = e.currentTarget;
+        const file = input.files?.[0];
+        setImageError(undefined);
+        if (file === undefined) return;
+
+        const contentType = RENDER_IMAGE_TYPES.find(
+            (type) => type === file.type,
+        );
+        if (contentType === undefined) {
+            refuseImage(input, 'Choose an AVIF, PNG, JPEG or WebP image.');
+            return;
+        }
+
+        let size: { width: number; height: number };
+        try {
+            const bitmap = await createImageBitmap(file);
+            size = { width: bitmap.width, height: bitmap.height };
+            bitmap.close();
+        } catch {
+            refuseImage(input, "This image couldn't be read.");
+            return;
+        }
+
+        if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        setImage({ file, contentType, ...size, url: previewUrl });
+    }
+
+    /** Clears a refused pick, so the form can't be sent with it. */
+    function refuseImage(input: HTMLInputElement, message: string) {
+        input.value = '';
+        setImage(undefined);
+        setImageError(message);
+    }
+
+    /**
+     * Saves the form: to the render's row when editing; when creating, as a new render, then
+     * uploads its image. Answers the saved render.
+     */
+    async function saveRender(
+        fields: RenderFields,
+        updatedAt: string,
+    ): Promise<RenderResponse> {
+        const editing = props.render;
+        if (editing !== undefined) {
+            return patchRender(editing.id, { ...fields, updatedAt });
+        }
+
+        const picked = image();
+        if (picked === undefined) throw new Error('Choose an image first.');
+
+        let render = created();
+        if (render === undefined) {
+            render = await createRender({
+                ...fields,
+                image: {
+                    contentType: picked.contentType,
+                    width: picked.width,
+                    height: picked.height,
+                },
+            });
+        } else {
+            // The render was named and sized for the first image picked
+            if (
+                !render.originalImage.endsWith(
+                    extensionOf(picked.contentType),
+                ) ||
+                render.imageWidth !== picked.width ||
+                render.imageHeight !== picked.height
+            ) {
+                throw new Error(
+                    'This render was saved for an image of another type or size. Choose that image again, or delete the render from the list and start over.',
+                );
+            }
+            render = await patchRender(render.id, {
+                ...fields,
+                updatedAt: render.updatedAt,
+            });
+        }
+        setCreated(render);
+
+        try {
+            await uploadRenderImage(render.id, picked.file);
+        } catch (cause) {
+            throw new Error(
+                `The render was saved, but its image didn't upload: ${errorMessage(cause)} Save again to retry the upload.`,
+                { cause },
+            );
+        }
+        return render;
+    }
+
+    /**
+     * Saves the form. "Save & Exit" then returns to the render list; "Save" stays, and the
+     * refetched render carries the new `updatedAt` for the next save. A new render's "Save"
+     * moves on to its edit page. A refused save (such as someone else's change since this one
+     * loaded) stays on the form with its message.
      *
      * @param e The submit event; its submitter says which button was used.
      */
@@ -48,16 +204,19 @@ export default function ModifyRender(props: RouteSectionProps) {
             (e.submitter as HTMLButtonElement | null)?.value === 'exit';
         const form = new FormData(e.currentTarget as HTMLFormElement);
         const text = (name: string) => String(form.get(name) ?? '');
+        const wasCreating = creating();
 
-        const saved = await save.run(props.params.id!, {
-            updatedAt: text('updatedAt'),
-            displayName: text('displayName'),
-            description: text('description'),
-            imageAlt: text('imageAlt'),
-            tags: tags(),
-            mature: form.has('mature'),
-            hidden: form.has('hidden'),
-        });
+        const saved = await save.run(
+            {
+                displayName: text('displayName'),
+                description: text('description'),
+                imageAlt: text('imageAlt'),
+                tags: tags(),
+                mature: form.has('mature'),
+                hidden: form.has('hidden'),
+            },
+            text('updatedAt'),
+        );
         if (!saved) return;
 
         revalidate([
@@ -66,85 +225,160 @@ export default function ModifyRender(props: RouteSectionProps) {
             listRenderTags.key,
         ]);
         if (exit) navigate('/dashboard/renders');
+        else if (wasCreating) {
+            navigate(
+                `/dashboard/renders/edit/${encodeURIComponent(saved.id)}`,
+                {
+                    replace: true,
+                },
+            );
+        }
     }
 
     return (
         <article id={'modify-render'}>
-            <Title>Edit {render().displayName} - Sedaia Admin</Title>
+            <Title>
+                {`${props.render === undefined ? 'New Render' : `Edit ${props.render.displayName}`} - Sedaia Admin`}
+            </Title>
 
             <header class={'editor-header'}>
                 <hgroup>
                     <p>Render Information</p>
-                    <h1>{render().displayName}</h1>
+                    <h1>{props.render?.displayName ?? 'New Render'}</h1>
                 </hgroup>
-                <button
-                    type={'button'}
-                    class={'button'}
-                    popovertarget={'render-metadata'}
-                >
-                    See Hidden Metadata
-                </button>
+                <Show when={props.render}>
+                    <button
+                        type={'button'}
+                        class={'button'}
+                        popovertarget={'render-metadata'}
+                    >
+                        See Hidden Metadata
+                    </button>
+                </Show>
             </header>
 
-            {/* A native popover: Escape or a click outside closes it, as does its Close button */}
-            <dialog
-                id={'render-metadata'}
-                popover
-                aria-labelledby={'render-metadata-title'}
-            >
-                <h2 id={'render-metadata-title'}>Hidden Metadata</h2>
-                <dl class={'render-details'}>
-                    <dt>Slug</dt>
-                    <dd>
-                        <code>{render().slug}</code>
-                    </dd>
-                    <dt>Image</dt>
-                    <dd>
-                        <code>
-                            {(render().basePath ?? '') + render().originalImage}
-                        </code>
-                    </dd>
-                    <dt>Size</dt>
-                    <dd>
-                        {render().imageWidth} × {render().imageHeight}
-                    </dd>
-                    <dt>Uploaded</dt>
-                    <dd>{formatTime(render().uploadTimestamp)}</dd>
-                    <dt>Last changed</dt>
-                    <dd>{formatTime(render().updatedAt)}</dd>
-                </dl>
-                <button
-                    type={'button'}
-                    class={'button'}
-                    popovertarget={'render-metadata'}
-                    popovertargetaction={'hide'}
-                >
-                    Close
-                </button>
-            </dialog>
+            <Show when={props.render}>
+                {(render) => (
+                    // A native popover: Escape or a click outside closes it, as does its Close
+                    // button
+                    <dialog
+                        id={'render-metadata'}
+                        popover
+                        aria-labelledby={'render-metadata-title'}
+                    >
+                        <h2 id={'render-metadata-title'}>Hidden Metadata</h2>
+                        <dl class={'render-details'}>
+                            <dt>Slug</dt>
+                            <dd>
+                                <code>{render().slug}</code>
+                            </dd>
+                            <dt>Image</dt>
+                            <dd>
+                                <code>
+                                    {(render().basePath ?? '') +
+                                        render().originalImage}
+                                </code>
+                            </dd>
+                            <dt>Size</dt>
+                            <dd>
+                                {render().imageWidth} × {render().imageHeight}
+                            </dd>
+                            <dt>Uploaded</dt>
+                            <dd>{formatTime(render().uploadTimestamp)}</dd>
+                            <dt>Last changed</dt>
+                            <dd>{formatTime(render().updatedAt)}</dd>
+                        </dl>
+                        <button
+                            type={'button'}
+                            class={'button'}
+                            popovertarget={'render-metadata'}
+                            popovertargetaction={'hide'}
+                        >
+                            Close
+                        </button>
+                    </dialog>
+                )}
+            </Show>
 
             <figure class={'render-preview'}>
                 <figcaption>Render</figcaption>
-                <img
-                    src={`/creations${render().basePath}${render().originalImage}`}
-                    alt={render().imageAlt ?? ''}
-                    width={render().imageWidth}
-                    height={render().imageHeight}
-                />
+                <Show
+                    when={props.render}
+                    fallback={
+                        <>
+                            <Show when={image()}>
+                                {(picked) => (
+                                    <img
+                                        src={picked().url}
+                                        alt={''}
+                                        width={picked().width}
+                                        height={picked().height}
+                                    />
+                                )}
+                            </Show>
+                            <div class={'image-picker'}>
+                                <label for={'image'}>Image:</label>
+                                {/* A render's one image. The preview sits above the form, so the input joins it by id */}
+                                <input
+                                    form={'render-form'}
+                                    name={'image'}
+                                    id={'image'}
+                                    type={'file'}
+                                    accept={RENDER_IMAGE_TYPES.join(',')}
+                                    required
+                                    aria-describedby={'image-error'}
+                                    onChange={pickImage}
+                                />
+                                <Show when={image()}>
+                                    {(picked) => (
+                                        <span class={'image-size'}>
+                                            {picked().width} × {picked().height}
+                                        </span>
+                                    )}
+                                </Show>
+                            </div>
+                            <Show when={imageError()}>
+                                {(message) => (
+                                    <p
+                                        id={'image-error'}
+                                        class={'form-error'}
+                                        role={'alert'}
+                                    >
+                                        {message()}
+                                    </p>
+                                )}
+                            </Show>
+                        </>
+                    }
+                >
+                    {(render) => (
+                        <img
+                            src={renderImageUrl(render())}
+                            alt={render().imageAlt ?? ''}
+                            width={render().imageWidth}
+                            height={render().imageHeight}
+                        />
+                    )}
+                </Show>
             </figure>
 
             <form
+                id={'render-form'}
                 class={'render-form'}
                 // Nothing here is personal data, so keep browser autofill out of it
                 autocomplete={'off'}
                 onSubmit={submitChanges}
             >
                 {/* The version this form edits, so a save can't overwrite someone else's */}
-                <input
-                    type={'hidden'}
-                    name={'updatedAt'}
-                    value={render().updatedAt}
-                />
+                <Show when={props.render}>
+                    {(render) => (
+                        <input
+                            type={'hidden'}
+                            name={'updatedAt'}
+                            value={render().updatedAt}
+                        />
+                    )}
+                </Show>
 
                 <div class={'form-panels'}>
                     <fieldset class={'details'}>
@@ -198,7 +432,9 @@ export default function ModifyRender(props: RouteSectionProps) {
                                 id={'image-alt'}
                                 type={'text'}
                                 // An empty alt falls back to the name
-                                placeholder={render().displayName}
+                                placeholder={
+                                    props.render?.displayName ?? name.value()
+                                }
                                 value={imageAlt.value()}
                                 onInput={(e) =>
                                     imageAlt.set(e.currentTarget.value)
@@ -229,7 +465,7 @@ export default function ModifyRender(props: RouteSectionProps) {
                             name={'mature'}
                             id={'mature'}
                             type={'checkbox'}
-                            checked={render().mature}
+                            checked={props.render?.mature ?? false}
                         />
 
                         <label for={'hidden'}>Hidden</label>
@@ -237,7 +473,7 @@ export default function ModifyRender(props: RouteSectionProps) {
                             name={'hidden'}
                             id={'hidden'}
                             type={'checkbox'}
-                            checked={render().hidden}
+                            checked={props.render?.hidden ?? false}
                         />
 
                         <label for={'schedule-publish'} class={'schedule'}>
@@ -259,7 +495,7 @@ export default function ModifyRender(props: RouteSectionProps) {
                                     class={'publish-date'}
                                     for={'schedule-publish'}
                                 >
-                                    {render().publishDate}
+                                    {props.render?.publishDate}
                                 </output>
                             }
                         >
@@ -270,7 +506,7 @@ export default function ModifyRender(props: RouteSectionProps) {
                                 type={'date'}
                                 aria-label={'Publish date'}
                                 disabled={!scheduled()}
-                                value={render().publishDate ?? ''}
+                                value={props.render?.publishDate ?? ''}
                             />
                         </Show>
                     </fieldset>
@@ -320,18 +556,22 @@ interface Editable {
 /**
  * Tracks a text field's value against its saved value.
  *
- * @param saved The saved value; the field resets to it whenever it changes.
+ * @param saved The saved value; the field resets to it whenever it changes. `undefined` while
+ *     nothing is saved yet, as in a new render: the field starts empty and has nothing to reset to.
  */
-function createEditable(saved: () => string): Editable {
-    const [value, setValue] = createSignal(saved);
+function createEditable(saved: () => string | undefined): Editable {
+    const [value, setValue] = createSignal(() => saved() ?? '');
     return {
         value,
         set: (next) => {
             setValue(next);
         },
-        modified: () => value() !== saved(),
+        modified: () => {
+            const current = saved();
+            return current !== undefined && value() !== current;
+        },
         reset: () => {
-            setValue(saved());
+            setValue(saved() ?? '');
         },
     };
 }
@@ -357,6 +597,13 @@ function ResetButton(props: { field: Editable; for: string; label: string }) {
             </button>
         </Show>
     );
+}
+
+/** The extension the API saves an image type as, with its dot. */
+function extensionOf(
+    contentType: RenderCreate['image']['contentType'],
+): string {
+    return contentType === 'image/jpeg' ? '.jpg' : `.${contentType.slice(6)}`;
 }
 
 /** An ISO time as a local date and time, e.g. "Oct 6, 2026, 6:08 PM". */

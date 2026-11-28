@@ -94,10 +94,95 @@ export async function patchRender(
             ),
         );
     } catch (error) {
-        const message = apiRefusal(error);
-        if (message !== undefined) throw new Error(message, { cause: error });
-        throw error;
+        throw withApiMessage(error);
     }
+}
+
+/** The image types a render can have, as `<input accept>` and the API take them. */
+export const RENDER_IMAGE_TYPES = [
+    'image/avif',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+] as const;
+
+/** A new render's fields: the editor's, and the type and size of the image it will upload. */
+export interface RenderCreate extends Omit<RenderEdit, 'updatedAt'> {
+    image: {
+        contentType: (typeof RENDER_IMAGE_TYPES)[number];
+        width: number;
+        height: number;
+    };
+}
+
+/**
+ * POST /v2/admin/renders — adds an unpublished render and answers it. Its image is uploaded
+ * after, with {@link uploadRenderImage}.
+ *
+ * @throws {Error} With the API's own message, which can be shown as-is, when it refuses a field
+ *     (400). The `ApiError` is its `cause`.
+ */
+export async function createRender(
+    render: RenderCreate,
+): Promise<RenderResponse> {
+    try {
+        return await guardSession(
+            fetchJson<RenderResponse>(
+                adminRoute('/renders'),
+                'Could not add the render',
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(render),
+                    cache: 'no-store',
+                },
+            ),
+        );
+    } catch (error) {
+        throw withApiMessage(error);
+    }
+}
+
+/**
+ * PUT /v2/admin/renders/{id}/image — uploads an unpublished render's one image into staging,
+ * replacing any earlier upload. The file goes as the request body, so it must be the type the
+ * render was created with.
+ *
+ * @throws {Error} With the API's own message when it refuses the file: 415 for another type,
+ *     413 when it's too large, or 409 once the render is published. The `ApiError` is its
+ *     `cause`.
+ */
+export async function uploadRenderImage(
+    id: string,
+    image: File,
+): Promise<void> {
+    try {
+        await guardSession(
+            request(renderImageRoute(id), 'Could not upload the image', {
+                method: 'PUT',
+                headers: { 'Content-Type': image.type },
+                body: image,
+                cache: 'no-store',
+            }),
+        );
+    } catch (error) {
+        throw withApiMessage(error);
+    }
+}
+
+/**
+ * Where a render's image is shown from: the CDN once it's published, or the API's copy of the
+ * staged upload before then.
+ */
+export function renderImageUrl(render: RenderResponse): string {
+    return render.basePath === null
+        ? renderImageRoute(render.id)
+        : `/creations${render.basePath}${render.originalImage}`;
+}
+
+/** GET and PUT /v2/admin/renders/{id}/image. */
+function renderImageRoute(id: string): string {
+    return adminRoute(`/renders/${encodeURIComponent(id)}/image`);
 }
 
 /**
@@ -126,6 +211,12 @@ export async function deleteRender(id: string, slug: string): Promise<void> {
 /** The message to show for a failed render call: the API's own when it gave one. */
 export function renderErrorMessage(error: unknown): string {
     return apiRefusal(error) ?? errorMessage(error);
+}
+
+/** A failed call's error, as an `Error` with the API's own message when it gave one. */
+function withApiMessage(error: unknown): unknown {
+    const message = apiRefusal(error);
+    return message === undefined ? error : new Error(message, { cause: error });
 }
 
 /** The `error` an `ApiError`'s body carries, which can be shown as-is, or `undefined`. */
