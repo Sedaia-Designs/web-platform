@@ -87,10 +87,7 @@ export default function RenderListItem(props: RenderListItemProps) {
     const unpublished = data.publishDate == null;
 
     return (
-        <div
-            class={'render-list-item'}
-            data-unfinished={unpublished}
-        >
+        <div class={'render-list-item'} data-unfinished={unpublished}>
             <div class={'image-container'}>
                 {/* Unpublished renders have no base path: their files are still in staging */}
                 <img

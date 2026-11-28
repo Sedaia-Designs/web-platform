@@ -57,6 +57,10 @@
     background-color: var(--surface-color-1);
     background-image: linear-gradient(to top, hsla(from var(--surface-color-2) h s l / 25%), transparent);
 
+    &[data-unfinished] {
+        background-color: var(--color-orange-800);
+    }
+
     > div {
         display: block;
         min-width: 0;
