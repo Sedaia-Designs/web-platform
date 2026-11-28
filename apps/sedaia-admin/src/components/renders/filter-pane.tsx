@@ -106,26 +106,32 @@ export default function FilterPane(props: FilterPaneProps) {
 
             <fieldset class={'filter-field published-range'}>
                 <legend>Published between</legend>
-                <label for={fieldId('from')}>From</label>
-                <input
-                    id={fieldId('from')}
-                    type={'date'}
-                    value={props.filters.publishedFrom}
-                    max={props.filters.publishedTo || undefined}
-                    onInput={(e) =>
-                        update({ publishedFrom: e.currentTarget.value })
-                    }
-                />
-                <label for={fieldId('to')}>To</label>
-                <input
-                    id={fieldId('to')}
-                    type={'date'}
-                    value={props.filters.publishedTo}
-                    min={props.filters.publishedFrom || undefined}
-                    onInput={(e) =>
-                        update({ publishedTo: e.currentTarget.value })
-                    }
-                />
+                <div class={'range-ends'}>
+                    <div class={'range-end'}>
+                        <label for={fieldId('from')}>From</label>
+                        <input
+                            id={fieldId('from')}
+                            type={'date'}
+                            value={props.filters.publishedFrom}
+                            max={props.filters.publishedTo || undefined}
+                            onInput={(e) =>
+                                update({ publishedFrom: e.currentTarget.value })
+                            }
+                        />
+                    </div>
+                    <div class={'range-end'}>
+                        <label for={fieldId('to')}>To</label>
+                        <input
+                            id={fieldId('to')}
+                            type={'date'}
+                            value={props.filters.publishedTo}
+                            min={props.filters.publishedFrom || undefined}
+                            onInput={(e) =>
+                                update({ publishedTo: e.currentTarget.value })
+                            }
+                        />
+                    </div>
+                </div>
             </fieldset>
 
             <div class={'filter-actions'}>
