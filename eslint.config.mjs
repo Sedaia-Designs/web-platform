@@ -26,6 +26,7 @@ export default [
             globals: {
                 console: 'readonly',
                 process: 'readonly',
+                URL: 'readonly',
             },
         },
     },
@@ -39,6 +40,12 @@ export default [
         rules: {
             ...js.configs.recommended.rules,
             'no-undef': 'off',
+            // The core rule counts parameter names in TypeScript function types, e.g. the
+            // `path` in `downloadUrl(path: string): string`, as unused
+            'no-unused-vars': [
+                'error',
+                { args: 'none', varsIgnorePattern: '^_' },
+            ],
             'prettier/prettier': 'error',
         },
     },

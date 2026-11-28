@@ -10,7 +10,6 @@ import {
     type RenderFilters,
 } from '~/components/renders/render-filters';
 import RenderListItem from '~/components/renders/render-list-item';
-import {Anchor} from "@sedaia/ui/solid";
 
 export default function Renders() {
     const renders = createMemo(() => listRenders());

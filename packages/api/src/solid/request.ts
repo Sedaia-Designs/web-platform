@@ -10,7 +10,6 @@ export interface Request<Args extends unknown[], T> {
     error: Accessor<unknown>;
     pending: Accessor<boolean>;
     /** Starts a run; resolves with its result, or `undefined` if it failed or was superseded */
-    // eslint-disable-next-line no-unused-vars -- the core rule counts parameter names in function types
     run(...args: Args): Promise<T | undefined>;
 }
 
@@ -19,7 +18,6 @@ export interface Request<Args extends unknown[], T> {
  * them, so an earlier, slower response never overwrites a newer one.
  */
 export function createRequest<Args extends unknown[], T>(
-    // eslint-disable-next-line no-unused-vars -- the core rule counts parameter names in function types
     fn: (...args: Args) => Promise<T>,
 ): Request<Args, T> {
     const [data, setData] = createSignal<T>();

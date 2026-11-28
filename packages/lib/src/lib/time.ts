@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars -- the core rule counts enum members as unused variables */
 export enum TimeUnit {
     MILLISECOND,
     SECOND,
@@ -8,6 +9,7 @@ export enum TimeUnit {
     MONTH,
     YEAR,
 }
+/* eslint-enable no-unused-vars */
 
 const DAYS_PER_YEAR = 365.2425;
 const DAYS_PER_MONTH = DAYS_PER_YEAR / 12;
