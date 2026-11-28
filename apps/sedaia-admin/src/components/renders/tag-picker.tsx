@@ -11,6 +11,10 @@ interface TagPickerProps {
     /** Every tag the catalog already uses, offered as suggestions. */
     knownTags: string[];
     onChange: (tags: string[]) => void;
+    /** Whether text that matches no known tag can be added as a new one. Defaults to true. */
+    allowNew?: boolean;
+    /** Shown while no tags are assigned. Defaults to "Add tags...". */
+    placeholder?: string;
 }
 
 type TagOption = { tag: string; isNew: boolean };
@@ -34,6 +38,7 @@ export default function TagPicker(props: TagPickerProps) {
         const suggestions = suggestTags(props.knownTags, props.tags, query());
         const typed = normalizeTag(query());
         const isNew =
+            props.allowNew !== false &&
             typed !== '' &&
             !props.knownTags.includes(typed) &&
             !props.tags.includes(typed);
@@ -100,7 +105,9 @@ export default function TagPicker(props: TagPickerProps) {
     return (
         <div class={'tag-picker'}>
             <For each={props.tags}>
-                {(tag) => <input type={'hidden'} name={props.name} value={tag} />}
+                {(tag) => (
+                    <input type={'hidden'} name={props.name} value={tag} />
+                )}
             </For>
             <div class={'tag-picker-field'} onClick={() => input?.focus()}>
                 <For each={props.tags}>
@@ -130,7 +137,11 @@ export default function TagPicker(props: TagPickerProps) {
                             ? optionId(active())
                             : undefined
                     }
-                    placeholder={props.tags.length ? '' : 'Add tags...'}
+                    placeholder={
+                        props.tags.length
+                            ? ''
+                            : (props.placeholder ?? 'Add tags...')
+                    }
                     value={query()}
                     onInput={(e) => {
                         setQuery(e.currentTarget.value);
@@ -155,7 +166,9 @@ export default function TagPicker(props: TagPickerProps) {
                         <li
                             id={optionId(index())}
                             role={'option'}
-                            aria-selected={active() === index() ? 'true' : 'false'}
+                            aria-selected={
+                                active() === index() ? 'true' : 'false'
+                            }
                             class={{
                                 active: active() === index(),
                                 new: option.isNew,
