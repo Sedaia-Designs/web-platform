@@ -165,6 +165,16 @@ export const RENDER_IMAGE_TYPES = {
     'image/webp': 'webp',
 } as const;
 
+/**
+ * The smaller WebP copies the editor makes of a render's image in the browser. Each is staged
+ * beside the image as `<variant>.webp` by `PUT /renders/{id}/image/{variant}`, and Publish
+ * needs both.
+ */
+export const RENDER_VARIANTS = ['preview', 'thumbnail'] as const;
+
+/** Largest preview or thumbnail `PUT /renders/{id}/image/{variant}` takes, in bytes. */
+export const RENDER_VARIANT_MAX_BYTES = 10 * 1024 * 1024;
+
 /** The R2 folder an unpublished render's files wait in, under its id, until it is published. */
 export const RENDER_STAGING_PREFIX = 'staging/renders/';
 

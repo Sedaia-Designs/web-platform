@@ -11,6 +11,8 @@ import {
     RENDER_IMAGE_MAX_BYTES,
     RENDER_IMAGE_TYPES,
     RENDER_STAGING_PREFIX,
+    RENDER_VARIANT_MAX_BYTES,
+    RENDER_VARIANTS,
 } from '~/v2/admin/constants.ts';
 import {
     Audit,
@@ -52,13 +54,16 @@ import {
  *   image, replacing any earlier upload, and answers 204. Its `Content-Type` must be the type
  *   its `originalImage` was named for. 409 once the render is published. Audited as
  *   `render.image`.
+ * - `PUT /{id}/image/{variant}`: the same for the render's `preview` or `thumbnail`, which the
+ *   editor makes in the browser and stages beside the image as `<variant>.webp`. Its
+ *   `Content-Type` must be `image/webp`. Audited as `render.image`, with the variant.
  * - `POST /{id}/publish`: publishes an unpublished render (see {@link renderPublish}) on the
  *   date sent, or today without one, and answers the published {@link RenderResponse}. Its
  *   staged files move to `/<year>/renders/<slug>/` on the CDN; when another render has that
  *   folder, the slug gets a short prefix of the id. A future date schedules it: its files are
  *   on the CDN, but the public catalog lists it from that date. 400 for a date before today,
- *   409 when it changed or was published since the `updatedAt` sent, or before its image was
- *   uploaded. Saving never publishes; only this route does. Audited as `render.publish`.
+ *   409 when it changed or was published since the `updatedAt` sent, or before its image,
+ *   preview and thumbnail were uploaded. Saving never publishes; only this route does. Audited as `render.publish`.
  * - `GET /{id}/image`: an unpublished render's staged image. 404 once it is published (its
  *   image is then on the CDN) or before one was uploaded.
  */
@@ -161,7 +166,7 @@ renders.post('/', async (c) => {
     const render = await createRender(db, {
         ...fields,
         slug,
-        originalImage: `${slug}.${RENDER_IMAGE_TYPES[image.contentType]}`,
+        originalImage: imageName(slug, RENDER_IMAGE_TYPES[image.contentType]),
         imageWidth: image.width,
         imageHeight: image.height,
     });
@@ -269,25 +274,73 @@ renders.put('/:id/image', async (c) => {
     const render = await getRender(db, id.data);
     if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
 
+    return stageUpload(c, audit, render, {
+        key: stagingKey(render),
+        contentType: imageType(render.originalImage),
+        maxBytes: RENDER_IMAGE_MAX_BYTES,
+    });
+});
+
+renders.put('/:id/image/:variant', async (c) => {
+    const id = renderId.safeParse(c.req.param('id'));
+    const variant = z.enum(RENDER_VARIANTS).safeParse(c.req.param('variant'));
+    if (!id.success || !variant.success) {
+        return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    }
+
+    const audit = await renderAudit(c, 'render.image');
+    const db = await useAdminDatabase(c);
+    const render = await getRender(db, id.data);
+    if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+
+    return stageUpload(c, audit, render, {
+        key: stagingFolder(render) + variantName(variant.data),
+        contentType: 'image/webp',
+        maxBytes: RENDER_VARIANT_MAX_BYTES,
+        variant: variant.data,
+    });
+});
+
+/**
+ * Streams a request body into R2 staging for an unpublished render, replacing any earlier
+ * upload at `key`, and answers 204: 409 once the render is published, 415 for a
+ * `Content-Type` other than `contentType`, 411 without a length, and 413 past `maxBytes`.
+ */
+async function stageUpload(
+    c: Context<AppEnv>,
+    audit: Audit,
+    render: RenderResponse,
+    upload: {
+        key: string;
+        contentType: string | undefined;
+        maxBytes: number;
+        variant?: (typeof RENDER_VARIANTS)[number];
+    },
+) {
+    const { id } = render;
+    const variant = upload.variant;
+
     // A published render's files have moved to its CDN folder, out of staging
     if (render.basePath !== null) {
-        await audit.record('failure', { reason: 'published', id: id.data });
+        await audit.record('failure', { reason: 'published', id, variant });
         return c.json<ErrorResponse>(
-            { error: "A published render's image can't be replaced." },
+            { error: "A published render's images can't be replaced." },
             409,
         );
     }
 
     const contentType = c.req.header('Content-Type')?.split(';')[0]?.trim();
-    const expected = imageType(render.originalImage);
-    if (contentType !== expected) {
+    if (contentType !== upload.contentType) {
         await audit.record('failure', {
             reason: 'wrong_type',
-            id: id.data,
+            id,
+            variant,
             contentType,
         });
         return c.json<ErrorResponse>(
-            { error: `This render's image must be ${expected ?? 'an image'}.` },
+            {
+                error: `This render's ${variant ?? 'image'} must be ${upload.contentType ?? 'an image'}.`,
+            },
             415,
         );
     }
@@ -296,37 +349,41 @@ renders.put('/:id/image', async (c) => {
     const size = Number(c.req.header('Content-Length'));
     const body = c.req.raw.body;
     if (!Number.isSafeInteger(size) || size <= 0 || body === null) {
-        await audit.record('failure', { reason: 'no_length', id: id.data });
+        await audit.record('failure', { reason: 'no_length', id, variant });
         return c.json<ErrorResponse>(
             { error: 'Choose an image to upload.' },
             411,
         );
     }
-    if (size > RENDER_IMAGE_MAX_BYTES) {
+    if (size > upload.maxBytes) {
         await audit.record('failure', {
             reason: 'too_large',
-            id: id.data,
+            id,
+            variant,
             size,
         });
         return c.json<ErrorResponse>(
             {
-                error: `The image is too large; the limit is ${RENDER_IMAGE_MAX_BYTES / 1024 / 1024} MB.`,
+                error: `The ${variant ?? 'image'} is too large; the limit is ${upload.maxBytes / 1024 / 1024} MB.`,
             },
             413,
         );
     }
 
-    const key = stagingKey(render);
-    const first = (await c.env.ASSETS_BUCKET.head(key)) === null;
-    await c.env.ASSETS_BUCKET.put(key, body, {
+    const first = (await c.env.ASSETS_BUCKET.head(upload.key)) === null;
+    await c.env.ASSETS_BUCKET.put(upload.key, body, {
         httpMetadata: { contentType },
     });
-    // TODO: once the preview and thumbnail workers exist, start them here when `first` is true,
-    //       so they make the staged image's preview and thumbnail beside it
 
-    await audit.record('success', { id: id.data, key, size, first });
+    await audit.record('success', {
+        id,
+        variant,
+        key: upload.key,
+        size,
+        first,
+    });
     return c.body(null, 204);
-});
+}
 
 renders.get('/:id/image', async (c) => {
     const id = renderId.safeParse(c.req.param('id'));
@@ -401,6 +458,23 @@ renders.post('/:id/publish', async (c) => {
         await audit.record('failure', { reason: 'no_image', id: id.data });
         return c.json<ErrorResponse>(
             { error: "Upload the render's image before publishing it." },
+            409,
+        );
+    }
+    // The site shows these, so a render isn't published without them
+    const missing = RENDER_VARIANTS.filter(
+        (variant) => !keys.includes(staging + variantName(variant)),
+    );
+    if (missing.length > 0) {
+        await audit.record('failure', {
+            reason: 'no_variants',
+            id: id.data,
+            missing,
+        });
+        return c.json<ErrorResponse>(
+            {
+                error: `This render has no ${missing.join(' or ')} yet. Save it again to make them, then publish.`,
+            },
             409,
         );
     }
@@ -507,6 +581,22 @@ export function slugify(name: string): string {
         .slice(0, 80)
         .replace(/^-+|-+$/g, '');
     return slug || 'render';
+}
+
+/**
+ * A render's image name for its slug and extension. A name a variant uses, such as
+ * `preview.webp`, would be overwritten by it, so that slug takes a `-render` suffix.
+ */
+function imageName(slug: string, extension: string): string {
+    const name = `${slug}.${extension}`;
+    return RENDER_VARIANTS.some((variant) => variantName(variant) === name)
+        ? `${slug}-render.${extension}`
+        : name;
+}
+
+/** A variant's file name beside the image, such as `preview.webp`. */
+function variantName(variant: (typeof RENDER_VARIANTS)[number]): string {
+    return `${variant}.webp`;
 }
 
 /** The content type a render's image name was given for, or `undefined` for another name. */

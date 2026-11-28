@@ -1,5 +1,6 @@
 // Specs for GET and POST /v2/admin/renders, GET /renders/tags and /renders/{id}, PATCH and DELETE
-// /renders/{id}, PUT and GET /renders/{id}/image, and POST /renders/{id}/publish.
+// /renders/{id}, PUT and GET /renders/{id}/image, PUT /renders/{id}/image/{variant}, and POST
+// /renders/{id}/publish.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
@@ -496,6 +497,21 @@ describe('POST /v2/admin/renders', () => {
         });
     });
 
+    it('keeps a WebP named "preview" from taking the preview\'s file name', async () => {
+        vi.mocked(createRender).mockResolvedValue(unpublished());
+
+        await post({
+            ...fields(),
+            displayName: 'Preview',
+            image: { contentType: 'image/webp', width: 10, height: 10 },
+        });
+
+        expect(vi.mocked(createRender).mock.calls[0]?.[1]).toMatchObject({
+            slug: 'preview',
+            originalImage: 'preview-render.webp',
+        });
+    });
+
     it('answers 400 for an image type renders cannot have', async () => {
         const res = await post({
             ...fields(),
@@ -706,6 +722,96 @@ describe('/v2/admin/renders/{id}/image', () => {
     });
 });
 
+describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
+    const bucket = { head: vi.fn(), put: vi.fn() };
+    const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
+
+    function put(
+        variant: string,
+        body: string,
+        { contentType = 'image/webp', length = String(body.length) } = {},
+    ) {
+        return createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/image/${variant}`,
+            {
+                method: 'PUT',
+                headers: {
+                    Origin: ORIGIN,
+                    Cookie: `${COOKIE}=${token}`,
+                    'Content-Type': contentType,
+                    'Content-Length': length,
+                },
+                body,
+            },
+            bucketEnv,
+        );
+    }
+
+    it.each(['preview', 'thumbnail'])(
+        'stages the %s beside the image',
+        async (variant) => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+            bucket.head.mockResolvedValue(null);
+
+            const res = await put(variant, 'webp bytes');
+
+            const key = `staging/renders/${RENDER_ID}/${variant}.webp`;
+            expect(res.status).toBe(204);
+            expect(bucket.put).toHaveBeenCalledWith(
+                key,
+                expect.any(ReadableStream),
+                { httpMetadata: { contentType: 'image/webp' } },
+            );
+            expect(lastAudit()).toMatchObject({
+                action: 'render.image',
+                result: 'success',
+                details: { id: RENDER_ID, variant, key },
+            });
+        },
+    );
+
+    it('answers 404 for another variant name', async () => {
+        const res = await put('original', 'webp bytes');
+
+        expect(res.status).toBe(404);
+        expect(getRender).not.toHaveBeenCalled();
+    });
+
+    it('answers 415 for a type other than WebP', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+
+        const res = await put('preview', 'png bytes', {
+            contentType: 'image/png',
+        });
+
+        expect(res.status).toBe(415);
+        expect(bucket.put).not.toHaveBeenCalled();
+    });
+
+    it('answers 413 past the variant limit', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+
+        const res = await put('preview', 'webp bytes', {
+            length: String(11 * 1024 * 1024),
+        });
+
+        expect(res.status).toBe(413);
+        expect(bucket.put).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 once the render is published', async () => {
+        vi.mocked(getRender).mockResolvedValue(render());
+
+        const res = await put('thumbnail', 'webp bytes');
+
+        expect(res.status).toBe(409);
+        expect(bucket.put).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            details: { reason: 'published', variant: 'thumbnail' },
+        });
+    });
+});
+
 describe('POST /v2/admin/renders/{id}/publish', () => {
     const bucket = {
         list: vi.fn(),
@@ -715,6 +821,7 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
     };
     const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
     const PREVIEW_KEY = `staging/renders/${RENDER_ID}/preview.webp`;
+    const THUMBNAIL_KEY = `staging/renders/${RENDER_ID}/thumbnail.webp`;
 
     beforeEach(() => {
         // A Workers global: passes the stream through, as the real one does at its length
@@ -730,7 +837,11 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         vi.mocked(currentDate).mockResolvedValue('2026-11-28');
         vi.mocked(basePathTaken).mockResolvedValue(false);
         bucket.list.mockResolvedValue({
-            objects: [{ key: STAGED_KEY }, { key: PREVIEW_KEY }],
+            objects: [
+                { key: STAGED_KEY },
+                { key: PREVIEW_KEY },
+                { key: THUMBNAIL_KEY },
+            ],
         });
         bucket.get.mockImplementation(async () => ({
             body: new Blob(['bytes']).stream(),
@@ -784,8 +895,13 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         expect(bucket.put.mock.calls.map((call) => call[0])).toEqual([
             'creations/2026/renders/sherese-camping/sherese-camping.png',
             'creations/2026/renders/sherese-camping/preview.webp',
+            'creations/2026/renders/sherese-camping/thumbnail.webp',
         ]);
-        expect(bucket.delete).toHaveBeenCalledWith([STAGED_KEY, PREVIEW_KEY]);
+        expect(bucket.delete).toHaveBeenCalledWith([
+            STAGED_KEY,
+            PREVIEW_KEY,
+            THUMBNAIL_KEY,
+        ]);
         expect(lastAudit()).toMatchObject({
             action: 'render.publish',
             result: 'success',
@@ -855,6 +971,24 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         expect(lastAudit()).toMatchObject({ details: { reason: 'no_image' } });
     });
 
+    it('answers 409 until the preview and thumbnail are uploaded', async () => {
+        bucket.list.mockResolvedValue({
+            objects: [{ key: STAGED_KEY }, { key: PREVIEW_KEY }],
+        });
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(409);
+        expect(bucket.put).not.toHaveBeenCalled();
+        expect(publishRender).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            details: { reason: 'no_variants', missing: ['thumbnail'] },
+        });
+    });
+
     it('answers 409 for a render that is already published', async () => {
         vi.mocked(getRender).mockResolvedValue(render());
 
@@ -890,6 +1024,7 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         expect(bucket.delete).toHaveBeenCalledWith([
             'creations/2026/renders/sherese-camping/sherese-camping.png',
             'creations/2026/renders/sherese-camping/preview.webp',
+            'creations/2026/renders/sherese-camping/thumbnail.webp',
         ]);
     });
 
