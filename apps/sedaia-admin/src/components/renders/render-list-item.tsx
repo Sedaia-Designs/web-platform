@@ -11,7 +11,7 @@ export default function RenderListItem(props: RenderListItemProps) {
     return (
         <div class={'render-list-item'}>
             <img
-                src={`https://assets.sedaia-designs.org${data.basePath}thumbnail.webp`}
+                src={`/creations${data.basePath}thumbnail.webp`}
                 alt={data.displayName}
             />
             <div class={'title'}>{data.displayName}</div>
