@@ -15,5 +15,5 @@
             "allowedDomains": ["www.google-analytics.com"]
         }
     },
-    "enabledMcpjsonServers": ["svelte"]
+    "enabledMcpjsonServers": ["svelte", "figma"]
 }
