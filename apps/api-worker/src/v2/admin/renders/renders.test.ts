@@ -1,5 +1,5 @@
 // Specs for GET and POST /v2/admin/renders, GET /renders/tags and /renders/{id}, PATCH and DELETE
-// /renders/{id}, PUT and GET /renders/{id}/image, PUT /renders/{id}/image/{variant}, and POST
+// /renders/{id}, PUT and GET /renders/{id}/image and /renders/{id}/image/{variant}, and POST
 // /renders/{id}/publish.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -809,6 +809,54 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
         expect(lastAudit()).toMatchObject({
             details: { reason: 'published', variant: 'thumbnail' },
         });
+    });
+});
+
+describe('GET /v2/admin/renders/{id}/image/{variant}', () => {
+    const bucket = { get: vi.fn() };
+    const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
+
+    function getVariant(variant: string) {
+        return createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/image/${variant}`,
+            { headers: { Origin: ORIGIN, Cookie: `${COOKIE}=${token}` } },
+            bucketEnv,
+        );
+    }
+
+    it('answers the staged thumbnail', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+        bucket.get.mockResolvedValue({
+            body: new Blob(['webp bytes']).stream(),
+            httpEtag: '"t"',
+            writeHttpMetadata: (headers: Headers) =>
+                headers.set('Content-Type', 'image/webp'),
+        });
+
+        const res = await getVariant('thumbnail');
+
+        expect(res.status).toBe(200);
+        expect(await res.text()).toBe('webp bytes');
+        expect(res.headers.get('Content-Type')).toBe('image/webp');
+        expect(bucket.get.mock.calls[0]?.[0]).toBe(
+            `staging/renders/${RENDER_ID}/thumbnail.webp`,
+        );
+    });
+
+    it('answers 404 for another variant name', async () => {
+        const res = await getVariant('original');
+
+        expect(res.status).toBe(404);
+        expect(getRender).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 once the render is published', async () => {
+        vi.mocked(getRender).mockResolvedValue(render());
+
+        const res = await getVariant('thumbnail');
+
+        expect(res.status).toBe(404);
+        expect(bucket.get).not.toHaveBeenCalled();
     });
 });
 

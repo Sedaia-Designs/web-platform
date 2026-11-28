@@ -66,6 +66,7 @@ import {
  *   preview and thumbnail were uploaded. Saving never publishes; only this route does. Audited as `render.publish`.
  * - `GET /{id}/image`: an unpublished render's staged image. 404 once it is published (its
  *   image is then on the CDN) or before one was uploaded.
+ * - `GET /{id}/image/{variant}`: the same for its staged `preview` or `thumbnail`.
  */
 export const renders = createRouter();
 
@@ -388,14 +389,38 @@ async function stageUpload(
 renders.get('/:id/image', async (c) => {
     const id = renderId.safeParse(c.req.param('id'));
     if (!id.success) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    return serveStaged(c, id.data, (render) => stagingKey(render));
+});
 
+renders.get('/:id/image/:variant', async (c) => {
+    const id = renderId.safeParse(c.req.param('id'));
+    const variant = z.enum(RENDER_VARIANTS).safeParse(c.req.param('variant'));
+    if (!id.success || !variant.success) {
+        return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    }
+    return serveStaged(
+        c,
+        id.data,
+        (render) => stagingFolder(render) + variantName(variant.data),
+    );
+});
+
+/**
+ * Answers one of an unpublished render's staged files, at the key `keyOf` gives. 404 once it is
+ * published (its files are then on the CDN) or before that file was uploaded.
+ */
+async function serveStaged(
+    c: Context<AppEnv>,
+    id: string,
+    keyOf: (render: RenderResponse) => string,
+) {
     const db = await useAdminDatabase(c);
-    const render = await getRender(db, id.data);
+    const render = await getRender(db, id);
     if (!render || render.basePath !== null) {
         return c.json<ErrorResponse>({ error: 'Not found' }, 404);
     }
 
-    const object = await c.env.ASSETS_BUCKET.get(stagingKey(render), {
+    const object = await c.env.ASSETS_BUCKET.get(keyOf(render), {
         onlyIf: c.req.raw.headers,
     });
     if (!object) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
@@ -409,7 +434,7 @@ renders.get('/:id/image', async (c) => {
     if (!('body' in object))
         return new Response(null, { status: 304, headers });
     return new Response(object.body, { headers });
-});
+}
 
 renders.post('/:id/publish', async (c) => {
     const id = renderId.safeParse(c.req.param('id'));
