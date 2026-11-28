@@ -23,7 +23,15 @@ export default function Renders() {
         return tags.every((tag) => rowTags.includes(tag));
     }
 
+    // Fuzzy match: the search letters must appear in order, with anything between them ("ctynt" matches "City at Night")
     function compareName(renderName: string, searchName: string) {
+        const term = searchName.replace(/\s+/g, '');
+        if (!term) return true;
+
+        const pattern = [...term]
+            .map((char) => char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+            .join('.*');
+        return new RegExp(pattern, 'i').test(renderName);
     }
 
     return (
