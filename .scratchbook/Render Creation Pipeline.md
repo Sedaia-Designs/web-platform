@@ -6,14 +6,13 @@ Nothing has been tried in the browser yet. Start with a real run of create → u
 
 ## 1. Preview and thumbnail generation
 
-The biggest gap.
+Done in the browser, not by Cloudflare: Images can't read AVIF below Enterprise, and most renders are AVIF.
 
-- Nothing makes them yet. `PUT /renders/{id}/image` records whether it's the first upload (`first` in the audit details), and a `TODO` there marks where to start the workers.
-- The render list shows `thumbnail.webp` and the login page uses `preview.webp`, so renders made through the editor have neither.
-- Workers can't resize images on their own. Likely route: the Cloudflare Images binding, triggered through a Queue when the first upload lands.
-- **Race with Publish:** publishing moves only the files in `staging/renders/<id>/` at that moment. Files the workers write afterwards are stranded in staging. Either:
-  - make Publish wait until the preview and thumbnail exist, or
-  - have the workers write to wherever the render lives by then.
+- Picking an image in the editor starts a Web Worker (`apps/sedaia-admin/src/images/`) that makes `preview.webp` (fits 1920 × 1080, q82) and `thumbnail.webp` (fits 320 × 320, q72) with jSquash. It uses Lanczos resizing, WebP effort 6 and Pillow's rounding, so the files match the legacy `web-optimizer` script's. A progress bar under the picker shows each step.
+- Save waits for them, creates the render, then uploads all three with a byte-level progress bar. `PUT /renders/{id}/image/{preview|thumbnail}` stages them beside the image.
+- Publish refuses (409) until the image, preview and thumbnail are all staged, so nothing can be stranded in staging.
+- Checked in headless Chromium against a 4K AVIF and PNG: about 0.8 s, output sizes within a few bytes of Pillow's. Not yet tried in the real editor, or in Safari or Firefox.
+- If the preview and thumbnail fail to upload and you leave the page, the render can't get them, because the edit page has no image picker (section 3).
 
 ## 2. Cleaning up leftovers
 
@@ -48,7 +47,7 @@ Migration Plan steps 3–4 in `Render Editor.md`.
 
 ## Suggested order
 
-1. Preview and thumbnail generation, including holding Publish until both exist (section 1).
+1. ~~Preview and thumbnail generation~~ (done, section 1). Try create → upload → publish in the real editor.
 2. The public `/v2` route and the business site cutover (section 5). This decides when any of this reaches the public site.
 3. Staging cleanup and abandoned creates (section 2).
 4. Image replacement before publishing, unpublish and rescheduling (sections 3–4).
