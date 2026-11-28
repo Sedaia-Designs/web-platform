@@ -1,0 +1,76 @@
+// The render editor (pages/dashboard/renders/ModifyRender.tsx): read-only details, then the
+// form's fieldsets with each label beside its input. The tag field has its own stylesheet.
+#modify-render {
+    max-width: 48rem;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.render-details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+    margin: 0;
+
+    dt {
+        font-weight: bold;
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.render-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    fieldset {
+        display: grid;
+        grid-template-columns: 9rem 1fr;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        padding: 1rem;
+        border: 1px solid var(--color-mauve-500);
+        border-radius: 0.5rem;
+    }
+
+    legend {
+        padding-inline: 0.25rem;
+        font-weight: bold;
+    }
+
+    label {
+        justify-self: end;
+    }
+
+    input[type='text'],
+    input[type='date'],
+    textarea {
+        padding: 0.4rem 0.5rem;
+        border: 1px solid var(--color-mauve-500);
+        border-radius: 0.5rem;
+        background-color: var(--surface-color-2);
+        font: inherit;
+        color: var(--text-color-0);
+    }
+
+    textarea {
+        resize: vertical;
+    }
+
+    input[type='checkbox'] {
+        justify-self: start;
+    }
+
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 1rem;
+    }
+}

@@ -1,6 +1,7 @@
 import { Title } from '@solidjs/meta';
 import type { RouteSectionProps } from '@solidjs/router';
-import { createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
+import { Anchor } from '@sedaia/ui/solid';
 import { getRender, listRenderTags } from '~/api';
 import TagPicker from '~/components/renders/tag-picker';
 
@@ -11,6 +12,8 @@ export default function ModifyRender(props: RouteSectionProps) {
     const knownTags = createMemo(() => listRenderTags());
     // Starts from the loaded render's tags and resets when another render loads
     const [tags, setTags] = createSignal(() => render().tags);
+    // A published render's date is part of its path (/<year>/renders/<slug>/), so it's fixed
+    const published = () => render().publishDate !== null;
 
     function submitChanges(e: SubmitEvent) {
         e.preventDefault();
@@ -20,52 +23,130 @@ export default function ModifyRender(props: RouteSectionProps) {
         <article id={'modify-render'}>
             <Title>Edit {render().displayName} - Sedaia Admin</Title>
             <pre>{JSON.stringify(render(), null, 4)}</pre>
-            <form onSubmit={submitChanges}>
-                <label for={'name'}>Name:</label>
+
+            <dl class={'render-details'}>
+                <dt>Slug</dt>
+                <dd>
+                    <code>{render().slug}</code>
+                </dd>
+                <dt>Image</dt>
+                <dd>
+                    <code>
+                        {(render().basePath ?? '') + render().originalImage}
+                    </code>
+                </dd>
+                <dt>Size</dt>
+                <dd>
+                    {render().imageWidth} × {render().imageHeight}
+                </dd>
+                <dt>Uploaded</dt>
+                <dd>{formatTime(render().uploadTimestamp)}</dd>
+                <dt>Last changed</dt>
+                <dd>{formatTime(render().updatedAt)}</dd>
+            </dl>
+
+            <form class={'render-form'} onSubmit={submitChanges}>
+                {/* The version this form edits, so a save can't overwrite someone else's */}
                 <input
-                    name={'name'}
-                    id={'name'}
-                    type={'text'}
-                    value={render().displayName}
+                    type={'hidden'}
+                    name={'updatedAt'}
+                    value={render().updatedAt}
                 />
 
-                <label for={'description'}>Description:</label>
-                <textarea
-                    name={'description'}
-                    id={'description'}
-                    rows={5}
-                    value={render().description}
-                    spellcheck={true}
-                />
+                <fieldset>
+                    <legend>Details</legend>
 
-                <label for={'name'}>Image Alt:</label>
-                <input type={'text'} value={render().imageAlt ?? ''} />
+                    <label for={'name'}>Name:</label>
+                    <input
+                        name={'name'}
+                        id={'name'}
+                        type={'text'}
+                        required
+                        value={render().displayName}
+                    />
 
-                <label for={'tags'}>Tags:</label>
-                <TagPicker
-                    id={'tags'}
-                    name={'tags'}
-                    tags={tags()}
-                    knownTags={knownTags()}
-                    onChange={setTags}
-                />
+                    <label for={'description'}>Description:</label>
+                    <textarea
+                        name={'description'}
+                        id={'description'}
+                        rows={5}
+                        required
+                        value={render().description}
+                        spellcheck={true}
+                    />
 
-                <label for={'mature'}>Mature:</label>
-                <input
-                    name={'mature'}
-                    id={'mature'}
-                    type={'checkbox'}
-                    checked={render().mature}
-                />
+                    <label for={'image-alt'}>Image Alt:</label>
+                    <input
+                        name={'imageAlt'}
+                        id={'image-alt'}
+                        type={'text'}
+                        // An empty alt falls back to the name
+                        placeholder={render().displayName}
+                        value={render().imageAlt ?? ''}
+                    />
 
-                <label for={'hidden'}>Hidden:</label>
-                <input
-                    name={'hidden'}
-                    id={'hidden'}
-                    type={'checkbox'}
-                    checked={render().hidden}
-                />
+                    <label for={'tags'}>Tags:</label>
+                    <TagPicker
+                        id={'tags'}
+                        name={'tags'}
+                        tags={tags()}
+                        knownTags={knownTags()}
+                        onChange={setTags}
+                    />
+                </fieldset>
+
+                <fieldset>
+                    <legend>Publishing</legend>
+
+                    <label for={'publish-date'}>Publish Date:</label>
+                    <Show
+                        when={!published()}
+                        fallback={
+                            <output id={'publish-date'}>
+                                {render().publishDate}
+                            </output>
+                        }
+                    >
+                        <input
+                            name={'publishDate'}
+                            id={'publish-date'}
+                            type={'date'}
+                            value={render().publishDate ?? ''}
+                        />
+                    </Show>
+
+                    <label for={'mature'}>Mature:</label>
+                    <input
+                        name={'mature'}
+                        id={'mature'}
+                        type={'checkbox'}
+                        checked={render().mature}
+                    />
+
+                    <label for={'hidden'}>Hidden:</label>
+                    <input
+                        name={'hidden'}
+                        id={'hidden'}
+                        type={'checkbox'}
+                        checked={render().hidden}
+                    />
+                </fieldset>
+
+                <div class={'form-actions'}>
+                    <button type={'submit'} class={'button'}>
+                        Save
+                    </button>
+                    <Anchor href={'/dashboard/renders'}>Cancel</Anchor>
+                </div>
             </form>
         </article>
     );
+}
+
+/** An ISO time as a local date and time, e.g. "Oct 6, 2026, 6:08 PM". */
+function formatTime(iso: string): string {
+    return new Date(iso).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    });
 }

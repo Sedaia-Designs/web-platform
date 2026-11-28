@@ -8,6 +8,7 @@
 @use 'dashboard/renders';
 @use 'dashboard/render-list';
 @use 'dashboard/tag-picker';
+@use 'dashboard/modify-render';
 
 // Specific styles for this route in particular
 :root {
