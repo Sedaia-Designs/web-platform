@@ -49,3 +49,13 @@ export async function getRender(
     });
     return rows[0]?.render ?? null;
 }
+
+/** Lists every tag used by any render, hidden and unpublished ones included, once each and sorted. */
+export async function listRenderTags(db: Client): Promise<string[]> {
+    const { rows } = await db.query<{ tag: string }>(
+        `SELECT DISTINCT unnest(tags) AS tag
+         FROM creation_renders
+         ORDER BY tag`,
+    );
+    return rows.map((row) => row.tag);
+}
