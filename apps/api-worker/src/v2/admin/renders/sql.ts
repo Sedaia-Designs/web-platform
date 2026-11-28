@@ -59,3 +59,60 @@ export async function listRenderTags(db: Client): Promise<string[]> {
     );
     return rows.map((row) => row.tag);
 }
+
+/** The fields the render editor changes; publishing and the image are handled elsewhere. */
+export interface RenderEdit {
+    displayName: string;
+    description: string;
+    imageAlt: string | null;
+    tags: string[];
+    hidden: boolean;
+    mature: boolean;
+}
+
+/**
+ * Saves an edit to one render, but only while its `updated_at` still matches the one the
+ * editor loaded, so a save can't overwrite a change made since.
+ *
+ * @return `updated` with the saved render, `conflict` when it changed since `updatedAt`, or
+ *     `missing` when no render has that id.
+ */
+export async function updateRender(
+    db: Client,
+    id: string,
+    updatedAt: string,
+    edit: RenderEdit,
+): Promise<
+    | { status: 'updated'; render: RenderResponse }
+    | { status: 'conflict' }
+    | { status: 'missing' }
+> {
+    const { rows } = await db.query<{ render: RenderResponse }>({
+        text: `UPDATE creation_renders
+               SET display_name = $3,
+                   description = $4,
+                   image_alt = $5,
+                   tags = $6::text[],
+                   hidden = $7,
+                   mature = $8
+               WHERE id = $1 AND updated_at = $2::timestamptz
+               RETURNING ${renderJson} AS render`,
+        values: [
+            id,
+            updatedAt,
+            edit.displayName,
+            edit.description,
+            edit.imageAlt,
+            edit.tags,
+            edit.hidden,
+            edit.mature,
+        ],
+    });
+    if (rows[0]) return { status: 'updated', render: rows[0].render };
+
+    const { rowCount } = await db.query({
+        text: `SELECT 1 FROM creation_renders WHERE id = $1`,
+        values: [id],
+    });
+    return rowCount ? { status: 'conflict' } : { status: 'missing' };
+}
