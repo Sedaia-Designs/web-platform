@@ -141,3 +141,44 @@ export async function deleteRender(
     });
     return exists ? { status: 'mismatch' } : { status: 'missing' };
 }
+
+/** A new render's fields: the editor's, and the names and size of its one image. */
+export interface RenderCreate extends RenderEdit {
+    slug: string;
+    originalImage: string;
+    imageWidth: number;
+    imageHeight: number;
+}
+
+/**
+ * Adds an unpublished render. Its image is uploaded after, into staging under the new id, so it
+ * has no base path or publish date yet.
+ *
+ * @return The new render.
+ */
+export async function createRender(
+    db: Client,
+    render: RenderCreate,
+): Promise<RenderResponse> {
+    const { rows } = await db.query<{ render: RenderResponse }>({
+        text: `INSERT INTO creation_renders (
+                   slug, display_name, original_image, description, image_width,
+                   image_height, image_alt, tags, hidden, mature, upload_timestamp
+               )
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9, $10, now())
+               RETURNING ${renderJson} AS render`,
+        values: [
+            render.slug,
+            render.displayName,
+            render.originalImage,
+            render.description,
+            render.imageWidth,
+            render.imageHeight,
+            render.imageAlt,
+            render.tags,
+            render.hidden,
+            render.mature,
+        ],
+    });
+    return rows[0]!.render;
+}

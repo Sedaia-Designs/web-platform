@@ -1,4 +1,5 @@
-// Specs for GET /v2/admin/renders, /renders/tags and /renders/{id}, and PATCH and DELETE /renders/{id}.
+// Specs for GET and POST /v2/admin/renders, GET /renders/tags and /renders/{id}, PATCH and DELETE
+// /renders/{id}, and PUT and GET /renders/{id}/image.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
@@ -12,7 +13,9 @@ import {
     type SessionRow,
 } from '../lib/sql.ts';
 import { newSessionToken } from '../lib/tokens.ts';
+import { slugify } from './index.ts';
 import {
+    createRender,
     deleteRender,
     getRender,
     listRenders,
@@ -32,6 +35,7 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     writeAudit: vi.fn(),
 }));
 vi.mock('./sql.ts', () => ({
+    createRender: vi.fn(),
     deleteRender: vi.fn(),
     getRender: vi.fn(),
     listRenders: vi.fn(),
@@ -401,5 +405,297 @@ describe('DELETE /v2/admin/renders/{id}', () => {
 
         expect(res.status).toBe(401);
         expect(deleteRender).not.toHaveBeenCalled();
+    });
+});
+
+function lastAudit() {
+    return vi.mocked(writeAudit).mock.calls.at(-1)?.[1];
+}
+
+/** {@link render} before it is published: no publish date or folder, and a `.png` image. */
+function unpublished(): RenderResponse {
+    return {
+        ...render(),
+        slug: 'sherese-camping',
+        originalImage: 'sherese-camping.png',
+        publishDate: null,
+        basePath: null,
+    };
+}
+
+const STAGED_KEY = `staging/renders/${RENDER_ID}/sherese-camping.png`;
+
+describe('POST /v2/admin/renders', () => {
+    function fields() {
+        return {
+            displayName: 'Sherese Camping',
+            description: 'A campfire in the Taiga',
+            imageAlt: '',
+            tags: ['Camping', 'taiga'],
+            hidden: false,
+            mature: false,
+            image: { contentType: 'image/png', width: 3840, height: 2160 },
+        };
+    }
+
+    function post(body: unknown, { signedIn = true } = {}) {
+        const headers: Record<string, string> = {
+            Origin: ORIGIN,
+            'Content-Type': 'application/json',
+        };
+        if (signedIn) headers.Cookie = `${COOKIE}=${token}`;
+        return createApp().request(
+            '/v2/admin/renders',
+            { method: 'POST', headers, body: JSON.stringify(body) },
+            env,
+        );
+    }
+
+    it('adds the render, naming its slug and image after the display name', async () => {
+        vi.mocked(createRender).mockResolvedValue(unpublished());
+
+        const res = await post(fields());
+
+        expect(res.status).toBe(201);
+        expect(await res.json()).toEqual(unpublished());
+        expect(createRender).toHaveBeenCalledWith(db, {
+            slug: 'sherese-camping',
+            displayName: 'Sherese Camping',
+            description: 'A campfire in the Taiga',
+            imageAlt: null,
+            tags: ['camping', 'taiga'],
+            hidden: false,
+            mature: false,
+            originalImage: 'sherese-camping.png',
+            imageWidth: 3840,
+            imageHeight: 2160,
+        });
+        expect(lastAudit()).toMatchObject({
+            action: 'render.create',
+            result: 'success',
+            details: { id: RENDER_ID, slug: 'sherese-camping' },
+        });
+    });
+
+    it('saves a JPEG as .jpg', async () => {
+        vi.mocked(createRender).mockResolvedValue(unpublished());
+
+        await post({
+            ...fields(),
+            image: { contentType: 'image/jpeg', width: 10, height: 10 },
+        });
+
+        expect(vi.mocked(createRender).mock.calls[0]?.[1]).toMatchObject({
+            originalImage: 'sherese-camping.jpg',
+        });
+    });
+
+    it('answers 400 for an image type renders cannot have', async () => {
+        const res = await post({
+            ...fields(),
+            image: { contentType: 'image/svg+xml', width: 10, height: 10 },
+        });
+
+        expect(res.status).toBe(400);
+        expect(createRender).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            action: 'render.create',
+            result: 'failure',
+            details: { reason: 'invalid_request' },
+        });
+    });
+
+    it('answers 400 without a name', async () => {
+        const res = await post({ ...fields(), displayName: '  ' });
+
+        expect(res.status).toBe(400);
+        expect(createRender).not.toHaveBeenCalled();
+    });
+
+    it('needs a session', async () => {
+        const res = await post(fields(), { signedIn: false });
+
+        expect(res.status).toBe(401);
+        expect(createRender).not.toHaveBeenCalled();
+    });
+});
+
+describe('slugify', () => {
+    it('joins lowercase words with hyphens and drops accents', () => {
+        expect(slugify("  Renée's Café — Night!  ")).toBe('renee-s-cafe-night');
+    });
+
+    it('falls back to "render" for a name without Latin letters or digits', () => {
+        expect(slugify('夜桜')).toBe('render');
+    });
+
+    it('never ends in a hyphen after shortening', () => {
+        const slug = slugify(`${'a'.repeat(79)} b`);
+        expect(slug).toBe('a'.repeat(79));
+    });
+});
+
+describe('/v2/admin/renders/{id}/image', () => {
+    const bucket = {
+        head: vi.fn(),
+        put: vi.fn(),
+        get: vi.fn(),
+    };
+    const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
+
+    function put(
+        body: string,
+        contentType = 'image/png',
+        { signedIn = true } = {},
+    ) {
+        const headers: Record<string, string> = {
+            Origin: ORIGIN,
+            'Content-Type': contentType,
+            'Content-Length': String(body.length),
+        };
+        if (signedIn) headers.Cookie = `${COOKIE}=${token}`;
+        return createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/image`,
+            { method: 'PUT', headers, body },
+            bucketEnv,
+        );
+    }
+
+    function getImage(headers: Record<string, string> = {}) {
+        return createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/image`,
+            {
+                headers: {
+                    Origin: ORIGIN,
+                    Cookie: `${COOKIE}=${token}`,
+                    ...headers,
+                },
+            },
+            bucketEnv,
+        );
+    }
+
+    describe('PUT', () => {
+        it('streams the image into staging under the render id', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+            bucket.head.mockResolvedValue(null);
+
+            const res = await put('png bytes');
+
+            expect(res.status).toBe(204);
+            expect(bucket.put).toHaveBeenCalledWith(
+                STAGED_KEY,
+                expect.any(ReadableStream),
+                { httpMetadata: { contentType: 'image/png' } },
+            );
+            expect(lastAudit()).toMatchObject({
+                action: 'render.image',
+                result: 'success',
+                details: { id: RENDER_ID, key: STAGED_KEY, first: true },
+            });
+        });
+
+        it('replaces an earlier upload', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+            bucket.head.mockResolvedValue({});
+
+            const res = await put('png bytes');
+
+            expect(res.status).toBe(204);
+            expect(lastAudit()).toMatchObject({ details: { first: false } });
+        });
+
+        it('answers 415 for a type other than the one the image was named for', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+
+            const res = await put('jpeg bytes', 'image/jpeg');
+
+            expect(res.status).toBe(415);
+            expect(bucket.put).not.toHaveBeenCalled();
+        });
+
+        it('answers 409 once the render is published', async () => {
+            vi.mocked(getRender).mockResolvedValue({
+                ...render(),
+                originalImage: 'sherese-camping.png',
+            });
+
+            const res = await put('png bytes');
+
+            expect(res.status).toBe(409);
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                result: 'failure',
+                details: { reason: 'published' },
+            });
+        });
+
+        it('answers 404 for an unknown render', async () => {
+            vi.mocked(getRender).mockResolvedValue(null);
+
+            const res = await put('png bytes');
+
+            expect(res.status).toBe(404);
+            expect(bucket.put).not.toHaveBeenCalled();
+        });
+
+        it('needs a session', async () => {
+            const res = await put('png bytes', 'image/png', {
+                signedIn: false,
+            });
+
+            expect(res.status).toBe(401);
+            expect(bucket.put).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('GET', () => {
+        it('answers the staged image with its type and ETag', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+            bucket.get.mockResolvedValue({
+                body: new Blob(['png bytes']).stream(),
+                httpEtag: '"abc"',
+                writeHttpMetadata: (headers: Headers) =>
+                    headers.set('Content-Type', 'image/png'),
+            });
+
+            const res = await getImage();
+
+            expect(res.status).toBe(200);
+            expect(await res.text()).toBe('png bytes');
+            expect(res.headers.get('Content-Type')).toBe('image/png');
+            expect(res.headers.get('ETag')).toBe('"abc"');
+            expect(bucket.get.mock.calls[0]?.[0]).toBe(STAGED_KEY);
+        });
+
+        it('answers 304 when the browser has the current copy', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+            bucket.get.mockResolvedValue({
+                httpEtag: '"abc"',
+                writeHttpMetadata: () => {},
+            });
+
+            const res = await getImage({ 'If-None-Match': '"abc"' });
+
+            expect(res.status).toBe(304);
+        });
+
+        it('answers 404 before an image was uploaded', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+            bucket.get.mockResolvedValue(null);
+
+            const res = await getImage();
+
+            expect(res.status).toBe(404);
+        });
+
+        it('answers 404 once the render is published', async () => {
+            vi.mocked(getRender).mockResolvedValue(render());
+
+            const res = await getImage();
+
+            expect(res.status).toBe(404);
+            expect(bucket.get).not.toHaveBeenCalled();
+        });
     });
 });

@@ -150,3 +150,20 @@ export const STORAGE_KEY_MAX_BYTES = 1024;
 
 /** Largest file one presigned PUT can upload to R2 (5 GiB, its single-request limit). */
 export const STORAGE_UPLOAD_MAX_BYTES = 5 * 1024 * 1024 * 1024;
+
+/**
+ * Largest render image `PUT /renders/{id}/image` streams into R2, in bytes: Cloudflare's
+ * request body limit, since the upload passes through the Worker.
+ */
+export const RENDER_IMAGE_MAX_BYTES = 100 * 1024 * 1024;
+
+/** The image types a render can have, by content type, with the extension each is saved as. */
+export const RENDER_IMAGE_TYPES = {
+    'image/avif': 'avif',
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+} as const;
+
+/** The R2 folder an unpublished render's files wait in, under its id, until it is published. */
+export const RENDER_STAGING_PREFIX = 'staging/renders/';
