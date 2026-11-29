@@ -1,5 +1,5 @@
 import { Show } from 'solid-js';
-import { StartOver } from '~/components/login/LoginNotice';
+import StartOver from '~/components/login/StartOver';
 
 const TEXT = {
     check: {

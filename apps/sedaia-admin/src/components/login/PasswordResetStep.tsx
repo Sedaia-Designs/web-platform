@@ -1,6 +1,6 @@
 import { Show } from 'solid-js';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '~/lib/password';
-import { StartOver } from '~/components/login/LoginNotice';
+import StartOver from '~/components/login/StartOver';
 
 /** The forced change of a temporary password: the new password, typed twice. */
 export default function PasswordResetStep(props: {

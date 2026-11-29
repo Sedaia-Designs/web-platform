@@ -8,7 +8,7 @@ npx nx run-many -t typecheck test lint build -p @sedaia/sedaia-admin
 
 Behaviour doesn't change, except in step 1, which makes a row follow its `data` prop.
 
-## 1. Read `props.data` in `RenderListItem`
+## 1. Read `props.data` in `RenderListItem` (Done)
 
 `RenderListItem` copies `props.data` into `data` once, so the row, its menu options and its title ignore later changes. Its dialogs already read `props.render`, so one row now reads props both ways. Lint reports it as three `solid(reactivity)` warnings.
 
@@ -19,9 +19,13 @@ Nothing is broken today: `RenderList`'s `<For>` is keyed by item, and a revalida
 - Remove the item from "Out of scope" in the refactor plan.
 - Done when the lint warnings for `RenderListItem.tsx` are gone.
 
-## 2. Give `StartOver` its own file
+**Partial Completion (2026-11-29 12:39)**: Refcator complete, documentation not updated
+
+## 2. Give `StartOver` its own file - Partially Complete
 
 `StartOver` sits in `LoginNotice.tsx` but has nothing to do with the notice. Move it to `components/login/StartOver.tsx` as a default export, and update `PasswordResetStep` and `PasskeyStep`. Update the plan's `components/login/` table.
+
+**Partial Completion (2026-11-29 12:39)**: Refcator complete, documentation not updated
 
 ## 3. Name the two publish dialogs apart
 
