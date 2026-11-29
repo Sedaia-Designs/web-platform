@@ -9,4 +9,9 @@ export type {
     PasswordResetResponse,
 } from './login.js';
 export type { KeepaliveResponse, SessionResponse } from './session.js';
-export type { RenderResponse } from './renders.js';
+export type {
+    RenderFile,
+    RenderFilesResponse,
+    RenderResponse,
+    RenderStoredFile,
+} from './renders.js';

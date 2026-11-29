@@ -29,3 +29,33 @@ export interface RenderResponse {
      */
     deleteAfter: string | null;
 }
+
+/** What R2 holds at one of a render's file keys. */
+export interface RenderStoredFile {
+    /** Its size in bytes. */
+    bytes: number;
+    /** The content type it was stored with, or `null` without one. */
+    contentType: string | null;
+    /** ISO time it was stored. */
+    uploaded: string;
+    /** Its pixel size, read from its header, or `null` when the header couldn't be read. */
+    width: number | null;
+    height: number | null;
+}
+
+/** One of a render's files: where it belongs in R2, and what's there, or `null` when it's missing. */
+export interface RenderFile {
+    key: string;
+    stored: RenderStoredFile | null;
+}
+
+/**
+ * The body of `GET /v2/admin/renders/{id}/files`: a render's image, preview and thumbnail, in
+ * staging while it's unpublished, or in its CDN folder once it's published.
+ */
+export interface RenderFilesResponse {
+    location: 'staging' | 'cdn';
+    image: RenderFile;
+    preview: RenderFile;
+    thumbnail: RenderFile;
+}

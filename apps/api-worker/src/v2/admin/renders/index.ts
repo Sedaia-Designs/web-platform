@@ -1,5 +1,7 @@
 import type {
     ErrorResponse,
+    RenderFile,
+    RenderFilesResponse,
     RenderResponse,
 } from '@sedaia/types/api/v2/responses';
 import { z } from 'zod';
@@ -40,7 +42,7 @@ import {
 } from './sql';
 import { deleteFolder, removeRenderFiles } from './cleanup';
 import { hasSize, readImageHeader, type HeaderResult } from './image-header';
-import { stagingFolder, stagingKey } from './paths';
+import { renderFolder, stagingFolder, stagingKey } from './paths';
 import { fitWithin } from './variants';
 
 /**
@@ -74,9 +76,11 @@ import { fitWithin } from './variants';
  *   `imageWidth` × `imageHeight` it was created with (422). 409 once the render is published.
  *   Audited as `render.image`.
  * - `PUT /{id}/image/{variant}`: the same for the render's `preview` or `thumbnail`, which the
- *   editor makes in the browser and stages beside the image as `<variant>.webp`. Its
- *   `Content-Type` and bytes must be WebP (415), and its size the render's image fit within the
- *   variant's box (see `RENDER_VARIANT_BOXES`; 422). Audited as `render.image`, with the variant.
+ *   editor makes in the browser and stores beside the image as `<variant>.webp`. Every render
+ *   needs both, so unlike the image they can be replaced after publishing: a published render's
+ *   go straight into its CDN folder. Its `Content-Type` and bytes must be WebP (415), and its
+ *   size the render's image fit within the variant's box (see `RENDER_VARIANT_BOXES`; 422).
+ *   Audited as `render.image`, with the variant, and `published` for a CDN folder.
  * - `PATCH /{id}/image`: changes the image an unpublished render takes (see
  *   {@link renderImageChange}): its name, for the new type, and its size. Everything in its
  *   staging folder is deleted first, since the image, preview and thumbnail made from the old
@@ -96,6 +100,8 @@ import { fitWithin } from './variants';
  * - `GET /{id}/image`: an unpublished render's staged image. 404 once it is published (its
  *   image is then on the CDN) or before one was uploaded.
  * - `GET /{id}/image/{variant}`: the same for its staged `preview` or `thumbnail`.
+ * - `GET /{id}/files`: what R2 holds of the render's image, preview and thumbnail, in staging or
+ *   its CDN folder (see {@link RenderFilesResponse}), so the editor can show a missing one.
  */
 export const renders = createRouter();
 
@@ -412,7 +418,7 @@ renders.put('/:id/image', async (c) => {
     const render = await getRender(db, id.data);
     if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
 
-    return stageUpload(c, audit, render, {
+    return storeUpload(c, audit, render, {
         key: stagingKey(render),
         contentType: imageType(render.originalImage),
         maxBytes: RENDER_IMAGE_MAX_BYTES,
@@ -432,8 +438,8 @@ renders.put('/:id/image/:variant', async (c) => {
     const render = await getRender(db, id.data);
     if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
 
-    return stageUpload(c, audit, render, {
-        key: stagingFolder(render) + variantName(variant.data),
+    return storeUpload(c, audit, render, {
+        key: renderFolder(render) + variantName(variant.data),
         contentType: 'image/webp',
         maxBytes: RENDER_VARIANT_MAX_BYTES,
         size: fitWithin(
@@ -560,13 +566,14 @@ function imageConflict(c: Context<AppEnv>) {
 }
 
 /**
- * Streams a request body into R2 staging for an unpublished render, replacing any earlier
- * upload at `key`, and answers 204: 409 once the render is published, 415 for a
+ * Streams a request body into R2 for a render, replacing any earlier upload at `key`, and
+ * answers 204: 409 for the image once the render is published (a variant may still be
+ * replaced, in its CDN folder), 415 for a
  * `Content-Type` or file format other than `contentType`, 411 without a length, 413 past
  * `maxBytes`, and 422 when the file's pixel size isn't `size`. The format and size come from the
  * file's own header, read before anything is stored.
  */
-async function stageUpload(
+async function storeUpload(
     c: Context<AppEnv>,
     audit: Audit,
     render: RenderResponse,
@@ -586,8 +593,9 @@ async function stageUpload(
         return deletedConflict(c);
     }
 
-    // A published render's files have moved to its CDN folder, out of staging
-    if (render.basePath !== null) {
+    // A published render's image is fixed on the CDN; its variants can be made again
+    const published = render.basePath !== null;
+    if (published && variant === undefined) {
         await audit.record('failure', { reason: 'published', id, variant });
         return c.json<ErrorResponse>(
             { error: "A published render's images can't be replaced." },
@@ -711,6 +719,7 @@ async function stageUpload(
         key: upload.key,
         size,
         first,
+        ...(published && { published }),
     });
     return c.body(null, 204);
 }
@@ -817,6 +826,72 @@ async function serveStaged(
     return new Response(object.body, { headers });
 }
 
+renders.get('/:id/files', async (c) => {
+    const id = renderId.safeParse(c.req.param('id'));
+    if (!id.success) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+
+    const db = await useAdminDatabase(c);
+    const render = await getRender(db, id.data);
+    if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+
+    const bucket = c.env.ASSETS_BUCKET;
+    const folder = renderFolder(render);
+    const [image, preview, thumbnail] = await Promise.all([
+        describeFile(bucket, folder + render.originalImage),
+        ...RENDER_VARIANTS.map((variant) =>
+            describeFile(bucket, folder + variantName(variant)),
+        ),
+    ]);
+    return c.json<RenderFilesResponse>({
+        location: render.basePath === null ? 'staging' : 'cdn',
+        image: image!,
+        preview: preview!,
+        thumbnail: thumbnail!,
+    });
+});
+
+/** Most bytes of a stored file read for its pixel size, which every format puts near its start. */
+const FILE_HEADER_BYTES = 64 * 1024;
+
+/** What R2 holds at `key`: its size, type and time, and the pixel size its header gives. */
+async function describeFile(
+    bucket: R2Bucket,
+    key: string,
+): Promise<RenderFile> {
+    const object = await bucket.head(key);
+    if (object === null) return { key, stored: null };
+
+    let width: number | null = null;
+    let height: number | null = null;
+    if (object.size > 0) {
+        const start = await bucket.get(key, {
+            range: {
+                offset: 0,
+                length: Math.min(object.size, FILE_HEADER_BYTES),
+            },
+        });
+        if (start !== null) {
+            const header = readImageHeader(
+                new Uint8Array(await start.arrayBuffer()),
+            );
+            if (header.status === 'found') {
+                ({ width, height } = header.header);
+            }
+        }
+    }
+
+    return {
+        key,
+        stored: {
+            bytes: object.size,
+            contentType: object.httpMetadata?.contentType ?? null,
+            uploaded: object.uploaded.toISOString(),
+            width,
+            height,
+        },
+    };
+}
+
 renders.post('/:id/publish', async (c) => {
     const id = renderId.safeParse(c.req.param('id'));
     if (!id.success) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
@@ -883,7 +958,7 @@ renders.post('/:id/publish', async (c) => {
         });
         return c.json<ErrorResponse>(
             {
-                error: `This render has no ${missing.join(' or ')} yet. Save it again to make them, then publish.`,
+                error: `This render has no ${missing.join(' or ')} yet. Regenerate them, then publish.`,
             },
             409,
         );

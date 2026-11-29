@@ -1,6 +1,6 @@
 // Specs for GET and POST /v2/admin/renders, GET /renders/tags and /renders/{id}, PATCH and DELETE
 // /renders/{id}, POST /renders/{id}/restore, PUT, PATCH and GET /renders/{id}/image, PUT and GET
-// /renders/{id}/image/{variant}, and POST /renders/{id}/publish.
+// /renders/{id}/image/{variant}, GET /renders/{id}/files, and POST /renders/{id}/publish.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
@@ -1430,16 +1430,145 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
         expect(res.status).toBe(422);
     });
 
-    it('answers 409 once the render is published', async () => {
+    it("stores a published render's variant in its CDN folder", async () => {
         vi.mocked(getRender).mockResolvedValue(render());
+        bucket.head.mockResolvedValue(null);
+
+        const res = await put('thumbnail', THUMBNAIL);
+
+        const key =
+            'creations/2026/renders/sherese-camping-with-friends/thumbnail.webp';
+        expect(res.status).toBe(204);
+        expect(bucket.put).toHaveBeenCalledWith(
+            key,
+            expect.any(ReadableStream),
+            { httpMetadata: { contentType: 'image/webp' } },
+        );
+        expect(lastAudit()).toMatchObject({
+            result: 'success',
+            details: { variant: 'thumbnail', key, published: true },
+        });
+    });
+
+    it('answers 409 without storing for a render scheduled for deletion', async () => {
+        vi.mocked(getRender).mockResolvedValue(scheduled());
 
         const res = await put('thumbnail', THUMBNAIL);
 
         expect(res.status).toBe(409);
         expect(bucket.put).not.toHaveBeenCalled();
-        expect(lastAudit()).toMatchObject({
-            details: { reason: 'published', variant: 'thumbnail' },
+    });
+});
+
+describe('GET /v2/admin/renders/{id}/files', () => {
+    const bucket = { head: vi.fn(), get: vi.fn() };
+    const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
+    const UPLOADED = new Date('2026-11-28T10:00:00Z');
+
+    function getFiles(id = RENDER_ID) {
+        return createApp().request(
+            `/v2/admin/renders/${id}/files`,
+            { headers: { Origin: ORIGIN, Cookie: `${COOKIE}=${token}` } },
+            bucketEnv,
+        );
+    }
+
+    /** R2 holding these files, each as the start of a file of its size. */
+    function store(files: Record<string, Uint8Array>) {
+        bucket.head.mockImplementation(async (key: string) => {
+            const file = files[key];
+            return file === undefined
+                ? null
+                : {
+                      size: file.byteLength,
+                      uploaded: UPLOADED,
+                      httpMetadata: { contentType: 'image/webp' },
+                  };
         });
+        bucket.get.mockImplementation(async (key: string) => {
+            const file = files[key];
+            return file === undefined
+                ? null
+                : { arrayBuffer: async () => file.slice().buffer };
+        });
+    }
+
+    it("describes an unpublished render's staged files, with a missing one as null", async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+        const staging = `staging/renders/${RENDER_ID}/`;
+        const preview = webpFile(1920, 1080);
+        store({ [STAGED_KEY]: PNG_4K, [`${staging}preview.webp`]: preview });
+
+        const res = await getFiles();
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({
+            location: 'staging',
+            image: {
+                key: STAGED_KEY,
+                stored: {
+                    bytes: PNG_4K.byteLength,
+                    contentType: 'image/webp',
+                    uploaded: UPLOADED.toISOString(),
+                    width: 3840,
+                    height: 2160,
+                },
+            },
+            preview: {
+                key: `${staging}preview.webp`,
+                stored: {
+                    bytes: preview.byteLength,
+                    contentType: 'image/webp',
+                    uploaded: UPLOADED.toISOString(),
+                    width: 1920,
+                    height: 1080,
+                },
+            },
+            thumbnail: { key: `${staging}thumbnail.webp`, stored: null },
+        });
+        expect(bucket.get).toHaveBeenCalledWith(STAGED_KEY, {
+            range: { offset: 0, length: PNG_4K.byteLength },
+        });
+    });
+
+    it("looks in a published render's CDN folder", async () => {
+        vi.mocked(getRender).mockResolvedValue(render());
+        store({});
+
+        const res = await getFiles();
+
+        const folder = 'creations/2026/renders/sherese-camping-with-friends/';
+        expect(await res.json()).toMatchObject({
+            location: 'cdn',
+            image: {
+                key: `${folder}sherese-camping-with-friends-watermarked.png`,
+            },
+            thumbnail: { key: `${folder}thumbnail.webp`, stored: null },
+        });
+    });
+
+    it('gives no pixel size for a file whose header is unreadable', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+        store({
+            [STAGED_KEY]: new TextEncoder().encode('not an image at all'),
+        });
+
+        const body = (await (await getFiles()).json()) as {
+            image: { stored: { width: unknown; height: unknown } };
+        };
+
+        expect(body.image.stored).toMatchObject({ width: null, height: null });
+    });
+
+    it('answers 404 for an unknown render', async () => {
+        vi.mocked(getRender).mockResolvedValue(null);
+
+        expect((await getFiles()).status).toBe(404);
+    });
+
+    it('answers 404 without querying for an id that is not a UUID', async () => {
+        expect((await getFiles('nope')).status).toBe(404);
+        expect(getRender).not.toHaveBeenCalled();
     });
 });
 
