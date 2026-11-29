@@ -184,9 +184,9 @@ export type UploadProgress = (sent: number, total: number) => void;
  * replacing any earlier upload. The file goes as the request body, so it must be the type the
  * render was created with.
  *
- * @throws {Error} With the API's own message when it refuses the file: 415 for another type,
- *     413 when it's too large, or 409 once the render is published. The `ApiError` is its
- *     `cause`.
+ * @throws {Error} With the API's own message when it refuses the file: 415 for another type
+ *     (sent or in its bytes), 422 when it isn't the size the render was saved for, 413 when
+ *     it's too large, or 409 once the render is published. The `ApiError` is its `cause`.
  */
 export async function uploadRenderImage(
     id: string,

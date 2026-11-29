@@ -1,7 +1,9 @@
 /**
  * The preview and thumbnail the editor makes from a render's image, matching what the legacy
  * `web-optimizer` script made for the creations already on the CDN: each fits within its box
- * (never enlarged), resized with Lanczos and saved as WebP at its quality, effort 6.
+ * (never enlarged), resized with Lanczos and saved as WebP at its quality, effort 6. The API
+ * refuses a variant whose size isn't the image fit within its box, so its `RENDER_VARIANT_BOXES`
+ * and `fitWithin` (`apps/api-worker/src/v2/admin/renders/variants.ts`) must match these.
  */
 export const VARIANTS = {
     preview: { width: 1920, height: 1080, quality: 82 },
