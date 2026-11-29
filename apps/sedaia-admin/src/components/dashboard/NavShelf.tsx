@@ -7,6 +7,8 @@ import NavLink from '~/components/dashboard/NavLink';
 
 export default function NavShelf(props: { isOpen: boolean }) {
     const toolHistory = useContext(ToolHistoryContext);
+    const homeLink = home();
+    const shelfSections = sections();
 
     return (
         <nav
@@ -19,7 +21,12 @@ export default function NavShelf(props: { isOpen: boolean }) {
                 <ul class={'nav-section'}>
                     <li>
                         {/* Every page sits under the dashboard, so only its own page marks it */}
-                        <NavLink route={home} icon={home.icon} showIcon end />
+                        <NavLink
+                            route={homeLink}
+                            icon={homeLink.icon}
+                            showIcon
+                            end
+                        />
                     </li>
                     <li>
                         {/* The placeholder is display-only; it is never stored as a record */}
@@ -30,7 +37,7 @@ export default function NavShelf(props: { isOpen: boolean }) {
                         />
                     </li>
                 </ul>
-                <For each={sections}>
+                <For each={shelfSections}>
                     {(section) => (
                         <section class={'nav-section'}>
                             <Show when={section.heading}>
