@@ -1,5 +1,5 @@
 import { createUniqueId, For } from 'solid-js';
-import TagPicker from './tag-picker';
+import TagPicker from '~/components/renders/editor/TagPicker';
 import {
     countActiveFilters,
     NO_FILTERS,

@@ -7,7 +7,7 @@ import { returnPath } from '~/lib/redirect';
 // The whole route tree. Pages and layouts load on demand through lazy(); preload and info stay
 // here, so the tree can be read in one place without loading any page.
 //
-// Keep every panel page, and the panel's 404, under /dashboard: the Protected layout's preload
+// Keep every panel page, and the panel's 404, under /dashboard: the Dashboard layout's preload
 // checks the session before anything under it loads. See "Not-found pages" in the README.
 export const Router = createRouter({
     routes: [
@@ -16,7 +16,7 @@ export const Router = createRouter({
         { path: '/login', component: lazy(() => import('./pages/Login')) },
         {
             path: '/dashboard',
-            component: lazy(() => import('./layouts/Protected')),
+            component: lazy(() => import('./layouts/Dashboard')),
             // Starts the session check before the layout renders, or on link hover. Without a
             // session, requireUser redirects to /login?redirect=<path>
             preload: ({ location }) => requireUser(returnPath(location)),

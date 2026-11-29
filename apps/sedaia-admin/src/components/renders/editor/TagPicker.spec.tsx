@@ -6,7 +6,7 @@ import {
 } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
-import TagPicker from './tag-picker';
+import TagPicker from './TagPicker';
 
 // Vitest globals are off, so the testing library can't register its own cleanup
 afterEach(cleanup);

@@ -2,14 +2,14 @@ import { Title } from '@solidjs/meta';
 import { TimeUnit } from '@sedaia/lib';
 import { createMemo, createSignal, For, merge, Show } from 'solid-js';
 import { listRenders } from '~/api';
-import FilterPane from '~/components/renders/filter-pane';
+import FilterPane from '~/components/renders/list/FilterPane';
 import {
     countActiveFilters,
     matchesFilters,
     NO_FILTERS,
     type RenderFilters,
 } from '~/lib/renders';
-import RenderListItem from '~/components/renders/render-list-item';
+import RenderListItem from '~/components/renders/list/RenderListItem';
 
 export default function Renders() {
     const renders = createMemo(() => listRenders());

@@ -16,17 +16,17 @@ import {
     postSessionMessage,
     SessionContext,
 } from '~/lib/session';
-import SessionTimeout from '~/session/SessionTimeout';
-import StepUp from '~/step-up/StepUp';
-import Breadcrumbs from '~/components/Breadcrumbs';
-import NavShelf from '~/components/NavShelf';
+import SessionTimeout from '~/components/session/SessionTimeout';
+import StepUp from '~/components/step-up/StepUp';
+import Breadcrumbs from '~/components/dashboard/Breadcrumbs';
+import NavShelf from '~/components/dashboard/NavShelf';
 import { createToolHistory, ToolHistoryContext } from '~/lib/tool-history';
 
 /**
  * The layout of every page under /dashboard. Each needs a signed-in session; without one,
  * requireUser redirects to login. Its route in router.ts starts the same check in `preload`.
  */
-export default function Protected(props: RouteSectionProps) {
+export default function Dashboard(props: RouteSectionProps) {
     const navigate = useNavigate();
     const location = useLocation();
     const user = createMemo(() => requireUser(returnPath(location)));

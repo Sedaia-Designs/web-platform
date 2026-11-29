@@ -1,0 +1,21 @@
+// The dashboard layout around the private pages (navbar and nav shelf), and its 404.
+@use 'layout';
+@use 'nav-shelf';
+@use 'not-found';
+
+// Specific styles for this route in particular
+:root {
+    --surface-color-page-ribbon: var(--color-mauve-800);
+    --surface-color-nav-shelf: var(--color-zinc-900);
+    --surface-color-nav-row-hover: var(--color-zinc-800);
+    --surface-color-nav-row-current: var(--color-zinc-700);
+    --border-color-nav-rail: var(--color-zinc-700);
+    --text-color-nav-shelf: var(--color-zinc-200);
+    --text-color-nav-shelf-muted: var(--color-zinc-400);
+
+    // Breadcrumb, styled as a browser address bar on the ribbon
+    --surface-color-address-bar: var(--color-mauve-950);
+    --surface-color-address-bar-hover: var(--color-mauve-900);
+    --border-color-address-bar: var(--color-mauve-700);
+    --text-color-address-bar-muted: var(--color-mauve-300);
+}

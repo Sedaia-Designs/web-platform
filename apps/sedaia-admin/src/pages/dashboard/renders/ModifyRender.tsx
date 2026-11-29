@@ -35,8 +35,8 @@ import {
     type RenderEdit,
     type UploadProgress,
 } from '~/api';
-import ProgressBar from '~/components/progress-bar';
-import TagPicker from '~/components/renders/tag-picker';
+import ProgressBar from '~/components/shared/ProgressBar';
+import TagPicker from '~/components/renders/editor/TagPicker';
 import {
     makeVariants,
     VARIANT_NAMES,
@@ -46,7 +46,7 @@ import {
 } from '~/lib/renders';
 import { toggleDialog } from '~/lib/dialog';
 import { localToday } from '~/lib/dates';
-import RenderMetadataDialog from '~/components/renders/edit/metadata-modal.tsx';
+import RenderMetadataDialog from '~/components/renders/editor/RenderMetadataDialog';
 
 /**
  * The render editor. /edit/:id edits that render; /create, which has no id, starts a new one with
