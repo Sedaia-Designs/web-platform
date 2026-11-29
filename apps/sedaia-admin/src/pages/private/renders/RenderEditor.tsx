@@ -39,7 +39,7 @@ import RenderMetadataDialog from '~/components/renders/editor/RenderMetadataDial
  * preview and thumbnail, so a saved one, published or not, can have them made again from its saved
  * image, and the editor says when either is missing.
  */
-export default function ModifyRender(props: RouteSectionProps) {
+export default function RenderEditorPage(props: RouteSectionProps) {
     return (
         <Show when={props.params.id} fallback={<RenderEditor />}>
             {(id) => <EditRender id={id()} />}
@@ -173,7 +173,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     }
 
     return (
-        <article id={'modify-render'}>
+        <article id={'render-editor'}>
             <Title>
                 {`${props.render === undefined ? 'New Render' : `Edit ${props.render.displayName}`} - Sedaia Admin`}
             </Title>

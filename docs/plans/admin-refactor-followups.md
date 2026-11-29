@@ -19,19 +19,19 @@ Nothing is broken today: `RenderList`'s `<For>` is keyed by item, and a revalida
 - Remove the item from "Out of scope" in the refactor plan.
 - Done when the lint warnings for `RenderListItem.tsx` are gone.
 
-**Partial Completion (2026-11-29 12:39)**: Refcator complete, documentation not updated
+**Partial Completion (2026-11-29 12:39)**: Refactor complete, documentation not updated
 
 ## 2. Give `StartOver` its own file - Partially Complete
 
 `StartOver` sits in `LoginNotice.tsx` but has nothing to do with the notice. Move it to `components/login/StartOver.tsx` as a default export, and update `PasswordResetStep` and `PasskeyStep`. Update the plan's `components/login/` table.
 
-**Partial Completion (2026-11-29 12:39)**: Refcator complete, documentation not updated
+**Partial Completion (2026-11-29 12:39)**: Refactor complete, documentation not updated
 
 ## 3. Name the two publish dialogs apart
 
 Rename `components/renders/list/PublishRenderDialog.tsx` to `QuickPublishDialog.tsx`, and `components/renders/editor/PublishRenderDialog.tsx` to `PublishConfirmDialog.tsx`. The names say what each one does: the list's dialog picks a date and publishes; the editor's confirms a schedule already set in the form. Update the imports, the README layout, and the plan's tables.
 
-**Partial Completion (2026-11-29 12:39)**: Refcator complete, documentation not updated
+**Partial Completion (2026-11-29 12:39)**: Refactor complete, documentation not updated
 
 ## 4. Keep the variant worker out of the render list
 
@@ -41,7 +41,7 @@ Rename `components/renders/list/PublishRenderDialog.tsx` to `QuickPublishDialog.
 - Import from `~/lib/renders/variants` in `VariantStatus`, `ProgressBar` (`Progress`), `api/renders/urls.ts` and `api/renders/files.ts` (`VariantName`).
 - Done when `grep variant-worker dist/client/assets/*.js` matches only the `RenderEditor` chunk (and the worker itself).
 
-**Partial Completion (2026-11-29 12:46)**: Refcator complete, documentation not updated
+**Partial Completion (2026-11-29 12:46)**: Refactor complete, documentation not updated
 
 ## Finish renaming `ModifyRender`
 
@@ -49,6 +49,8 @@ Rename `components/renders/list/PublishRenderDialog.tsx` to `QuickPublishDialog.
 - Rename `styles/renders/editor/_modify-render.scss` to `_render-editor.scss`, the article's `id` from `modify-render` to `render-editor`, and the `#modify-render` selector to match. Update `editor/_index.scss`.
 - Compare the built CSS before and after: the only change should be the selector name.
 - Update the plan's mention of `ModifyRender` in the editor section.
+
+**Partial Completion (2026-11-29 12:51)**: Refactor complete, documentation not updated
 
 ## Order
 
