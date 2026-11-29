@@ -16,7 +16,7 @@ import { paths } from '~/router';
 import RenderActionsMenu, {
     type MenuOption,
 } from '~/components/renders/list/RenderActionsMenu';
-import QuickPublishDialog from '~/components/renders/list/QuickPublishDialog.tsx';
+import QuickPublishDialog from '~/components/renders/list/QuickPublishDialog';
 import DeleteRenderDialog from '~/components/renders/list/DeleteRenderDialog';
 
 interface RenderListItemProps {
@@ -29,11 +29,11 @@ export default function RenderListItem(props: RenderListItemProps) {
 
     // A deleted render waits for the cron trigger to remove it, and can be restored until then.
     // Once its time has passed the trigger may already be removing its files, so it can't be.
-    const scheduledForDeletion = props.data.deleteAfter !== null;
-    const restorable =
-        scheduledForDeletion &&
+    const scheduledForDeletion = () => props.data.deleteAfter !== null;
+    const restorable = () =>
+        scheduledForDeletion() &&
         Date.parse(props.data.deleteAfter!) > Date.now();
-    const unpublished = props.data.publishDate == null;
+    const unpublished = () => props.data.publishDate == null;
 
     function refresh() {
         revalidate([
@@ -58,18 +58,18 @@ export default function RenderListItem(props: RenderListItemProps) {
     let openDelete = () => {};
 
     // Deleting a render that's already scheduled removes it at once, so its label says so
-    const options: MenuOption[] = [
+    const options = (): MenuOption[] => [
         {
             label: 'Edit',
             action: () =>
                 navigate(paths.dashboard.renders.edit(props.data.id)()),
         },
-        ...(unpublished && !scheduledForDeletion
+        ...(unpublished() && !scheduledForDeletion()
             ? [{ label: 'Publish', action: () => openPublish() }]
             : []),
-        ...(restorable ? [{ label: 'Restore', action: onRestore }] : []),
+        ...(restorable() ? [{ label: 'Restore', action: onRestore }] : []),
         {
-            label: scheduledForDeletion ? 'Delete now' : 'Delete',
+            label: scheduledForDeletion() ? 'Delete now' : 'Delete',
             action: () => openDelete(),
             danger: true,
         },
@@ -78,10 +78,10 @@ export default function RenderListItem(props: RenderListItemProps) {
     return (
         <div
             class={'render-list-item'}
-            data-unfinished={unpublished}
-            data-deleting={scheduledForDeletion}
+            data-unfinished={unpublished()}
+            data-deleting={scheduledForDeletion()}
             title={
-                scheduledForDeletion
+                scheduledForDeletion()
                     ? `Deleted: removed for good after ${localDateTime(props.data.deleteAfter!)}`
                     : undefined
             }
@@ -140,7 +140,7 @@ export default function RenderListItem(props: RenderListItemProps) {
             <div class={'actions'}>
                 <RenderActionsMenu
                     displayName={props.data.displayName}
-                    options={options}
+                    options={options()}
                 />
                 <DeleteRenderDialog
                     render={props.data}
