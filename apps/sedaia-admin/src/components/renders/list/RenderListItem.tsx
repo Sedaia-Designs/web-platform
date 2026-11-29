@@ -47,6 +47,8 @@ export default function RenderListItem(props: RenderListItemProps) {
     const restoreError = requestError(restore, renderErrorMessage);
 
     async function onRestore() {
+        // A second run would replace the first, which then never refreshes the row
+        if (restore.pending()) return;
         const result = await restore.run();
         if (result) refresh();
     }
