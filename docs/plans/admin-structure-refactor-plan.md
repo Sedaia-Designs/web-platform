@@ -51,15 +51,16 @@ src/
 
 ### What each root folder holds
 
-| Folder        | Holds |
-| ------------- | ----- |
-| `api/`        | API translation and communication: typed calls to `/v2/admin`, their queries, request and response shapes, and error mapping |
+
+| Folder        | Holds                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/`        | API translation and communication: typed calls to`/v2/admin`, their queries, request and response shapes, and error mapping                                                   |
 | `lib/`        | Helpers and primitives (`createX` functions) taken out of pages, layouts and components. Area folders hold helpers for one area; the root holds helpers used by more than one |
-| `pages/`      | Every route a user can navigate to. `public/` is reachable without a session; `private/` is behind the dashboard session |
-| `components/` | Components, in a folder named after the page or layout they belong to. `shared/` holds components used by more than one area |
-| `layouts/`    | Layouts for route groups and their children. Only the dashboard has one |
-| `types/`      | Types shared between a route, its components and its helpers |
-| `styles/`     | Sass partials, in the same area folders as `components/`. `app.scss` stays the single entry |
+| `pages/`      | Every route a user can navigate to.`public/` is reachable without a session; `private/` is behind the dashboard session                                                       |
+| `components/` | Components, in a folder named after the page or layout they belong to.`shared/` holds components used by more than one area                                                   |
+| `layouts/`    | Layouts for route groups and their children. Only the dashboard has one                                                                                                       |
+| `types/`      | Types shared between a route, its components and its helpers                                                                                                                  |
+| `styles/`     | Sass partials, in the same area folders as`components/`. `app.scss` stays the single entry                                                                                    |
 
 ### Rules
 
@@ -83,91 +84,98 @@ src/
 
 ### Root and `lib/`
 
-| Current | New | Notes |
-| ------- | --- | ----- |
-| `dialog.ts` (+spec) | `lib/dialog.ts` | |
-| `time/format.ts`, `time/get.ts`, `time/index.ts` | `lib/dates.ts` | Also takes `localDate`, `localDateTime` and the duplicate `localToday` from `render-list-item.tsx` |
-| `session/redirect.ts` (+spec) | `lib/redirect.ts` | Used by the router, Login and the layout |
-| new | `lib/request.ts` | `requestError` (phase 2) |
-| `types/password.ts` | `lib/password.ts` | Constants, not types |
-| `session/activity.ts`, `channel.ts`, `context.ts`, `timing.ts` (+specs) | `lib/session/` | |
-| `step-up/cancelled.ts`, `context.ts`, `gate.ts`, `retry.ts`, `index.ts` (+specs) | `lib/step-up/` | |
-| `tool-history/context.ts`, `history.ts`, `index.ts` (+specs) | `lib/tool-history/` | `MAX_HISTORY_LENGTH` moves into `history.ts` |
-| `components/crumbs.ts` (+spec) | `lib/dashboard/crumbs.ts` | |
-| `NavShelf.tsx`: `home`, `sections`, `asGroup`, `isWithin` | `lib/dashboard/navigation.ts` | |
-| `images/make-variants.ts`, `variant-worker.ts`, `variants.ts` (+spec) | `lib/renders/variants/` | The worker is loaded with `new URL('./variant-worker.ts', import.meta.url)`, so it stays beside `make-variants.ts` |
-| `components/renders/render-filters.ts` (+spec) | `lib/renders/filters.ts` | |
-| `components/renders/tags.ts` (+spec) | `lib/renders/tags.ts` | |
-| new | `lib/renders/publish.ts` | `publishDateProblem` (phase 2) |
-| new | `lib/renders/editor/` | Editor primitives (phase 7) |
+
+| Current                                                                          | New                           | Notes                                                                                                             |
+| -------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `dialog.ts` (+spec)                                                              | `lib/dialog.ts`               |                                                                                                                   |
+| `time/format.ts`, `time/get.ts`, `time/index.ts`                                 | `lib/dates.ts`                | Also takes`localDate`, `localDateTime` and the duplicate `localToday` from `render-list-item.tsx`                 |
+| `session/redirect.ts` (+spec)                                                    | `lib/redirect.ts`             | Used by the router, Login and the layout                                                                          |
+| new                                                                              | `lib/request.ts`              | `requestError` (phase 2)                                                                                          |
+| `types/password.ts`                                                              | `lib/password.ts`             | Constants, not types                                                                                              |
+| `session/activity.ts`, `channel.ts`, `context.ts`, `timing.ts` (+specs)          | `lib/session/`                |                                                                                                                   |
+| `step-up/cancelled.ts`, `context.ts`, `gate.ts`, `retry.ts`, `index.ts` (+specs) | `lib/step-up/`                |                                                                                                                   |
+| `tool-history/context.ts`, `history.ts`, `index.ts` (+specs)                     | `lib/tool-history/`           | `MAX_HISTORY_LENGTH` moves into `history.ts`                                                                      |
+| `components/crumbs.ts` (+spec)                                                   | `lib/dashboard/crumbs.ts`     |                                                                                                                   |
+| `NavShelf.tsx`: `home`, `sections`, `asGroup`, `isWithin`                        | `lib/dashboard/navigation.ts` |                                                                                                                   |
+| `images/make-variants.ts`, `variant-worker.ts`, `variants.ts` (+spec)            | `lib/renders/variants/`       | The worker is loaded with`new URL('./variant-worker.ts', import.meta.url)`, so it stays beside `make-variants.ts` |
+| `components/renders/render-filters.ts` (+spec)                                   | `lib/renders/filters.ts`      |                                                                                                                   |
+| `components/renders/tags.ts` (+spec)                                             | `lib/renders/tags.ts`         |                                                                                                                   |
+| new                                                                              | `lib/renders/publish.ts`      | `publishDateProblem` (phase 2)                                                                                    |
+| new                                                                              | `lib/renders/editor/`         | Editor primitives (phase 7)                                                                                       |
 
 ### `types/`
 
-| Current | New | Notes |
-| ------- | --- | ----- |
-| `types/route-info.ts` | unchanged | |
-| `types/tool-history.ts` | `types/tool-history.ts` | `ToolRecord` only |
-| `types/renders.ts` | replaced | `RenderImage` is unused and imports `@neondatabase/serverless`, which is not a dependency. The file is reused for `PickedImage` and `RenderFields` (phase 7) |
-| `NavShelf.tsx` nav interfaces | `types/navigation.ts` | Shared by `navigation.ts`, `NavShelf`, `NavLink` and `NavGroup` |
+
+| Current                       | New                     | Notes                                                                                                                                                        |
+| ----------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `types/route-info.ts`         | unchanged               |                                                                                                                                                              |
+| `types/tool-history.ts`       | `types/tool-history.ts` | `ToolRecord` only                                                                                                                                            |
+| `types/renders.ts`            | replaced                | `RenderImage` is unused and imports `@neondatabase/serverless`, which is not a dependency. The file is reused for `PickedImage` and `RenderFields` (phase 7) |
+| `NavShelf.tsx` nav interfaces | `types/navigation.ts`   | Shared by`navigation.ts`, `NavShelf`, `NavLink` and `NavGroup`                                                                                               |
 
 ### `api/`
 
 The folder already fits. `api/renders.ts` (453 lines, 18 exports) becomes a folder like `auth/` and `login/`:
 
-| New file | Holds |
-| -------- | ----- |
-| `api/renders/queries.ts` | `listRenders`, `listRenderTags`, `getRender`, `getRenderFiles` |
+
+| New file                   | Holds                                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `api/renders/queries.ts`   | `listRenders`, `listRenderTags`, `getRender`, `getRenderFiles`                                                                     |
 | `api/renders/mutations.ts` | `patchRender`, `createRender`, `changeRenderImage`, `publishRender`, `deleteRender`, `restoreRender`, `RenderEdit`, `RenderCreate` |
-| `api/renders/files.ts` | `uploadRenderImage`, `uploadRenderVariant`, the private `upload`, `UploadProgress`, `downloadRenderImage`, `RENDER_IMAGE_TYPES` |
-| `api/renders/urls.ts` | `renderImageUrl`, `stagedVariantUrl` and their private helpers |
-| `api/renders/error.ts` | `renderErrorMessage` and its helpers |
-| `api/renders/index.ts` | Re-exports |
+| `api/renders/files.ts`     | `uploadRenderImage`, `uploadRenderVariant`, the private `upload`, `UploadProgress`, `downloadRenderImage`, `RENDER_IMAGE_TYPES`    |
+| `api/renders/urls.ts`      | `renderImageUrl`, `stagedVariantUrl` and their private helpers                                                                     |
+| `api/renders/error.ts`     | `renderErrorMessage` and its helpers                                                                                               |
+| `api/renders/index.ts`     | Re-exports                                                                                                                         |
 
 Imports from `~/api` don't change.
 
 ### `layouts/` and `components/dashboard/`, `session/`, `step-up/`
 
-| Current | New | Notes |
-| ------- | --- | ----- |
-| `layouts/Protected.tsx` | `layouts/Dashboard.tsx` | Named after its route group. Keeps the session, tool history, sign-out and the providers |
-| `Protected.tsx` page ribbon markup | `components/dashboard/PageRibbon.tsx` | Takes the shelf state, elevation, display name and `onSignOut` |
-| `components/NavShelf.tsx` (four components) | `components/dashboard/NavShelf.tsx`, `NavLink.tsx` (with `ItemIcon`), `NavGroup.tsx` | |
-| `components/Breadcrumbs.tsx` | `components/dashboard/Breadcrumbs.tsx` | |
-| `session/SessionTimeout.tsx` | `components/session/SessionTimeout.tsx` | |
-| `step-up/StepUp.tsx` | `components/step-up/StepUp.tsx` | `StepUp` leaves `lib/step-up/index.ts`; the layout imports it from `~/components/step-up/StepUp` |
-| `components/progress-bar.tsx` | `components/shared/ProgressBar.tsx` | |
+
+| Current                                     | New                                                                                  | Notes                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `layouts/Protected.tsx`                     | `layouts/Dashboard.tsx`                                                              | Named after its route group. Keeps the session, tool history, sign-out and the providers         |
+| `Protected.tsx` page ribbon markup          | `components/dashboard/PageRibbon.tsx`                                                | Takes the shelf state, elevation, display name and`onSignOut`                                    |
+| `components/NavShelf.tsx` (four components) | `components/dashboard/NavShelf.tsx`, `NavLink.tsx` (with `ItemIcon`), `NavGroup.tsx` |                                                                                                  |
+| `components/Breadcrumbs.tsx`                | `components/dashboard/Breadcrumbs.tsx`                                               |                                                                                                  |
+| `session/SessionTimeout.tsx`                | `components/session/SessionTimeout.tsx`                                              |                                                                                                  |
+| `step-up/StepUp.tsx`                        | `components/step-up/StepUp.tsx`                                                      | `StepUp` leaves `lib/step-up/index.ts`; the layout imports it from `~/components/step-up/StepUp` |
+| `components/progress-bar.tsx`               | `components/shared/ProgressBar.tsx`                                                  |                                                                                                  |
 
 ### `pages/`
 
-| Current | New | Route |
-| ------- | --- | ----- |
-| `pages/Index.tsx` | `pages/public/Index.tsx` | `/` (reachable without a session; only redirects) |
-| `pages/Login.tsx` | `pages/public/Login.tsx` | `/login` |
-| `pages/NotFound.tsx` | `pages/public/NotFound.tsx` | `*404` |
-| `pages/dashboard/Home.tsx` | `pages/private/Home.tsx` | `/dashboard` |
-| `pages/dashboard/NotFound.tsx` | `pages/private/NotFound.tsx` | `/dashboard/*404` |
-| `pages/dashboard/Renders.tsx` | `pages/private/renders/RenderList.tsx` | `/dashboard/renders` |
+
+| Current                                    | New                                      | Route                                                      |
+| ------------------------------------------ | ---------------------------------------- | ---------------------------------------------------------- |
+| `pages/Index.tsx`                          | `pages/public/Index.tsx`                 | `/` (reachable without a session; only redirects)          |
+| `pages/Login.tsx`                          | `pages/public/Login.tsx`                 | `/login`                                                   |
+| `pages/NotFound.tsx`                       | `pages/public/NotFound.tsx`              | `*404`                                                     |
+| `pages/dashboard/Home.tsx`                 | `pages/private/Home.tsx`                 | `/dashboard`                                               |
+| `pages/dashboard/NotFound.tsx`             | `pages/private/NotFound.tsx`             | `/dashboard/*404`                                          |
+| `pages/dashboard/Renders.tsx`              | `pages/private/renders/RenderList.tsx`   | `/dashboard/renders`                                       |
 | `pages/dashboard/renders/ModifyRender.tsx` | `pages/private/renders/RenderEditor.tsx` | `/dashboard/renders/edit/:id`, `/dashboard/renders/create` |
 
 ### Login: `components/login/`
 
 `Login.tsx` has four steps inlined in one `<Switch>`. Each becomes a component that takes its values, pending state, error text and submit handler as props:
 
-| New file | Holds |
-| -------- | ----- |
-| `PasswordStep.tsx` | Username and password form |
-| `PasswordResetStep.tsx` | New and confirm password form |
-| `PasskeyStep.tsx` | Passkey check and first enrollment: one component with a `mode` prop, since they differ only in text and labels. Split it if they diverge |
-| `LoginNotice.tsx` | The restricted-area notice, and the shared `StartOver` form |
+
+| New file                | Holds                                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `PasswordStep.tsx`      | Username and password form                                                                                                               |
+| `PasswordResetStep.tsx` | New and confirm password form                                                                                                            |
+| `PasskeyStep.tsx`       | Passkey check and first enrollment: one component with a`mode` prop, since they differ only in text and labels. Split it if they diverge |
+| `LoginNotice.tsx`       | The restricted-area notice, and the shared`StartOver` form                                                                               |
 
 The page keeps the step state, the four `createRequest`s, `signedIn` and the redirect: each step's request and submit handler are short enough to sit together, so no logic is extracted (rule 2). The forms are the natural markup sections (rule 3). The page reads: redirect and session check (data) → step, field and request state → submit handlers → the `<Switch>` of step components.
 
 ### Render list: `components/renders/list/`
 
-| Current | New |
-| ------- | --- |
-| `components/renders/filter-pane.tsx` | `FilterPane.tsx` |
-| `Renders.tsx`: `HistoryGraph`, `Polyline` | `HistoryGraph.tsx` (two components) |
+
+| Current                                   | New                                                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `components/renders/filter-pane.tsx`      | `FilterPane.tsx`                                                                                   |
+| `Renders.tsx`: `HistoryGraph`, `Polyline` | `HistoryGraph.tsx` (two components)                                                                |
 | `components/renders/render-list-item.tsx` | `RenderListItem.tsx`, `RenderActionsMenu.tsx`, `PublishRenderDialog.tsx`, `DeleteRenderDialog.tsx` |
 
 `RenderListItem` keeps the row markup and decides which menu options to show. Each dialog owns its form state and calls `onDone` so the row revalidates.
@@ -176,27 +184,29 @@ The page keeps the step state, the four `createRequest`s, `signedIn` and the red
 
 **Components**
 
-| New file | From |
-| -------- | ---- |
-| `ImagePreview.tsx` | The `<figure>`: preview, drop overlay, picker buttons, variant and regenerate progress. Owns the state only the preview uses: `savedImageMissing` (resets when the render's `uploadTimestamp` changes), `hasImage` and the file input ref. Takes the picker, the render and `imageEditable` as props |
-| `DetailsFieldset.tsx` | Name, description, alt text, tags, mature and hidden |
-| `PublishingFieldset.tsx` | Schedule toggle, date, publish button and problem message |
-| `PublishRenderDialog.tsx` | The publish confirmation |
-| `VariantStatus.tsx` | `VariantStatus` and `missingMessage` |
-| `ResetButton.tsx` | `ResetButton` |
-| `TagPicker.tsx` (+spec) | `components/renders/tag-picker.tsx` |
-| `RenderMetadataDialog.tsx` | `components/renders/edit/metadata-modal.tsx`, with `RenderFileDetails` |
+
+| New file                   | From                                                                                                                                                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ImagePreview.tsx`         | The`<figure>`: preview, drop overlay, picker buttons, variant and regenerate progress. Owns the state only the preview uses: `savedImageMissing` (resets when the render's `uploadTimestamp` changes), `hasImage` and the file input ref. Takes the picker, the render and `imageEditable` as props |
+| `DetailsFieldset.tsx`      | Name, description, alt text, tags, mature and hidden                                                                                                                                                                                                                                                |
+| `PublishingFieldset.tsx`   | Schedule toggle, date, publish button and problem message                                                                                                                                                                                                                                           |
+| `PublishRenderDialog.tsx`  | The publish confirmation                                                                                                                                                                                                                                                                            |
+| `VariantStatus.tsx`        | `VariantStatus` and `missingMessage`                                                                                                                                                                                                                                                                |
+| `ResetButton.tsx`          | `ResetButton`                                                                                                                                                                                                                                                                                       |
+| `TagPicker.tsx` (+spec)    | `components/renders/tag-picker.tsx`                                                                                                                                                                                                                                                                 |
+| `RenderMetadataDialog.tsx` | `components/renders/edit/metadata-modal.tsx`, with `RenderFileDetails`                                                                                                                                                                                                                              |
 
 **Primitives, in `lib/renders/editor/`**
 
-| New file | Holds |
-| -------- | ----- |
-| `editable.ts` | `createEditable` and `Editable` |
-| `image-picker.ts` | `createImagePicker(options)`: see its interface below |
-| `save.ts` | `createRenderSave(options)`: see its interface below. Also holds `imageInfo` |
-| `regenerate.ts` | `createRegenerate()`: see its interface below |
-| `files.ts` | `sendFiles` and `variantUploads`, used by both `save.ts` and `regenerate.ts` |
-| `index.ts` | Re-exports |
+
+| New file          | Holds                                                                        |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `editable.ts`     | `createEditable` and `Editable`                                              |
+| `image-picker.ts` | `createImagePicker(options)`: see its interface below                        |
+| `save.ts`         | `createRenderSave(options)`: see its interface below. Also holds `imageInfo` |
+| `regenerate.ts`   | `createRegenerate()`: see its interface below                                |
+| `files.ts`        | `sendFiles` and `variantUploads`, used by both `save.ts` and `regenerate.ts` |
+| `index.ts`        | Re-exports                                                                   |
 
 **Primitive interfaces**
 
@@ -247,32 +257,34 @@ Image picking, saving and regenerating each have state that only their own handl
 
 The partials move into the same area folders as `components/`:
 
-| Current | New |
-| ------- | --- |
-| `_shared.scss` | `shared/_base.scss` |
-| `dashboard/_progress-bar.scss` | `shared/_progress-bar.scss` |
-| new | `shared/_index.scss`: `@use`s `base` and `progress-bar` |
-| `_login.scss` | `login/_index.scss` |
-| `_session.scss` | `session/_index.scss` |
-| `_dashboard.scss` | `dashboard/_index.scss`: keeps its `:root` variables and `@use`s only `layout`, `nav-shelf` and `not-found`. It stops loading the render, tag picker and progress bar partials |
-| `dashboard/_layout.scss`, `_nav-shelf.scss`, `_not-found.scss` | `dashboard/` |
-| `dashboard/_renders.scss`, `_render-list.scss`, `_filter-pane.scss` | `renders/list/` |
-| `dashboard/_modify-render.scss`, `_tag-picker.scss` | `renders/editor/` |
-| new | `renders/list/_index.scss` and `renders/editor/_index.scss`, each `@use`ing its partials |
-| new | `renders/_index.scss`: `@use`s `list` and `editor` |
-| `dashboard/_index.scss` (empty) | deleted, replaced by the new `dashboard/_index.scss` above |
+
+| Current                                                             | New                                                                                                                                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `_shared.scss`                                                      | `shared/_base.scss`                                                                                                                                                            |
+| `dashboard/_progress-bar.scss`                                      | `shared/_progress-bar.scss`                                                                                                                                                    |
+| new                                                                 | `shared/_index.scss`: `@use`s `base` and `progress-bar`                                                                                                                        |
+| `_login.scss`                                                       | `login/_index.scss`                                                                                                                                                            |
+| `_session.scss`                                                     | `session/_index.scss`                                                                                                                                                          |
+| `_dashboard.scss`                                                   | `dashboard/_index.scss`: keeps its `:root` variables and `@use`s only `layout`, `nav-shelf` and `not-found`. It stops loading the render, tag picker and progress bar partials |
+| `dashboard/_layout.scss`, `_nav-shelf.scss`, `_not-found.scss`      | `dashboard/`                                                                                                                                                                   |
+| `dashboard/_renders.scss`, `_render-list.scss`, `_filter-pane.scss` | `renders/list/`                                                                                                                                                                |
+| `dashboard/_modify-render.scss`, `_tag-picker.scss`                 | `renders/editor/`                                                                                                                                                              |
+| new                                                                 | `renders/list/_index.scss` and `renders/editor/_index.scss`, each `@use`ing its partials                                                                                       |
+| new                                                                 | `renders/_index.scss`: `@use`s `list` and `editor`                                                                                                                             |
+| `dashboard/_index.scss` (empty)                                     | deleted, replaced by the new`dashboard/_index.scss` above                                                                                                                      |
 
 `app.scss` `@use`s each area once: `shared`, `login`, `session`, `dashboard`, `renders`. The order stays as today (shared first, then layouts, then components), so the cascade doesn't change. Compare the built CSS before and after phase 1: rule order may shift between areas, but no rule may be added or lost. Watch the existing trap noted in `app.scss`: Vite resolves a bare `styles/dashboard` to the folder's `_index.scss`, so each area folder's entry must be its `_index.scss`, with no same-named partial beside the folder.
 
 ## Shared helpers
 
-| Pattern | Where | Replacement |
-| ------- | ----- | ----------- |
-| `const x = () => { const cause = r.error(); return cause === undefined ? undefined : errorMessage(cause); }` | 7 copies in `Login.tsx` and `ModifyRender.tsx` | `lib/request.ts`: `requestError(request, format = errorMessage)`, returning the accessor. The `format` argument lets the render list pass `renderErrorMessage` |
-| Hand-written `pending` / `error` signals | `render-list-item.tsx` publish, restore and delete | `createRequest`, in the new dialog components (see phase 6) |
-| `localToday` and date formatting | `time/`, `render-list-item.tsx` | `lib/dates.ts` |
-| Publish date checks | Editor `openPublish`, list `onPublishSubmit` | `lib/renders/publish.ts`: `publishDateProblem(scheduled, date)` |
-| Hard-coded dashboard paths | `NavShelf`, `Renders`, `ModifyRender`, `render-list-item` | `paths` |
+
+| Pattern                                                                                                      | Where                                                     | Replacement                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `const x = () => { const cause = r.error(); return cause === undefined ? undefined : errorMessage(cause); }` | 7 copies in`Login.tsx` and `ModifyRender.tsx`             | `lib/request.ts`: `requestError(request, format = errorMessage)`, returning the accessor. The `format` argument lets the render list pass `renderErrorMessage` |
+| Hand-written`pending` / `error` signals                                                                      | `render-list-item.tsx` publish, restore and delete        | `createRequest`, in the new dialog components (see phase 6)                                                                                                    |
+| `localToday` and date formatting                                                                             | `time/`, `render-list-item.tsx`                           | `lib/dates.ts`                                                                                                                                                 |
+| Publish date checks                                                                                          | Editor`openPublish`, list `onPublishSubmit`               | `lib/renders/publish.ts`: `publishDateProblem(scheduled, date)`                                                                                                |
+| Hard-coded dashboard paths                                                                                   | `NavShelf`, `Renders`, `ModifyRender`, `render-list-item` | `paths`                                                                                                                                                        |
 
 ## Phases and commits
 
@@ -281,6 +293,8 @@ One commit per phase, or per listed step where a phase has several. Each must pa
 ```sh
 npx nx run-many -t typecheck test lint build -p @sedaia/sedaia-admin
 ```
+
+Only 1 phase at a time, when complete give a short, 1 line prompt for a fresh agent to continue the next phase
 
 ### 0. Before starting (done)
 
