@@ -375,3 +375,39 @@ export async function publishRender(
         ? { status: 'published', render: rows[0].render }
         : { status: 'conflict' };
 }
+
+/**
+ * Points an unpublished render at a new image: its name, for the new type, and its size. The
+ * upload time becomes now. Only while it is still unpublished, not scheduled for deletion, and its
+ * `updated_at` still matches the one the editor loaded.
+ *
+ * @return `replaced` with the saved render, or `conflict` when it changed, was published or was
+ *     deleted since `updatedAt`.
+ */
+export async function replaceRenderImage(
+    db: Client,
+    id: string,
+    updatedAt: string,
+    image: { originalImage: string; imageWidth: number; imageHeight: number },
+): Promise<
+    { status: 'replaced'; render: RenderResponse } | { status: 'conflict' }
+> {
+    const { rows } = await db.query<{ render: RenderResponse }>({
+        text: `UPDATE creation_renders
+               SET original_image = $3, image_width = $4, image_height = $5,
+                   upload_timestamp = now()
+               WHERE id = $1 AND updated_at = $2::timestamptz
+                 AND publish_date IS NULL AND base_path IS NULL AND delete_after IS NULL
+               RETURNING ${renderJson} AS render`,
+        values: [
+            id,
+            updatedAt,
+            image.originalImage,
+            image.imageWidth,
+            image.imageHeight,
+        ],
+    });
+    return rows[0]
+        ? { status: 'replaced', render: rows[0].render }
+        : { status: 'conflict' };
+}

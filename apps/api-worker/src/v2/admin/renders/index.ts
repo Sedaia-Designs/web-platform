@@ -32,10 +32,11 @@ import {
     listRenderTags,
     publishRender,
     purgeRender,
+    replaceRenderImage,
     restoreRender,
     updateRender,
 } from './sql';
-import { removeRenderFiles } from './cleanup';
+import { deleteFolder, removeRenderFiles } from './cleanup';
 import { stagingFolder, stagingKey } from './paths';
 
 /**
@@ -70,6 +71,12 @@ import { stagingFolder, stagingKey } from './paths';
  * - `PUT /{id}/image/{variant}`: the same for the render's `preview` or `thumbnail`, which the
  *   editor makes in the browser and stages beside the image as `<variant>.webp`. Its
  *   `Content-Type` must be `image/webp`. Audited as `render.image`, with the variant.
+ * - `PATCH /{id}/image`: changes the image an unpublished render takes (see
+ *   {@link renderImageChange}): its name, for the new type, and its size. Everything in its
+ *   staging folder is deleted first, since the image, preview and thumbnail made from the old
+ *   image no longer match, so it can't be published until the new ones are uploaded. Answers the
+ *   saved {@link RenderResponse}. 409 once it's published, or when it changed since the
+ *   `updatedAt` sent; 502 when R2 fails. Audited as `render.image`, with `replaced`.
  * - `POST /{id}/publish`: publishes an unpublished render (see {@link renderPublish}) on the
  *   date sent, or today without one, and answers the published {@link RenderResponse}. Its
  *   staged files move to `/<year>/renders/<slug>/` on the CDN; when another render has that
@@ -133,6 +140,15 @@ const renderCreate = renderEdit.omit({ updatedAt: true }).extend({
 const renderPublish = z.object({
     updatedAt: z.iso.datetime({ offset: true }),
     publishDate: z.iso.date().nullable(),
+});
+
+/**
+ * The body of `PATCH /{id}/image`: the row version the editor loaded, and the type and size of
+ * the image that will replace the render's.
+ */
+const renderImageChange = z.object({
+    updatedAt: z.iso.datetime({ offset: true }),
+    image: renderCreate.shape.image,
 });
 
 /** The body of `DELETE /{id}`: the slug of the render being deleted, as the user typed it. */
@@ -413,6 +429,121 @@ renders.put('/:id/image/:variant', async (c) => {
         variant: variant.data,
     });
 });
+
+renders.patch('/:id/image', async (c) => {
+    const id = renderId.safeParse(c.req.param('id'));
+    if (!id.success) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+
+    const audit = await renderAudit(c, 'render.image');
+    const body = renderImageChange.safeParse(
+        await c.req.json().catch(() => null),
+    );
+    if (!body.success) {
+        const message = issueMessage(body.error);
+        await audit.record('failure', {
+            reason: 'invalid_request',
+            id: id.data,
+            replaced: true,
+            message,
+        });
+        return c.json<ErrorResponse>({ error: message }, 400);
+    }
+
+    const db = await useAdminDatabase(c);
+    const render = await getRender(db, id.data);
+    if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    if (render.deleteAfter !== null) {
+        await audit.record('failure', {
+            reason: 'deleted',
+            id: id.data,
+            replaced: true,
+        });
+        return deletedConflict(c);
+    }
+    if (render.basePath !== null) {
+        await audit.record('failure', {
+            reason: 'published',
+            id: id.data,
+            replaced: true,
+        });
+        return c.json<ErrorResponse>(
+            { error: "A published render's images can't be replaced." },
+            409,
+        );
+    }
+    // Checked before anything is deleted, so a stale editor can't empty the staging folder
+    if (render.updatedAt !== body.data.updatedAt) {
+        await audit.record('failure', {
+            reason: 'conflict',
+            id: id.data,
+            replaced: true,
+        });
+        return imageConflict(c);
+    }
+
+    // The image, preview and thumbnail all came from the old image, so none of them stay
+    let removed: number;
+    try {
+        removed = await deleteFolder(
+            c.env.ASSETS_BUCKET,
+            stagingFolder(render),
+        );
+    } catch (error) {
+        console.error(`Could not clear render ${id.data}'s staging`, error);
+        await audit.record('failure', {
+            reason: 'r2_error',
+            id: id.data,
+            replaced: true,
+            message: error instanceof Error ? error.message : String(error),
+        });
+        return c.json<ErrorResponse>(
+            {
+                error: "The render's old images couldn't be removed. Try again.",
+            },
+            502,
+        );
+    }
+
+    const { image } = body.data;
+    const originalImage = imageName(
+        render.slug,
+        RENDER_IMAGE_TYPES[image.contentType],
+    );
+    const result = await replaceRenderImage(db, id.data, body.data.updatedAt, {
+        originalImage,
+        imageWidth: image.width,
+        imageHeight: image.height,
+    });
+    if (result.status === 'conflict') {
+        await audit.record('failure', {
+            reason: 'conflict',
+            id: id.data,
+            replaced: true,
+            removed,
+        });
+        return imageConflict(c);
+    }
+
+    await audit.record('success', {
+        id: id.data,
+        replaced: true,
+        originalImage,
+        width: image.width,
+        height: image.height,
+        removed,
+    });
+    return c.json<RenderResponse>(result.render);
+});
+
+/** The 409 for an image change to a render that changed since the editor loaded it. */
+function imageConflict(c: Context<AppEnv>) {
+    return c.json<ErrorResponse>(
+        {
+            error: 'This render was changed since you opened it. Reload it, then choose the image again.',
+        },
+        409,
+    );
+}
 
 /**
  * Streams a request body into R2 staging for an unpublished render, replacing any earlier

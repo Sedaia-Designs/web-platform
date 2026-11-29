@@ -1,5 +1,5 @@
 // Specs for GET and POST /v2/admin/renders, GET /renders/tags and /renders/{id}, PATCH and DELETE
-// /renders/{id}, POST /renders/{id}/restore, PUT and GET /renders/{id}/image and
+// /renders/{id}, POST /renders/{id}/restore, PUT, PATCH and GET /renders/{id}/image, PUT and GET
 // /renders/{id}/image/{variant}, and POST /renders/{id}/publish.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,6 +28,7 @@ import {
     listRenderTags,
     publishRender,
     purgeRender,
+    replaceRenderImage,
     restoreRender,
     updateRender,
 } from './sql.ts';
@@ -49,6 +50,7 @@ vi.mock('./sql.ts', () => ({
     currentDate: vi.fn(),
     publishRender: vi.fn(),
     purgeRender: vi.fn(),
+    replaceRenderImage: vi.fn(),
     deleteRender: vi.fn(),
     getRender: vi.fn(),
     listRenders: vi.fn(),
@@ -936,6 +938,166 @@ describe('/v2/admin/renders/{id}/image', () => {
             expect(res.status).toBe(404);
             expect(bucket.get).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('PATCH /v2/admin/renders/{id}/image', () => {
+    const STAGING_FOLDER = `staging/renders/${RENDER_ID}/`;
+    const bucket = { list: vi.fn(), delete: vi.fn() };
+    const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
+
+    function change(
+        image: unknown = {
+            contentType: 'image/jpeg',
+            width: 1920,
+            height: 1080,
+        },
+        updatedAt = unpublished().updatedAt,
+    ) {
+        return createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/image`,
+            {
+                method: 'PATCH',
+                headers: {
+                    Origin: ORIGIN,
+                    Cookie: `${COOKIE}=${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ updatedAt, image }),
+            },
+            bucketEnv,
+        );
+    }
+
+    beforeEach(() => {
+        bucket.list.mockResolvedValue({
+            objects: [
+                { key: STAGED_KEY },
+                { key: `${STAGING_FOLDER}preview.webp` },
+                { key: `${STAGING_FOLDER}thumbnail.webp` },
+            ],
+            truncated: false,
+        });
+    });
+
+    it('clears staging, then renames and resizes the image for the new one', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+        const saved = {
+            ...unpublished(),
+            originalImage: 'sherese-camping.jpg',
+            imageWidth: 1920,
+            imageHeight: 1080,
+        };
+        vi.mocked(replaceRenderImage).mockResolvedValue({
+            status: 'replaced',
+            render: saved,
+        });
+
+        const res = await change();
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(saved);
+        expect(bucket.delete).toHaveBeenCalledWith([
+            STAGED_KEY,
+            `${STAGING_FOLDER}preview.webp`,
+            `${STAGING_FOLDER}thumbnail.webp`,
+        ]);
+        expect(replaceRenderImage).toHaveBeenCalledWith(
+            db,
+            RENDER_ID,
+            unpublished().updatedAt,
+            {
+                originalImage: 'sherese-camping.jpg',
+                imageWidth: 1920,
+                imageHeight: 1080,
+            },
+        );
+        expect(bucket.delete.mock.invocationCallOrder[0]!).toBeLessThan(
+            vi.mocked(replaceRenderImage).mock.invocationCallOrder[0]!,
+        );
+        expect(lastAudit()).toMatchObject({
+            action: 'render.image',
+            result: 'success',
+            details: {
+                id: RENDER_ID,
+                replaced: true,
+                originalImage: 'sherese-camping.jpg',
+                removed: 3,
+            },
+        });
+    });
+
+    it('answers 409 without deleting anything when the render changed since it was loaded', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+
+        const res = await change(undefined, '2026-11-28T10:00:00+00:00');
+
+        expect(res.status).toBe(409);
+        expect(bucket.delete).not.toHaveBeenCalled();
+        expect(replaceRenderImage).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'conflict', replaced: true },
+        });
+    });
+
+    it('answers 409 without deleting anything once the render is published', async () => {
+        vi.mocked(getRender).mockResolvedValue(render());
+
+        const res = await change(undefined, render().updatedAt);
+
+        expect(res.status).toBe(409);
+        expect(bucket.delete).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            details: { reason: 'published', replaced: true },
+        });
+    });
+
+    it('answers 409 without deleting anything for a render scheduled for deletion', async () => {
+        vi.mocked(getRender).mockResolvedValue({
+            ...unpublished(),
+            deleteAfter: '2026-11-29T19:00:00+00:00',
+        });
+
+        const res = await change();
+
+        expect(res.status).toBe(409);
+        expect(bucket.delete).not.toHaveBeenCalled();
+    });
+
+    it('answers 502 without changing the row when R2 fails', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+        bucket.list.mockRejectedValue(new Error('R2 is down'));
+
+        const res = await change();
+
+        expect(res.status).toBe(502);
+        expect(replaceRenderImage).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'r2_error', replaced: true },
+        });
+    });
+
+    it('answers 400 for an image type renders cannot have', async () => {
+        const res = await change({
+            contentType: 'image/gif',
+            width: 1920,
+            height: 1080,
+        });
+
+        expect(res.status).toBe(400);
+        expect(getRender).not.toHaveBeenCalled();
+        expect(bucket.delete).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for an unknown render', async () => {
+        vi.mocked(getRender).mockResolvedValue(null);
+
+        const res = await change();
+
+        expect(res.status).toBe(404);
+        expect(bucket.delete).not.toHaveBeenCalled();
     });
 });
 

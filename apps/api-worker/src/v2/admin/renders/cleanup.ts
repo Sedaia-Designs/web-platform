@@ -33,8 +33,8 @@ export async function cleanUpRenders(env: Env): Promise<void> {
 
 /**
  * Schedules for deletion each unpublished render that has gone `RENDER_ABANDONED_AGE` unchanged
- * without its image in staging: a create whose upload never happened. The edit page can't add
- * an image, so it can't be finished. It gets the unpublished grace like any deleted render, so
+ * without its image in staging: a create whose upload never happened, or an image change whose
+ * upload didn't finish. It gets the unpublished grace like any deleted render, so
  * it shows as deleted in the admin panel and can be restored meanwhile.
  */
 export async function scheduleAbandonedCreates(
