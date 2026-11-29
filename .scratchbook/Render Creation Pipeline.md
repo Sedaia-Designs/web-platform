@@ -56,8 +56,8 @@ Built, not yet deployed. Needs `016_admin_panel.sql` (the unreleased 016–024 m
 
 Migration Plan steps 3–4 in `Render Editor.md`.
 
-- There's no `GET /v2/creations/renders` reading `creation_render_catalog` yet.
-- The business site still reads `/v1`, so renders published through the editor won't appear on the site until it moves over.
+- `GET /v2/creations/renders` and `GET /v2/creations/renders/latest/{n}` serve `creation_render_catalog` (published, not hidden, not deleted, date reached), newest first (`src/v2/creations/`). They reuse the `/v1` catalog code: the same view reader, cache headers, public CORS and `n` parsing. Each entry adds `id`, `imageWidth`, `imageHeight`, `imageAlt` (the display name when empty) and `mature`, and drops `contentHash`. Like the rest of `/v2`, they aren't in the public OpenAPI document. They need `016_admin_panel.sql` applied.
+- The business and portfolio sites stay on `/v1` until after the admin panel is published. Moving them is a separate step: point `@sedaia/ui`'s render helpers at `/v2`, add the new fields, and add `/v2/creations` to both sites' `vercel.json` rewrites and Vite proxies. Renders published through the editor won't appear on the sites until then.
 - Until that cutover, new renders would have to be added to the legacy `project_renders` table as well, or that stops once the seed is applied. Check whether the output of `database/dev/creation_renders_seed.py` has been applied.
 
 ## 6. Infrastructure
@@ -107,7 +107,7 @@ Blocking:
 
 1. Apply `016_admin_panel.sql`, deploy the admin panel and Worker for the first time, and run create → upload → publish and delete → restore → delete now in the real panel (sections 1–2).
 2. Confirm `ASSETS_BUCKET` is the bucket behind `assets.sedaia-designs.org` (section 6).
-3. Build the public `/v2/creations/renders` route and move the business site over, or decide how new renders reach `project_renders` until then (section 5).
+3. ~~Build the public `/v2/creations/renders` route~~ Done (section 5). The sites move to it after the admin panel is published, not as part of this version. Until then, decide how new renders reach `project_renders`.
 4. Make a failed publish clean up its partial copies, and stop a staging-delete failure from turning a successful publish into a 500 (section 7, Publishing).
 5. Give renders without variants a way forward: either the edit page can regenerate the variants, or the cron treats them as abandoned (sections 3 and 7). The edit page can now re-pick the image, which remakes them; the cron still skips these renders.
 6. Purge the public catalog cache on publish, edit, hide and delete (section 7, Caching).
