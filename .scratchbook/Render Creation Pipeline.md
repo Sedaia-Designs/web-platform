@@ -78,8 +78,12 @@ These come from `src/v2/admin/renders/` and the editor, and aren't covered above
 
 ### Trusting the browser
 
-- **Dimensions aren't checked.** `imageWidth` and `imageHeight` are stored from the create request and never compared with the uploaded file, although the public site uses them for layout.
-- **File contents aren't checked.** Uploads are checked only by their `Content-Type` header and `Content-Length`. Nothing confirms the original is really that format, or that `preview.webp` and `thumbnail.webp` are WebP files of the right size. This is low risk with authenticated admins, but a broken upload goes live unnoticed.
+Resolved 2026-11-28. Each upload's format and pixel size are now read from its own header before anything is stored (`src/v2/admin/renders/image-header.ts`, reading at most the first 4 MB).
+
+- The image must really be the type it was named for (415 otherwise) and the `imageWidth` × `imageHeight` it was created with (422). AVIF crop (`clap`) and rotation (`irot`) are applied. A JPEG, PNG or WebP with an EXIF orientation that turns it a quarter is taken either way round, since browsers differ on which formats' EXIF they apply.
+- `preview.webp` and `thumbnail.webp` must be WebP, at exactly the image's size fit within 1920 × 1080 or 320 × 320. The server's `fitWithin` and `RENDER_VARIANT_BOXES` copy the editor's, so the two must change together.
+- Refusals are audited as `wrong_format`, `no_header` or `wrong_size`, and the editor shows the API's message.
+- Still not checked: whether the pixel data after the header decodes. A truncated upload is caught by its `Content-Length`, but a damaged file with a good header would go live.
 
 ### Stuck renders
 
@@ -110,7 +114,7 @@ Should do:
 
 7. Unpublish, and changing a scheduled date (section 4). Image replacement before publishing is done (section 3).
 8. Publish dates in the admin's time zone instead of Postgres' `CURRENT_DATE` (section 4).
-9. Check the uploaded image's dimensions and the variants' format on the server, or at least when publishing (section 7, Trusting the browser).
+9. ~~Check the uploaded image's dimensions and the variants' format on the server~~ Done: uploads are checked against their headers (section 7, Trusting the browser).
 10. Purge deleted published images from the CDN cache (section 2).
 11. Audit unexpected publish and upload failures. Let failing purges stop blocking the rest of the batch (section 7).
 12. Test variant generation in Safari and Firefox.
