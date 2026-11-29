@@ -25,25 +25,25 @@ interface RenderListItemProps {
 }
 
 export default function RenderListItem(props: RenderListItemProps) {
-    const data = props.data;
     const navigate = useNavigate();
 
     // A deleted render waits for the cron trigger to remove it, and can be restored until then.
     // Once its time has passed the trigger may already be removing its files, so it can't be.
-    const scheduledForDeletion = data.deleteAfter !== null;
+    const scheduledForDeletion = props.data.deleteAfter !== null;
     const restorable =
-        scheduledForDeletion && Date.parse(data.deleteAfter!) > Date.now();
-    const unpublished = data.publishDate == null;
+        scheduledForDeletion &&
+        Date.parse(props.data.deleteAfter!) > Date.now();
+    const unpublished = props.data.publishDate == null;
 
     function refresh() {
         revalidate([
             listRenders.key,
             listRenderTags.key,
-            getRender.keyFor(data.id),
+            getRender.keyFor(props.data.id),
         ]);
     }
 
-    const restore = createRequest(() => restoreRender(data.id));
+    const restore = createRequest(() => restoreRender(props.data.id));
     const restoreError = requestError(restore, renderErrorMessage);
 
     async function onRestore() {
@@ -59,7 +59,8 @@ export default function RenderListItem(props: RenderListItemProps) {
     const options: MenuOption[] = [
         {
             label: 'Edit',
-            action: () => navigate(paths.dashboard.renders.edit(data.id)()),
+            action: () =>
+                navigate(paths.dashboard.renders.edit(props.data.id)()),
         },
         ...(unpublished && !scheduledForDeletion
             ? [{ label: 'Publish', action: () => openPublish() }]
@@ -79,7 +80,7 @@ export default function RenderListItem(props: RenderListItemProps) {
             data-deleting={scheduledForDeletion}
             title={
                 scheduledForDeletion
-                    ? `Deleted: removed for good after ${localDateTime(data.deleteAfter!)}`
+                    ? `Deleted: removed for good after ${localDateTime(props.data.deleteAfter!)}`
                     : undefined
             }
         >
@@ -87,20 +88,20 @@ export default function RenderListItem(props: RenderListItemProps) {
                 {/* Unpublished renders have no base path: their files are still in staging */}
                 <img
                     src={
-                        data.basePath === null
+                        props.data.basePath === null
                             ? stagedVariantUrl(
-                                  data.id,
+                                  props.data.id,
                                   'thumbnail',
-                                  data.uploadTimestamp,
+                                  props.data.uploadTimestamp,
                               )
-                            : `/creations${data.basePath}thumbnail.webp`
+                            : `/creations${props.data.basePath}thumbnail.webp`
                     }
-                    alt={data.imageAlt ?? data.displayName}
+                    alt={props.data.imageAlt ?? props.data.displayName}
                 />
             </div>
-            <div class={'title'}>{data.displayName}</div>
+            <div class={'title'}>{props.data.displayName}</div>
             <div class={'tags'}>
-                <For each={data.tags}>
+                <For each={props.data.tags}>
                     {(tag: string) => (
                         <button
                             class={'tag-pill'}
@@ -117,7 +118,7 @@ export default function RenderListItem(props: RenderListItemProps) {
                     when={restoreError()}
                     fallback={
                         <Show
-                            when={data.publishDate}
+                            when={props.data.publishDate}
                             fallback={
                                 <span class={'unpublished'}>Unpublished</span>
                             }
@@ -133,19 +134,19 @@ export default function RenderListItem(props: RenderListItemProps) {
                     )}
                 </Show>
             </div>
-            <div class={'updated-date'}>{localDate(data.updatedAt)}</div>
+            <div class={'updated-date'}>{localDate(props.data.updatedAt)}</div>
             <div class={'actions'}>
                 <RenderActionsMenu
-                    displayName={data.displayName}
+                    displayName={props.data.displayName}
                     options={options}
                 />
                 <DeleteRenderDialog
-                    render={data}
+                    render={props.data}
                     bindOpen={(open) => (openDelete = open)}
                     onDone={refresh}
                 />
                 <PublishRenderDialog
-                    render={data}
+                    render={props.data}
                     bindOpen={(open) => (openPublish = open)}
                     onDone={refresh}
                 />
