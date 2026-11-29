@@ -1720,6 +1720,73 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         ]);
     });
 
+    it('removes the copies already made and answers 502 when a copy fails partway', async () => {
+        bucket.put
+            .mockResolvedValueOnce(undefined)
+            .mockRejectedValueOnce(new Error('R2 is down'));
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(502);
+        expect(publishRender).not.toHaveBeenCalled();
+        expect(bucket.put).toHaveBeenCalledTimes(2);
+        expect(bucket.delete).toHaveBeenCalledTimes(1);
+        expect(bucket.delete).toHaveBeenCalledWith([
+            'creations/2026/renders/sherese-camping/sherese-camping.png',
+            'creations/2026/renders/sherese-camping/preview.webp',
+        ]);
+        expect(lastAudit()).toMatchObject({
+            action: 'render.publish',
+            result: 'failure',
+            details: {
+                reason: 'r2_error',
+                id: RENDER_ID,
+                basePath: '/2026/renders/sherese-camping/',
+                message: 'R2 is down',
+            },
+        });
+    });
+
+    it('still answers 502 when the partial copies cannot be removed', async () => {
+        bucket.put.mockRejectedValueOnce(new Error('R2 is down'));
+        bucket.delete.mockRejectedValueOnce(new Error('Still down'));
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(502);
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'r2_error' },
+        });
+    });
+
+    it('answers the published render when the staged files cannot be removed', async () => {
+        vi.mocked(publishRender).mockResolvedValue({
+            status: 'published',
+            render: published('2026-11-28'),
+        });
+        bucket.delete.mockRejectedValueOnce(new Error('R2 is down'));
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(published('2026-11-28'));
+        expect(lastAudit()).toMatchObject({
+            action: 'render.publish',
+            result: 'success',
+            details: { id: RENDER_ID, stagingLeft: true },
+        });
+    });
+
     it('needs a session', async () => {
         const res = await publish(
             { updatedAt: unpublished().updatedAt, publishDate: null },

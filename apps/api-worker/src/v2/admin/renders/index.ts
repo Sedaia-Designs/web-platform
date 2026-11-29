@@ -89,7 +89,10 @@ import { fitWithin } from './variants';
  *   folder, the slug gets a short prefix of the id. A future date schedules it: its files are
  *   on the CDN, but the public catalog lists it from that date. 400 for a date before today,
  *   409 when it changed or was published since the `updatedAt` sent, or before its image,
- *   preview and thumbnail were uploaded. Saving never publishes; only this route does. Audited as `render.publish`.
+ *   preview and thumbnail were uploaded. 502 when copying to the CDN fails, after removing
+ *   the copies already made. Once the row is saved the publish stands, even if the staged
+ *   files can't be removed (audited with `stagingLeft`). Saving never publishes; only this
+ *   route does. Audited as `render.publish`.
  * - `GET /{id}/image`: an unpublished render's staged image. 404 once it is published (its
  *   image is then on the CDN) or before one was uploaded.
  * - `GET /{id}/image/{variant}`: the same for its staged `preview` or `thumbnail`.
@@ -910,10 +913,26 @@ renders.post('/:id/publish', async (c) => {
     // objects, so the staged copies are deleted once the row is saved.
     const folder = `${CREATIONS_PREFIX}${basePath}`;
     const copies: string[] = [];
-    for (const key of keys) {
-        const target = folder + key.slice(staging.length);
-        await copyObject(bucket, key, target);
-        copies.push(target);
+    try {
+        for (const key of keys) {
+            const target = folder + key.slice(staging.length);
+            // Listed first, so a put that fails partway is removed too
+            copies.push(target);
+            await copyObject(bucket, key, target);
+        }
+    } catch (error) {
+        console.error(`Could not copy render ${id.data} to ${folder}`, error);
+        await removeCopies(bucket, id.data, copies);
+        await audit.record('failure', {
+            reason: 'r2_error',
+            id: id.data,
+            basePath,
+            message: error instanceof Error ? error.message : String(error),
+        });
+        return c.json<ErrorResponse>(
+            { error: "The render's files couldn't be published. Try again." },
+            502,
+        );
     }
 
     const result = await publishRender(db, id.data, body.data.updatedAt, {
@@ -922,20 +941,46 @@ renders.post('/:id/publish', async (c) => {
         publishDate,
     });
     if (result.status === 'conflict') {
-        await bucket.delete(copies);
+        await removeCopies(bucket, id.data, copies);
         await audit.record('failure', { reason: 'conflict', id: id.data });
         return publishConflict(c);
     }
-    await bucket.delete(keys);
+
+    // The render is published now; staged files left behind go when it's deleted
+    let stagingLeft = false;
+    try {
+        await bucket.delete(keys);
+    } catch (error) {
+        console.error(`Could not clear render ${id.data}'s staging`, error);
+        stagingLeft = true;
+    }
 
     await audit.record('success', {
         id: id.data,
         basePath,
         publishDate,
         scheduled: publishDate > today,
+        ...(stagingLeft && { stagingLeft }),
     });
     return c.json<RenderResponse>(result.render);
 });
+
+/**
+ * Removes the CDN copies of a publish that didn't go through. A failure here is only logged,
+ * so the caller can still answer with the publish's own error.
+ */
+async function removeCopies(
+    bucket: R2Bucket,
+    id: string,
+    copies: string[],
+): Promise<void> {
+    if (copies.length === 0) return;
+    try {
+        await bucket.delete(copies);
+    } catch (error) {
+        console.error(`Could not remove render ${id}'s partial copies`, error);
+    }
+}
 
 /** The 409 for a publish of a render that changed or was published since the editor loaded it. */
 function publishConflict(c: Context<AppEnv>) {
