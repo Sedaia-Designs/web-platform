@@ -62,7 +62,7 @@ Migration Plan steps 3–4 in `Render Editor.md`.
 ## 6. Infrastructure
 
 - `ASSETS_BUCKET` → `sedaia-web-platform-storage` is in `wrangler.jsonc`. Check that this is really the bucket behind `assets.sedaia-designs.org`. If it is, objects stored as `creations/<year>/renders/<slug>/…` appear at `/creations/<year>/renders/<slug>/…`.
-- Local `wrangler dev` uses a simulated R2, while the admin's `/creations` proxy points at the real CDN. Images you publish locally won't show up in local dev: before publishing, thumbnails come through the Worker from the local R2; afterwards the list asks the real CDN, which never got the files.
+- Local `wrangler dev` uses a simulated R2, so images published locally never reach the CDN. With `LOCAL_ASSETS=true` in `apps/api-worker/.env`, the local Worker serves `/creations/*` from the simulated bucket and falls back to the CDN for anything it lacks (`src/lib/local-assets.ts`); the admin's Vite `/creations/` proxy points at it. Production is unchanged: `vercel.json` still rewrites `/creations/` to the CDN, and without the flag the route doesn't exist.
 
 ## Suggested order
 
