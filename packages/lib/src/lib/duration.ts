@@ -14,7 +14,17 @@ export enum TimeUnit {
 const DAYS_PER_YEAR = 365.2425;
 const DAYS_PER_MONTH = DAYS_PER_YEAR / 12;
 
-export class Time {
+/**
+ * Represents a duration as a numeric value paired with a time unit.
+ *
+ * Provides conversion operations for expressing the duration in milliseconds,
+ * seconds, minutes, hours, days, weeks, months, or years. Conversions use fixed
+ * unit multipliers, including the configured average number of days per month.
+ *
+ * @param value The numeric duration amount.
+ * @param unit The unit in which the duration amount is expressed.
+ */
+export class Duration {
     private value: number;
     private unit: TimeUnit;
     private modifiers = [1000, 60, 60, 24, 7, DAYS_PER_MONTH / 7, 12];
