@@ -24,7 +24,10 @@ Done in the browser, not by Cloudflare: Images can't read AVIF below Enterprise,
 - Publish refuses (409) until the image, preview and thumbnail are all staged, so nothing can be stranded in staging.
 - Checked in headless Chromium against a 4K AVIF and PNG: about 0.8 s, output sizes within a few bytes of Pillow's. Not yet tried in the real editor, or in Safari or Firefox.
 - Staged previews and thumbnails can be read back with `GET /renders/{id}/image/{preview|thumbnail}` (404 once published or before upload). The render list uses the staged thumbnail for unpublished renders.
-- If the preview and thumbnail fail to upload and you leave the page, the render can't get them, because the edit page has no image picker (section 3).
+- Every render must have a preview and thumbnail (decided 2026-11-28). Generic website images don't need them; this rule is only for renders.
+- The edit page checks a saved render's files with `GET /renders/{id}/files` (staging while unpublished, the CDN folder once published). When the preview or thumbnail is missing, an orange warning says which. **Regenerate Preview & Thumbnail** downloads the saved image, runs the same Web Worker, and uploads both over the old ones or in place of missing ones, with one progress bar. It's off while a picked image is unsaved (saving makes them anyway), while saving, and while the render is scheduled for deletion.
+- Unlike the image, a published render's preview and thumbnail can be replaced: `PUT /renders/{id}/image/{variant}` writes them straight into its CDN folder, audited with `published: true`. Cloudflare's cache isn't purged, so the old copy can show for a while (as in section 2).
+- See Hidden Metadata lists the image, preview and thumbnail: each one's R2 key, and its pixel size (read from its header), format, byte size and upload time, or "Missing".
 
 ## 2. Deleting and cleaning up
 
@@ -43,7 +46,7 @@ Built, not yet deployed. Needs `016_admin_panel.sql` (the unreleased 016–024 m
 
 - Until a render is published, the editor takes an image by drag and drop or the file picker, and can change or reset it. Publish waits while a picked image is unsaved.
 - Saving a changed image calls `PATCH /renders/{id}/image` first: it deletes everything in the render's staging folder (image, preview, thumbnail), then renames `original_image` for the new type and stores the new size. The new files upload after. A failed upload leaves the render with no staged files, so Publish refuses until a save succeeds.
-- Re-picking the image is also how a render left without variants (section 7, Stuck renders) gets finished.
+- A render left without variants (section 7, Stuck renders) is finished with Regenerate Preview & Thumbnail (section 1), or by re-picking the image.
 - The slug comes from the display name at creation and doesn't follow later renames before publishing.
 
 ## 4. After publishing
@@ -74,8 +77,8 @@ These come from `src/v2/admin/renders/` and the editor, and aren't covered above
 
 - ~~A failed copy leaves files on the CDN.~~ Resolved 2026-11-28. If a copy fails partway, `POST /renders/{id}/publish` removes the copies already made (the failing one included), audits `r2_error` with the folder and message, and answers 502. If that removal fails too, it's only logged, and the files stay orphaned under `creations/<year>/renders/<slug>/`.
 - ~~A staging cleanup failure after a successful publish looks like a failed publish.~~ Resolved 2026-11-28. Once the row is saved, a failed staging delete is logged and the publish answers 200, audited as a success with `stagingLeft: true`. The leftover staged files are removed when the render is deleted.
-- **An upload can race a publish.** `stageUpload` checks `basePath` from a read made before its `put`. An upload that lands after publish has listed and deleted the staging folder leaves a stray file in staging for a published render. It's unlikely with one admin, but the panel is built for several.
-- **Publish errors outside the known checks aren't audited.** R2 failures in `copyObject` are now (`r2_error`), but `stageUpload`'s `put` and database errors still aren't. Only the refusals the route expects record a `failure`.
+- **An upload can race a publish.** `storeUpload` checks `basePath` from a read made before its `put`. An upload that lands after publish has listed and deleted the staging folder leaves a stray file in staging for a published render. It's unlikely with one admin, but the panel is built for several.
+- **Publish errors outside the known checks aren't audited.** R2 failures in `copyObject` are now (`r2_error`), but `storeUpload`'s `put` and database errors still aren't. Only the refusals the route expects record a `failure`.
 
 ### Trusting the browser
 
@@ -88,7 +91,7 @@ Resolved 2026-11-28. Each upload's format and pixel size are now read from its o
 
 ### Stuck renders
 
-- **A render with an image but no variants can't be finished or cleaned up.** If the original uploads but the preview or thumbnail doesn't, and you leave the page, Publish refuses (409), the edit page can't make the variants (section 3), and the abandoned-create cron skips it because it checks only for the original image. It stays unpublished until someone deletes it by hand. Either the cron should also look for both variants, or the edit page should be able to make them again.
+- ~~A render with an image but no variants can't be finished.~~ Resolved 2026-11-28: the edit page warns about the missing files and can regenerate them (section 1). The abandoned-create cron still checks only for the original image, so such a render is never cleaned up automatically; it waits for someone to regenerate or delete it.
 - **Failing renders can block the purge.** `listDueRenders` takes the 25 oldest due renders. If 25 renders keep failing in R2, every run retries those same 25 and never reaches the rest.
 
 ### Caching
@@ -110,7 +113,7 @@ Blocking:
 2. Confirm `ASSETS_BUCKET` is the bucket behind `assets.sedaia-designs.org` (section 6).
 3. ~~Build the public `/v2/creations/renders` route~~ Done (section 5). The sites move to it after the admin panel is published, not as part of this version. Decided: `project_renders` isn't synced. Renders published before the cutover wait for `/v2`, with a one-off manual row for any that can't wait, and `/v1/creations/renders` is retired after the cutover.
 4. ~~Make a failed publish clean up its partial copies, and stop a staging-delete failure from turning a successful publish into a 500~~ Done (section 7, Publishing).
-5. Give renders without variants a way forward: either the edit page can regenerate the variants, or the cron treats them as abandoned (sections 3 and 7). The edit page can now re-pick the image, which remakes them; the cron still skips these renders.
+5. ~~Give renders without variants a way forward~~ Done: the edit page warns when the preview or thumbnail is missing and regenerates them from the saved image, published or not (section 1). The cron still leaves these renders alone.
 6. Purge the public catalog cache on publish, edit, hide and delete (section 7, Caching).
 
 Should do:
@@ -120,4 +123,4 @@ Should do:
 9. ~~Check the uploaded image's dimensions and the variants' format on the server~~ Done: uploads are checked against their headers (section 7, Trusting the browser).
 10. Purge deleted published images from the CDN cache (section 2).
 11. Audit unexpected publish and upload failures. Let failing purges stop blocking the rest of the batch (section 7).
-12. Test variant generation in Safari and Firefox.
+12. Test variant generation, and Regenerate Preview & Thumbnail, in Safari and Firefox.
