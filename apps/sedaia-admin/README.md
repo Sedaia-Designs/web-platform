@@ -73,15 +73,15 @@ Below `src/`, every folder is named after an **area**, what its code is about (`
 
 The areas:
 
-| Area            | `components/`                                                                      | `lib/`                                                                                                            |
-| --------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `dashboard/`    | The page ribbon, navigation shelf and breadcrumbs                                  | The navigation entries and breadcrumb trail                                                                       |
-| `session/`      | The idle and absolute timeout warnings                                             | Session state, timeouts, activity tracking and the cross-tab channel                                              |
-| `step-up/`      | The password and security key confirmation dialogs                                 | Confirmation before destructive actions, and retrying the refused call                                            |
-| `tool-history/` |                                                                                    | The per-user recent tools list shown in the navigation shelf                                                      |
-| `login/`        | The sign-in steps: password, password reset, passkey, and the notice               |                                                                                                                   |
-| `renders/`      | `list/` (rows, menu, dialogs, filters) and `editor/` (preview, fieldsets, dialogs) | Filters, tags, publish dates, preview and thumbnail making (`variants/`), and the editor's primitives (`editor/`) |
-| `shared/`       | The progress bar                                                                   | (the `lib/` root) dialogs, dates, redirects, request errors, password limits                                      |
+| Area            | `components/`                                                                                                            | `lib/`                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `dashboard/`    | The page ribbon, navigation shelf and breadcrumbs                                                                        | The navigation entries and breadcrumb trail                                                                       |
+| `session/`      | The idle and absolute timeout warnings                                                                                   | Session state, timeouts, activity tracking and the cross-tab channel                                              |
+| `step-up/`      | The password and security key confirmation dialogs                                                                       | Confirmation before destructive actions, and retrying the refused call                                            |
+| `tool-history/` |                                                                                                                          | The per-user recent tools list shown in the navigation shelf                                                      |
+| `login/`        | The sign-in steps: password, password reset, passkey, start over, and the notice                                         |                                                                                                                   |
+| `renders/`      | `list/` (rows, menu, quick publish and delete dialogs, filters) and `editor/` (preview, fieldsets, publish confirmation) | Filters, tags, publish dates, preview and thumbnail making (`variants/`), and the editor's primitives (`editor/`) |
+| `shared/`       | The progress bar                                                                                                         | (the `lib/` root) dialogs, dates, redirects, request errors, password limits                                      |
 
 Where code goes:
 
@@ -90,7 +90,7 @@ Where code goes:
 - **Naming.** Components are `PascalCase.tsx`; helpers and primitives are `kebab-case.ts`; folders are kebab-case. Specs sit beside their source as `<name>.spec.ts(x)`.
 - **Requests.** On-demand calls use `createRequest` from `@sedaia/api/solid`, with their error text from `requestError` in `~/lib/request`.
 
-Import from `src` through the `~` alias, and leave the `.ts` extension off relative imports. Each `lib/<area>/` folder has an `index.ts`, so imports read `~/lib/session`, not `~/lib/session/context`; specs import the file under test directly.
+Import from `src` through the `~` alias, and leave the `.ts` extension off relative imports. Each `lib/<area>/` folder has an `index.ts`, so imports read `~/lib/session`, not `~/lib/session/context`; specs import the file under test directly. `lib/renders/index.ts` doesn't re-export `variants/`: import it from `~/lib/renders/variants`, so the Web Worker launcher stays out of the render list's code.
 
 ### Routes
 
