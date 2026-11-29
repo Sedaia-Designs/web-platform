@@ -16,10 +16,11 @@ src/
 │   └── private/  routes behind the dashboard session
 ├── components/
 │   ├── layouts/<layout>/
-│   └── pages/<page>/
+│   ├── pages/<page>/
+│   └── shared/   used across more than one page or layout
 ├── layouts/      route-group layouts (only Dashboard for now)
 ├── types/        types shared between a route, its components and its helpers
-└── styles/       Sass partials (see open question 1)
+└── styles/       Sass partials, mirroring components/
 ```
 
 ### Rules
@@ -191,7 +192,7 @@ One commit per phase. Each must pass `npx nx run-many -t typecheck test lint bui
 5. **Login:** extract the step components.
 6. **Render list:** extract `HistoryGraph`, split `RenderListItem` into menu and dialogs, move them to `createRequest`.
 7. **Render editor:** extract the `lib` primitives first (`editable`, `image-picker`, `save`, `regenerate`), then the components. This phase is the largest and could be two commits, logic then markup.
-8. **Docs:** update the README's project layout, routes table and component paths; update `styles/` if open question 1 says so.
+8. **Docs:** update the README's project layout, routes table and component paths; reorganise `styles/` to mirror `components/`.
 
 Phases 2–8 depend on phase 1 but not on each other, except that 6 and 7 both use the phase 2 helpers.
 
@@ -201,8 +202,10 @@ Phases 2–8 depend on phase 1 but not on each other, except that 6 and 7 both u
 - New `lib` primitives get specs: `requestError`, `publishDateProblem`, `createEditable`, and `createImagePicker`'s pick, replace and clear behaviour, using the existing `@solidjs/testing-library` setup.
 - After phases 4–7, a manual pass in the dev server: sign in through each step, open and close the nav shelf, filter and publish/delete/restore from the list, create a render, edit one, regenerate variants, publish.
 
-## Open questions
+## Decisions
 
-1. **`styles/`** is not in your root list. Recommendation: keep it as the one non-TypeScript root folder, reorganised to mirror `components/` (`styles/layouts/dashboard/`, `styles/pages/renders/`, `styles/pages/login/`), with `app.scss` still the single entry. The alternative, a `.scss` beside each component, would mean many small imports and change how `app.scss` loads them.
-2. **`components/shared/`** isn't in your description. It holds `ProgressBar` today. If you'd rather not have it, `ProgressBar` goes in `components/pages/renders/editor/` until something else uses it.
-3. **Component folder depth:** this plan uses `components/pages/renders/editor/` without `private/`. If you want `components/` to mirror `pages/` exactly, it becomes `components/pages/private/renders/editor/`.
+Settled on 2026-11-28.
+
+1. **`styles/`** stays as the one non-TypeScript root folder, reorganised to mirror `components/` (`styles/layouts/dashboard/`, `styles/pages/renders/`, `styles/pages/login/`, `styles/shared/`), with `app.scss` still the single entry.
+2. **`components/shared/`** holds components used across more than one page or layout. `ProgressBar` is its first member.
+3. **Component folders omit `public/` / `private/`**: `components/pages/renders/editor/`, not `components/pages/private/renders/editor/`. Only `pages/` is split by access.
