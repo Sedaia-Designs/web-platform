@@ -2,7 +2,7 @@ import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { createMemo, Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { getRenderFiles } from '~/api';
-import { VARIANT_NAMES, type VariantName } from '~/lib/renders';
+import { VARIANT_NAMES, type VariantName } from '~/lib/renders/variants';
 
 /**
  * Whether the saved render has its preview and thumbnail, with a button that makes both again

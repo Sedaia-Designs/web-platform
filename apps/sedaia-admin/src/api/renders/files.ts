@@ -1,7 +1,7 @@
 import { ApiError, request } from '@sedaia/api';
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
-import type { VariantName } from '~/lib/renders';
-import { guardSession } from '../session';
+import type { VariantName } from '~/lib/renders/variants';
+import { guardSession } from '~/api';
 import { withApiMessage } from './error';
 import { renderImageRoute, renderImageUrl, stagedVariantUrl } from './urls';
 

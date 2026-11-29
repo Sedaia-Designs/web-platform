@@ -1,4 +1,4 @@
-import type { Progress } from '~/lib/renders';
+import type { Progress } from '~/lib/renders/variants';
 
 /**
  * A labelled progress bar with its percentage. While `active`, stripes move along the filled part,

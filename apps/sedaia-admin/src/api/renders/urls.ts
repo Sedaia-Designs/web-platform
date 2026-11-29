@@ -1,5 +1,5 @@
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
-import type { VariantName } from '~/lib/renders';
+import type { VariantName } from '~/lib/renders/variants';
 import { adminRoute } from '../routes';
 
 /**

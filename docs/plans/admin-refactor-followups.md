@@ -41,7 +41,9 @@ Rename `components/renders/list/PublishRenderDialog.tsx` to `QuickPublishDialog.
 - Import from `~/lib/renders/variants` in `VariantStatus`, `ProgressBar` (`Progress`), `api/renders/urls.ts` and `api/renders/files.ts` (`VariantName`).
 - Done when `grep variant-worker dist/client/assets/*.js` matches only the `RenderEditor` chunk (and the worker itself).
 
-## 5. Finish renaming `ModifyRender`
+**Partial Completion (2026-11-29 12:46)**: Refcator complete, documentation not updated
+
+## Finish renaming `ModifyRender`
 
 - In `RenderEditor.tsx`, rename the default export `ModifyRender` to `RenderEditorPage`. Leave the inner editor body as `RenderEditor` and `EditRender` as it is, so the route switch still reads page → `EditRender` → `RenderEditor`.
 - Rename `styles/renders/editor/_modify-render.scss` to `_render-editor.scss`, the article's `id` from `modify-render` to `render-editor`, and the `#modify-render` selector to match. Update `editor/_index.scss`.
