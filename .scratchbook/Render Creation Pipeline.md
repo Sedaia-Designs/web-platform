@@ -41,8 +41,9 @@ Built, not yet deployed. Needs `016_admin_panel.sql` (the unreleased 016–024 m
 
 ## 3. Editing after the first save
 
-- Once a render is saved, the edit page has no image picker. That holds even while it's unpublished, though the API accepts a new upload then.
-- The image type and dimensions are fixed by the first image picked: `original_image` is named for its type, and its width and height are stored at create.
+- Until a render is published, the editor takes an image by drag and drop or the file picker, and can change or reset it. Publish waits while a picked image is unsaved.
+- Saving a changed image calls `PATCH /renders/{id}/image` first: it deletes everything in the render's staging folder (image, preview, thumbnail), then renames `original_image` for the new type and stores the new size. The new files upload after. A failed upload leaves the render with no staged files, so Publish refuses until a save succeeds.
+- Re-picking the image is also how a render left without variants (section 7, Stuck renders) gets finished.
 - The slug comes from the display name at creation and doesn't follow later renames before publishing.
 
 ## 4. After publishing
@@ -102,12 +103,12 @@ Blocking:
 2. Confirm `ASSETS_BUCKET` is the bucket behind `assets.sedaia-designs.org` (section 6).
 3. Build the public `/v2/creations/renders` route and move the business site over, or decide how new renders reach `project_renders` until then (section 5).
 4. Make a failed publish clean up its partial copies, and stop a staging-delete failure from turning a successful publish into a 500 (section 7, Publishing).
-5. Give renders without variants a way forward: either the edit page can regenerate the variants, or the cron treats them as abandoned (sections 3 and 7).
+5. Give renders without variants a way forward: either the edit page can regenerate the variants, or the cron treats them as abandoned (sections 3 and 7). The edit page can now re-pick the image, which remakes them; the cron still skips these renders.
 6. Purge the public catalog cache on publish, edit, hide and delete (section 7, Caching).
 
 Should do:
 
-7. Image replacement before publishing, unpublish, and changing a scheduled date (sections 3–4).
+7. Unpublish, and changing a scheduled date (section 4). Image replacement before publishing is done (section 3).
 8. Publish dates in the admin's time zone instead of Postgres' `CURRENT_DATE` (section 4).
 9. Check the uploaded image's dimensions and the variants' format on the server, or at least when publishing (section 7, Trusting the browser).
 10. Purge deleted published images from the CDN cache (section 2).
