@@ -4,21 +4,19 @@ import {
     useLocation,
     useNavigate,
 } from '@solidjs/router';
-import { createMemo, createSignal, onSettled, Show } from 'solid-js';
-import { IconBundle } from '@sedaia/icons/solid';
+import { createMemo, createSignal, onSettled } from 'solid-js';
 import { isUnauthorized, postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
 import { returnPath } from '~/lib/redirect';
 import {
     activeElevation,
     createSessionState,
-    formatClock,
     postSessionMessage,
     SessionContext,
 } from '~/lib/session';
 import SessionTimeout from '~/components/session/SessionTimeout';
 import StepUp from '~/components/step-up/StepUp';
-import Breadcrumbs from '~/components/dashboard/Breadcrumbs';
+import PageRibbon from '~/components/dashboard/PageRibbon';
 import NavShelf from '~/components/dashboard/NavShelf';
 import { createToolHistory, ToolHistoryContext } from '~/lib/tool-history';
 
@@ -63,42 +61,13 @@ export default function Dashboard(props: RouteSectionProps) {
     return (
         <SessionContext value={session}>
             <ToolHistoryContext value={toolHistory}>
-                <div class={'page-ribbon'}>
-                    <div class={'left'}>
-                        <button
-                            type={'button'}
-                            onClick={() => toggleNavShelf(!isNavShelfOpen())}
-                            aria-controls={'navigation-shelf'}
-                            aria-expanded={isNavShelfOpen() ? 'true' : 'false'}
-                            aria-label={'open-navigation'}
-                            title={'open-navigation'}
-                        >
-                            <IconBundle name={'hamburger'} />
-                        </button>
-                    </div>
-                    <div class={'center'}>
-                        <Breadcrumbs />
-                    </div>
-                    <div class={'right'}>
-                        <Show when={elevatedUntil()}>
-                            {(until) => (
-                                <span class={'navbar-elevation'}>
-                                    Elevated until {formatClock(until())}
-                                </span>
-                            )}
-                        </Show>
-                        <span>{session.session().displayName}</span>
-                        <button
-                            type={'button'}
-                            onClick={signOut}
-                            aria-label={'Sign out'}
-                            title={'Sign out'}
-                            class={'sign-out'}
-                        >
-                            <IconBundle name={'sign-out'} />
-                        </button>
-                    </div>
-                </div>
+                <PageRibbon
+                    isNavShelfOpen={isNavShelfOpen()}
+                    onToggleNavShelf={() => toggleNavShelf(!isNavShelfOpen())}
+                    elevatedUntil={elevatedUntil()}
+                    displayName={session.session().displayName}
+                    onSignOut={signOut}
+                />
                 <main class={'route-container'}>
                     {/* inert while closed: off-screen links can't be tabbed to, selected, or read out */}
                     <NavShelf isOpen={isNavShelfOpen()} />
