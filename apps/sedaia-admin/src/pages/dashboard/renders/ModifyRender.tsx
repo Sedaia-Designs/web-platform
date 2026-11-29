@@ -84,7 +84,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     const imageAlt = createEditable(() =>
         props.render === undefined ? undefined : (props.render.imageAlt ?? ''),
     );
-    // Whether the publish date field is in use, and its date; both reset when another render
+    // Whether the publishing date field is in use, and its date; both reset when another render
     // loads. Neither is part of a save: only the Publish button publishes
     const [scheduled, setScheduled] = createSignal(() => published());
     const [publishDate, setPublishDate] = createSignal(
@@ -330,7 +330,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     }
 
     /**
-     * Opens the publish confirmation, once the schedule makes sense: a scheduled publish needs a
+     * Opens the publishing confirmation, once the schedule makes sense: a scheduled publishing needs a
      * date on or after today.
      */
     function openPublish() {

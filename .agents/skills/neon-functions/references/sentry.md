@@ -31,44 +31,44 @@ Put `Sentry.init` in its own module and import it as the very first import of yo
 
 ```typescript
 // src/instrument.ts
-import * as Sentry from "@sentry/node";
+import * as Sentry from '@sentry/node';
 
 Sentry.init({
-  dsn: process.env.SENTRY_DSN,
-  enabled: Boolean(process.env.SENTRY_DSN),
-  enableLogs: true,
-  tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? 1),
-  traceLifecycle: "stream",
-  streamGenAiSpans: true,
-  integrations: [
-    Sentry.vercelAIIntegration({ force: true }),
-    Sentry.httpIntegration({ disableIncomingRequestSpans: true }),
-  ],
-  release: process.env.SENTRY_RELEASE,
-  environment:
-    process.env.NEON_BRANCH &&
-    process.env.NEON_BRANCH !== process.env.PRODUCTION_BRANCH
-      ? process.env.NEON_BRANCH
-      : "production",
+    dsn: process.env.SENTRY_DSN,
+    enabled: Boolean(process.env.SENTRY_DSN),
+    enableLogs: true,
+    tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? 1),
+    traceLifecycle: 'stream',
+    streamGenAiSpans: true,
+    integrations: [
+        Sentry.vercelAIIntegration({ force: true }),
+        Sentry.httpIntegration({ disableIncomingRequestSpans: true }),
+    ],
+    release: process.env.SENTRY_RELEASE,
+    environment:
+        process.env.NEON_BRANCH &&
+        process.env.NEON_BRANCH !== process.env.PRODUCTION_BRANCH
+            ? process.env.NEON_BRANCH
+            : 'production',
 });
 
-process.on("SIGTERM", () => void Sentry.flush(2000));
-process.on("SIGINT", () => void Sentry.flush(2000));
+process.on('SIGTERM', () => void Sentry.flush(2000));
+process.on('SIGINT', () => void Sentry.flush(2000));
 
 export { Sentry };
 ```
 
 ```typescript
 // src/index.ts
-import "./instrument"; // MUST be the first import, before the framework/agent
-import { Sentry } from "./instrument";
-import { attachDatabasePool } from "@neon/functions";
-import { Hono } from "hono";
-import { Pool } from "pg";
+import './instrument'; // MUST be the first import, before the framework/agent
+import { Sentry } from './instrument';
+import { attachDatabasePool } from '@neon/functions';
+import { Hono } from 'hono';
+import { Pool } from 'pg';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool, {
-  onUnexpectedError: (err) => Sentry.captureException(err),
+    onUnexpectedError: (err) => Sentry.captureException(err),
 });
 
 // ... rest of the function
@@ -100,24 +100,24 @@ or declare it under the function's `env` in `neon.ts` (read from `process.env` t
 The runtime invokes your handler through its own ingress rather than a plain `node:http` server, so give each request an isolation scope and a root span yourself — one Hono middleware covers it, and everything else (gen_ai spans, logs, outbound fetches) nests under it with clean route names. The `flush` at the end matters: an idle isolate can be suspended, so buffered telemetry has to ship while the request is alive.
 
 ```typescript
-app.use("*", (c, next) =>
-  Sentry.withIsolationScope(() =>
-    Sentry.startSpan(
-      {
-        op: "http.server",
-        name: `${c.req.method} ${c.req.path}`,
-        forceTransaction: true,
-        attributes: {
-          "http.request.method": c.req.method,
-          "url.path": c.req.path,
-        },
-      },
-      async (span) => {
-        await next();
-        span.setAttribute("http.response.status_code", c.res.status);
-      },
-    ).finally(() => Sentry.flush(2000)),
-  ),
+app.use('*', (c, next) =>
+    Sentry.withIsolationScope(() =>
+        Sentry.startSpan(
+            {
+                op: 'http.server',
+                name: `${c.req.method} ${c.req.path}`,
+                forceTransaction: true,
+                attributes: {
+                    'http.request.method': c.req.method,
+                    'url.path': c.req.path,
+                },
+            },
+            async (span) => {
+                await next();
+                span.setAttribute('http.response.status_code', c.res.status);
+            },
+        ).finally(() => Sentry.flush(2000)),
+    ),
 );
 ```
 
@@ -125,9 +125,9 @@ Then wire a top-level error handler so any error thrown in a route is reported. 
 
 ```typescript
 app.onError((err, c) => {
-  Sentry.captureException(err);
-  c.header("access-control-allow-origin", "*"); // cors() doesn't run on error responses
-  return c.json({ error: "internal_error" }, 500);
+    Sentry.captureException(err);
+    c.header('access-control-allow-origin', '*'); // cors() doesn't run on error responses
+    return c.json({ error: 'internal_error' }, 500);
 });
 ```
 
@@ -146,30 +146,30 @@ A representative agent that tries several models in order:
 
 ```typescript
 for (const model of models) {
-  try {
-    const { text: summary } = await generateText({
-      model: neon(model),
-      prompt,
-      experimental_telemetry: { isEnabled: true },
-    });
-    Sentry.logger.info("summary produced", { component: "agent", model });
-    return c.json({ summary, model });
-  } catch (err) {
-    lastError = err;
-    Sentry.logger.warn("model attempt failed", {
-      component: "agent",
-      phase: "summarize-attempt",
-      model,
-      error: String(err),
-    });
-  }
+    try {
+        const { text: summary } = await generateText({
+            model: neon(model),
+            prompt,
+            experimental_telemetry: { isEnabled: true },
+        });
+        Sentry.logger.info('summary produced', { component: 'agent', model });
+        return c.json({ summary, model });
+    } catch (err) {
+        lastError = err;
+        Sentry.logger.warn('model attempt failed', {
+            component: 'agent',
+            phase: 'summarize-attempt',
+            model,
+            error: String(err),
+        });
+    }
 }
 
 Sentry.captureException(lastError, {
-  tags: { component: "agent", phase: "summarize-all-failed" },
-  contexts: { agent: { attempts: models.length } },
+    tags: { component: 'agent', phase: 'summarize-all-failed' },
+    contexts: { agent: { attempts: models.length } },
 });
-return c.json({ error: "all models failed" }, 502);
+return c.json({ error: 'all models failed' }, 502);
 ```
 
 - Log **attributes** (the second argument — flat `string | number | boolean` values) are individually searchable and filterable in Sentry's Logs view.
@@ -184,15 +184,15 @@ If the function runs a [Vercel AI SDK](https://ai-sdk.dev) agent (see [reference
 
 ```typescript
 const result = streamText({
-  model: neon(MODEL),
-  messages,
-  tools,
-  experimental_telemetry: { isEnabled: true },
-  onError: ({ error }) => {
-    Sentry.captureException(error, {
-      tags: { component: "agent", phase: "chat-stream" },
-    });
-  },
+    model: neon(MODEL),
+    messages,
+    tools,
+    experimental_telemetry: { isEnabled: true },
+    onError: ({ error }) => {
+        Sentry.captureException(error, {
+            tags: { component: 'agent', phase: 'chat-stream' },
+        });
+    },
 });
 ```
 
@@ -200,17 +200,17 @@ const result = streamText({
 
 ```typescript
 const stream = result.textStream
-  .pipeThrough(
-    new TransformStream<string, string>({
-      async flush() {
-        await new Promise((r) => setTimeout(r, 0));
-        await Sentry.flush(2000);
-      },
-    }),
-  )
-  .pipeThrough(new TextEncoderStream());
+    .pipeThrough(
+        new TransformStream<string, string>({
+            async flush() {
+                await new Promise((r) => setTimeout(r, 0));
+                await Sentry.flush(2000);
+            },
+        }),
+    )
+    .pipeThrough(new TextEncoderStream());
 return new Response(stream, {
-  headers: { "content-type": "text/plain; charset=utf-8" },
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
 });
 ```
 
@@ -230,8 +230,8 @@ Direct provider SDKs (`openai`, `@anthropic-ai/sdk`, `@langchain/*`, `@google/ge
 - **Errors:** temporarily add a route that throws (`app.get("/debug-sentry", () => { throw new Error("sentry test"); })`), hit it, confirm the 500 surfaces as an issue in Sentry, then remove the route.
 - **Logs:** trigger a recoverable failure (e.g. pass a bogus model name to the fallback path) and confirm the `Sentry.logger` records show up in **Explore → Logs**, linked to the same trace.
 - **Traces:** hit a real route and confirm a trace appears (**Explore → Traces**) with the spans you expect — the request root, outbound fetches, and (for agents) `gen_ai.*` spans with token counts. Two things to know before declaring it broken:
-  - **Streamed span ingestion lags several minutes behind errors and logs.** An error visible in seconds does not mean its trace is lost — check again after a few minutes.
-  - If spans **never** appear while errors and logs flow, check the SDK version — `@sentry/node` <10.67.0 cannot register its tracer against the runtime's pre-created OpenTelemetry API global. Upgrade, or on an older SDK run `delete globalThis[Symbol.for("opentelemetry.js.api.1")]` before `Sentry.init`.
+    - **Streamed span ingestion lags several minutes behind errors and logs.** An error visible in seconds does not mean its trace is lost — check again after a few minutes.
+    - If spans **never** appear while errors and logs flow, check the SDK version — `@sentry/node` <10.67.0 cannot register its tracer against the runtime's pre-created OpenTelemetry API global. Upgrade, or on an older SDK run `delete globalThis[Symbol.for("opentelemetry.js.api.1")]` before `Sentry.init`.
 
 ## Other Node integrations
 

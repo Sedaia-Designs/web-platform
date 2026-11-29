@@ -1,23 +1,23 @@
 ---
 name: neon-ai-gateway
 description: >-
-  One API and one credential for frontier and open-source LLMs and
-  embedding models, built into your Neon branch and powered by Databricks.
-  Use when a user wants to call an LLM, generate embeddings, add AI/chat/an
-  agent to their app, route between model providers (OpenAI, Anthropic,
-  Google/Gemini, Meta, Alibaba, and more), or avoid juggling separate
-  provider API keys and accounts — especially when they already use Neon
-  and want AI requests to branch with their project. Works with the OpenAI
-  SDK, Anthropic SDK, google-genai, the Vercel AI SDK, and Mastra by
-  changing only the base URL. Triggers include "call an LLM",
-  "add AI to my app", "chat completion", "model routing", "LLM proxy/gateway",
-  "one API for all
-  models", "use Claude/GPT/Gemini", "AI SDK", "Mastra agent", "Neon AI
-  Gateway", "generate embeddings", "generate images", and "log/rate-limit AI
-  calls".
+    One API and one credential for frontier and open-source LLMs and
+    embedding models, built into your Neon branch and powered by Databricks.
+    Use when a user wants to call an LLM, generate embeddings, add AI/chat/an
+    agent to their app, route between model providers (OpenAI, Anthropic,
+    Google/Gemini, Meta, Alibaba, and more), or avoid juggling separate
+    provider API keys and accounts — especially when they already use Neon
+    and want AI requests to branch with their project. Works with the OpenAI
+    SDK, Anthropic SDK, google-genai, the Vercel AI SDK, and Mastra by
+    changing only the base URL. Triggers include "call an LLM",
+    "add AI to my app", "chat completion", "model routing", "LLM proxy/gateway",
+    "one API for all
+    models", "use Claude/GPT/Gemini", "AI SDK", "Mastra agent", "Neon AI
+    Gateway", "generate embeddings", "generate images", and "log/rate-limit AI
+    calls".
 metadata:
-  parent: neon
-  source: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-ai-gateway
+    parent: neon
+    source: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-ai-gateway
 ---
 
 **FIRST**: Use the parent `neon` skill for a Neon overview, getting started with Neon, Neon development best practices, and more.
@@ -77,10 +77,10 @@ The gateway is part of `neon.ts` (see the `neon` skill for the branch-first work
 
 ```typescript
 // neon.ts
-import { defineConfig } from "@neon/config/v1";
+import { defineConfig } from '@neon/config/v1';
 
 export default defineConfig({
-  aiGateway: true,
+    aiGateway: true,
 });
 ```
 
@@ -129,19 +129,19 @@ The [Vercel AI SDK](https://ai-sdk.dev) is the recommended way to call the gatew
 The dedicated `@neon/ai-sdk-provider` reads `NEON_AI_GATEWAY_BASE_URL` + `NEON_AI_GATEWAY_TOKEN` from the injected env with **zero config** and routes each model to the best endpoint (Anthropic → Messages, OpenAI/Codex → Responses, everything else → MLflow). On a Neon Function that streams text and generates images, pick an OpenAI catalog model, since the image tool runs on the Responses route:
 
 ```typescript
-import { neon } from "@neon/ai-sdk-provider";
-import { streamText } from "ai";
+import { neon } from '@neon/ai-sdk-provider';
+import { streamText } from 'ai';
 
 const result = streamText({
-  model: neon("gpt-5-mini"),
-  messages,
-  tools: {
-    image_generation: neon.tools.imageGeneration({
-      model: "gpt-image-2",
-      outputFormat: "jpeg",
-      size: "1024x1024",
-    }),
-  },
+    model: neon('gpt-5-mini'),
+    messages,
+    tools: {
+        image_generation: neon.tools.imageGeneration({
+            model: 'gpt-image-2',
+            outputFormat: 'jpeg',
+            size: '1024x1024',
+        }),
+    },
 });
 return result.toUIMessageStreamResponse();
 ```
@@ -149,12 +149,12 @@ return result.toUIMessageStreamResponse();
 A single completion is the same provider with `generateText`:
 
 ```typescript
-import { neon } from "@neon/ai-sdk-provider";
-import { generateText } from "ai";
+import { neon } from '@neon/ai-sdk-provider';
+import { generateText } from 'ai';
 
 const { text } = await generateText({
-  model: neon("claude-haiku-4-5"), // or gpt-5-3-codex, gemini-3-flash, ...
-  prompt: "Summarize Postgres for me.",
+    model: neon('claude-haiku-4-5'), // or gpt-5-3-codex, gemini-3-flash, ...
+    prompt: 'Summarize Postgres for me.',
 });
 ```
 
@@ -163,21 +163,21 @@ const { text } = await generateText({
 To build an **agent** — a model that calls tools in a loop and then answers — add `tools` and a `stopWhen` budget. The loop runs in-process, so on a Neon Function it isn't cut off by lambda-style timeouts:
 
 ```typescript
-import { neon } from "@neon/ai-sdk-provider";
-import { generateText, tool, stepCountIs } from "ai";
-import { z } from "zod";
+import { neon } from '@neon/ai-sdk-provider';
+import { generateText, tool, stepCountIs } from 'ai';
+import { z } from 'zod';
 
 const { text } = await generateText({
-  model: neon("claude-sonnet-4-6"),
-  prompt: "How many open todos do I have, and what's the oldest one?",
-  tools: {
-    listTodos: tool({
-      description: "List the user's open todos.",
-      inputSchema: z.object({}), // AI SDK v5+: `inputSchema`, not `parameters`
-      execute: async () => db.select().from(todos),
-    }),
-  },
-  stopWhen: stepCountIs(5), // let the model call tools, then summarize
+    model: neon('claude-sonnet-4-6'),
+    prompt: "How many open todos do I have, and what's the oldest one?",
+    tools: {
+        listTodos: tool({
+            description: "List the user's open todos.",
+            inputSchema: z.object({}), // AI SDK v5+: `inputSchema`, not `parameters`
+            execute: async () => db.select().from(todos),
+        }),
+    },
+    stopWhen: stepCountIs(5), // let the model call tools, then summarize
 });
 ```
 
@@ -191,26 +191,26 @@ Images come from the OpenAI Responses `image_generation` built-in tool on an Ope
 - **Always stream.** A non-streaming response whose image is over 655,360 bytes fails with `400: The response content length cannot be greater than 655360 bytes long`, and most images are larger than that. Use `streamText`, never `generateText`, when the image tool is attached. With the plain OpenAI SDK, pass `stream: true` to `client.responses.create()`.
 
 ```typescript
-import { neon } from "@neon/ai-sdk-provider";
-import { streamText } from "ai";
+import { neon } from '@neon/ai-sdk-provider';
+import { streamText } from 'ai';
 
 const result = streamText({
-  model: neon("gpt-5-mini"),
-  prompt: "Generate an image of a red apple on a wooden table",
-  tools: {
-    image_generation: neon.tools.imageGeneration({ model: "gpt-image-2" }),
-  },
+    model: neon('gpt-5-mini'),
+    prompt: 'Generate an image of a red apple on a wooden table',
+    tools: {
+        image_generation: neon.tools.imageGeneration({ model: 'gpt-image-2' }),
+    },
 });
 
 for await (const part of result.fullStream) {
-  if (
-    part.type === "tool-result" &&
-    !part.dynamic &&
-    "result" in part.output &&
-    typeof part.output.result === "string"
-  ) {
-    const png = Buffer.from(part.output.result, "base64"); // save or upload it
-  }
+    if (
+        part.type === 'tool-result' &&
+        !part.dynamic &&
+        'result' in part.output &&
+        typeof part.output.result === 'string'
+    ) {
+        const png = Buffer.from(part.output.result, 'base64'); // save or upload it
+    }
 }
 ```
 
@@ -219,21 +219,21 @@ for await (const part of result.fullStream) {
 Use `@neon/ai-sdk-provider` 1.0.0+ with AI SDK 6+ for embedding calls. `neon.embeddingModel()` reads the same injected gateway variables as the language models:
 
 ```typescript
-import { neon } from "@neon/ai-sdk-provider";
-import { embed, embedMany } from "ai";
+import { neon } from '@neon/ai-sdk-provider';
+import { embed, embedMany } from 'ai';
 
-const model = neon.embeddingModel("qwen3-embedding-0-6b");
+const model = neon.embeddingModel('qwen3-embedding-0-6b');
 const providerOptions = { neon: { dimensions: 1024 } };
 const { embeddings } = await embedMany({
-  model,
-  values: documentBodies, // unprefixed document text
-  providerOptions,
-  maxParallelCalls: 1,
+    model,
+    values: documentBodies, // unprefixed document text
+    providerOptions,
+    maxParallelCalls: 1,
 });
 const { embedding } = await embed({
-  model,
-  value: `Instruct: Given a question about Neon, retrieve documentation passages that answer the question\nQuery: ${queryText}`,
-  providerOptions,
+    model,
+    value: `Instruct: Given a question about Neon, retrieve documentation passages that answer the question\nQuery: ${queryText}`,
+    providerOptions,
 });
 ```
 
@@ -244,19 +244,19 @@ The query instruction is specific to Qwen3 and Neon documentation search; adapt 
 [Mastra](https://mastra.ai) is the recommended framework when you want batteries-included agents — built-in memory, tools, workflows, and tracing — with the model still pointed at the gateway. With `@mastra/core` 1.47+, use a `neon/<model>` magic string; Mastra reads `NEON_AI_GATEWAY_BASE_URL` and `NEON_AI_GATEWAY_TOKEN` from the environment (injected by `neon deploy` when `aiGateway` is enabled). Use `parseEnv` only for other declared services (e.g. `env.postgres.databaseUrl` for `@mastra/pg` memory):
 
 ```typescript
-import { Agent } from "@mastra/core/agent";
-import { parseEnv } from "@neon/env";
-import config from "../neon";
+import { Agent } from '@mastra/core/agent';
+import { parseEnv } from '@neon/env';
+import config from '../neon';
 
 const env = parseEnv(config);
 
 export const personalAssistant = new Agent({
-  id: "personal-assistant",
-  name: "personal-assistant",
-  instructions:
-    "You are a warm, concise personal assistant with long-term memory.",
-  model: "neon/claude-haiku-4-5",
-  memory, // your Mastra memory store, e.g. @mastra/pg on env.postgres.databaseUrl
+    id: 'personal-assistant',
+    name: 'personal-assistant',
+    instructions:
+        'You are a warm, concise personal assistant with long-term memory.',
+    model: 'neon/claude-haiku-4-5',
+    memory, // your Mastra memory store, e.g. @mastra/pg on env.postgres.databaseUrl
 });
 ```
 
@@ -265,16 +265,16 @@ export const personalAssistant = new Agent({
 When you don't need an agent framework — a single completion, an existing provider-SDK integration, or native provider features — call the gateway with the plain SDKs. Neon injects the `NEON_AI_GATEWAY_*` vars (not `OPENAI_*`), so set the client's `apiKey` + `baseURL` from them. For the OpenAI **Responses** dialect (`/openai/v1`):
 
 ```typescript
-import OpenAI from "openai";
+import OpenAI from 'openai';
 
 const client = new OpenAI({
-  apiKey: process.env.NEON_AI_GATEWAY_TOKEN,
-  baseURL: `${process.env.NEON_AI_GATEWAY_BASE_URL}/openai/v1`,
+    apiKey: process.env.NEON_AI_GATEWAY_TOKEN,
+    baseURL: `${process.env.NEON_AI_GATEWAY_BASE_URL}/openai/v1`,
 });
 
 const res = await client.responses.create({
-  model: "gpt-5-mini", // swap to claude-sonnet-4-6, gemini-3-flash, ...
-  input: "What is Neon?",
+    model: 'gpt-5-mini', // swap to claude-sonnet-4-6, gemini-3-flash, ...
+    input: 'What is Neon?',
 });
 ```
 
@@ -282,13 +282,13 @@ For the unified **chat-completions** dialect, point `baseURL` at `/v1` instead:
 
 ```typescript
 const client = new OpenAI({
-  apiKey: process.env.NEON_AI_GATEWAY_TOKEN,
-  baseURL: `${process.env.NEON_AI_GATEWAY_BASE_URL}/v1`,
+    apiKey: process.env.NEON_AI_GATEWAY_TOKEN,
+    baseURL: `${process.env.NEON_AI_GATEWAY_BASE_URL}/v1`,
 });
 
 const res = await client.chat.completions.create({
-  model: "claude-sonnet-4-6",
-  messages: [{ role: "user", content: "What is Neon?" }],
+    model: 'claude-sonnet-4-6',
+    messages: [{ role: 'user', content: 'What is Neon?' }],
 });
 ```
 

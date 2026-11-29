@@ -6,12 +6,12 @@ The render list now shows unpublished renders too: their thumbnail comes from st
 
 Each row's options menu depends on the render's state:
 
-| State | Options |
-|---|---|
-| Unpublished | Edit · Publish · Delete |
-| Published or scheduled | Edit · Delete |
-| Scheduled for deletion | Edit · Restore · Delete now |
-| Deletion time passed, waiting for the cron | Edit · Delete now |
+| State                                      | Options                     |
+| ------------------------------------------ | --------------------------- |
+| Unpublished                                | Edit · Publish · Delete     |
+| Published or scheduled                     | Edit · Delete               |
+| Scheduled for deletion                     | Edit · Restore · Delete now |
+| Deletion time passed, waiting for the cron | Edit · Delete now           |
 
 Publish from the list opens a date dialog (today publishes now, a later date schedules), using the same `POST /renders/{id}/publish` as the editor.
 

@@ -21,11 +21,11 @@ SMS is separate: the Phone Number plugin needs an application `send.otp` webhook
 
 ## Packages
 
-| Need | Package |
-| --- | --- |
-| Auth only | `@neon/auth` |
-| Already using the combined SDK | `@neon/neon-js/auth` re-export |
-| Pre-built UI | Better Auth UI: `@better-auth-ui/react` plus shadcn/ui components (`npx shadcn add @better-auth-ui/auth`) |
+| Need                           | Package                                                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Auth only                      | `@neon/auth`                                                                                              |
+| Already using the combined SDK | `@neon/neon-js/auth` re-export                                                                            |
+| Pre-built UI                   | Better Auth UI: `@better-auth-ui/react` plus shadcn/ui components (`npx shadcn add @better-auth-ui/auth`) |
 
 Keep an existing `SupabaseAuthAdapter()` caller on that API (`signInWithPassword`, `signInWithOAuth`). Do not mix those methods into default Better Auth examples. Password hashes do not migrate from Supabase; `updateUser()` cannot change email or password; email verification needs app UI. Guide: https://neon.com/docs/auth/migrate/from-supabase.md
 
@@ -33,12 +33,12 @@ The Managed client is Better Auth methods through Neon's wrapper. It is not inte
 
 ## Environment
 
-| Variable | Purpose |
-| --- | --- |
-| `NEON_AUTH_BASE_URL` | Branch Managed Auth URL (includes path). Next server; injected into Functions. |
+| Variable                  | Purpose                                                                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `NEON_AUTH_BASE_URL`      | Branch Managed Auth URL (includes path). Next server; injected into Functions.                                              |
 | `NEON_AUTH_COOKIE_SECRET` | Next app secret for cached session cookies. Generate with `openssl rand -base64 32` (32+ characters). Not injected by Neon. |
-| `VITE_NEON_AUTH_URL` | Public Auth URL for Vite / TanStack browser code. Assign the actual branch URL; env pull does not create this alias. |
-| `NEON_AUTH_JWKS_URL` | Injected Functions JWKS. Verify tokens in `neon-functions`, not here. |
+| `VITE_NEON_AUTH_URL`      | Public Auth URL for Vite / TanStack browser code. Assign the actual branch URL; env pull does not create this alias.        |
+| `NEON_AUTH_JWKS_URL`      | Injected Functions JWKS. Verify tokens in `neon-functions`, not here.                                                       |
 
 `neon env pull` / `neon deploy` write Managed `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL` when Auth is declared. The cookie secret and `VITE_*` name are application config.
 
@@ -47,18 +47,18 @@ The Managed client is Better Auth methods through Neon's wrapper. It is not inte
 `createNeonAuth` from `@neon/auth/next/server`. Optional Next peer on current `@neon/auth` is `>=16.0.0`; check the installed package before changing an existing app's router file.
 
 ```typescript
-import { createNeonAuth } from "@neon/auth/next/server";
+import { createNeonAuth } from '@neon/auth/next/server';
 
 export const auth = createNeonAuth({
-  baseUrl: process.env.NEON_AUTH_BASE_URL!,
-  cookies: { secret: process.env.NEON_AUTH_COOKIE_SECRET! },
+    baseUrl: process.env.NEON_AUTH_BASE_URL!,
+    cookies: { secret: process.env.NEON_AUTH_COOKIE_SECRET! },
 });
 ```
 
 `app/api/auth/[...path]/route.ts`:
 
 ```typescript
-import { auth } from "@/lib/auth/server";
+import { auth } from '@/lib/auth/server';
 
 export const { GET, POST, PUT, DELETE, PATCH } = auth.handler();
 ```
@@ -68,7 +68,7 @@ Those five methods are what the installed SDK returns. Existing apps that export
 Browser client takes **no arguments** and talks to that same-origin proxy:
 
 ```typescript
-import { createAuthClient } from "@neon/auth/next";
+import { createAuthClient } from '@neon/auth/next';
 
 export const authClient = createAuthClient();
 ```
@@ -78,15 +78,15 @@ export const authClient = createAuthClient();
 Protect routes with `auth.middleware()` from `proxy.ts` on Next 16. Earlier Next apps may still use `middleware.ts`; match the installed SDK. Use the catch-all matcher and list only the app's own public pages in `publicRoutes`:
 
 ```typescript
-import { auth } from "@/lib/auth/server";
+import { auth } from '@/lib/auth/server';
 
 export default auth.middleware({
-  loginUrl: "/auth/sign-in",
-  publicRoutes: ["/"],
+    loginUrl: '/auth/sign-in',
+    publicRoutes: ['/'],
 });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+    matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
 ```
 
@@ -99,7 +99,7 @@ Before reading protected data or performing a mutation, check the session inside
 ```typescript
 const { data: session } = await auth.getSession();
 if (!session?.user) {
-  return Response.json({ error: "Unauthorized" }, { status: 401 });
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
 }
 ```
 
@@ -123,11 +123,11 @@ JWT: `const { data, error } = await auth.token();` then `data.token`. Do not cal
 ## React / Vite
 
 ```typescript
-import { createAuthClient } from "@neon/auth";
-import { BetterAuthReactAdapter } from "@neon/auth/react/adapters";
+import { createAuthClient } from '@neon/auth';
+import { BetterAuthReactAdapter } from '@neon/auth/react/adapters';
 
 export const authClient = createAuthClient(import.meta.env.VITE_NEON_AUTH_URL, {
-  adapter: BetterAuthReactAdapter(),
+    adapter: BetterAuthReactAdapter(),
 });
 ```
 
@@ -210,7 +210,7 @@ Leave an existing app on `@neondatabase/auth-ui` alone rather than migrating it 
 Only when the app already uses PostgREST or a Supabase database client:
 
 ```typescript
-import { defineConfig } from "@neon/config/v1";
+import { defineConfig } from '@neon/config/v1';
 
 export default defineConfig({ auth: true, dataApi: true });
 ```
@@ -218,13 +218,13 @@ export default defineConfig({ auth: true, dataApi: true });
 Existing external IdP:
 
 ```typescript
-import { defineConfig } from "@neon/config/v1";
+import { defineConfig } from '@neon/config/v1';
 
 export default defineConfig({
-  dataApi: {
-    authProvider: "external",
-    jwksUrl: "https://your-idp/.well-known/jwks.json",
-  },
+    dataApi: {
+        authProvider: 'external',
+        jwksUrl: 'https://your-idp/.well-known/jwks.json',
+    },
 });
 ```
 

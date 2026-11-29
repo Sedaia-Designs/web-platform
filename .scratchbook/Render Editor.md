@@ -29,65 +29,65 @@ The new editor will need some additional information to properly facilitate it's
 ### Changes
 
 - publish_date
-  - Change: Made non-nullable
-  - Reason: A Null value will show that the render is not published yet, and as such will not be displayed to end users on the website.
+    - Change: Made non-nullable
+    - Reason: A Null value will show that the render is not published yet, and as such will not be displayed to end users on the website.
 - base_path
-  - Change: Made nullable; it stays empty until the render is published and its files move from R2 staging to `/<year>/renders/<slug>/`
-  - Reason: An unpublished render's files live in staging under its `id`, so it has no CDN folder yet. The year format and `project_renders_path_year` constraint are kept, and pass while either value is empty.
-  - Change: No longer the primary key; kept unique instead
-  - Reason: A primary key cannot be empty, and `base_path` is empty until the render is published; `id` identifies the render from upload onwards.
+    - Change: Made nullable; it stays empty until the render is published and its files move from R2 staging to `/<year>/renders/<slug>/`
+    - Reason: An unpublished render's files live in staging under its `id`, so it has no CDN folder yet. The year format and `project_renders_path_year` constraint are kept, and pass while either value is empty.
+    - Change: No longer the primary key; kept unique instead
+    - Reason: A primary key cannot be empty, and `base_path` is empty until the render is published; `id` identifies the render from upload onwards.
 - project_renders_path_slug
-  - Change: Simplified to check that `base_path` ends with `/<slug>/`
-  - Reason: The format constraints already guarantee a slash-free slug and a trailing slash, so the segment-splitting expression is unnecessary.
+    - Change: Simplified to check that `base_path` ends with `/<slug>/`
+    - Reason: The format constraints already guarantee a slash-free slug and a trailing slash, so the segment-splitting expression is unnecessary.
 - project_renders_base_path_format
-  - Change: Uses the stricter `/<year>/renders/<slug>/` pattern from `021_catalog_admin.sql`
-  - Reason: Every render folder follows that layout.
+    - Change: Uses the stricter `/<year>/renders/<slug>/` pattern from `021_catalog_admin.sql`
+    - Reason: Every render folder follows that layout.
 - original_image
-  - Change: Limited to `.avif`, `.png`, `.jpg`, `.jpeg` and `.webp` files
-  - Reason: The previous format check accepted any extension.
+    - Change: Limited to `.avif`, `.png`, `.jpg`, `.jpeg` and `.webp` files
+    - Reason: The previous format check accepted any extension.
 - tags
-  - Change: Changed from `JSONB` to `TEXT[]`, defaulting to an empty list; tags must be lowercase and cannot be null
-  - Reason: A plain text list is simpler to filter and check than JSON, and nothing downstream lowercases tags, so `Blender` and `blender` would otherwise be separate tags.
+    - Change: Changed from `JSONB` to `TEXT[]`, defaulting to an empty list; tags must be lowercase and cannot be null
+    - Reason: A plain text list is simpler to filter and check than JSON, and nothing downstream lowercases tags, so `Blender` and `blender` would otherwise be separate tags.
 - project_renders_published_path
-  - Change: Added; a render with a publish date must have a base path
-  - Reason: A published render must point at its CDN folder.
+    - Change: Added; a render with a publish date must have a base path
+    - Reason: A published render must point at its CDN folder.
 - project_renders_publish_order_idx
-  - Change: Restored, limited to published renders that are not hidden
-  - Reason: The website only lists public renders, ordered by publish date.
+    - Change: Restored, limited to published renders that are not hidden
+    - Reason: The website only lists public renders, ordered by publish date.
 
 ### Column Removals
 
 - content_hash
-  - Reason: A render folder holds several files, and renders are not runnable software, so a single integrity hash adds data without a use.
-  - Note: Slug collisions within a year were resolved with a hash prefix; append a short prefix of the render's `id` instead.
-  - Follow-up: Remove `contentHash` from the `/v1` renders API (the `render_catalog` view below already drops it).
+    - Reason: A render folder holds several files, and renders are not runnable software, so a single integrity hash adds data without a use.
+    - Note: Slug collisions within a year were resolved with a hash prefix; append a short prefix of the render's `id` instead.
+    - Follow-up: Remove `contentHash` from the `/v1` renders API (the `render_catalog` view below already drops it).
 
 ### Column Additions
 
 - hidden
-  - Type: Boolean
-  - Reason: Hide renders from the public
+    - Type: Boolean
+    - Reason: Hide renders from the public
 - mature
-  - Type: Boolean
-  - Reason: Blur and obscure the image unless deliberately clicked
+    - Type: Boolean
+    - Reason: Blur and obscure the image unless deliberately clicked
 - id
-  - Type: UUID
-  - Reason: A stable primary key for each render, usable as the unique project identifier while the render is in R2 staging
+    - Type: UUID
+    - Reason: A stable primary key for each render, usable as the unique project identifier while the render is in R2 staging
 - image_width, image_height
-  - Type: Integer
-  - Reason: Let the gallery and image modal reserve the image's space before it loads, so the layout does not shift
+    - Type: Integer
+    - Reason: Let the gallery and image modal reserve the image's space before it loads, so the layout does not shift
 - image_alt
-  - Type: Text, nullable
-  - Reason: Describe the image for screen readers; the display name is a title, not a description. Existing renders have none, so the view falls back to the display name.
+    - Type: Text, nullable
+    - Reason: Describe the image for screen readers; the display name is a title, not a description. Existing renders have none, so the view falls back to the display name.
 - updated_at
-  - Type: Timestamp with time zone
-  - Reason: Show when a render was last edited, and serve as the row version for the admin panel's optimistic locking. Already added by `021_catalog_admin.sql` and kept current by its `set_updated_at()` trigger.
+    - Type: Timestamp with time zone
+    - Reason: Show when a render was last edited, and serve as the row version for the admin panel's optimistic locking. Already added by `021_catalog_admin.sql` and kept current by its `set_updated_at()` trigger.
 
 ### Public Catalog View
 
 - render_catalog
-  - Change: Only lists renders whose publish date has arrived and that are not hidden, and returns the new columns
-  - Reason: A future publish date schedules a render, so "has a publish date" is not enough to show it. The partial index cannot use `CURRENT_DATE`, so the view filters on it.
+    - Change: Only lists renders whose publish date has arrived and that are not hidden, and returns the new columns
+    - Reason: A future publish date schedules a render, so "has a publish date" is not enough to show it. The partial index cannot use `CURRENT_DATE`, so the view filters on it.
 
 ### New Schema
 
@@ -167,12 +167,12 @@ A short Python script reads the current render catalog and writes a SQL seed fil
 
 - Input: the current catalog from `/v1/creations/renders`, so the script needs no database credentials.
 - For each render:
-  - Copy `slug`, `display_name`, `publish_date`, `base_path`, `original_image`, `description` and `upload_timestamp` unchanged.
-  - Generate an explicit `id` (UUID v4), so the seed file is reproducible and can be re-run with `ON CONFLICT (id) DO NOTHING`.
-  - Convert `tags` from a JSON array to a lowercase `TEXT[]`, and report any render whose tags changed.
-  - Read `image_width` and `image_height` from the original image on the CDN (Pillow, which reads AVIF, PNG, JPEG and WebP).
-  - Set `hidden` and `mature` to `FALSE` and leave `image_alt` empty, to be filled in later through the editor.
-  - Drop `content_hash`.
+    - Copy `slug`, `display_name`, `publish_date`, `base_path`, `original_image`, `description` and `upload_timestamp` unchanged.
+    - Generate an explicit `id` (UUID v4), so the seed file is reproducible and can be re-run with `ON CONFLICT (id) DO NOTHING`.
+    - Convert `tags` from a JSON array to a lowercase `TEXT[]`, and report any render whose tags changed.
+    - Read `image_width` and `image_height` from the original image on the CDN (Pillow, which reads AVIF, PNG, JPEG and WebP).
+    - Set `hidden` and `mature` to `FALSE` and leave `image_alt` empty, to be filled in later through the editor.
+    - Drop `content_hash`.
 - Check each row against the new constraints (slug, path and filename formats, path year and slug) and list any failures instead of writing rows that the database would reject.
 - Output: one SQL file with every `INSERT` in a single transaction.
 

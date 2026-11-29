@@ -1,23 +1,23 @@
 ---
 name: neon-functions
 description: >-
-  Long-running, serverless Node.js HTTP functions deployed onto your Neon
-  branch, with DATABASE_URL injected automatically and compute that runs next
-  to your data. Use when a user wants to host an API, an AI agent with long
-  streaming responses, a WebSocket or server-sent-events (SSE) server, a
-  webhook handler, a Discord bot, an MCP server, or any request/response
-  workload that risks timing out on short, lambda-style serverless functions —
-  and wants it to branch with their database. Also use for Function Triggers:
-  a cron or an object-storage event that POSTs to a function. Triggers include
-  "serverless function", "deploy an API", "long-running function",
-  "streaming agent", "SSE server", "WebSocket server", "webhook handler",
-  "MCP server", "cron", "scheduled function", "object storage trigger",
-  "on upload", "function that won't time out", "function logs",
-  "Neon Functions", "Neon Compute", "DDoS protection", "rate limiting", and
-  "production hardening". For live UIs over database rows, use neon-realtime.
+    Long-running, serverless Node.js HTTP functions deployed onto your Neon
+    branch, with DATABASE_URL injected automatically and compute that runs next
+    to your data. Use when a user wants to host an API, an AI agent with long
+    streaming responses, a WebSocket or server-sent-events (SSE) server, a
+    webhook handler, a Discord bot, an MCP server, or any request/response
+    workload that risks timing out on short, lambda-style serverless functions —
+    and wants it to branch with their database. Also use for Function Triggers:
+    a cron or an object-storage event that POSTs to a function. Triggers include
+    "serverless function", "deploy an API", "long-running function",
+    "streaming agent", "SSE server", "WebSocket server", "webhook handler",
+    "MCP server", "cron", "scheduled function", "object storage trigger",
+    "on upload", "function that won't time out", "function logs",
+    "Neon Functions", "Neon Compute", "DDoS protection", "rate limiting", and
+    "production hardening". For live UIs over database rows, use neon-realtime.
 metadata:
-  parent: neon
-  source: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-functions
+    parent: neon
+    source: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-functions
 ---
 
 **FIRST**: Use the parent `neon` skill for a Neon overview, getting started with Neon, Neon development best practices, and more.
@@ -86,16 +86,16 @@ Functions are declared in `neon.ts` (see the `neon` skill for the branch-first w
 
 ```typescript
 // neon.ts
-import { defineConfig } from "@neon/config/v1";
+import { defineConfig } from '@neon/config/v1';
 
 export default defineConfig({
-  functions: {
-    todos: {
-      // slug: ^[a-z0-9]{1,20}$ — lowercase letters/digits, no hyphens
-      name: "todo api", // display label only
-      source: "src/index.ts", // entry file, relative to neon.ts
+    functions: {
+        todos: {
+            // slug: ^[a-z0-9]{1,20}$ — lowercase letters/digits, no hyphens
+            name: 'todo api', // display label only
+            source: 'src/index.ts', // entry file, relative to neon.ts
+        },
     },
-  },
 });
 ```
 
@@ -105,13 +105,13 @@ A minimal function — a Hono app that queries the branch's Postgres via the inj
 
 ```typescript
 // src/index.ts
-import { Hono } from "hono";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
-import { parseEnv } from "@neon/env";
-import { attachDatabasePool } from "@neon/functions";
-import config from "../neon";
-import { todos } from "./db/schema";
+import { Hono } from 'hono';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+import { parseEnv } from '@neon/env';
+import { attachDatabasePool } from '@neon/functions';
+import config from '../neon';
+import { todos } from './db/schema';
 
 const env = parseEnv(config);
 const pool = new Pool({ connectionString: env.postgres.databaseUrl, max: 5 });
@@ -119,13 +119,13 @@ attachDatabasePool(pool);
 const db = drizzle(pool);
 
 const app = new Hono();
-app.get("/", (c) => c.text("Neon + Hono + Drizzle"));
-app.post("/todos", async (c) => {
-  const { text } = await c.req.json<{ text: string }>();
-  const [row] = await db.insert(todos).values({ text }).returning();
-  return c.json(row, 201);
+app.get('/', (c) => c.text('Neon + Hono + Drizzle'));
+app.post('/todos', async (c) => {
+    const { text } = await c.req.json<{ text: string }>();
+    const [row] = await db.insert(todos).values({ text }).returning();
+    return c.json(row, 201);
 });
-app.get("/todos", async (c) => c.json(await db.select().from(todos)));
+app.get('/todos', async (c) => c.json(await db.select().from(todos)));
 
 export default app;
 ```
@@ -135,7 +135,7 @@ Create the `pg` pool at module scope (reused across requests on the same isolate
 `parseEnv(config)` requires _every_ variable the config implies. A function that only talks to Postgres over the pooled URL can scope it to just that key — `parseEnv` then validates and returns only what you asked for (the keys autocomplete from your `neon.ts`):
 
 ```typescript
-const { postgres } = parseEnv(config, ["DATABASE_URL"]); // not the unpooled URL, auth, etc.
+const { postgres } = parseEnv(config, ['DATABASE_URL']); // not the unpooled URL, auth, etc.
 const pool = new Pool({ connectionString: postgres.databaseUrl, max: 5 });
 attachDatabasePool(pool);
 ```
@@ -179,10 +179,10 @@ Per-branch deploy tuning (e.g. `runtime`) lives in the `branch` closure, keyed b
 
 ```typescript
 export default defineConfig({
-  functions: { todos: { name: "todo api", source: "src/index.ts" } },
-  branch: (branch) => ({
-    functions: { todos: { runtime: "nodejs24" } },
-  }),
+    functions: { todos: { name: 'todo api', source: 'src/index.ts' } },
+    branch: (branch) => ({
+        functions: { todos: { runtime: 'nodejs24' } },
+    }),
 });
 ```
 
@@ -221,11 +221,11 @@ functions: {
 }
 ```
 
-| `required` | Unset deploying the default branch | Unset deploying another branch | Unset in `neon dev` | `parseEnv(config, slug).function` |
-| --- | --- | --- | --- | --- |
-| `true` | fails before any change | fails before any change | fails before any function starts | `string` |
-| `"default-branch"` | fails before any change | removed from the deployment | runs without it | `string \| undefined` |
-| `false` | removed from the deployment | removed from the deployment | runs without it | `string \| undefined` |
+| `required`         | Unset deploying the default branch | Unset deploying another branch | Unset in `neon dev`              | `parseEnv(config, slug).function` |
+| ------------------ | ---------------------------------- | ------------------------------ | -------------------------------- | --------------------------------- |
+| `true`             | fails before any change            | fails before any change        | fails before any function starts | `string`                          |
+| `"default-branch"` | fails before any change            | removed from the deployment    | runs without it                  | `string \| undefined`             |
+| `false`            | removed from the deployment        | removed from the deployment    | runs without it                  | `string \| undefined`             |
 
 An undefined or empty value counts as unset; put a fallback in `value` (`process.env.X ?? "1"`). `"default-branch"` is the branch Neon marks as default, not a branch name. Add `onUndefined: "skip"` to a `required: false` or `"default-branch"` variable to keep its deployed value instead of removing it, for a value set with `neon functions deploy --env`. Keys `neon.ts` does not declare are left alone.
 
@@ -244,9 +244,9 @@ A function answers at `https://<NEON_BRANCH_ID>-<slug><NEON_FUNCTION_HOST_SUFFIX
 **From code** (another function, a script, or an app after `neon env pull`): call `functionBaseUrl(slug)` from `@neon/env` (2.0.0 or later). It returns the base URL with no trailing slash:
 
 ```typescript
-import { functionBaseUrl } from "@neon/env";
+import { functionBaseUrl } from '@neon/env';
 
-const res = await fetch(`${functionBaseUrl("todos")}/api/todos`);
+const res = await fetch(`${functionBaseUrl('todos')}/api/todos`);
 ```
 
 | Where the code runs                        | `functionBaseUrl("todos")` returns                  |
@@ -274,9 +274,9 @@ When the branch has Postgres, Neon **injects the connection strings at runtime**
 Create the connection pool **once at module scope** and reuse it across requests — don't open a connection per request:
 
 ```typescript
-import { attachDatabasePool } from "@neon/functions";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { attachDatabasePool } from '@neon/functions';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool);
@@ -315,10 +315,10 @@ Browser ──▶ your app backend ──▶ Neon Function                      
 ```
 
 - Get a **short-lived bearer token** from the identity the app already uses. Do not switch Clerk, Better Auth, Auth.js, Supabase Auth, or Managed Auth in order to call a Function.
-  - Managed Auth, default client (`createAuthClient` / Next wrapper): `authClient.token()`, then `data.token`. Verify with injected `NEON_AUTH_JWKS_URL` and issuer `new URL(process.env.NEON_AUTH_BASE_URL!).origin`.
-  - Managed Auth with `SupabaseAuthAdapter()`: that client has no `.token()`. Use `getSession()`, then `data.session.access_token`. Same JWKS/issuer as above.
-  - Existing Better Auth / Auth.js / other signer that already publishes JWKS: use that JWKS URL, issuer, and audience. Inspect the installed contract; cookie or database sessions are not a JWKS.
-  - Cookie/database sessions only: mint a short token on the existing app backend (that call is fast and stays within host limits), then the browser calls the Function **directly** with `Authorization: Bearer`. The Function stream must not go through the app host.
+    - Managed Auth, default client (`createAuthClient` / Next wrapper): `authClient.token()`, then `data.token`. Verify with injected `NEON_AUTH_JWKS_URL` and issuer `new URL(process.env.NEON_AUTH_BASE_URL!).origin`.
+    - Managed Auth with `SupabaseAuthAdapter()`: that client has no `.token()`. Use `getSession()`, then `data.session.access_token`. Same JWKS/issuer as above.
+    - Existing Better Auth / Auth.js / other signer that already publishes JWKS: use that JWKS URL, issuer, and audience. Inspect the installed contract; cookie or database sessions are not a JWKS.
+    - Cookie/database sessions only: mint a short token on the existing app backend (that call is fast and stays within host limits), then the browser calls the Function **directly** with `Authorization: Bearer`. The Function stream must not go through the app host.
 - Hand the token to the client, e.g. with the Vercel AI SDK: `new DefaultChatTransport({ api: NEON_FUNCTION_URL, fetch })` where `fetch` attaches `Authorization: Bearer <token>`. Your app server is never in the path of the long stream.
 - Add **CORS** so the browser can reach it (handle `OPTIONS`, set `Access-Control-Allow-Origin`/`-Headers`).
 
@@ -327,42 +327,44 @@ Browser ──▶ your app backend ──▶ Neon Function                      
 
 ```typescript
 // src/index.ts — verify the caller before doing any work
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!));
 const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
 
 export default {
-  async fetch(request: Request) {
-    if (request.method === "OPTIONS")
-      return new Response(null, { status: 204, headers: cors(request) });
+    async fetch(request: Request) {
+        if (request.method === 'OPTIONS')
+            return new Response(null, { status: 204, headers: cors(request) });
 
-    const auth = request.headers.get("authorization");
-    if (!auth?.toLowerCase().startsWith("bearer ")) {
-      return new Response("Unauthorized", {
-        status: 401,
-        headers: cors(request),
-      });
-    }
-    let userId: string;
-    try {
-      const { payload } = await jwtVerify(auth.slice(7), jwks, { issuer });
-      if (!payload.sub) {
-        return new Response("Unauthorized", {
-          status: 401,
-          headers: cors(request),
-        });
-      }
-      userId = payload.sub;
-    } catch {
-      return new Response("Unauthorized", {
-        status: 401,
-        headers: cors(request),
-      });
-    }
-    // Authorize resource access by userId, then run the agent scoped to that user.
-    // ... return result.toUIMessageStreamResponse({ headers: cors(request) })
-  },
+        const auth = request.headers.get('authorization');
+        if (!auth?.toLowerCase().startsWith('bearer ')) {
+            return new Response('Unauthorized', {
+                status: 401,
+                headers: cors(request),
+            });
+        }
+        let userId: string;
+        try {
+            const { payload } = await jwtVerify(auth.slice(7), jwks, {
+                issuer,
+            });
+            if (!payload.sub) {
+                return new Response('Unauthorized', {
+                    status: 401,
+                    headers: cors(request),
+                });
+            }
+            userId = payload.sub;
+        } catch {
+            return new Response('Unauthorized', {
+                status: 401,
+                headers: cors(request),
+            });
+        }
+        // Authorize resource access by userId, then run the agent scoped to that user.
+        // ... return result.toUIMessageStreamResponse({ headers: cors(request) })
+    },
 };
 ```
 
@@ -379,18 +381,20 @@ A WebSocket server is the canonical Functions workload: a long-running handler h
 **Upgrade from inside `fetch`.** Call `upgradeWebSocket(request)` from [`@neon/functions`](https://www.npmjs.com/package/@neon/functions) and return the response it gives you. Hono apps use the same primitive via `@neon/functions/hono` (see [Hono](#hono) below). There is one entrypoint and no WebSocket dependency to install:
 
 ```typescript
-import { upgradeWebSocket } from "@neon/functions";
+import { upgradeWebSocket } from '@neon/functions';
 
 export default {
-  async fetch(req: Request): Promise<Response> {
-    if (req.headers.get("upgrade")?.toLowerCase() !== "websocket") {
-      return new Response("expected a websocket upgrade", { status: 426 });
-    }
+    async fetch(req: Request): Promise<Response> {
+        if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
+            return new Response('expected a websocket upgrade', {
+                status: 426,
+            });
+        }
 
-    const { socket, response } = upgradeWebSocket(req);
-    socket.addEventListener("message", (event) => socket.send(event.data));
-    return response;
-  },
+        const { socket, response } = upgradeWebSocket(req);
+        socket.addEventListener('message', (event) => socket.send(event.data));
+        return response;
+    },
 };
 ```
 
@@ -406,29 +410,31 @@ Three rules that matter:
 
 ```typescript
 // src/index.ts
-import { upgradeWebSocket } from "@neon/functions";
+import { upgradeWebSocket } from '@neon/functions';
 
 const clients = new Set<WebSocket>();
 
 export default {
-  async fetch(request: Request): Promise<Response> {
-    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
-      return new Response("WebSocket endpoint — connect with ?token=<jwt>");
-    }
+    async fetch(request: Request): Promise<Response> {
+        if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
+            return new Response(
+                'WebSocket endpoint — connect with ?token=<jwt>',
+            );
+        }
 
-    const url = new URL(request.url);
-    const identity = await verifyToken(url.searchParams.get("token"));
-    if (!identity) return new Response("unauthorized", { status: 401 });
+        const url = new URL(request.url);
+        const identity = await verifyToken(url.searchParams.get('token'));
+        if (!identity) return new Response('unauthorized', { status: 401 });
 
-    const { socket, response } = upgradeWebSocket(request);
-    clients.add(socket);
-    socket.addEventListener("close", () => clients.delete(socket));
-    socket.addEventListener("message", (event) => {
-      if (typeof event.data !== "string") return;
-      persist(identity.id, event.data); // fan out to every isolate — see below
-    });
-    return response;
-  },
+        const { socket, response } = upgradeWebSocket(request);
+        clients.add(socket);
+        socket.addEventListener('close', () => clients.delete(socket));
+        socket.addEventListener('message', (event) => {
+            if (typeof event.data !== 'string') return;
+            persist(identity.id, event.data); // fan out to every isolate — see below
+        });
+        return response;
+    },
 };
 ```
 
@@ -438,34 +444,34 @@ export default {
 
 ```typescript
 // src/index.ts
-import { Hono } from "hono";
-import { upgradeWebSocket } from "@neon/functions/hono";
+import { Hono } from 'hono';
+import { upgradeWebSocket } from '@neon/functions/hono';
 
 const clients = new Set<WebSocket>();
 
 const app = new Hono<{ Variables: { userId: string } }>();
 
-app.use("/ws", async (c, next) => {
-  const identity = await verifyToken(c.req.query("token"));
-  if (!identity) return c.text("Unauthorized", 401);
-  c.set("userId", identity.id);
-  await next();
+app.use('/ws', async (c, next) => {
+    const identity = await verifyToken(c.req.query('token'));
+    if (!identity) return c.text('Unauthorized', 401);
+    c.set('userId', identity.id);
+    await next();
 });
 
 app.get(
-  "/ws",
-  upgradeWebSocket((c) => ({
-    onOpen(_event, ws) {
-      clients.add(ws.raw);
-      ws.send("welcome");
-    },
-    onClose(_event, ws) {
-      clients.delete(ws.raw);
-    },
-    onMessage(event, ws) {
-      ws.send(`echo: ${event.data}`);
-    },
-  })),
+    '/ws',
+    upgradeWebSocket((c) => ({
+        onOpen(_event, ws) {
+            clients.add(ws.raw);
+            ws.send('welcome');
+        },
+        onClose(_event, ws) {
+            clients.delete(ws.raw);
+        },
+        onMessage(event, ws) {
+            ws.send(`echo: ${event.data}`);
+        },
+    })),
 );
 
 export default app;
@@ -485,9 +491,9 @@ The standard `WebSocket` interface has no `ping()`, so send an application-level
 const HEARTBEAT_MS = 25_000; // comfortably under proxy idle timeouts
 
 const beat = setInterval(() => {
-  for (const socket of clients) {
-    if (socket.readyState === socket.OPEN) socket.send('{"type":"ping"}');
-  }
+    for (const socket of clients) {
+        if (socket.readyState === socket.OPEN) socket.send('{"type":"ping"}');
+    }
 }, HEARTBEAT_MS);
 beat.unref?.();
 ```
@@ -505,38 +511,37 @@ Module state doesn't survive eviction anyway, so **Postgres is the shared source
 **1. Poll Postgres — the default, and it keeps Scale to Zero.** Each isolate re-reads the shared state (or rows past a cursor) on a short interval and pushes changes to its own clients. One query per isolate per tick (not per client), and none when the isolate has no clients — so an idle compute still suspends.
 
 ```typescript
-let lastId = "0"; // bigint id, so a string
+let lastId = '0'; // bigint id, so a string
 let polling = false;
 
 async function poll() {
-  if (polling || clients.size === 0) return; // guard overlap; no clients → no query → compute can scale to zero
-  polling = true;
-  try {
-    const { rows } = await pool.query(
-      "SELECT id, payload FROM events WHERE id > $1 ORDER BY id",
-      [lastId],
-    );
-    for (const { id, payload } of rows) {
-      lastId = id;
-      for (const socket of clients) {
-        if (socket.readyState === socket.OPEN) socket.send(payload);
-      }
+    if (polling || clients.size === 0) return; // guard overlap; no clients → no query → compute can scale to zero
+    polling = true;
+    try {
+        const { rows } = await pool.query(
+            'SELECT id, payload FROM events WHERE id > $1 ORDER BY id',
+            [lastId],
+        );
+        for (const { id, payload } of rows) {
+            lastId = id;
+            for (const socket of clients) {
+                if (socket.readyState === socket.OPEN) socket.send(payload);
+            }
+        }
+    } catch (err) {
+        console.error('[poll]', err);
+    } finally {
+        polling = false;
     }
-  } catch (err) {
-    console.error("[poll]", err);
-  } finally {
-    polling = false;
-  }
 }
 
 // Seed from the latest id so a fresh isolate sends only new rows, not the whole table, then poll.
-pool
-  .query("SELECT coalesce(max(id), 0)::text AS id FROM events")
-  .then((seed) => {
-    lastId = seed.rows[0].id;
-  })
-  .catch((err) => console.error("[seed]", err))
-  .finally(() => setInterval(poll, 1000).unref?.());
+pool.query('SELECT coalesce(max(id), 0)::text AS id FROM events')
+    .then((seed) => {
+        lastId = seed.rows[0].id;
+    })
+    .catch((err) => console.error('[seed]', err))
+    .finally(() => setInterval(poll, 1000).unref?.());
 ```
 
 - **Latency:** up to the interval (~1s).
@@ -547,37 +552,37 @@ pool
 **2. `LISTEN`/`NOTIFY` — lowest latency, but requires disabling Scale to Zero.** Each isolate `LISTEN`s on a channel over a dedicated **unpooled** connection; broadcasting is `NOTIFY`, so every isolate (including the sender's) re-pushes to its sockets. Near-instant — but the listener holds an idle connection that **does not count as active**, so [Scale to Zero](https://neon.com/docs/introduction/scale-to-zero) suspends the compute and drops it, silently killing the feed. Only use it on an **always-on** compute (Scale to Zero disabled — a paid-plan setting: `neon postgres computes update <compute-id> --suspend-timeout -1`).
 
 ```typescript
-import { attachDatabasePool } from "@neon/functions";
-import { Pool, Client } from "pg";
+import { attachDatabasePool } from '@neon/functions';
+import { Pool, Client } from 'pg';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool);
-const CHANNEL = "chat_events";
+const CHANNEL = 'chat_events';
 
 // One dedicated DIRECT connection per isolate, just to receive events.
 // Use DATABASE_URL_UNPOOLED — LISTEN needs a real session, not a pooled one.
 // Don't call attachDatabasePool here: it would silence the idle drop that killed the feed.
 // The error listener keeps the process alive; reconnect the client on error in production (omitted here).
 const listener = new Client({
-  connectionString: process.env.DATABASE_URL_UNPOOLED,
+    connectionString: process.env.DATABASE_URL_UNPOOLED,
 });
-listener.on("error", (err) => {
-  console.error(err);
+listener.on('error', (err) => {
+    console.error(err);
 });
 listener.connect().then(() => listener.query(`LISTEN ${CHANNEL}`));
-listener.on("notification", (msg) => {
-  if (!msg.payload) return;
-  for (const socket of clients) {
-    if (socket.readyState === socket.OPEN) socket.send(msg.payload);
-  }
+listener.on('notification', (msg) => {
+    if (!msg.payload) return;
+    for (const socket of clients) {
+        if (socket.readyState === socket.OPEN) socket.send(msg.payload);
+    }
 });
 
 // Broadcast by NOTIFYing through the pool — every isolate's listener fires.
 function broadcast(event: unknown) {
-  return pool.query("SELECT pg_notify($1, $2)", [
-    CHANNEL,
-    JSON.stringify(event),
-  ]);
+    return pool.query('SELECT pg_notify($1, $2)', [
+        CHANNEL,
+        JSON.stringify(event),
+    ]);
 }
 ```
 
@@ -591,24 +596,24 @@ Idle functions are evicted (and isolates restart for operational reasons), so a 
 
 ```typescript
 let closed = false,
-  retry = 0,
-  timer: ReturnType<typeof setTimeout>;
+    retry = 0,
+    timer: ReturnType<typeof setTimeout>;
 
 async function connect() {
-  if (closed) return;
-  const token = await getToken(); // re-mint each attempt; short-lived
-  const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(token)}`);
-  ws.onopen = () => {
-    retry = 0; // reset backoff on success
-  };
-  ws.onmessage = (e) => {
-    /* apply the event */
-  };
-  ws.onclose = () => {
-    if (!closed)
-      timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
-  };
-  ws.onerror = () => ws.close(); // let onclose drive the retry
+    if (closed) return;
+    const token = await getToken(); // re-mint each attempt; short-lived
+    const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(token)}`);
+    ws.onopen = () => {
+        retry = 0; // reset backoff on success
+    };
+    ws.onmessage = (e) => {
+        /* apply the event */
+    };
+    ws.onclose = () => {
+        if (!closed)
+            timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 15000));
+    };
+    ws.onerror = () => ws.close(); // let onclose drive the retry
 }
 connect();
 ```
@@ -623,29 +628,29 @@ When you only need **server → client** streaming (live counters, notifications
 // src/index.ts — minimal SSE endpoint
 const encoder = new TextEncoder();
 export default {
-  fetch: () => {
-    let t: ReturnType<typeof setInterval>;
-    return new Response(
-      new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(encoder.encode("data: hello\n\n"));
-          t = setInterval(
-            () => controller.enqueue(encoder.encode(": ping\n\n")),
-            25_000,
-          );
-        },
-        cancel() {
-          clearInterval(t); // fires when the client disconnects
-        },
-      }),
-      {
-        headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache, no-transform",
-        },
-      },
-    );
-  },
+    fetch: () => {
+        let t: ReturnType<typeof setInterval>;
+        return new Response(
+            new ReadableStream<Uint8Array>({
+                start(controller) {
+                    controller.enqueue(encoder.encode('data: hello\n\n'));
+                    t = setInterval(
+                        () => controller.enqueue(encoder.encode(': ping\n\n')),
+                        25_000,
+                    );
+                },
+                cancel() {
+                    clearInterval(t); // fires when the client disconnects
+                },
+            }),
+            {
+                headers: {
+                    'Content-Type': 'text/event-stream',
+                    'Cache-Control': 'no-cache, no-transform',
+                },
+            },
+        );
+    },
 };
 ```
 
@@ -664,25 +669,25 @@ An [MCP](https://modelcontextprotocol.io) server is a natural Functions workload
 The simplest host is a Hono app using the official [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) and its `WebStandardStreamableHTTPServerTransport`. It maps directly to Hono's raw Web Standard request and, from SDK 1.30.0, sends SSE keep-alives every 15 seconds. Build a stateless server and transport per request, while keeping the database pool at module scope. A stateless server answers only POST, so return `405` with `Allow: POST` for GET and DELETE rather than holding an idle SSE stream open:
 
 ```typescript
-app.on(["GET", "DELETE"], "/mcp", (c) =>
-  c.json(
-    {
-      jsonrpc: "2.0",
-      error: { code: -32000, message: "Method not allowed." },
-      id: null,
-    },
-    405,
-    { Allow: "POST" },
-  ),
+app.on(['GET', 'DELETE'], '/mcp', (c) =>
+    c.json(
+        {
+            jsonrpc: '2.0',
+            error: { code: -32000, message: 'Method not allowed.' },
+            id: null,
+        },
+        405,
+        { Allow: 'POST' },
+    ),
 );
 
-app.post("/mcp", async (c) => {
-  const server = createServer();
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-  });
-  await server.connect(transport);
-  return transport.handleRequest(c.req.raw);
+app.post('/mcp', async (c) => {
+    const server = createServer();
+    const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+    });
+    await server.connect(transport);
+    return transport.handleRequest(c.req.raw);
 });
 ```
 
