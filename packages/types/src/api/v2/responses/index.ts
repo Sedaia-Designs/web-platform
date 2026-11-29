@@ -1,4 +1,5 @@
 export type { ElevateResponse } from './auth.js';
+export type { RenderCatalogEntry } from './creations.js';
 export type { ErrorResponse } from './error.js';
 export type { HealthResponse } from './health.js';
 export type {

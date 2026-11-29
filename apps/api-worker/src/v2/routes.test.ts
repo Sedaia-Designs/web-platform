@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
+import { creationRender, fakeCatalogs, testEnv } from '~/test/fixtures';
 
 const env = {} as Env;
 
@@ -109,5 +110,77 @@ describe('/v2/admin', () => {
         expect(res.headers.get('Access-Control-Allow-Headers')).toContain(
             'Content-Type',
         );
+    });
+});
+
+describe('/v2/creations', () => {
+    const rendersOf =
+        (...entries: ReturnType<typeof creationRender>[]) =>
+        (path: string, init: RequestInit = {}) =>
+            createApp({
+                catalogs: () =>
+                    fakeCatalogs({
+                        creationRenders: { renders: async () => entries },
+                    }),
+            }).request(path, init, testEnv);
+
+    it('returns the published render catalog with public cache headers', async () => {
+        const entry = creationRender('sakura', '2020-05-01');
+        const res = await rendersOf(entry)('/v2/creations/renders');
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual([entry]);
+        expect(res.headers.get('Cache-Control')).toBe('public, max-age=60');
+        expect(res.headers.get('CDN-Cache-Control')).not.toBeNull();
+    });
+
+    it('allows the public Sedaia origins without credentials', async () => {
+        const res = await rendersOf()('/v2/creations/renders', {
+            headers: { Origin: 'https://sakura-sedaia.com' },
+        });
+        expect(res.headers.get('Access-Control-Allow-Origin')).toBe(
+            'https://sakura-sedaia.com',
+        );
+        expect(res.headers.get('Access-Control-Allow-Credentials')).toBeNull();
+    });
+
+    it('limits the latest renders and sorts them by publish date', async () => {
+        const get = rendersOf(
+            creationRender('old', '2020-01-01'),
+            creationRender('new', '2024-01-01'),
+            creationRender('middle', '2022-01-01'),
+        );
+
+        const res = await get('/v2/creations/renders/latest/2');
+        expect(res.status).toBe(200);
+        const slugs = ((await res.json()) as { slug: string }[]).map(
+            ({ slug }) => slug,
+        );
+        expect(slugs).toEqual(['new', 'middle']);
+
+        expect(await (await get('/v2/creations/renders/latest/0')).text()).toBe(
+            '[]',
+        );
+    });
+
+    it.each(['-1', 'nope', '1.5', '99999999999'])(
+        'answers 400 to latest/%s without caching it',
+        async (n) => {
+            const res = await rendersOf()(`/v2/creations/renders/latest/${n}`);
+            expect(res.status).toBe(400);
+            expect(await res.json()).toEqual({
+                code: 'invalid_request',
+                message: 'n must be a nonnegative integer',
+            });
+            expect(res.headers.get('Cache-Control')).toBeNull();
+        },
+    );
+
+    it('is left out of the public OpenAPI document', async () => {
+        const res = await rendersOf()('/v1/openapi.json');
+        const doc = (await res.json()) as { paths: Record<string, unknown> };
+        expect(
+            Object.keys(doc.paths).filter((path) => path.startsWith('/v2')),
+        ).toEqual([]);
     });
 });

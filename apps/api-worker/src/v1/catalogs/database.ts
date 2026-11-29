@@ -7,6 +7,7 @@ import {
     RenderCatalogEntrySchema,
     SacrCatalogSchema,
 } from '~/v1/schemas';
+import { RenderCatalogEntrySchema as CreationRenderCatalogEntrySchema } from '~/v2/creations/schemas';
 import { type Catalogs, downloadUrl } from './types.ts';
 
 /**
@@ -55,13 +56,22 @@ export function databaseCatalogs(c: Context<AppEnv>): Catalogs {
             renders: () =>
                 readView(c, 'render_catalog', RenderCatalogEntrySchema.array()),
         },
+        creationRenders: {
+            renders: () =>
+                readView(
+                    c,
+                    'creation_render_catalog',
+                    CreationRenderCatalogEntrySchema.array(),
+                ),
+        },
     };
 }
 
 type CatalogView =
     | 'sacr_download_catalog'
     | 'blender_development_download_catalog'
-    | 'render_catalog';
+    | 'render_catalog'
+    | 'creation_render_catalog';
 
 /** Reads the JSON `data` column of a catalog view's first row and parses it with `schema`. */
 async function readView<T extends z.ZodType>(

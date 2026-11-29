@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { publicCacheHeaders } from '~/lib/cache-headers';
-import { InvalidRequestException } from '~/lib/errors';
 import { ApiTags } from '~/lib/openapi';
+import { newestFirst, parseRenderCount } from '~/lib/render-catalog';
 import { errorResponse, jsonResponse } from '~/lib/responses';
 import { createRouter } from '~/lib/router';
 import { RenderCatalogEntrySchema } from '~/v1/schemas';
@@ -57,22 +57,8 @@ creations
             },
         }),
         async (c) => {
-            const raw = c.req.valid('param').n;
-            // Accepts what Kotlin's toIntOrNull() did: an optional sign, then digits within Int range.
-            const n = /^[+-]?[0-9]+$/.test(raw) ? Number(raw) : NaN;
-            if (!Number.isSafeInteger(n) || n < 0 || n > 2_147_483_647) {
-                throw new InvalidRequestException(
-                    'n must be a nonnegative integer',
-                );
-            }
-            const sorted = (await c.var.catalogs.renders.renders()).toSorted(
-                (a, b) =>
-                    a.publishDate < b.publishDate
-                        ? 1
-                        : a.publishDate > b.publishDate
-                          ? -1
-                          : 0,
-            );
+            const n = parseRenderCount(c.req.valid('param').n);
+            const sorted = newestFirst(await c.var.catalogs.renders.renders());
             return c.json(sorted.slice(0, n), 200);
         },
     );

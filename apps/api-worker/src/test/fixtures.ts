@@ -9,6 +9,8 @@ import {
     RenderCatalogEntrySchema,
     SacrCatalogSchema,
 } from '~/v1/schemas';
+import type { RenderCatalogEntry as CreationRenderCatalogEntry } from '@sedaia/types/api/v2/responses';
+import { RenderCatalogEntrySchema as CreationRenderCatalogEntrySchema } from '~/v2/creations/schemas';
 
 /** Test-only: the bindings `app.request()` needs, without a real Hyperdrive. */
 export const testEnv = {
@@ -33,6 +35,7 @@ export function fakeCatalogs(overrides: Partial<Catalogs> = {}): Catalogs {
             downloadUrl: (path) => downloadUrl(path),
         },
         renders: { renders: unused },
+        creationRenders: { renders: unused },
         ...overrides,
     };
 }
@@ -125,5 +128,29 @@ export function render(slug: string, publishDate: string): RenderCatalogEntry {
         tags: ['render'],
         uploadTimestamp: `${publishDate}T00:00:00+00:00`,
         contentHash: '0'.repeat(64),
+    });
+}
+
+/** A published `creation_render_catalog` entry, as `/v2/creations` serves it. */
+export function creationRender(
+    slug: string,
+    publishDate: string,
+): CreationRenderCatalogEntry {
+    const basePath = `/${publishDate.slice(0, 4)}/renders/${slug}/`;
+    return CreationRenderCatalogEntrySchema.parse({
+        id: '00000000-0000-4000-8000-000000000000',
+        slug,
+        displayName: slug[0]!.toUpperCase() + slug.slice(1),
+        publishDate,
+        basePath,
+        originalImage: `${slug}.avif`,
+        imagePath: `${basePath}${slug}.avif`,
+        imageWidth: 3840,
+        imageHeight: 2160,
+        imageAlt: slug[0]!.toUpperCase() + slug.slice(1),
+        description: '',
+        tags: ['render'],
+        mature: false,
+        uploadTimestamp: `${publishDate}T00:00:00+00:00`,
     });
 }

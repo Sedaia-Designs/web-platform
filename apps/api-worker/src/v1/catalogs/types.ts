@@ -4,6 +4,7 @@ import type {
     RenderCatalogEntry,
     SacrCatalog,
 } from '@sedaia/types/api/v1/responses';
+import type { RenderCatalogEntry as CreationRenderCatalogEntry } from '@sedaia/types/api/v2/responses';
 
 /** The published download path and checksum for one SACR build. */
 export interface SacrArtifact {
@@ -31,11 +32,22 @@ export interface RenderCatalogSource {
     renders(): Promise<RenderCatalogEntry[]>;
 }
 
-/** The catalog sources behind /v1. Tests pass fakes through `createApp({ catalogs })`. */
+export interface CreationRenderCatalogSource {
+    /** Every published render, in the order of the `creation_render_catalog` view. */
+    renders(): Promise<CreationRenderCatalogEntry[]>;
+}
+
+/**
+ * The public catalog sources behind /v1 and /v2/creations. Tests pass fakes through
+ * `createApp({ catalogs })`.
+ */
 export interface Catalogs {
     sacr: SacrCatalogSource;
     blenderDevelopment: BlenderDevelopmentCatalogSource;
+    /** The legacy `project_renders` catalog, for `/v1/creations`. */
     renders: RenderCatalogSource;
+    /** The `creation_renders` catalog, for `/v2/creations`. */
+    creationRenders: CreationRenderCatalogSource;
 }
 
 export const DEFAULT_ASSETS_ORIGIN = 'https://assets.sedaia-designs.org';
