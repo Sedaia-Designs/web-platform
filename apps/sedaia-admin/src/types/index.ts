@@ -6,3 +6,4 @@ export type {
     NavSection,
 } from './navigation';
 export type { ToolRecord } from './tool-history';
+export type { PickedImage, RenderFields } from './renders';
