@@ -72,10 +72,10 @@ These come from `src/v2/admin/renders/` and the editor, and aren't covered above
 
 ### Publishing
 
-- **A failed copy leaves files on the CDN.** `POST /renders/{id}/publish` copies the staged files one by one before it updates the row. If a copy throws partway (an R2 error, or the object vanishing), the copies already made stay under `creations/<year>/renders/<slug>/` with no row pointing at them, and the route answers an unaudited 500. Retrying with the same year overwrites them. Retrying with a date in another year leaves the first folder orphaned on the public CDN for good, because nothing cleans up folders that no row points at.
-- **A staging cleanup failure after a successful publish looks like a failed publish.** Once `publishRender` succeeds, `bucket.delete(keys)` runs before the audit and the response. If it throws, the render is published but the editor gets a 500 and no `render.publish` audit is written. The leftover staged files are only removed if the render is deleted later.
+- ~~A failed copy leaves files on the CDN.~~ Resolved 2026-11-28. If a copy fails partway, `POST /renders/{id}/publish` removes the copies already made (the failing one included), audits `r2_error` with the folder and message, and answers 502. If that removal fails too, it's only logged, and the files stay orphaned under `creations/<year>/renders/<slug>/`.
+- ~~A staging cleanup failure after a successful publish looks like a failed publish.~~ Resolved 2026-11-28. Once the row is saved, a failed staging delete is logged and the publish answers 200, audited as a success with `stagingLeft: true`. The leftover staged files are removed when the render is deleted.
 - **An upload can race a publish.** `stageUpload` checks `basePath` from a read made before its `put`. An upload that lands after publish has listed and deleted the staging folder leaves a stray file in staging for a published render. It's unlikely with one admin, but the panel is built for several.
-- **Publish errors outside the known checks aren't audited.** That includes R2 failures in `copyObject` and in `stageUpload`'s `put`. Only the refusals the route expects record a `failure`.
+- **Publish errors outside the known checks aren't audited.** R2 failures in `copyObject` are now (`r2_error`), but `stageUpload`'s `put` and database errors still aren't. Only the refusals the route expects record a `failure`.
 
 ### Trusting the browser
 
@@ -97,7 +97,7 @@ Resolved 2026-11-28. Each upload's format and pixel size are now read from its o
 
 ### Untested paths
 
-- **Missing tests.** `renders.test.ts` covers the publish conflict and rollback, but not a copy that fails partway or a staging delete that fails after the row is saved.
+- ~~Missing tests.~~ `renders.test.ts` now covers a copy that fails partway, a removal of the copies that fails as well, and a staging delete that fails after the row is saved.
 - **Unverified environments.** Variant generation hasn't been tried in the real editor, Safari or Firefox (section 1).
 
 ## Before this version is complete
@@ -109,7 +109,7 @@ Blocking:
 1. Apply `016_admin_panel.sql`, deploy the admin panel and Worker for the first time, and run create → upload → publish and delete → restore → delete now in the real panel (sections 1–2).
 2. Confirm `ASSETS_BUCKET` is the bucket behind `assets.sedaia-designs.org` (section 6).
 3. ~~Build the public `/v2/creations/renders` route~~ Done (section 5). The sites move to it after the admin panel is published, not as part of this version. Decided: `project_renders` isn't synced. Renders published before the cutover wait for `/v2`, with a one-off manual row for any that can't wait, and `/v1/creations/renders` is retired after the cutover.
-4. Make a failed publish clean up its partial copies, and stop a staging-delete failure from turning a successful publish into a 500 (section 7, Publishing).
+4. ~~Make a failed publish clean up its partial copies, and stop a staging-delete failure from turning a successful publish into a 500~~ Done (section 7, Publishing).
 5. Give renders without variants a way forward: either the edit page can regenerate the variants, or the cron treats them as abandoned (sections 3 and 7). The edit page can now re-pick the image, which remakes them; the cron still skips these renders.
 6. Purge the public catalog cache on publish, edit, hide and delete (section 7, Caching).
 
