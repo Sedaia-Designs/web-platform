@@ -15,6 +15,11 @@ export interface AppEnv {
          * `.env`; set it in `.env` locally and with `wrangler secret put` in production.
          */
         COOKIE_SECRET?: string;
+        /**
+         * `true` in local dev's `.env` to serve `/creations/*` from the simulated R2 bucket,
+         * falling back to the CDN (see `lib/local-assets.ts`). Never set in production.
+         */
+        LOCAL_ASSETS?: string;
     };
     Variables: {
         /** This request's database connection, opened on first use by `useDatabase`. */

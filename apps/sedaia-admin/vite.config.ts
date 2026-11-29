@@ -28,8 +28,11 @@ export default defineConfig({
                 target: 'http://localhost:8080',
                 changeOrigin: true,
             },
+            // The local Worker serves these from its simulated R2 bucket, so renders published
+            // in dev show up, and fetches anything it doesn't have from the CDN. Needs
+            // LOCAL_ASSETS=true in apps/api-worker/.env (see src/lib/local-assets.ts).
             '/creations/': {
-                target: 'https://assets.sedaia-designs.org',
+                target: 'http://localhost:8080',
                 changeOrigin: true,
             },
         },

@@ -4,6 +4,7 @@ import type { AppEnv } from './env.ts';
 import { publicCors } from './lib/cors.ts';
 import { closeDatabase } from './lib/database';
 import { errorHandler, notFoundHandler } from './lib/error-handler.ts';
+import { localAssets } from './lib/local-assets.ts';
 import { registerOpenApiDocument } from './lib/openapi.ts';
 import { createRouter } from './lib/router.ts';
 import { databaseCatalogs } from './v1/catalogs/database.ts';
@@ -30,6 +31,7 @@ export function createApp({ catalogs = databaseCatalogs }: AppOptions = {}) {
 
     app.route('/v1', v1);
     app.route('/v2', v2);
+    app.route('/creations', localAssets);
 
     registerOpenApiDocument(app);
 
