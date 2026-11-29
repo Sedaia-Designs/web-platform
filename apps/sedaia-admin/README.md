@@ -56,62 +56,84 @@ The client for these routes is in `src/api`, built on `@sedaia/api`. Response ty
 
 ## Project layout
 
-| Path                | Holds                                                                                         |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| `src/App.tsx`       | The router and the root `<Loading>` boundary; imports `app.scss` once                         |
-| `src/Document.tsx`  | The HTML document shell (replaces `index.html`)                                               |
-| `src/router.ts`     | The route tree, with each route's `preload` and `info`, and its typed `paths`                 |
-| `src/layouts/`      | Route layouts. `Protected.tsx` is the signed-in layout every `/dashboard` page renders inside |
-| `src/pages/`        | Route pages. `pages/dashboard/` holds the panel's pages; the rest are outside the panel       |
-| `src/components/`   | Layout parts: the navigation shelf and the breadcrumb bar                                     |
-| `src/api/`          | Calls to the API: sign-in, session, logout, step-up                                           |
-| `src/session/`      | Session state, idle and absolute timeouts, and the cross-tab channel                          |
-| `src/step-up/`      | Confirmation before destructive actions: password, or security key elevation                  |
-| `src/tool-history/` | The per-user recent tools list shown in the navigation shelf                                  |
-| `src/types/`        | Types private to this app                                                                     |
-| `src/styles/`       | Sass partials, see [Styles](#styles)                                                          |
+Below `src/`, every folder is named after an **area**, what its code is about (`session`, `renders`, `dashboard`, …), and an area uses the same name in `components/`, `lib/` and `styles/`.
 
-Import from `src` through the `~` alias (`~/api`, `~/session/context`), and leave the `.ts` extension off relative imports.
+| Path               | Holds                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`      | The router and the root `<Loading>` boundary; imports `app.scss` once                                                                    |
+| `src/Document.tsx` | The HTML document shell (replaces `index.html`)                                                                                          |
+| `src/router.ts`    | The route tree, with each route's `preload` and `info`, and its typed `paths`                                                            |
+| `src/api/`         | Typed calls to the API: sign-in, session, logout, step-up and renders, with their request and response shapes and error mapping          |
+| `src/layouts/`     | Route layouts. `Dashboard.tsx` is the signed-in layout every `/dashboard` page renders inside                                            |
+| `src/pages/`       | Every route. `public/` is reachable without a session; `private/` is behind the dashboard layout's session check                         |
+| `src/components/`  | Components, in a folder named after the page or layout they belong to. `shared/` holds those used by more than one area                  |
+| `src/lib/`         | Helpers and primitives (`createX` functions) taken out of pages and components. Area folders hold one area's; the root holds shared ones |
+| `src/types/`       | Types shared between a route, its components and its helpers. Types shared with other apps are in `@sedaia/types`                        |
+| `src/styles/`      | Sass partials, in the same area folders as `components/`. See [Styles](#styles)                                                          |
+
+The areas:
+
+| Area            | `components/`                                                                      | `lib/`                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `dashboard/`    | The page ribbon, navigation shelf and breadcrumbs                                  | The navigation entries and breadcrumb trail                                                                       |
+| `session/`      | The idle and absolute timeout warnings                                             | Session state, timeouts, activity tracking and the cross-tab channel                                              |
+| `step-up/`      | The password and security key confirmation dialogs                                 | Confirmation before destructive actions, and retrying the refused call                                            |
+| `tool-history/` |                                                                                    | The per-user recent tools list shown in the navigation shelf                                                      |
+| `login/`        | The sign-in steps: password, password reset, passkey, and the notice               |                                                                                                                   |
+| `renders/`      | `list/` (rows, menu, dialogs, filters) and `editor/` (preview, fieldsets, dialogs) | Filters, tags, publish dates, preview and thumbnail making (`variants/`), and the editor's primitives (`editor/`) |
+| `shared/`       | The progress bar                                                                   | (the `lib/` root) dialogs, dates, redirects, request errors, password limits                                      |
+
+Where code goes:
+
+- **Pages orchestrate.** A page reads top to bottom as data → state → handlers → layout. A concern whose state and handlers can't sit together moves into a `lib/` primitive; markup is extracted at natural sections (fieldsets, dialogs, forms, repeated blocks).
+- **Placement follows use.** Used by one component, it stays in that file; by several files in one area, it goes in that area's folder; by more than one area, in the `lib/` root or `components/shared/`.
+- **Naming.** Components are `PascalCase.tsx`; helpers and primitives are `kebab-case.ts`; folders are kebab-case. Specs sit beside their source as `<name>.spec.ts(x)`.
+- **Requests.** On-demand calls use `createRequest` from `@sedaia/api/solid`, with their error text from `requestError` in `~/lib/request`.
+
+Import from `src` through the `~` alias, and leave the `.ts` extension off relative imports. Each `lib/<area>/` folder has an `index.ts`, so imports read `~/lib/session`, not `~/lib/session/context`; specs import the file under test directly.
 
 ### Routes
 
 Every route is declared in `src/router.ts`, in one `createRouter` call. File names don't affect URLs; the tree does.
 
-| Path                 | Component                      | Notes                                                     |
-| -------------------- | ------------------------------ | --------------------------------------------------------- |
-| `/`                  | `pages/Index.tsx`              | Redirects to the dashboard, or to login without a session |
-| `/login`             | `pages/Login.tsx`              | Sign-in and account setup                                 |
-| `/dashboard`         | `layouts/Protected.tsx`        | Signed-in layout; checks the session in `preload`         |
-| `/dashboard/`        | `pages/dashboard/Home.tsx`     |                                                           |
-| `/dashboard/renders` | `pages/dashboard/Renders.tsx`  |                                                           |
-| `/dashboard/*404`    | `pages/dashboard/NotFound.tsx` | The panel's 404, see [Not-found pages](#not-found-pages)  |
-| `*404`               | `pages/NotFound.tsx`           | The generic 404                                           |
+| Path                          | Component                                | Notes                                                     |
+| ----------------------------- | ---------------------------------------- | --------------------------------------------------------- |
+| `/`                           | `pages/public/Index.tsx`                 | Redirects to the dashboard, or to login without a session |
+| `/login`                      | `pages/public/Login.tsx`                 | Sign-in and account setup                                 |
+| `/dashboard`                  | `layouts/Dashboard.tsx`                  | Signed-in layout; checks the session in `preload`         |
+| `/dashboard/`                 | `pages/private/Home.tsx`                 |                                                           |
+| `/dashboard/renders`          | `pages/private/renders/RenderList.tsx`   |                                                           |
+| `/dashboard/renders/edit/:id` | `pages/private/renders/RenderEditor.tsx` | Edits a saved render                                      |
+| `/dashboard/renders/create`   | `pages/private/renders/RenderEditor.tsx` | The same editor, for a new render                         |
+| `/dashboard/*404`             | `pages/private/NotFound.tsx`             | The panel's 404, see [Not-found pages](#not-found-pages)  |
+| `*404`                        | `pages/public/NotFound.tsx`              | The generic 404                                           |
 
 To add a page:
 
-1. Write the component in `src/pages/` (under `pages/dashboard/` for a panel page), as a default export. It receives `RouteSectionProps` from `@solidjs/router`.
+1. Write the component in `src/pages/` (under `pages/private/` for a panel page, `pages/public/` otherwise), as a default export. Put its components in `src/components/<area>/`. It receives `RouteSectionProps` from `@solidjs/router`.
 2. Add a route for it in `src/router.ts`, with `component: lazy(() => import('./pages/...'))` so its code loads only when it's needed. Panel pages go in the `/dashboard` route's `children`.
 3. Put the route's `preload` and `info` on the route in `src/router.ts`, not in the page module. Importing from a page module would load it eagerly. Set `info.breadcrumb` to give the page a crumb in the ribbon's address bar.
-4. Link to it through `paths` (`paths.dashboard.renders()`), which is typed from the tree, and add it to `NavShelf` if it belongs in the navigation.
+4. Link to it through `paths` (`paths.dashboard.renders()`), which is typed from the tree; never hard-code a `/dashboard/...` string. Add it to `sections` in `src/lib/dashboard/navigation.ts` if it belongs in the navigation shelf.
 
 Use `defineRoute` from `@solidjs/router` for a route with params, so `params` is typed inside its `component` and `preload`.
 
-Every page that needs a signed-in user goes under `/dashboard`. The `Protected` route's `preload` calls `requireUser`, which redirects to `/login?redirect=<path>` without a session, before the page loads.
+Every page that needs a signed-in user goes under `/dashboard`. The `Dashboard` layout route's `preload` calls `requireUser`, which redirects to `/login?redirect=<path>` without a session, before the page loads.
 
 ## Sessions
 
-- The protected layout provides the session (`SessionContext`) and the recent tools (`ToolHistoryContext`) to every page under it.
+- The dashboard layout provides the session (`SessionContext`) and the recent tools (`ToolHistoryContext`) to every page under it.
 - `SessionTimeout` warns before the idle or absolute deadline and sends the user to login when the session ends. Open tabs share new deadlines through a `BroadcastChannel`, so one tab doesn't warn about a session another is still using.
 - Signing out in one tab signs out the others, and clears the recent tools for that user.
 - Calls made after sign-in go through `guardSession`, so a 401 from the server ends the session here too.
-- Destructive actions ask the user to confirm first (`src/step-up`): their password for minor ones, a security key (passkey) step-up for root-level ones. The ribbon shows how long an elevation lasts.
+- Destructive actions ask the user to confirm first (`src/lib/step-up`, with its dialogs in `src/components/step-up`): their password for minor ones, a security key (passkey) step-up for root-level ones. The ribbon shows how long an elevation lasts.
 - The recent tools list is stored in `localStorage` under `sedaia-admin:tool-history:<username>`.
 
 ## Styles
 
-`src/app.scss` is the only stylesheet. It loads `@sedaia/ui`'s shared styles and each partial in `src/styles/`; every partial scopes its rules with its own selectors, since all of them apply on every page.
+`src/app.scss` is the only stylesheet. It loads each area folder in `src/styles/` once (`shared`, `login`, `dashboard`, `renders`, `session`), and `styles/shared` loads `@sedaia/ui`'s shared styles. Every partial scopes its rules with its own selectors, since all of them apply on every page.
 
-- Colour tokens for the panel live in the `:root` block of `src/styles/_dashboard.scss`.
+- Each area folder's entry is its `_index.scss`, which `@use`s the area's partials. Never put a partial named after an area beside its folder (`styles/_renders.scss` next to `styles/renders/`): Vite resolves `styles/renders` to the folder's `_index.scss`, so that partial's styles would be dropped.
+- Colour tokens for the panel live in the `:root` block of `src/styles/dashboard/_index.scss`.
 - Transition timing and reduced-motion handling come from `@sedaia/ui`'s global styles. Don't set durations per component.
 - Fonts are stored locally; images load from the CDN. Don't load assets from any other domain (the CSP blocks them in production anyway).
 
@@ -154,16 +176,16 @@ After the password step, the panel shows the step the API returns:
 
 The panel has two 404 pages on purpose. Which one a visitor sees depends on where the path is, not on whether they are signed in:
 
-| Path               | Page                               | Signed in                                    | Signed out     |
-| ------------------ | ---------------------------------- | -------------------------------------------- | -------------- |
-| Under `/dashboard` | `src/pages/dashboard/NotFound.tsx` | 404 inside the panel layout, with navigation | Login redirect |
-| Anywhere else      | `src/pages/NotFound.tsx`           | Generic 404                                  | Generic 404    |
+| Path               | Page                             | Signed in                                    | Signed out     |
+| ------------------ | -------------------------------- | -------------------------------------------- | -------------- |
+| Under `/dashboard` | `src/pages/private/NotFound.tsx` | 404 inside the panel layout, with navigation | Login redirect |
+| Anywhere else      | `src/pages/public/NotFound.tsx`  | Generic 404                                  | Generic 404    |
 
 ### Why signed-out visitors never see the panel's 404
 
 If a signed-out visitor got a 404 for a missing page under `/dashboard` but a login redirect for a real one, comparing the two responses would show which pages exist. Anyone could probe for them without an account.
 
-Instead, the protected layout checks the session before any page under it loads, the 404 included. So a signed-out visitor gets the same login redirect for every path under `/dashboard`, real or not, and learns nothing about which ones exist. Only a signed-in user, who can already see the panel, gets the 404 with navigation.
+Instead, the dashboard layout checks the session before any page under it loads, the 404 included. So a signed-out visitor gets the same login redirect for every path under `/dashboard`, real or not, and learns nothing about which ones exist. Only a signed-in user, who can already see the panel, gets the 404 with navigation.
 
 The repository is public, so the routes can be read from the source anyway. The concealment still matters: it keeps a live deployment from confirming what it serves, which version it runs, or whether a page exists there at all. Expose as little as possible.
 

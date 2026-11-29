@@ -2,9 +2,13 @@
 // a single time. Each partial keeps to its own layout through its selectors (main#login,
 // div.navbar, …): every rule here applies on every page.
 //
-// Each area is a folder whose entry is its _index.scss. Vite resolves a bare 'styles/<area>' to
-// that folder's _index.scss even when a same-named partial sits beside the folder, so never add
-// one: its styles would be dropped.
+// styles/ uses the same area folders as components/ (shared, login, dashboard, renders,
+// session), and each area is loaded here once. Shared styles come first, then layouts, pages and
+// components, so later areas win the cascade.
+//
+// Each area is a folder whose entry is its _index.scss, which @uses the area's partials. Vite
+// resolves a bare 'styles/<area>' to that folder's _index.scss even when a same-named partial
+// sits beside the folder, so never add one: its styles would be dropped.
 @use 'styles/shared';
 
 // Layouts
