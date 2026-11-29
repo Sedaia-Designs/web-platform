@@ -4,14 +4,27 @@ import {
     useNavigate,
     type RouteSectionProps,
 } from '@solidjs/router';
-import type { RenderResponse } from '@sedaia/types/api/v2/responses';
-import { createMemo, createSignal, onSettled, Show } from 'solid-js';
+import type {
+    RenderFile,
+    RenderResponse,
+} from '@sedaia/types/api/v2/responses';
+import {
+    createMemo,
+    createSignal,
+    Errored,
+    For,
+    Loading,
+    onSettled,
+    Show,
+} from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
 import {
     changeRenderImage,
     createRender,
+    downloadRenderImage,
     getRender,
+    getRenderFiles,
     listRenders,
     listRenderTags,
     patchRender,
@@ -31,14 +44,16 @@ import {
     type Progress,
     type VariantJob,
 } from '~/images/make-variants';
-import { VARIANT_NAMES } from '~/images/variants';
+import { VARIANT_NAMES, type VariantName } from '~/images/variants';
 import { toggleDialog } from '~/dialog';
 
 /**
  * The render editor. /edit/:id edits that render; /create, which has no id, starts a new one with
  * the same layout. Until a render is published, its one image can be picked or dropped onto the
  * preview, changed, or reset. Picking it starts making its preview and thumbnail in the browser;
- * saving uploads all three, replacing what an earlier image left in staging.
+ * saving uploads all three, replacing what an earlier image left in staging. Every render needs a
+ * preview and thumbnail, so a saved one, published or not, can have them made again from its saved
+ * image, and the editor says when either is missing.
  */
 export default function ModifyRender(props: RouteSectionProps) {
     return (
@@ -140,9 +155,19 @@ function RenderEditor(props: { render?: RenderResponse }) {
     const [variantsReady, setVariantsReady] = createSignal(false);
     // Sending the render's files, while a save does
     const [uploadProgress, setUploadProgress] = createSignal<Progress>();
+    // Making the saved image's preview and thumbnail again, then uploading them
+    let regenerateJob: VariantJob | undefined;
+    const [regenerateProgress, setRegenerateProgress] =
+        createSignal<Progress>();
+    const regenerate = createRequest(regenerateVariants);
+    const regenerateError = () => {
+        const cause = regenerate.error();
+        return cause === undefined ? undefined : errorMessage(cause);
+    };
     onSettled(() => () => {
         if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
         variantJob?.cancel();
+        regenerateJob?.cancel();
     });
 
     const navigate = useNavigate();
@@ -292,44 +317,19 @@ function RenderEditor(props: { render?: RenderResponse }) {
         if (picked === undefined || variants === undefined) return render;
 
         const id = render.id;
-        const uploads: {
-            label: string;
-            file: Blob;
-            send: (onProgress: UploadProgress) => Promise<void>;
-        }[] = [
-            {
-                label: 'Uploading the image',
-                file: picked.file,
-                send: (onProgress) =>
-                    uploadRenderImage(id, picked.file, onProgress),
-            },
-            ...VARIANT_NAMES.map((name) => ({
-                label: `Uploading the ${name}`,
-                file: variants[name],
-                send: (onProgress: UploadProgress) =>
-                    uploadRenderVariant(id, name, variants[name], onProgress),
-            })),
-        ];
-        // One bar for all three, filled by bytes sent
-        const total = uploads.reduce(
-            (sum, upload) => sum + upload.file.size,
-            0,
-        );
-        let sent = 0;
         try {
-            for (const upload of uploads) {
-                setUploadProgress({
-                    label: upload.label,
-                    fraction: sent / total,
-                });
-                await upload.send((bytes) =>
-                    setUploadProgress({
-                        label: upload.label,
-                        fraction: (sent + bytes) / total,
-                    }),
-                );
-                sent += upload.file.size;
-            }
+            await sendFiles(
+                [
+                    {
+                        label: 'Uploading the image',
+                        file: picked.file,
+                        send: (onProgress) =>
+                            uploadRenderImage(id, picked.file, onProgress),
+                    },
+                    ...variantUploads(id, variants),
+                ],
+                setUploadProgress,
+            );
         } catch (cause) {
             throw new Error(
                 `The render was saved, but its images didn't upload: ${errorMessage(cause)} Save again to retry the upload.`,
@@ -339,6 +339,42 @@ function RenderEditor(props: { render?: RenderResponse }) {
             setUploadProgress(undefined);
         }
         return render;
+    }
+
+    /**
+     * Makes the saved render's preview and thumbnail again from its saved image (staged, or on
+     * the CDN once published) and uploads them, replacing the ones it has or filling in missing
+     * ones. The file check is refreshed either way, since a failure can leave one uploaded.
+     */
+    async function regenerateVariants(render: RenderResponse): Promise<void> {
+        // Making them takes most of the time; uploading two small WebP files takes the rest
+        const making = 0.85;
+        try {
+            setRegenerateProgress({
+                label: 'Downloading the image',
+                fraction: 0,
+            });
+            const file = await downloadRenderImage(render);
+            const job = makeVariants(file, (progress) =>
+                setRegenerateProgress({
+                    label: progress.label,
+                    fraction: progress.fraction * making,
+                }),
+            );
+            regenerateJob = job;
+            const variants = await job.result;
+            regenerateJob = undefined;
+            await sendFiles(variantUploads(render.id, variants), (progress) =>
+                setRegenerateProgress({
+                    label: progress.label,
+                    fraction: making + progress.fraction * (1 - making),
+                }),
+            );
+        } finally {
+            regenerateJob = undefined;
+            setRegenerateProgress(undefined);
+            revalidate(getRenderFiles.keyFor(render.id));
+        }
     }
 
     /**
@@ -372,6 +408,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
 
         revalidate([
             getRender.keyFor(saved.id),
+            getRenderFiles.keyFor(saved.id),
             listRenders.key,
             listRenderTags.key,
         ]);
@@ -419,7 +456,12 @@ function RenderEditor(props: { render?: RenderResponse }) {
         if (!done) return;
 
         toggleDialog(publishDialog, false);
-        revalidate([getRender.keyFor(done.id), listRenders.key]);
+        // Its files moved to the CDN
+        revalidate([
+            getRender.keyFor(done.id),
+            getRenderFiles.keyFor(done.id),
+            listRenders.key,
+        ]);
     }
 
     return (
@@ -475,6 +517,17 @@ function RenderEditor(props: { render?: RenderResponse }) {
                             <dt>Last changed</dt>
                             <dd>{formatTime(render().updatedAt)}</dd>
                         </dl>
+                        <Errored
+                            fallback={(cause) => (
+                                <p class={'form-error'} role={'alert'}>
+                                    {errorMessage(cause())}
+                                </p>
+                            )}
+                        >
+                            <Loading fallback={<p>Checking the files…</p>}>
+                                <RenderFileDetails id={render().id} />
+                            </Loading>
+                        </Errored>
                         <button
                             type={'button'}
                             class={'button'}
@@ -624,6 +677,56 @@ function RenderEditor(props: { render?: RenderResponse }) {
                             </p>
                         )}
                     </Show>
+                </Show>
+
+                {/* A picked image makes its own preview and thumbnail, replacing these on save */}
+                <Show when={image() === undefined && props.render}>
+                    {(render) => (
+                        <>
+                            <Errored
+                                fallback={(cause) => (
+                                    <p class={'form-error'} role={'alert'}>
+                                        {errorMessage(cause())}
+                                    </p>
+                                )}
+                            >
+                                <Loading
+                                    fallback={
+                                        <p class={'variant-status'}>
+                                            Checking the preview and thumbnail…
+                                        </p>
+                                    }
+                                >
+                                    <VariantStatus
+                                        render={render()}
+                                        busy={
+                                            save.pending() ||
+                                            regenerate.pending()
+                                        }
+                                        onRegenerate={() =>
+                                            void regenerate.run(render())
+                                        }
+                                    />
+                                </Loading>
+                            </Errored>
+                            <Show when={regenerateProgress()}>
+                                {(progress) => (
+                                    <ProgressBar
+                                        id={'regenerate-progress'}
+                                        progress={progress()}
+                                        active={true}
+                                    />
+                                )}
+                            </Show>
+                            <Show when={regenerateError()}>
+                                {(message) => (
+                                    <p class={'form-error'} role={'alert'}>
+                                        {message()}
+                                    </p>
+                                )}
+                            </Show>
+                        </>
+                    )}
                 </Show>
 
                 <Show when={dragging()}>
@@ -961,6 +1064,186 @@ function ResetButton(props: { field: Editable; for: string; label: string }) {
             </button>
         </Show>
     );
+}
+
+/**
+ * Whether the saved render has its preview and thumbnail, with a button that makes both again
+ * from its saved image. It reads the render's files, so it waits under a `<Loading>` boundary.
+ *
+ * @param props.busy Whether a save or another regeneration is running, which disables the button.
+ */
+function VariantStatus(props: {
+    render: RenderResponse;
+    busy: boolean;
+    onRegenerate: () => void;
+}) {
+    const files = createMemo(() => getRenderFiles(props.render.id));
+    const missing = () =>
+        VARIANT_NAMES.filter((name) => files()[name].stored === null);
+    const imageMissing = () => files().image.stored === null;
+    const deleted = () => props.render.deleteAfter !== null;
+    const published = () => props.render.basePath !== null;
+
+    return (
+        <div class={'variant-status'}>
+            <Show
+                when={imageMissing()}
+                fallback={
+                    <Show when={missing().length > 0}>
+                        <p class={'variant-warning'} role={'status'}>
+                            {missingMessage(missing())}{' '}
+                            {published()
+                                ? 'The site shows them, so make them again.'
+                                : "It can't be published without them."}
+                        </p>
+                    </Show>
+                }
+            >
+                <p class={'variant-warning'} role={'status'}>
+                    This render has no saved image, so its preview and thumbnail
+                    can't be made.
+                    {published() ? '' : ' Choose one above, then save.'}
+                </p>
+            </Show>
+            <button
+                type={'button'}
+                class={'button regenerate'}
+                disabled={props.busy || imageMissing() || deleted()}
+                title={
+                    deleted()
+                        ? 'Restore the render before changing it'
+                        : published()
+                          ? 'Replaces the ones on the CDN; cached copies can show for a while'
+                          : 'Makes them from the saved image'
+                }
+                onClick={() => props.onRegenerate()}
+            >
+                <IconBundle name={'reset'} />
+                Regenerate Preview & Thumbnail
+            </button>
+        </div>
+    );
+}
+
+/** "This render has no preview." or "…no preview or thumbnail.", for the variants missing. */
+function missingMessage(missing: VariantName[]): string {
+    return `This render has no ${missing.join(' or ')}.`;
+}
+
+/**
+ * The hidden metadata's file section: where the render's image, preview and thumbnail are kept,
+ * and each one's pixel size, format, size and upload time, or that it's missing. It reads the
+ * render's files, so it waits under a `<Loading>` boundary.
+ */
+function RenderFileDetails(props: { id: string }) {
+    const files = createMemo(() => getRenderFiles(props.id));
+    const entries = (): [string, RenderFile][] => [
+        ['Image', files().image],
+        ['Preview', files().preview],
+        ['Thumbnail', files().thumbnail],
+    ];
+
+    return (
+        <section class={'render-files'} aria-labelledby={'render-files-title'}>
+            <h3 id={'render-files-title'}>
+                Files{' '}
+                <span class={'files-location'}>
+                    {files().location === 'cdn' ? 'On the CDN' : 'In staging'}
+                </span>
+            </h3>
+            <dl class={'render-details'}>
+                {/* Keyed by label, so a refetch updates each row in place */}
+                <For each={entries()} keyed={([label]) => label}>
+                    {(entry) => (
+                        <>
+                            <dt>{entry()[0]}</dt>
+                            <dd>
+                                <code>{entry()[1].key}</code>
+                                <br />
+                                <Show
+                                    when={entry()[1].stored}
+                                    fallback={
+                                        <span class={'file-missing'}>
+                                            Missing
+                                        </span>
+                                    }
+                                >
+                                    {(stored) => (
+                                        <span>{describeStored(stored())}</span>
+                                    )}
+                                </Show>
+                            </dd>
+                        </>
+                    )}
+                </For>
+            </dl>
+        </section>
+    );
+}
+
+/** A stored file's details on one line, e.g. "1920 × 1080 · WebP · 245 KB · Nov 28, 2026, 10:00 AM". */
+function describeStored(stored: NonNullable<RenderFile['stored']>): string {
+    const parts: string[] = [];
+    if (stored.width !== null && stored.height !== null) {
+        parts.push(`${stored.width} × ${stored.height}`);
+    }
+    if (stored.contentType !== null) {
+        parts.push(stored.contentType.replace(/^image\//, '').toUpperCase());
+    }
+    parts.push(formatBytes(stored.bytes), formatTime(stored.uploaded));
+    return parts.join(' · ');
+}
+
+/** A byte count in the largest unit that keeps it at least 1, e.g. "245 KB" or "12.4 MB". */
+function formatBytes(bytes: number): string {
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let value = bytes;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+    const digits = unit === 0 || value >= 100 ? 0 : 1;
+    return `${value.toFixed(digits)} ${units[unit]}`;
+}
+
+/** One file a save or regeneration uploads, with what the progress bar says while it goes. */
+interface FileUpload {
+    label: string;
+    file: Blob;
+    send: (onProgress: UploadProgress) => Promise<void>;
+}
+
+/** The preview and thumbnail's uploads, for {@link sendFiles}. */
+function variantUploads(
+    id: string,
+    variants: Record<VariantName, Blob>,
+): FileUpload[] {
+    return VARIANT_NAMES.map((name) => ({
+        label: `Uploading the ${name}`,
+        file: variants[name],
+        send: (onProgress) =>
+            uploadRenderVariant(id, name, variants[name], onProgress),
+    }));
+}
+
+/** Uploads files one after another, reporting them as one bar filled by bytes sent. */
+async function sendFiles(
+    uploads: FileUpload[],
+    onProgress: (progress: Progress) => void,
+): Promise<void> {
+    const total = uploads.reduce((sum, upload) => sum + upload.file.size, 0);
+    let sent = 0;
+    for (const upload of uploads) {
+        onProgress({ label: upload.label, fraction: sent / total });
+        await upload.send((bytes) =>
+            onProgress({
+                label: upload.label,
+                fraction: (sent + bytes) / total,
+            }),
+        );
+        sent += upload.file.size;
+    }
 }
 
 /** A picked image's type and size, as the API takes them. */

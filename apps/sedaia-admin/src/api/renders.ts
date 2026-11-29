@@ -2,6 +2,7 @@ import { query } from '@solidjs/router';
 import { ApiError, errorMessage, fetchJson, request } from '@sedaia/api';
 import type {
     ErrorResponse,
+    RenderFilesResponse,
     RenderResponse,
 } from '@sedaia/types/api/v2/responses';
 import type { VariantName } from '~/images/variants';
@@ -57,6 +58,52 @@ export const getRender = query(
         ),
     'getRender',
 );
+
+/**
+ * GET /v2/admin/renders/{id}/files — what storage holds of a render's image, preview and
+ * thumbnail: in staging while it's unpublished, or in its CDN folder once it's published. A
+ * missing file has `stored: null`. Cached per id; revalidate it after uploading any of them.
+ *
+ * @throws {ApiError} With status 404 when no render has that id.
+ */
+export const getRenderFiles = query(
+    (id: string): Promise<RenderFilesResponse> =>
+        guardSession(
+            fetchJson<RenderFilesResponse>(
+                adminRoute(`/renders/${encodeURIComponent(id)}/files`),
+                "Could not check the render's files",
+                { cache: 'no-store' },
+            ),
+        ),
+    'getRenderFiles',
+);
+
+/**
+ * Downloads a render's saved image, staged or on the CDN, as a `File` named after it, so its
+ * preview and thumbnail can be made again.
+ *
+ * @throws {Error} When it can't be downloaded, as for a render whose image was never uploaded.
+ */
+export async function downloadRenderImage(
+    render: RenderResponse,
+): Promise<File> {
+    let res: Response;
+    try {
+        res = await guardSession(
+            request(
+                renderImageUrl(render),
+                "Could not download the render's image",
+                {
+                    cache: 'no-store',
+                },
+            ),
+        );
+    } catch (error) {
+        throw withApiMessage(error);
+    }
+    const blob = await res.blob();
+    return new File([blob], render.originalImage, { type: blob.type });
+}
 
 /** The render editor's fields, sent with the `updatedAt` of the version it loaded. */
 export interface RenderEdit {
@@ -202,11 +249,13 @@ export async function uploadRenderImage(
 }
 
 /**
- * PUT /v2/admin/renders/{id}/image/{variant} — uploads an unpublished render's preview or
- * thumbnail, a WebP made in the browser, into staging beside its image. Publish needs both.
+ * PUT /v2/admin/renders/{id}/image/{variant} — uploads a render's preview or thumbnail, a WebP
+ * made in the browser, beside its image: into staging while it's unpublished, where Publish
+ * needs both, or over the one in its CDN folder once it's published.
  *
  * @throws {Error} With the API's own message when it refuses the file, as
- *     {@link uploadRenderImage} does. The `ApiError` is its `cause`.
+ *     {@link uploadRenderImage} does, though publishing doesn't stop it (409 only while the
+ *     render is scheduled for deletion). The `ApiError` is its `cause`.
  */
 export async function uploadRenderVariant(
     id: string,

@@ -141,6 +141,32 @@
     > .button {
         align-self: flex-end;
     }
+
+    // The image, preview and thumbnail, each with its key and details or "Missing"
+    .render-files {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+
+        h3 {
+            margin: 0;
+            font-size: 1rem;
+        }
+    }
+
+    .files-location {
+        margin-left: 0.4rem;
+        font-size: 0.75rem;
+        font-weight: normal;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-mauve-300);
+    }
+
+    .file-missing {
+        font-weight: bold;
+        color: var(--color-orange-300);
+    }
 }
 
 .render-details {
@@ -242,6 +268,39 @@
     .drop-hint {
         font-size: 0.8rem;
         color: var(--color-mauve-200);
+    }
+
+    // A saved render's preview and thumbnail: a warning when either is missing, and the button
+    // that makes both again
+    .variant-status {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0.75rem 0 0;
+        font-size: 0.85rem;
+        color: var(--color-mauve-200);
+    }
+
+    .variant-warning {
+        flex: 1 1 18rem;
+        margin: 0;
+        padding: 0.4rem 0.7rem;
+        border: 1px solid var(--color-orange-500);
+        border-radius: 0.5rem;
+        background-color: color-mix(
+            in oklch,
+            var(--color-orange-800) 45%,
+            transparent
+        );
+        color: var(--color-orange-100);
+    }
+
+    .button.regenerate {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-left: auto;
     }
 
     // Covers the preview while a file is dragged over it
