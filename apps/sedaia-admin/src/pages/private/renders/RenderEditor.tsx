@@ -28,7 +28,7 @@ import ProgressBar from '~/components/shared/ProgressBar';
 import DetailsFieldset from '~/components/renders/editor/DetailsFieldset';
 import ImagePreview from '~/components/renders/editor/ImagePreview';
 import PublishingFieldset from '~/components/renders/editor/PublishingFieldset';
-import PublishRenderDialog from '~/components/renders/editor/PublishRenderDialog';
+import PublishConfirmDialog from '~/components/renders/editor/PublishConfirmDialog.tsx';
 import RenderMetadataDialog from '~/components/renders/editor/RenderMetadataDialog';
 
 /**
@@ -294,7 +294,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
 
             <Show when={props.render}>
                 {(render) => (
-                    <PublishRenderDialog
+                    <PublishConfirmDialog
                         render={render()}
                         dialogRef={(el) => (publishDialog = el)}
                         scheduled={scheduled()}

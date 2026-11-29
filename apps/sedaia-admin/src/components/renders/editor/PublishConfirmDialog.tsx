@@ -1,7 +1,7 @@
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 
 /** The editor's publish confirmation, for the saved render, today or on the scheduled date. */
-export default function PublishRenderDialog(props: {
+export default function PublishConfirmDialog(props: {
     render: RenderResponse;
     /** Receives the dialog element, which the editor opens and closes. */
     dialogRef: (el: HTMLDialogElement) => void;

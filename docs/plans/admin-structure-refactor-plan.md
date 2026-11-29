@@ -35,8 +35,8 @@ src/
 │   ├── step-up/    StepUp
 │   ├── login/      PasswordStep  PasswordResetStep  PasskeyStep  LoginNotice
 │   ├── renders/
-│   │   ├── list/   RenderListItem  RenderActionsMenu  PublishRenderDialog  DeleteRenderDialog  FilterPane  HistoryGraph
-│   │   └── editor/ ImagePreview  DetailsFieldset  PublishingFieldset  PublishRenderDialog  VariantStatus  ResetButton  TagPicker  RenderMetadataDialog
+│   │   ├── list/   RenderListItem  RenderActionsMenu  QuickPublishDialog  DeleteRenderDialog  FilterPane  HistoryGraph
+│   │   └── editor/ ImagePreview  DetailsFieldset  PublishingFieldset  QuickPublishDialog  VariantStatus  ResetButton  TagPicker  RenderMetadataDialog
 │   └── shared/     ProgressBar
 ├── lib/
 │   ├── dialog.ts  dates.ts  redirect.ts  request.ts  password.ts
@@ -176,7 +176,7 @@ The page keeps the step state, the four `createRequest`s, `signedIn` and the red
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `components/renders/filter-pane.tsx`      | `FilterPane.tsx`                                                                                   |
 | `Renders.tsx`: `HistoryGraph`, `Polyline` | `HistoryGraph.tsx` (two components)                                                                |
-| `components/renders/render-list-item.tsx` | `RenderListItem.tsx`, `RenderActionsMenu.tsx`, `PublishRenderDialog.tsx`, `DeleteRenderDialog.tsx` |
+| `components/renders/render-list-item.tsx` | `RenderListItem.tsx`, `RenderActionsMenu.tsx`, `QuickPublishDialog.tsx`, `DeleteRenderDialog.tsx` |
 
 `RenderListItem` keeps the row markup and decides which menu options to show. Each dialog owns its form state and calls `onDone` so the row revalidates.
 
@@ -190,7 +190,7 @@ The page keeps the step state, the four `createRequest`s, `signedIn` and the red
 | `ImagePreview.tsx`         | The`<figure>`: preview, drop overlay, picker buttons, variant and regenerate progress. Owns the state only the preview uses: `savedImageMissing` (resets when the render's `uploadTimestamp` changes), `hasImage` and the file input ref. Takes the picker, the render and `imageEditable` as props |
 | `DetailsFieldset.tsx`      | Name, description, alt text, tags, mature and hidden                                                                                                                                                                                                                                                |
 | `PublishingFieldset.tsx`   | Schedule toggle, date, publish button and problem message                                                                                                                                                                                                                                           |
-| `PublishRenderDialog.tsx`  | The publish confirmation                                                                                                                                                                                                                                                                            |
+| `QuickPublishDialog.tsx`  | The publish confirmation                                                                                                                                                                                                                                                                            |
 | `VariantStatus.tsx`        | `VariantStatus` and `missingMessage`                                                                                                                                                                                                                                                                |
 | `ResetButton.tsx`          | `ResetButton`                                                                                                                                                                                                                                                                                       |
 | `TagPicker.tsx` (+spec)    | `components/renders/tag-picker.tsx`                                                                                                                                                                                                                                                                 |
@@ -249,7 +249,7 @@ Image picking, saving and regenerating each have state that only their own handl
 1. **Data:** the render, known tags.
 2. **State:** one line per concern: the editables, tags, schedule, `createImagePicker()`, `createRenderSave()`, `createRegenerate()`, `createRequest(publishRender)`.
 3. **Handlers:** `submitChanges`, `openPublish`, `confirmPublish`.
-4. **Layout:** `ImagePreview`, the form with `DetailsFieldset` and `PublishingFieldset`, the actions, `PublishRenderDialog`, `RenderMetadataDialog`.
+4. **Layout:** `ImagePreview`, the form with `DetailsFieldset` and `PublishingFieldset`, the actions, `QuickPublishDialog`, `RenderMetadataDialog`.
 
 **Props fallback:** `DetailsFieldset` and `PublishingFieldset` receive values, setters and handlers as props. If either needs more than about eight props, the editor state they share goes into an editor context in `lib/renders/editor/context.ts` instead of a long props interface.
 

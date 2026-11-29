@@ -16,7 +16,7 @@ import { paths } from '~/router';
 import RenderActionsMenu, {
     type MenuOption,
 } from '~/components/renders/list/RenderActionsMenu';
-import PublishRenderDialog from '~/components/renders/list/PublishRenderDialog';
+import QuickPublishDialog from '~/components/renders/list/QuickPublishDialog.tsx';
 import DeleteRenderDialog from '~/components/renders/list/DeleteRenderDialog';
 
 interface RenderListItemProps {
@@ -147,7 +147,7 @@ export default function RenderListItem(props: RenderListItemProps) {
                     bindOpen={(open) => (openDelete = open)}
                     onDone={refresh}
                 />
-                <PublishRenderDialog
+                <QuickPublishDialog
                     render={props.data}
                     bindOpen={(open) => (openPublish = open)}
                     onDone={refresh}

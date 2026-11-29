@@ -11,7 +11,7 @@ import { requestError } from '~/lib/request';
  * Publishes a render from the list: today, or on a later date chosen here, the way the
  * editor's does.
  */
-export default function PublishRenderDialog(props: {
+export default function QuickPublishDialog(props: {
     render: RenderResponse;
     /** Receives the function that opens the dialog, once, for the row's menu. */
     bindOpen: (open: () => void) => void;

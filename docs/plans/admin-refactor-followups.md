@@ -31,6 +31,8 @@ Nothing is broken today: `RenderList`'s `<For>` is keyed by item, and a revalida
 
 Rename `components/renders/list/PublishRenderDialog.tsx` to `QuickPublishDialog.tsx`, and `components/renders/editor/PublishRenderDialog.tsx` to `PublishConfirmDialog.tsx`. The names say what each one does: the list's dialog picks a date and publishes; the editor's confirms a schedule already set in the form. Update the imports, the README layout, and the plan's tables.
 
+**Partial Completion (2026-11-29 12:39)**: Refcator complete, documentation not updated
+
 ## 4. Keep the variant worker out of the render list
 
 `lib/renders/index.ts` re-exports all of `variants/`, so `VariantStatus` gets `VARIANT_NAMES` through the barrel. That puts `makeVariants` in the chunk the render list shares with the editor.
