@@ -8,7 +8,7 @@ npx nx run-many -t typecheck test lint build -p @sedaia/sedaia-admin
 
 Behaviour doesn't change, except in step 1, which makes a row follow its `data` prop.
 
-## 1. Read `props.data` in `RenderListItem` - Partially Complete
+## 1. Read `props.data` in `RenderListItem` - Done
 
 `RenderListItem` copies `props.data` into `data` once, so the row, its menu options and its title ignore later changes. Its dialogs already read `props.render`, so one row now reads props both ways. Lint reports it as three `solid(reactivity)` warnings.
 
@@ -19,7 +19,7 @@ Nothing is broken today: `RenderList`'s `<For>` is keyed by item, and a revalida
 - Remove the item from "Out of scope" in the refactor plan.
 - Done when the lint warnings for `RenderListItem.tsx` are gone.
 
-**Partial Completion (2026-11-29 12:39)**: `props.data` is no longer copied, and the refactor plan's "Out of scope" item is updated. `scheduledForDeletion`, `restorable` and `unpublished` are still worked out once at the top of the component, so the three lint warnings remain and the menu options still ignore a changed `data` prop.
+**Done (2026-11-29)**: `props.data` is read directly, the row's state and menu options are functions over it (the menu gets `options()` through a JSX prop, so `RenderActionsMenu` is unchanged), the lint warnings are gone, and the item is out of the refactor plan's "Out of scope". Still to do: the manual pass in the dev server (see Order).
 
 ## 2. Give `StartOver` its own file - Done
 

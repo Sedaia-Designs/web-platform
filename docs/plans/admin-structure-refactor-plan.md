@@ -343,7 +343,6 @@ Phases 2–8 depend on phase 1. Phases 6 and 7 also depend on phase 2. The other
 
 Found during planning and left for after the refactor, so that moves stay behaviour-neutral:
 
-- `RenderListItem` reads `props.data` directly since [follow-up step 1](admin-refactor-followups.md), but still works out `scheduledForDeletion`, `restorable` and `unpublished` once when the row is created, so they and the menu options won't follow a changed `data` prop. Lint reports them as `solid(reactivity)` warnings.
 - After phases 4–7, a manual pass in the dev server:
     - sign in through each step (password, reset, enroll, passkey) and start over from each;
     - open and close the nav shelf; check breadcrumbs and the elevation badge;
