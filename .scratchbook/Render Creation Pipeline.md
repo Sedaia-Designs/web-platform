@@ -1,6 +1,6 @@
 # Render Creation Pipeline: What's Left
 
-State as of 2026-11-28. Done so far: creating a render from the editor (`POST /v2/admin/renders`), streaming its one image into R2 staging (`PUT /renders/{id}/image`), making and staging its preview and thumbnail in the browser (`PUT /renders/{id}/image/{preview|thumbnail}`), showing any staged file (`GET /renders/{id}/image` and `GET /renders/{id}/image/{preview|thumbnail}`), and publishing on demand, either today or on a scheduled date (`POST /renders/{id}/publish`). Saving never publishes.
+State as of 2026-11-28. The admin panel isn't deployed to production yet; everything here runs locally. Done so far: creating a render from the editor (`POST /v2/admin/renders`), streaming its one image into R2 staging (`PUT /renders/{id}/image`), making and staging its preview and thumbnail in the browser (`PUT /renders/{id}/image/{preview|thumbnail}`), showing any staged file (`GET /renders/{id}/image` and `GET /renders/{id}/image/{preview|thumbnail}`), and publishing on demand, either today or on a scheduled date (`POST /renders/{id}/publish`). Saving never publishes.
 
 The render list now shows unpublished renders too: their thumbnail comes from staging through the admin API instead of the CDN, and their row has an orange background (`data-unfinished`). A full create → upload → publish run in the real editor is being verified as of 2026-11-28.
 
@@ -101,9 +101,11 @@ Resolved 2026-11-28. Each upload's format and pixel size are now read from its o
 
 ## Before this version is complete
 
+The admin panel isn't a published, deployed production service yet, and V1 has no management service programmed into it. Nothing in production creates, publishes or deletes renders through the panel today, so every item below is work toward the first deployment, not a fix to a live system.
+
 Blocking:
 
-1. Apply `016_admin_panel.sql`, deploy, and run create → upload → publish and delete → restore → delete now in the real panel (sections 1–2).
+1. Apply `016_admin_panel.sql`, deploy the admin panel and Worker for the first time, and run create → upload → publish and delete → restore → delete now in the real panel (sections 1–2).
 2. Confirm `ASSETS_BUCKET` is the bucket behind `assets.sedaia-designs.org` (section 6).
 3. Build the public `/v2/creations/renders` route and move the business site over, or decide how new renders reach `project_renders` until then (section 5).
 4. Make a failed publish clean up its partial copies, and stop a staging-delete failure from turning a successful publish into a 500 (section 7, Publishing).
