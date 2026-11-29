@@ -8,7 +8,7 @@ Behaviour does not change, except where this plan says so. Every phase passes `t
 
 Most of the difficulty in reading the app comes from three things, in this order:
 
-1. **Three oversized files.** `ModifyRender.tsx` (1127 lines, five components), `render-list-item.tsx` (400) and `Login.tsx` (359). In the editor, about 25 signals and variables are declared together at the top, and the handlers that use them come 100–300 lines later.
+1. **Files that can't be read top to bottom.** `ModifyRender.tsx` (1127 lines, five components), `render-list-item.tsx` (400) and `Login.tsx` (359). In the editor, about 25 signals and variables for six separate concerns (fields, image picking, saving, regenerating, publishing, partial-save recovery) are declared together at the top, and the handlers for each come 100–300 lines later, interleaved. The size is a symptom; the interleaving is the problem.
 2. **The same job done two ways.** Requests use `createRequest` in some places and hand-written `pending` / `error` signals in others. Errors go through `errorMessage` or `renderErrorMessage`. Links come from `paths` or from hard-coded strings.
 3. **No single rule for folders.** `session/`, `step-up/` and `images/` group by feature, `components/` holds both helpers and components, and `types/` holds constants and an unused type.
 
@@ -63,19 +63,21 @@ src/
 
 ### Rules
 
-1. **Pages orchestrate.** A page loads data, owns the state its children share, and wires handlers to components. Markup sections and reusable logic move out.
-2. **At most three components per file**, unless the file is a deliberate collection of tiny components (for example icon wrappers).
-3. **500 lines of page logic is the ceiling.** Before a page reaches it, repeated patterns move into `lib/` primitives and markup sections into components. The limits are guides: a file is not split only to meet a number.
-4. **Placement follows use:**
+1. **Pages orchestrate, and read top to bottom as data → state → handlers → layout.** A page loads its data, declares the state its children share, defines the handlers that change it, then returns the layout that wires them to components.
+2. **Extract a concern when its state and handlers can't sit together.** If a concern's state has to be declared in the state section and its handlers a long way below, among other concerns' handlers, it moves into a `lib/` primitive (`createX`) that keeps them side by side. The page then reads as one line per concern in its state section.
+3. **Extract markup at natural sections:** fieldsets, dialogs, forms and repeated blocks. Never cut markup at an arbitrary point to shorten a file.
+4. **At most three components per file**, unless the file is a deliberate collection of tiny components (for example icon wrappers).
+5. **About 500 lines of page logic is a signal, not a limit.** Comments, props, markup density and the number of states all affect line count. A page past it is a prompt to check rules 1–3, and a page under it can still need them. A file is never split only to meet a number.
+6. **Placement follows use:**
    - used by one component → stays in that component's file;
    - used by several files in one area → `lib/<area>/` or `components/<area>/`;
    - used by more than one area → the `lib/` root or `components/shared/`.
-5. **Area names match across root folders.** A new area adds the same name to `components/`, `lib/` and `styles/` as needed.
-6. **Naming:** components are `PascalCase.tsx`; helpers and primitives are `kebab-case.ts`; folders are kebab-case; tests sit beside their source as `<name>.spec.ts(x)`.
-7. **Each `lib/<area>/` folder has an `index.ts`** that re-exports its public API, so imports read `~/lib/session`, not `~/lib/session/context`. Specs import the file under test directly.
-8. **`types/` holds shared types only.** Constants go in `lib/`. A type used by one file stays in it. Types shared with other apps stay in `@sedaia/types`.
-9. **Routes come from `paths`** in `router.ts`, never hard-coded `'/dashboard/...'` strings.
-10. **One request pattern:** on-demand calls use `createRequest`, and their error text comes from `requestError` (phase 2).
+7. **Area names match across root folders.** A new area adds the same name to `components/`, `lib/` and `styles/` as needed.
+8. **Naming:** components are `PascalCase.tsx`; helpers and primitives are `kebab-case.ts`; folders are kebab-case; tests sit beside their source as `<name>.spec.ts(x)`.
+9. **Each `lib/<area>/` folder has an `index.ts`** that re-exports its public API, so imports read `~/lib/session`, not `~/lib/session/context`. Specs import the file under test directly.
+10. **`types/` holds shared types only.** Constants go in `lib/`. A type used by one file stays in it. Types shared with other apps stay in `@sedaia/types`.
+11. **Routes come from `paths`** in `router.ts`, never hard-coded `'/dashboard/...'` strings.
+12. **One request pattern:** on-demand calls use `createRequest`, and their error text comes from `requestError` (phase 2).
 
 ## File mapping
 
@@ -158,7 +160,7 @@ Imports from `~/api` don't change.
 | `PasskeyStep.tsx` | Passkey check and first enrollment: one component with a `mode` prop, since they differ only in text and labels. Split it if they diverge |
 | `LoginNotice.tsx` | The restricted-area notice, and the shared `StartOver` form |
 
-The page keeps the step state, the four `createRequest`s, `signedIn` and the redirect. Expected size: about 130 lines.
+The page keeps the step state, the four `createRequest`s, `signedIn` and the redirect: each step's request and submit handler are short enough to sit together, so no logic is extracted (rule 2). The forms are the natural markup sections (rule 3). The page reads: redirect and session check (data) → step, field and request state → submit handlers → the `<Switch>` of step components.
 
 ### Render list: `components/renders/list/`
 
@@ -195,7 +197,14 @@ The page keeps the step state, the four `createRequest`s, `signedIn` and the red
 | `regenerate.ts` | `regenerateVariants` and its progress weighting |
 | `index.ts` | Re-exports |
 
-`RenderEditor.tsx` then holds the route switch (`ModifyRender` → `EditRender` → the editor body: three components), the field state, `submitChanges`, `openPublish`, `confirmPublish` and the layout. Expected size: about 300 lines.
+Image picking and regenerating are extracted because their state and handlers can't sit together in the page (rule 2): image picking alone is eight pieces of state and six handlers, used by the preview, the save and the drag events. Saving becomes a plain function because it reads several concerns' state but owns none. Field state (`createEditable`, tags, schedule) and publishing stay in the page, since each concern's state and handlers fit side by side.
+
+`RenderEditor.tsx` then holds the route switch (`ModifyRender` → `EditRender` → the editor body: three components) and reads:
+
+1. **Data:** the render, known tags.
+2. **State:** one line per concern: the editables, tags, schedule, `createImagePicker()`, `createRequest(save)`, `createRequest(regenerate)`, `createRequest(publishRender)`.
+3. **Handlers:** `submitChanges`, `openPublish`, `confirmPublish`.
+4. **Layout:** `ImagePreview`, the form with `DetailsFieldset` and `PublishingFieldset`, the actions, `PublishRenderDialog`, `RenderMetadataDialog`.
 
 **Props fallback:** `DetailsFieldset` and `PublishingFieldset` receive values, setters and handlers as props. If either needs more than about eight props, the editor state they share goes into an editor context in `lib/renders/editor/context.ts` instead of a long props interface.
 
