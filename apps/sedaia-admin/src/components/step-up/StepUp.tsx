@@ -20,7 +20,7 @@ interface StepUpProps {
 /**
  * Provides {@link StepUpContext} and renders its two modal dialogs: the password confirmation
  * before a minor destructive action, and the security key (YubiKey) step-up before a root-level
- * one. Render it inside the protected layout's `SessionContext`.
+ * one. Render it inside the Dashboard layout's `SessionContext`.
  */
 export default function StepUp(props: StepUpProps) {
     const session = useContext(SessionContext);

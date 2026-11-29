@@ -23,7 +23,7 @@ import { paths } from '~/router';
 
 /**
  * Keeps an active session alive and shows the client side of the idle timeout. Render it once,
- * inside the protected layout's `SessionContext`. The server enforces every deadline; this only
+ * inside the Dashboard layout's `SessionContext`. The server enforces every deadline; this only
  * follows them.
  */
 export default function SessionTimeout() {

@@ -25,5 +25,5 @@ export interface StepUpState {
     withStepUp<T>(action: () => Promise<T>): Promise<T>;
 }
 
-/** Provided by `StepUp` inside the protected layout, so only signed-in pages have it. */
+/** Provided by `StepUp` inside the Dashboard layout, so only signed-in pages have it. */
 export const StepUpContext = createContext<StepUpState>();

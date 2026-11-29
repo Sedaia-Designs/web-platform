@@ -1,7 +1,7 @@
 @use '@sedaia/ui/styles/mixins';
 
-// The render list's header toggle and its filter pane (components/renders/filter-pane.tsx). The
-// grid that places the header, pane and list lives in the render-list stylesheet.
+// The render list's header toggle and its filter pane (components/renders/list/FilterPane.tsx).
+// The grid that places the header, pane and list lives in the render-list stylesheet.
 $field-border: var(--color-mauve-500);
 
 .render-list .list-header {

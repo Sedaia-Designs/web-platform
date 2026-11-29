@@ -1,5 +1,5 @@
-// A labelled progress bar (components/progress-bar.tsx): the label and percentage on one line,
-// the bar below. While .active, stripes move along the filled part to show work is happening.
+// A labelled progress bar (components/shared/ProgressBar.tsx): the label and percentage on one
+// line, the bar below. While .active, stripes move along the filled part to show work is happening.
 $track-color: var(--surface-color-0);
 $fill-color: var(--surface-color-button);
 $stripe-color: hsl(0 0% 100% / 0.18);

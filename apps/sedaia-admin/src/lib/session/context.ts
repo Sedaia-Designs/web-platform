@@ -51,7 +51,7 @@ export interface SessionState {
 }
 
 /**
- * Creates the session state for the protected layout. It follows `user` (the `requireUser`
+ * Creates the session state for the Dashboard layout. It follows `user` (the `requireUser`
  * result) whenever that refetches, and keeps local updates in between, so a keepalive doesn't
  * have to refetch the whole session.
  */
@@ -76,5 +76,5 @@ export function createSessionState(user: () => SessionResponse): SessionState {
     };
 }
 
-/** Provided by the protected layout, so it is only available to signed-in pages. */
+/** Provided by the Dashboard layout, so it is only available to signed-in pages. */
 export const SessionContext = createContext<SessionState>();

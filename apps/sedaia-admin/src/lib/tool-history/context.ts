@@ -28,7 +28,7 @@ function defaultStorage(): Storage | undefined {
 }
 
 /**
- * Creates the tool history for the protected layout, kept in localStorage under the user's key.
+ * Creates the tool history for the Dashboard layout, kept in localStorage under the user's key.
  * Storage is the source of truth: each change reads it first, so tabs writing in turn don't
  * overwrite each other, and other tabs' changes arrive through the `storage` event.
  *
@@ -84,7 +84,7 @@ export function createToolHistory(
     };
 }
 
-/** Provided by the protected layout, so it is only available to signed-in pages. */
+/** Provided by the Dashboard layout, so it is only available to signed-in pages. */
 export const ToolHistoryContext = createContext<ToolHistoryState>();
 
 /** Records the current page as a used tool once it has rendered. */

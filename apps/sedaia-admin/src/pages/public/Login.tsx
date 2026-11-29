@@ -65,7 +65,7 @@ export default function Login() {
 
     /** Finishes signing in once a passkey step has answered the signed-in session. */
     function signedIn(): void {
-        // Drop any cached signed-out answer, so the protected layout asks again
+        // Drop any cached signed-out answer, so the Dashboard layout asks again
         revalidate(requireUser.key);
         navigate(redirectTarget(), { replace: true });
     }
