@@ -635,6 +635,112 @@ function unpublished(): RenderResponse {
 
 const STAGED_KEY = `staging/renders/${RENDER_ID}/sherese-camping.png`;
 
+function concat(...parts: (number[] | Uint8Array | string)[]): Uint8Array {
+    return new Uint8Array(
+        Buffer.concat(
+            parts.map((part) =>
+                typeof part === 'string'
+                    ? Buffer.from(part)
+                    : Buffer.from(part),
+            ),
+        ),
+    );
+}
+
+const be32 = (n: number) => [
+    n >>> 24,
+    (n >> 16) & 0xff,
+    (n >> 8) & 0xff,
+    n & 0xff,
+];
+
+/**
+ * The start of a PNG of the given size, up to its pixels: enough for its header to be read. With
+ * an orientation, an `eXIf` chunk carries it.
+ */
+function pngFile(width: number, height: number, orientation?: number) {
+    const ihdr = concat(
+        be32(13),
+        'IHDR',
+        be32(width),
+        be32(height),
+        [8, 2, 0, 0, 0],
+        be32(0),
+    );
+    const exif =
+        orientation === undefined
+            ? concat()
+            : (() => {
+                  const tiff = concat(
+                      'MM',
+                      [0, 42],
+                      be32(8),
+                      [0, 1],
+                      [0x01, 0x12],
+                      [0, 3],
+                      be32(1),
+                      [0, orientation, 0, 0],
+                      be32(0),
+                  );
+                  return concat(be32(tiff.length), 'eXIf', tiff, be32(0));
+              })();
+    const idat = concat(be32(4), 'IDAT', 'data', be32(0));
+    return concat(
+        [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+        ihdr,
+        exif,
+        idat,
+    );
+}
+
+/** A lossless WebP header of the given size. */
+function webpFile(width: number, height: number) {
+    const bits = (width - 1) | ((height - 1) << 14);
+    return concat(
+        'RIFF',
+        be32(0),
+        'WEBP',
+        'VP8L',
+        be32(0),
+        [0x2f],
+        [bits & 0xff, (bits >> 8) & 0xff, (bits >> 16) & 0xff, bits >>> 24],
+        new Uint8Array(8),
+    );
+}
+
+/** The start of a JPEG of the given size, up to its frame header. */
+function jpegFile(width: number, height: number) {
+    return concat(
+        [0xff, 0xd8, 0xff, 0xc0],
+        [0, 17, 8],
+        [height >> 8, height & 0xff, width >> 8, width & 0xff],
+        new Uint8Array(10),
+        [0xff, 0xda],
+    );
+}
+
+/** {@link unpublished}'s image: a 3840 × 2160 PNG. */
+const PNG_4K = pngFile(3840, 2160);
+
+/** Everything a stream gives, joined. */
+async function readAll(
+    stream: ReadableStream<Uint8Array>,
+): Promise<Uint8Array> {
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Workers' `FixedLengthStream`: passes the stream through, as the real one does at its length. */
+function stubFixedLengthStream() {
+    vi.stubGlobal(
+        'FixedLengthStream',
+        class extends TransformStream {
+            constructor(_length: number) {
+                super();
+            }
+        },
+    );
+}
+
 describe('POST /v2/admin/renders', () => {
     function fields() {
         return {
@@ -768,15 +874,19 @@ describe('/v2/admin/renders/{id}/image', () => {
     };
     const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
 
+    beforeEach(stubFixedLengthStream);
+
     function put(
-        body: string,
+        body: string | Uint8Array,
         contentType = 'image/png',
         { signedIn = true } = {},
     ) {
         const headers: Record<string, string> = {
             Origin: ORIGIN,
             'Content-Type': contentType,
-            'Content-Length': String(body.length),
+            'Content-Length': String(
+                typeof body === 'string' ? body.length : body.byteLength,
+            ),
         };
         if (signedIn) headers.Cookie = `${COOKIE}=${token}`;
         return createApp().request(
@@ -805,7 +915,7 @@ describe('/v2/admin/renders/{id}/image', () => {
             vi.mocked(getRender).mockResolvedValue(unpublished());
             bucket.head.mockResolvedValue(null);
 
-            const res = await put('png bytes');
+            const res = await put(PNG_4K);
 
             expect(res.status).toBe(204);
             expect(bucket.put).toHaveBeenCalledWith(
@@ -813,6 +923,8 @@ describe('/v2/admin/renders/{id}/image', () => {
                 expect.any(ReadableStream),
                 { httpMetadata: { contentType: 'image/png' } },
             );
+            // The bytes read for the header are stored too, not just the rest
+            expect(await readAll(bucket.put.mock.calls[0]![1])).toEqual(PNG_4K);
             expect(lastAudit()).toMatchObject({
                 action: 'render.image',
                 result: 'success',
@@ -826,7 +938,7 @@ describe('/v2/admin/renders/{id}/image', () => {
                 deleteAfter: '2026-11-29T19:00:00+00:00',
             });
 
-            const res = await put('png bytes');
+            const res = await put(PNG_4K);
 
             expect(res.status).toBe(409);
             expect(bucket.put).not.toHaveBeenCalled();
@@ -840,7 +952,7 @@ describe('/v2/admin/renders/{id}/image', () => {
             vi.mocked(getRender).mockResolvedValue(unpublished());
             bucket.head.mockResolvedValue({});
 
-            const res = await put('png bytes');
+            const res = await put(PNG_4K);
 
             expect(res.status).toBe(204);
             expect(lastAudit()).toMatchObject({ details: { first: false } });
@@ -849,9 +961,99 @@ describe('/v2/admin/renders/{id}/image', () => {
         it('answers 415 for a type other than the one the image was named for', async () => {
             vi.mocked(getRender).mockResolvedValue(unpublished());
 
-            const res = await put('jpeg bytes', 'image/jpeg');
+            const res = await put(jpegFile(3840, 2160), 'image/jpeg');
 
             expect(res.status).toBe(415);
+            expect(bucket.put).not.toHaveBeenCalled();
+        });
+
+        it('answers 415 when the file is another format than it was sent as', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+
+            const res = await put(jpegFile(3840, 2160), 'image/png');
+
+            expect(res.status).toBe(415);
+            expect(await res.json()).toEqual({
+                error: 'This image was sent as PNG, but the file is JPEG.',
+            });
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                result: 'failure',
+                details: {
+                    reason: 'wrong_format',
+                    contentType: 'image/png',
+                    format: 'image/jpeg',
+                },
+            });
+        });
+
+        it('answers 415 for a file that is no image', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+
+            const res = await put('png bytes, honestly');
+
+            expect(res.status).toBe(415);
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                details: { reason: 'wrong_format' },
+            });
+        });
+
+        it('answers 422 when the file ends before its size can be read', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+
+            const res = await put(PNG_4K.subarray(0, 20));
+
+            expect(res.status).toBe(422);
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                details: { reason: 'no_header' },
+            });
+        });
+
+        it('answers 422 when the image is not the size the render was saved for', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+
+            const res = await put(pngFile(1920, 1080));
+
+            expect(res.status).toBe(422);
+            expect(await res.json()).toEqual({
+                error: 'This image is 1920 × 1080, but the render was saved for 3840 × 2160. Choose the image again.',
+            });
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                details: {
+                    reason: 'wrong_size',
+                    width: 1920,
+                    height: 1080,
+                    expected: { width: 3840, height: 2160 },
+                },
+            });
+        });
+
+        it('takes an image turned by its EXIF orientation at its upright size', async () => {
+            vi.mocked(getRender).mockResolvedValue({
+                ...unpublished(),
+                imageWidth: 2160,
+                imageHeight: 3840,
+            });
+            bucket.head.mockResolvedValue(null);
+
+            const res = await put(pngFile(3840, 2160, 6));
+
+            expect(res.status).toBe(204);
+        });
+
+        it('refuses a swapped size without an orientation that turns it', async () => {
+            vi.mocked(getRender).mockResolvedValue({
+                ...unpublished(),
+                imageWidth: 2160,
+                imageHeight: 3840,
+            });
+
+            const res = await put(pngFile(3840, 2160, 3));
+
+            expect(res.status).toBe(422);
             expect(bucket.put).not.toHaveBeenCalled();
         });
 
@@ -861,7 +1063,7 @@ describe('/v2/admin/renders/{id}/image', () => {
                 originalImage: 'sherese-camping.png',
             });
 
-            const res = await put('png bytes');
+            const res = await put(PNG_4K);
 
             expect(res.status).toBe(409);
             expect(bucket.put).not.toHaveBeenCalled();
@@ -874,14 +1076,14 @@ describe('/v2/admin/renders/{id}/image', () => {
         it('answers 404 for an unknown render', async () => {
             vi.mocked(getRender).mockResolvedValue(null);
 
-            const res = await put('png bytes');
+            const res = await put(PNG_4K);
 
             expect(res.status).toBe(404);
             expect(bucket.put).not.toHaveBeenCalled();
         });
 
         it('needs a session', async () => {
-            const res = await put('png bytes', 'image/png', {
+            const res = await put(PNG_4K, 'image/png', {
                 signedIn: false,
             });
 
@@ -1104,11 +1306,21 @@ describe('PATCH /v2/admin/renders/{id}/image', () => {
 describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
     const bucket = { head: vi.fn(), put: vi.fn() };
     const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
+    // unpublished()'s 3840 × 2160 image, fit within each variant's box
+    const PREVIEW = webpFile(1920, 1080);
+    const THUMBNAIL = webpFile(320, 180);
+
+    beforeEach(stubFixedLengthStream);
 
     function put(
         variant: string,
-        body: string,
-        { contentType = 'image/webp', length = String(body.length) } = {},
+        body: string | Uint8Array,
+        {
+            contentType = 'image/webp',
+            length = String(
+                typeof body === 'string' ? body.length : body.byteLength,
+            ),
+        } = {},
     ) {
         return createApp().request(
             `/v2/admin/renders/${RENDER_ID}/image/${variant}`,
@@ -1132,7 +1344,8 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
             vi.mocked(getRender).mockResolvedValue(unpublished());
             bucket.head.mockResolvedValue(null);
 
-            const res = await put(variant, 'webp bytes');
+            const file = variant === 'preview' ? PREVIEW : THUMBNAIL;
+            const res = await put(variant, file);
 
             const key = `staging/renders/${RENDER_ID}/${variant}.webp`;
             expect(res.status).toBe(204);
@@ -1150,7 +1363,7 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
     );
 
     it('answers 404 for another variant name', async () => {
-        const res = await put('original', 'webp bytes');
+        const res = await put('original', PREVIEW);
 
         expect(res.status).toBe(404);
         expect(getRender).not.toHaveBeenCalled();
@@ -1159,7 +1372,7 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
     it('answers 415 for a type other than WebP', async () => {
         vi.mocked(getRender).mockResolvedValue(unpublished());
 
-        const res = await put('preview', 'png bytes', {
+        const res = await put('preview', PNG_4K, {
             contentType: 'image/png',
         });
 
@@ -1170,7 +1383,7 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
     it('answers 413 past the variant limit', async () => {
         vi.mocked(getRender).mockResolvedValue(unpublished());
 
-        const res = await put('preview', 'webp bytes', {
+        const res = await put('preview', PREVIEW, {
             length: String(11 * 1024 * 1024),
         });
 
@@ -1178,10 +1391,49 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
         expect(bucket.put).not.toHaveBeenCalled();
     });
 
+    it('answers 415 for a PNG file sent as WebP', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+
+        const res = await put('preview', pngFile(1920, 1080));
+
+        expect(res.status).toBe(415);
+        expect(bucket.put).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            details: { reason: 'wrong_format', variant: 'preview' },
+        });
+    });
+
+    it("answers 422 for a variant that isn't the image fit within its box", async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+
+        const res = await put('thumbnail', webpFile(320, 320));
+
+        expect(res.status).toBe(422);
+        expect(await res.json()).toEqual({
+            error: "This thumbnail is 320 × 320, but this render's must be 320 × 180. Choose the image again to remake it.",
+        });
+        expect(bucket.put).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            details: {
+                reason: 'wrong_size',
+                variant: 'thumbnail',
+                expected: { width: 320, height: 180 },
+            },
+        });
+    });
+
+    it('refuses a variant at its swapped size', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+
+        const res = await put('preview', webpFile(1080, 1920));
+
+        expect(res.status).toBe(422);
+    });
+
     it('answers 409 once the render is published', async () => {
         vi.mocked(getRender).mockResolvedValue(render());
 
-        const res = await put('thumbnail', 'webp bytes');
+        const res = await put('thumbnail', THUMBNAIL);
 
         expect(res.status).toBe(409);
         expect(bucket.put).not.toHaveBeenCalled();
@@ -1251,15 +1503,7 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
     const THUMBNAIL_KEY = `staging/renders/${RENDER_ID}/thumbnail.webp`;
 
     beforeEach(() => {
-        // A Workers global: passes the stream through, as the real one does at its length
-        vi.stubGlobal(
-            'FixedLengthStream',
-            class extends TransformStream {
-                constructor(_length: number) {
-                    super();
-                }
-            },
-        );
+        stubFixedLengthStream();
         vi.mocked(getRender).mockResolvedValue(unpublished());
         vi.mocked(currentDate).mockResolvedValue('2026-11-28');
         vi.mocked(basePathTaken).mockResolvedValue(false);

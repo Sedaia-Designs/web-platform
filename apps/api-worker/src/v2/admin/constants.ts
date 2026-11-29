@@ -175,6 +175,25 @@ export const RENDER_VARIANTS = ['preview', 'thumbnail'] as const;
 /** Largest preview or thumbnail `PUT /renders/{id}/image/{variant}` takes, in bytes. */
 export const RENDER_VARIANT_MAX_BYTES = 10 * 1024 * 1024;
 
+/**
+ * The box each variant fits within, never enlarged. Must match the editor's `VARIANTS`
+ * (`apps/sedaia-admin/src/images/variants.ts`): an upload whose size isn't the render's image
+ * fit within its box is refused.
+ */
+export const RENDER_VARIANT_BOXES = {
+    preview: { width: 1920, height: 1080 },
+    thumbnail: { width: 320, height: 320 },
+} as const satisfies Record<
+    (typeof RENDER_VARIANTS)[number],
+    { width: number; height: number }
+>;
+
+/**
+ * Most bytes of an upload read to find its format and size before it is stored. Enough for any
+ * real file's header; one whose size isn't in its first few megabytes is refused.
+ */
+export const RENDER_IMAGE_HEADER_MAX_BYTES = 4 * 1024 * 1024;
+
 /** The R2 folder an unpublished render's files wait in, under its id, until it is published. */
 export const RENDER_STAGING_PREFIX = 'staging/renders/';
 

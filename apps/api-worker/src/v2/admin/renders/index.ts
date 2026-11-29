@@ -10,8 +10,10 @@ import { createRouter } from '~/lib/router.ts';
 import {
     CREATIONS_PREFIX,
     RENDER_DELETE_GRACE,
+    RENDER_IMAGE_HEADER_MAX_BYTES,
     RENDER_IMAGE_MAX_BYTES,
     RENDER_IMAGE_TYPES,
+    RENDER_VARIANT_BOXES,
     RENDER_VARIANT_MAX_BYTES,
     RENDER_VARIANTS,
 } from '~/v2/admin/constants.ts';
@@ -37,7 +39,9 @@ import {
     updateRender,
 } from './sql';
 import { deleteFolder, removeRenderFiles } from './cleanup';
+import { hasSize, readImageHeader, type HeaderResult } from './image-header';
 import { stagingFolder, stagingKey } from './paths';
+import { fitWithin } from './variants';
 
 /**
  * The render catalog (`creation_renders`), under `/v2/admin/renders`.
@@ -65,12 +69,14 @@ import { stagingFolder, stagingKey } from './paths';
  * - A render scheduled for deletion can't be edited, uploaded to or published (409) until it's
  *   restored.
  * - `PUT /{id}/image`: streams the request body into R2 staging as an unpublished render's one
- *   image, replacing any earlier upload, and answers 204. Its `Content-Type` must be the type
- *   its `originalImage` was named for. 409 once the render is published. Audited as
- *   `render.image`.
+ *   image, replacing any earlier upload, and answers 204. Its `Content-Type`, and the format its
+ *   bytes start with, must be the type its `originalImage` was named for (415), and its size the
+ *   `imageWidth` × `imageHeight` it was created with (422). 409 once the render is published.
+ *   Audited as `render.image`.
  * - `PUT /{id}/image/{variant}`: the same for the render's `preview` or `thumbnail`, which the
  *   editor makes in the browser and stages beside the image as `<variant>.webp`. Its
- *   `Content-Type` must be `image/webp`. Audited as `render.image`, with the variant.
+ *   `Content-Type` and bytes must be WebP (415), and its size the render's image fit within the
+ *   variant's box (see `RENDER_VARIANT_BOXES`; 422). Audited as `render.image`, with the variant.
  * - `PATCH /{id}/image`: changes the image an unpublished render takes (see
  *   {@link renderImageChange}): its name, for the new type, and its size. Everything in its
  *   staging folder is deleted first, since the image, preview and thumbnail made from the old
@@ -407,6 +413,7 @@ renders.put('/:id/image', async (c) => {
         key: stagingKey(render),
         contentType: imageType(render.originalImage),
         maxBytes: RENDER_IMAGE_MAX_BYTES,
+        size: { width: render.imageWidth, height: render.imageHeight },
     });
 });
 
@@ -426,6 +433,10 @@ renders.put('/:id/image/:variant', async (c) => {
         key: stagingFolder(render) + variantName(variant.data),
         contentType: 'image/webp',
         maxBytes: RENDER_VARIANT_MAX_BYTES,
+        size: fitWithin(
+            { width: render.imageWidth, height: render.imageHeight },
+            RENDER_VARIANT_BOXES[variant.data],
+        ),
         variant: variant.data,
     });
 });
@@ -548,7 +559,9 @@ function imageConflict(c: Context<AppEnv>) {
 /**
  * Streams a request body into R2 staging for an unpublished render, replacing any earlier
  * upload at `key`, and answers 204: 409 once the render is published, 415 for a
- * `Content-Type` other than `contentType`, 411 without a length, and 413 past `maxBytes`.
+ * `Content-Type` or file format other than `contentType`, 411 without a length, 413 past
+ * `maxBytes`, and 422 when the file's pixel size isn't `size`. The format and size come from the
+ * file's own header, read before anything is stored.
  */
 async function stageUpload(
     c: Context<AppEnv>,
@@ -558,6 +571,7 @@ async function stageUpload(
         key: string;
         contentType: string | undefined;
         maxBytes: number;
+        size: { width: number; height: number };
         variant?: (typeof RENDER_VARIANTS)[number];
     },
 ) {
@@ -619,10 +633,74 @@ async function stageUpload(
         );
     }
 
+    const what = variant ?? 'image';
+    const { result, stream } = await readHeader(body);
+    if (result.status !== 'found') {
+        await stream.cancel();
+        await audit.record('failure', {
+            reason: result.status === 'unknown' ? 'wrong_format' : 'no_header',
+            id,
+            variant,
+        });
+        return c.json<ErrorResponse>(
+            {
+                error:
+                    result.status === 'unknown'
+                        ? `This ${what} isn't a readable ${formatName(contentType)} file.`
+                        : `This ${what}'s size couldn't be read from the file.`,
+            },
+            result.status === 'unknown' ? 415 : 422,
+        );
+    }
+    const { header } = result;
+    if (header.contentType !== contentType) {
+        await stream.cancel();
+        await audit.record('failure', {
+            reason: 'wrong_format',
+            id,
+            variant,
+            contentType,
+            format: header.contentType,
+        });
+        return c.json<ErrorResponse>(
+            {
+                error: `This ${what} was sent as ${formatName(contentType)}, but the file is ${formatName(header.contentType)}.`,
+            },
+            415,
+        );
+    }
+    // Variants are made upright from the upright image, so only the image may be turned
+    const expected = upload.size;
+    const sizeMatches = variant
+        ? header.width === expected.width && header.height === expected.height
+        : hasSize(header, expected.width, expected.height);
+    if (!sizeMatches) {
+        await stream.cancel();
+        await audit.record('failure', {
+            reason: 'wrong_size',
+            id,
+            variant,
+            width: header.width,
+            height: header.height,
+            expected,
+        });
+        return c.json<ErrorResponse>(
+            {
+                error: variant
+                    ? `This ${variant} is ${header.width} × ${header.height}, but this render's must be ${expected.width} × ${expected.height}. Choose the image again to remake it.`
+                    : `This image is ${header.width} × ${header.height}, but the render was saved for ${expected.width} × ${expected.height}. Choose the image again.`,
+            },
+            422,
+        );
+    }
+
     const first = (await c.env.ASSETS_BUCKET.head(upload.key)) === null;
-    await c.env.ASSETS_BUCKET.put(upload.key, body, {
-        httpMetadata: { contentType },
-    });
+    // The header was read off the body, so R2 gets the rest at the length the request gave
+    await c.env.ASSETS_BUCKET.put(
+        upload.key,
+        stream.pipeThrough(new FixedLengthStream(size)),
+        { httpMetadata: { contentType } },
+    );
 
     await audit.record('success', {
         id,
@@ -632,6 +710,58 @@ async function stageUpload(
         first,
     });
     return c.body(null, 204);
+}
+
+/**
+ * Reads the start of an upload until its header says its format and size, up to
+ * `RENDER_IMAGE_HEADER_MAX_BYTES`. Answers what was found, and a stream of the whole body, the
+ * bytes already read included, to store or cancel.
+ */
+async function readHeader(body: ReadableStream<Uint8Array>): Promise<{
+    result: HeaderResult;
+    stream: ReadableStream<Uint8Array>;
+}> {
+    const reader = body.getReader();
+    let buffer = new Uint8Array(64 * 1024);
+    let length = 0;
+    let result: HeaderResult = { status: 'incomplete' };
+
+    while (length < RENDER_IMAGE_HEADER_MAX_BYTES) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (length + value.byteLength > buffer.byteLength) {
+            const grown = new Uint8Array(
+                Math.max(buffer.byteLength * 2, length + value.byteLength),
+            );
+            grown.set(buffer.subarray(0, length));
+            buffer = grown;
+        }
+        buffer.set(value, length);
+        length += value.byteLength;
+        result = readImageHeader(buffer.subarray(0, length));
+        if (result.status !== 'incomplete') break;
+    }
+
+    const head = buffer.subarray(0, length);
+    const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+            if (head.byteLength > 0) controller.enqueue(head);
+        },
+        async pull(controller) {
+            const { done, value } = await reader.read();
+            if (done) controller.close();
+            else controller.enqueue(value);
+        },
+        cancel(reason) {
+            return reader.cancel(reason);
+        },
+    });
+    return { result, stream };
+}
+
+/** A content type's format name for messages, such as `PNG`. */
+function formatName(contentType: string | undefined): string {
+    return contentType?.replace(/^image\//, '').toUpperCase() ?? 'image';
 }
 
 renders.get('/:id/image', async (c) => {
