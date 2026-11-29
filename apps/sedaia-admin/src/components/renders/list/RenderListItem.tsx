@@ -12,8 +12,11 @@ import {
     restoreRender,
     stagedVariantUrl,
 } from '~/api';
+import { localDate, localDateTime, localToday } from '~/lib/dates';
 import { toggleDialog } from '~/lib/dialog';
+import { publishDateProblem } from '~/lib/renders';
 import { isStepUpCancelled, StepUpContext } from '~/lib/step-up';
+import { paths } from '~/router';
 
 interface RenderListItemProps {
     data: RenderResponse;
@@ -49,10 +52,7 @@ export default function RenderListItem(props: RenderListItemProps) {
     const options: MenuOption[] = [
         {
             label: 'Edit',
-            action: () =>
-                navigate(
-                    `/dashboard/renders/edit/${encodeURIComponent(data.id)}`,
-                ),
+            action: () => navigate(paths.dashboard.renders.edit(data.id)()),
         },
         ...(unpublished && !scheduledForDeletion
             ? [{ label: 'Publish', action: openPublish }]
@@ -103,8 +103,10 @@ export default function RenderListItem(props: RenderListItemProps) {
         event.preventDefault();
         if (publishing()) return;
         const date = publishDate();
-        if (date !== '' && date < localToday()) {
-            setPublishError("A scheduled publish date can't be in the past.");
+        // An empty date publishes today, so only a chosen date is checked
+        const problem = publishDateProblem(date !== '', date);
+        if (problem !== undefined) {
+            setPublishError(problem);
             return;
         }
 
@@ -372,29 +374,4 @@ export default function RenderListItem(props: RenderListItemProps) {
             </div>
         </div>
     );
-}
-
-/**
- * An ISO timestamp as its local calendar date, in the same YYYY-MM-DD form as a publish date.
- *
- * @param iso The timestamp, such as a render's `updatedAt`.
- */
-function localDate(iso: string): string {
-    // The en-CA locale formats dates as YYYY-MM-DD
-    return new Date(iso).toLocaleDateString('en-CA');
-}
-
-/** Today's local date, in the same YYYY-MM-DD form as a publish date. */
-function localToday(): string {
-    return new Date().toLocaleDateString('en-CA');
-}
-
-/** An ISO timestamp as its local date and time, such as `2026-12-05 13:00`. */
-function localDateTime(iso: string): string {
-    const date = new Date(iso);
-    const time = date.toLocaleTimeString('en-GB', {
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-    return `${localDate(iso)} ${time}`;
 }

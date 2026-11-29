@@ -1,6 +1,6 @@
 import { Title } from '@solidjs/meta';
 import { createSignal, Match, onSettled, Show, Switch } from 'solid-js';
-import { createRequest, errorMessage } from '@sedaia/api/solid';
+import { createRequest } from '@sedaia/api/solid';
 import {
     getSession,
     postEnrollPasskey,
@@ -14,6 +14,7 @@ import type { LoginNext } from '@sedaia/types/api/v2/responses';
 import { paths } from '~/router';
 import { revalidate, useNavigate, useSearchParams } from '@solidjs/router';
 import { safeRedirect } from '~/lib/redirect';
+import { requestError } from '~/lib/request';
 
 export default function Login() {
     // Username and Password states for the form
@@ -40,35 +41,24 @@ export default function Login() {
 
     // Password step
     const auth = createRequest(postLogin);
-    const error = () => {
-        const cause = auth.error();
-        return cause === undefined ? undefined : errorMessage(cause);
-    };
+    const error = requestError(auth);
 
     // Temporary password reset step
     const [newPassword, setNewPassword] = createSignal<string>('');
     const [confirmPassword, setConfirmPassword] = createSignal<string>('');
     const [mismatch, setMismatch] = createSignal(false);
     const reset = createRequest(postPasswordReset);
-    const resetError = () => {
-        if (mismatch()) return 'The passwords do not match.';
-        const cause = reset.error();
-        return cause === undefined ? undefined : errorMessage(cause);
-    };
+    const resetRequestError = requestError(reset);
+    const resetError = () =>
+        mismatch() ? 'The passwords do not match.' : resetRequestError();
 
     // Passkey step
     const passkeyAuth = createRequest(postPasskeyLogin);
-    const passkeyError = () => {
-        const cause = passkeyAuth.error();
-        return cause === undefined ? undefined : errorMessage(cause);
-    };
+    const passkeyError = requestError(passkeyAuth);
 
     // First passkey enrollment step
     const enroll = createRequest(postEnrollPasskey);
-    const enrollError = () => {
-        const cause = enroll.error();
-        return cause === undefined ? undefined : errorMessage(cause);
-    };
+    const enrollError = requestError(enroll);
 
     /** Finishes signing in once a passkey step has answered the signed-in session. */
     function signedIn(): void {

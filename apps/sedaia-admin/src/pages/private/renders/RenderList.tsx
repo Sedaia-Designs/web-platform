@@ -10,6 +10,7 @@ import {
     type RenderFilters,
 } from '~/lib/renders';
 import RenderListItem from '~/components/renders/list/RenderListItem';
+import { paths } from '~/router';
 
 export default function Renders() {
     const renders = createMemo(() => listRenders());
@@ -57,7 +58,7 @@ export default function Renders() {
                     <div class={'list-actions'}>
                         <a
                             class={'create-render-button'}
-                            href={'/dashboard/renders/create'}
+                            href={String(paths.dashboard.renders.create())}
                         >
                             +
                         </a>

@@ -4,9 +4,7 @@ import {
     useNavigate,
     type RouteSectionProps,
 } from '@solidjs/router';
-import type {
-    RenderResponse,
-} from '@sedaia/types/api/v2/responses';
+import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import {
     createMemo,
     createSignal,
@@ -39,6 +37,7 @@ import ProgressBar from '~/components/shared/ProgressBar';
 import TagPicker from '~/components/renders/editor/TagPicker';
 import {
     makeVariants,
+    publishDateProblem,
     VARIANT_NAMES,
     type Progress,
     type VariantJob,
@@ -46,6 +45,8 @@ import {
 } from '~/lib/renders';
 import { toggleDialog } from '~/lib/dialog';
 import { localToday } from '~/lib/dates';
+import { requestError } from '~/lib/request';
+import { paths } from '~/router';
 import RenderMetadataDialog from '~/components/renders/editor/RenderMetadataDialog';
 
 /**
@@ -110,10 +111,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     );
     let publishDialog!: HTMLDialogElement;
     const publish = createRequest(publishRender);
-    const publishError = () => {
-        const cause = publish.error();
-        return cause === undefined ? undefined : errorMessage(cause);
-    };
+    const publishError = requestError(publish);
     // Checked before the confirmation opens; the API checks the date against its own today too
     const [publishProblem, setPublishProblem] = createSignal<string>();
 
@@ -161,10 +159,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     const [regenerateProgress, setRegenerateProgress] =
         createSignal<Progress>();
     const regenerate = createRequest(regenerateVariants);
-    const regenerateError = () => {
-        const cause = regenerate.error();
-        return cause === undefined ? undefined : errorMessage(cause);
-    };
+    const regenerateError = requestError(regenerate);
     onSettled(() => () => {
         if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
         variantJob?.cancel();
@@ -173,10 +168,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
 
     const navigate = useNavigate();
     const save = createRequest(saveRender);
-    const saveError = () => {
-        const cause = save.error();
-        return cause === undefined ? undefined : errorMessage(cause);
-    };
+    const saveError = requestError(save);
 
     /**
      * Reads a picked or dropped file's size, shows it in the preview, and starts making its
@@ -413,14 +405,11 @@ function RenderEditor(props: { render?: RenderResponse }) {
             listRenders.key,
             listRenderTags.key,
         ]);
-        if (exit) navigate('/dashboard/renders');
+        if (exit) navigate(paths.dashboard.renders());
         else if (wasCreating) {
-            navigate(
-                `/dashboard/renders/edit/${encodeURIComponent(saved.id)}`,
-                {
-                    replace: true,
-                },
-            );
+            navigate(paths.dashboard.renders.edit(saved.id)(), {
+                replace: true,
+            });
         }
     }
 
@@ -429,21 +418,9 @@ function RenderEditor(props: { render?: RenderResponse }) {
      * date on or after today.
      */
     function openPublish() {
-        setPublishProblem(undefined);
-        if (scheduled()) {
-            const date = publishDate();
-            if (date === '') {
-                setPublishProblem('Choose a date to schedule the publish for.');
-                return;
-            }
-            if (date < localToday()) {
-                setPublishProblem(
-                    "A scheduled publish date can't be in the past.",
-                );
-                return;
-            }
-        }
-        toggleDialog(publishDialog, true);
+        const problem = publishDateProblem(scheduled(), publishDate());
+        setPublishProblem(problem);
+        if (problem === undefined) toggleDialog(publishDialog, true);
     }
 
     /** Publishes the saved render, today or on the scheduled date, then shows it as published. */
@@ -909,7 +886,10 @@ function RenderEditor(props: { render?: RenderResponse }) {
                     >
                         Save & Exit
                     </button>
-                    <a href={'/dashboard/renders'} class={'button cancel'}>
+                    <a
+                        href={String(paths.dashboard.renders())}
+                        class={'button cancel'}
+                    >
                         Cancel
                     </a>
                 </div>

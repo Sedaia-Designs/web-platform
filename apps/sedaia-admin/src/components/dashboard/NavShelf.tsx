@@ -3,6 +3,7 @@ import { useLinkState, useLocation } from '@solidjs/router';
 import { IconBundle, type IconName } from '@sedaia/icons/solid';
 import { Anchor } from '@sedaia/ui/solid';
 import { ToolHistoryContext } from '~/lib/tool-history';
+import { paths } from '~/router';
 
 /** A route the shelf links to. */
 interface NavRoute {
@@ -33,7 +34,7 @@ interface NavSection {
 const home: NavLinkItem = {
     name: 'Dashboard',
     icon: 'quick-access',
-    path: '/dashboard',
+    path: String(paths.dashboard()),
 };
 
 const sections: NavSection[] = [
@@ -43,7 +44,12 @@ const sections: NavSection[] = [
             {
                 name: 'Media',
                 icon: 'image-management',
-                routes: [{ name: 'Renders', path: '/dashboard/renders' }],
+                routes: [
+                    {
+                        name: 'Renders',
+                        path: String(paths.dashboard.renders()),
+                    },
+                ],
             },
         ],
     },
