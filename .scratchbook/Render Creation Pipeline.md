@@ -64,9 +64,52 @@ Migration Plan steps 3–4 in `Render Editor.md`.
 - `ASSETS_BUCKET` → `sedaia-web-platform-storage` is in `wrangler.jsonc`. Check that this is really the bucket behind `assets.sedaia-designs.org`. If it is, objects stored as `creations/<year>/renders/<slug>/…` appear at `/creations/<year>/renders/<slug>/…`.
 - Local `wrangler dev` uses a simulated R2, so images published locally never reach the CDN. With `LOCAL_ASSETS=true` in `apps/api-worker/.env`, the local Worker serves `/creations/*` from the simulated bucket and falls back to the CDN for anything it lacks (`src/lib/local-assets.ts`); the admin's Vite `/creations/` proxy points at it. Production is unchanged: `vercel.json` still rewrites `/creations/` to the CDN, and without the flag the route doesn't exist.
 
-## Suggested order
+## 7. Issues found reading the code (2026-11-28)
 
-1. ~~Preview and thumbnail generation~~ (done, section 1). Try create → upload → publish in the real editor.
-2. The public `/v2` route and the business site cutover (section 5). This decides when any of this reaches the public site.
-3. ~~Staging cleanup and abandoned creates~~ (built, section 2). Apply migration 016, deploy, and try a delete → restore → delete now in the real panel.
-4. Image replacement before publishing, unpublish and rescheduling (sections 3–4).
+These come from `src/v2/admin/renders/` and the editor, and aren't covered above.
+
+### Publishing
+
+- **A failed copy leaves files on the CDN.** `POST /renders/{id}/publish` copies the staged files one by one before it updates the row. If a copy throws partway (an R2 error, or the object vanishing), the copies already made stay under `creations/<year>/renders/<slug>/` with no row pointing at them, and the route answers an unaudited 500. Retrying with the same year overwrites them. Retrying with a date in another year leaves the first folder orphaned on the public CDN for good, because nothing cleans up folders that no row points at.
+- **A staging cleanup failure after a successful publish looks like a failed publish.** Once `publishRender` succeeds, `bucket.delete(keys)` runs before the audit and the response. If it throws, the render is published but the editor gets a 500 and no `render.publish` audit is written. The leftover staged files are only removed if the render is deleted later.
+- **An upload can race a publish.** `stageUpload` checks `basePath` from a read made before its `put`. An upload that lands after publish has listed and deleted the staging folder leaves a stray file in staging for a published render. It's unlikely with one admin, but the panel is built for several.
+- **Publish errors outside the known checks aren't audited.** That includes R2 failures in `copyObject` and in `stageUpload`'s `put`. Only the refusals the route expects record a `failure`.
+
+### Trusting the browser
+
+- **Dimensions aren't checked.** `imageWidth` and `imageHeight` are stored from the create request and never compared with the uploaded file, although the public site uses them for layout.
+- **File contents aren't checked.** Uploads are checked only by their `Content-Type` header and `Content-Length`. Nothing confirms the original is really that format, or that `preview.webp` and `thumbnail.webp` are WebP files of the right size. This is low risk with authenticated admins, but a broken upload goes live unnoticed.
+
+### Stuck renders
+
+- **A render with an image but no variants can't be finished or cleaned up.** If the original uploads but the preview or thumbnail doesn't, and you leave the page, Publish refuses (409), the edit page can't make the variants (section 3), and the abandoned-create cron skips it because it checks only for the original image. It stays unpublished until someone deletes it by hand. Either the cron should also look for both variants, or the edit page should be able to make them again.
+- **Failing renders can block the purge.** `listDueRenders` takes the 25 oldest due renders. If 25 renders keep failing in R2, every run retries those same 25 and never reaches the rest.
+
+### Caching
+
+- **The public catalog isn't purged on change.** `/v1/creations/*` (and the planned `/v2` route) is cached for 5 minutes at the CDN with a 24-hour `stale-while-revalidate`. No admin route purges it. A render that is hidden, deleted or edited can stay on the public site for up to a day, served stale. `catalog-admin-plan.md` planned a `Cache-Tag` purge (`catalog-renders`) for this, but it hasn't been built. The CDN image cache (section 2) is a separate problem.
+
+### Untested paths
+
+- **Missing tests.** `renders.test.ts` covers the publish conflict and rollback, but not a copy that fails partway or a staging delete that fails after the row is saved.
+- **Unverified environments.** Variant generation hasn't been tried in the real editor, Safari or Firefox (section 1).
+
+## Before this version is complete
+
+Blocking:
+
+1. Apply `016_admin_panel.sql`, deploy, and run create → upload → publish and delete → restore → delete now in the real panel (sections 1–2).
+2. Confirm `ASSETS_BUCKET` is the bucket behind `assets.sedaia-designs.org` (section 6).
+3. Build the public `/v2/creations/renders` route and move the business site over, or decide how new renders reach `project_renders` until then (section 5).
+4. Make a failed publish clean up its partial copies, and stop a staging-delete failure from turning a successful publish into a 500 (section 7, Publishing).
+5. Give renders without variants a way forward: either the edit page can regenerate the variants, or the cron treats them as abandoned (sections 3 and 7).
+6. Purge the public catalog cache on publish, edit, hide and delete (section 7, Caching).
+
+Should do:
+
+7. Image replacement before publishing, unpublish, and changing a scheduled date (sections 3–4).
+8. Publish dates in the admin's time zone instead of Postgres' `CURRENT_DATE` (section 4).
+9. Check the uploaded image's dimensions and the variants' format on the server, or at least when publishing (section 7, Trusting the browser).
+10. Purge deleted published images from the CDN cache (section 2).
+11. Audit unexpected publish and upload failures. Let failing purges stop blocking the rest of the batch (section 7).
+12. Test variant generation in Safari and Firefox.
