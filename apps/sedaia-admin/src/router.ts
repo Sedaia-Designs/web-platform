@@ -12,8 +12,11 @@ import { returnPath } from '~/lib/redirect';
 export const Router = createRouter({
     routes: [
         // No page of its own: sends signed-in users to the dashboard and everyone else to login
-        { path: '/', component: lazy(() => import('./pages/Index')) },
-        { path: '/login', component: lazy(() => import('./pages/Login')) },
+        { path: '/', component: lazy(() => import('./pages/public/Index')) },
+        {
+            path: '/login',
+            component: lazy(() => import('./pages/public/Login')),
+        },
         {
             path: '/dashboard',
             component: lazy(() => import('./layouts/Dashboard')),
@@ -25,7 +28,7 @@ export const Router = createRouter({
             children: [
                 {
                     path: '/',
-                    component: lazy(() => import('./pages/dashboard/Home')),
+                    component: lazy(() => import('./pages/private/Home')),
                     info: { breadcrumb: 'Dashboard' },
                 },
                 {
@@ -34,7 +37,8 @@ export const Router = createRouter({
                         {
                             path: '/',
                             component: lazy(
-                                () => import('./pages/dashboard/Renders'),
+                                () =>
+                                    import('./pages/private/renders/RenderList'),
                             ),
                             preload: () => listRenders(),
                             info: { breadcrumb: 'Renders' },
@@ -43,7 +47,7 @@ export const Router = createRouter({
                             path: '/edit/:id',
                             component: lazy(
                                 () =>
-                                    import('./pages/dashboard/renders/ModifyRender'),
+                                    import('./pages/private/renders/RenderEditor'),
                             ),
                             preload: ({ params }) => {
                                 // The editor's tag suggestions load beside the render
@@ -56,7 +60,7 @@ export const Router = createRouter({
                             path: '/create',
                             component: lazy(
                                 () =>
-                                    import('./pages/dashboard/renders/ModifyRender'),
+                                    import('./pages/private/renders/RenderEditor'),
                             ),
                             // The editor's tag suggestions
                             preload: () => listRenderTags(),
@@ -67,7 +71,7 @@ export const Router = createRouter({
                 },
                 {
                     path: '*404',
-                    component: lazy(() => import('./pages/dashboard/NotFound')),
+                    component: lazy(() => import('./pages/private/NotFound')),
                     info: { breadcrumb: 'Not Found' },
                     // A no-op in the browser; sets the status under SSR
                     preload: () => httpStatus(404),
@@ -77,7 +81,7 @@ export const Router = createRouter({
         // Paths outside /dashboard. Keep it generic: nothing that says this is an admin panel
         {
             path: '*404',
-            component: lazy(() => import('./pages/NotFound')),
+            component: lazy(() => import('./pages/public/NotFound')),
             preload: () => httpStatus(404),
         },
     ],
