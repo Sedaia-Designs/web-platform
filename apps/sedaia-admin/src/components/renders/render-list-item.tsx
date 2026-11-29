@@ -180,7 +180,11 @@ export default function RenderListItem(props: RenderListItemProps) {
                 <img
                     src={
                         data.basePath === null
-                            ? stagedVariantUrl(data.id, 'thumbnail')
+                            ? stagedVariantUrl(
+                                  data.id,
+                                  'thumbnail',
+                                  data.uploadTimestamp,
+                              )
                             : `/creations${data.basePath}thumbnail.webp`
                     }
                     alt={data.imageAlt ?? data.displayName}

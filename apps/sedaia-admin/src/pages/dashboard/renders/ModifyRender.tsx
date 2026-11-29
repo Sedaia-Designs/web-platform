@@ -9,6 +9,7 @@ import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { createRequest, errorMessage } from '@sedaia/api/solid';
 import {
+    changeRenderImage,
     createRender,
     getRender,
     listRenders,
@@ -35,8 +36,9 @@ import { toggleDialog } from '~/dialog';
 
 /**
  * The render editor. /edit/:id edits that render; /create, which has no id, starts a new one with
- * the same layout, plus a picker for its one image. Picking it starts making its preview and
- * thumbnail in the browser; saving uploads all three.
+ * the same layout. Until a render is published, its one image can be picked or dropped onto the
+ * preview, changed, or reset. Picking it starts making its preview and thumbnail in the browser;
+ * saving uploads all three, replacing what an earlier image left in staging.
  */
 export default function ModifyRender(props: RouteSectionProps) {
     return (
@@ -56,7 +58,7 @@ function EditRender(props: { id: string }) {
 /** The fields the form sends whether it creates or edits a render. */
 type RenderFields = Omit<RenderEdit, 'updatedAt'>;
 
-/** The image picked for a new render, with its size and a URL to preview it. */
+/** The image picked for a render, not yet saved, with its size and a URL to preview it. */
 interface PickedImage {
     file: File;
     contentType: RenderCreate['image']['contentType'];
@@ -99,18 +101,44 @@ function RenderEditor(props: { render?: RenderResponse }) {
     // Checked before the confirmation opens; the API checks the date against its own today too
     const [publishProblem, setPublishProblem] = createSignal<string>();
 
-    // A new render's image, picked here and uploaded once the render is saved
-    const [image, setImage] = createSignal<PickedImage>();
+    // The image picked for the render, uploaded once it's saved. It clears when the loaded
+    // render's image changes, as after a save uploads it
+    const [image, setImage] = createSignal<PickedImage | undefined>(() => {
+        void props.render?.uploadTimestamp;
+        return undefined;
+    });
     const [imageError, setImageError] = createSignal<string>();
-    // The render a save made before its image failed to upload: saving again updates it and
-    // retries the upload, rather than adding a second render
-    const [created, setCreated] = createSignal<RenderResponse>();
+    // Whether the saved image failed to load, as for a render whose upload never finished
+    const [savedImageMissing, setSavedImageMissing] = createSignal(() => {
+        void props.render?.uploadTimestamp;
+        return false;
+    });
+    // Whether a file is being dragged over the preview
+    const [dragging, setDragging] = createSignal(false);
+    // The image can change until the render is published
+    const imageEditable = () => !published();
+    // Whether the preview shows an image: a picked one, or the saved one when it loads
+    const hasImage = () =>
+        image() !== undefined ||
+        (props.render !== undefined && !savedImageMissing());
+    let fileInput!: HTMLInputElement;
+    // The render as a save last left it, when that save failed partway: saving again carries on
+    // from it (its `updatedAt`, and for a new render, its id) rather than adding a second render.
+    // It clears once a save is refetched
+    const [created, setCreated] = createSignal<RenderResponse | undefined>(
+        () => {
+            void props.render?.updatedAt;
+            return undefined;
+        },
+    );
     let previewUrl: string | undefined;
+    // Counts picks, so a slow one that a later pick replaced is dropped
+    let picks = 0;
     // Making the picked image's preview and thumbnail, from the pick until they're ready
     let variantJob: VariantJob | undefined;
     const [variantProgress, setVariantProgress] = createSignal<Progress>();
     const [variantsReady, setVariantsReady] = createSignal(false);
-    // Sending a new render's files, while a save does
+    // Sending the render's files, while a save does
     const [uploadProgress, setUploadProgress] = createSignal<Progress>();
     onSettled(() => () => {
         if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
@@ -125,21 +153,19 @@ function RenderEditor(props: { render?: RenderResponse }) {
     };
 
     /**
-     * Reads the picked file's size, shows it in the preview, and starts making its preview and
-     * thumbnail. A type renders can't have, or a file the browser can't decode, is refused with
-     * a message.
+     * Reads a picked or dropped file's size, shows it in the preview, and starts making its
+     * preview and thumbnail. A type renders can't have, or a file the browser can't decode, is
+     * refused with a message, keeping the image there was.
      */
-    async function pickImage(e: Event & { currentTarget: HTMLInputElement }) {
-        const input = e.currentTarget;
-        const file = input.files?.[0];
+    async function pickImage(file: File) {
+        const pick = ++picks;
         setImageError(undefined);
-        if (file === undefined) return;
 
         const contentType = RENDER_IMAGE_TYPES.find(
             (type) => type === file.type,
         );
         if (contentType === undefined) {
-            refuseImage(input, 'Choose an AVIF, PNG, JPEG or WebP image.');
+            setImageError('Choose an AVIF, PNG, JPEG or WebP image.');
             return;
         }
 
@@ -149,16 +175,15 @@ function RenderEditor(props: { render?: RenderResponse }) {
             size = { width: bitmap.width, height: bitmap.height };
             bitmap.close();
         } catch {
-            refuseImage(input, "This image couldn't be read.");
+            if (pick === picks) setImageError("This image couldn't be read.");
             return;
         }
+        if (pick !== picks) return;
 
-        if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
+        clearImage();
         previewUrl = URL.createObjectURL(file);
         setImage({ file, contentType, ...size, url: previewUrl });
 
-        variantJob?.cancel();
-        setVariantsReady(false);
         setVariantProgress({ label: 'Starting', fraction: 0 });
         const job = makeVariants(file, setVariantProgress);
         variantJob = job;
@@ -167,72 +192,104 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 if (variantJob === job) setVariantsReady(true);
             },
             (cause: unknown) => {
-                if (variantJob === job) refuseImage(input, errorMessage(cause));
+                if (variantJob !== job) return;
+                clearImage();
+                setImageError(errorMessage(cause));
             },
         );
     }
 
-    /** Clears a refused pick, so the form can't be sent with it. */
-    function refuseImage(input: HTMLInputElement, message: string) {
-        input.value = '';
+    /**
+     * Drops the picked image and the preview and thumbnail made from it, putting back the saved
+     * image, or none for a new render.
+     */
+    function clearImage() {
+        if (previewUrl !== undefined) URL.revokeObjectURL(previewUrl);
+        previewUrl = undefined;
         setImage(undefined);
-        setImageError(message);
         variantJob?.cancel();
         variantJob = undefined;
         setVariantProgress(undefined);
         setVariantsReady(false);
     }
 
+    /** Whether a drag carries files, which the preview takes while the image can change. */
+    function acceptsDrag(e: DragEvent): boolean {
+        return (
+            imageEditable() &&
+            !save.pending() &&
+            (e.dataTransfer?.types.includes('Files') ?? false)
+        );
+    }
+
+    function dragOver(e: DragEvent) {
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer!.dropEffect = 'copy';
+        setDragging(true);
+    }
+
+    function dragLeave(e: DragEvent & { currentTarget: HTMLElement }) {
+        // Moving onto a child of the preview leaves the preview itself too
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setDragging(false);
+        }
+    }
+
+    function dropImage(e: DragEvent) {
+        setDragging(false);
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        const files = e.dataTransfer!.files;
+        if (files.length !== 1) {
+            setImageError('Drop one image.');
+            return;
+        }
+        void pickImage(files[0]!);
+    }
+
     /**
-     * Saves the form: to the render's row when editing; when creating, as a new render, then
-     * uploads its image. Answers the saved render.
+     * Saves the form: as a new render, or to the render's row. A picked image then replaces the
+     * render's: its type and size are saved, the files the old image left are deleted, and the
+     * image, preview and thumbnail are uploaded. Answers the saved render.
      */
     async function saveRender(
         fields: RenderFields,
         updatedAt: string,
     ): Promise<RenderResponse> {
-        const editing = props.render;
-        if (editing !== undefined) {
-            return patchRender(editing.id, { ...fields, updatedAt });
-        }
-
         const picked = image();
         const job = variantJob;
-        if (picked === undefined || job === undefined) {
+        const saved = created() ?? props.render;
+        if (
+            saved === undefined &&
+            (picked === undefined || job === undefined)
+        ) {
             throw new Error('Choose an image first.');
         }
-        // Waited for before anything is saved, so a render isn't added without them
-        const variants = await job.result;
+        // Waited for before anything is saved, so the image doesn't change without them
+        const variants = picked === undefined ? undefined : await job!.result;
 
-        let render = created();
-        if (render === undefined) {
+        let render: RenderResponse;
+        if (saved === undefined) {
             render = await createRender({
                 ...fields,
-                image: {
-                    contentType: picked.contentType,
-                    width: picked.width,
-                    height: picked.height,
-                },
+                image: imageInfo(picked!),
             });
         } else {
-            // The render was named and sized for the first image picked
-            if (
-                !render.originalImage.endsWith(
-                    extensionOf(picked.contentType),
-                ) ||
-                render.imageWidth !== picked.width ||
-                render.imageHeight !== picked.height
-            ) {
-                throw new Error(
-                    'This render was saved for an image of another type or size. Choose that image again, or delete the render from the list and start over.',
-                );
-            }
-            render = await patchRender(render.id, {
+            render = await patchRender(saved.id, {
                 ...fields,
-                updatedAt: render.updatedAt,
+                updatedAt: created()?.updatedAt ?? updatedAt,
             });
+            setCreated(render);
+            if (picked !== undefined) {
+                render = await changeRenderImage(render.id, {
+                    updatedAt: render.updatedAt,
+                    image: imageInfo(picked),
+                });
+            }
         }
         setCreated(render);
+        if (picked === undefined || variants === undefined) return render;
 
         const id = render.id;
         const uploads: {
@@ -430,76 +487,149 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 )}
             </Show>
 
-            <figure class={'render-preview'}>
+            {/* Until the render is published, a file dropped anywhere on the preview replaces its image */}
+            <figure
+                class={{ 'render-preview': true, dragging: dragging() }}
+                onDragEnter={dragOver}
+                onDragOver={dragOver}
+                onDragLeave={dragLeave}
+                onDrop={dropImage}
+            >
                 <figcaption>Render</figcaption>
                 <Show
-                    when={props.render}
+                    when={image()}
                     fallback={
-                        <>
-                            <Show when={image()}>
-                                {(picked) => (
-                                    <img
-                                        src={picked().url}
-                                        alt={''}
-                                        width={picked().width}
-                                        height={picked().height}
-                                    />
-                                )}
-                            </Show>
-                            <div class={'image-picker'}>
-                                <label for={'image'}>Image:</label>
-                                {/* A render's one image. The preview sits above the form, so the input joins it by id */}
-                                <input
-                                    form={'render-form'}
-                                    name={'image'}
-                                    id={'image'}
-                                    type={'file'}
-                                    accept={RENDER_IMAGE_TYPES.join(',')}
-                                    required
-                                    // Holds still while a save is using the picked image
-                                    disabled={save.pending()}
-                                    aria-describedby={'image-error'}
-                                    onChange={pickImage}
-                                />
-                                <Show when={image()}>
-                                    {(picked) => (
-                                        <span class={'image-size'}>
-                                            {picked().width} × {picked().height}
+                        <Show
+                            when={!savedImageMissing() && props.render}
+                            fallback={
+                                <Show when={imageEditable()}>
+                                    {/* Clicking it opens the file picker too */}
+                                    <label for={'image'} class={'drop-zone'}>
+                                        <span>
+                                            {props.render === undefined
+                                                ? 'Drop an image here, or click to choose one'
+                                                : 'This render has no image yet. Drop one here, or click to choose one'}
                                         </span>
-                                    )}
+                                        <span class={'drop-types'}>
+                                            AVIF, PNG, JPEG or WebP
+                                        </span>
+                                    </label>
                                 </Show>
-                            </div>
-                            <Show when={variantProgress()}>
-                                {(progress) => (
-                                    <ProgressBar
-                                        id={'variant-progress'}
-                                        progress={progress()}
-                                        active={!variantsReady()}
-                                    />
-                                )}
-                            </Show>
-                            <Show when={imageError()}>
-                                {(message) => (
-                                    <p
-                                        id={'image-error'}
-                                        class={'form-error'}
-                                        role={'alert'}
-                                    >
-                                        {message()}
-                                    </p>
-                                )}
-                            </Show>
-                        </>
+                            }
+                        >
+                            {(render) => (
+                                <img
+                                    src={renderImageUrl(render())}
+                                    alt={render().imageAlt ?? ''}
+                                    width={render().imageWidth}
+                                    height={render().imageHeight}
+                                    onError={() => setSavedImageMissing(true)}
+                                />
+                            )}
+                        </Show>
                     }
                 >
-                    {(render) => (
+                    {(picked) => (
                         <img
-                            src={renderImageUrl(render())}
-                            alt={render().imageAlt ?? ''}
-                            width={render().imageWidth}
-                            height={render().imageHeight}
+                            src={picked().url}
+                            alt={''}
+                            width={picked().width}
+                            height={picked().height}
                         />
                     )}
+                </Show>
+
+                <Show when={imageEditable()}>
+                    <div class={'image-picker'}>
+                        {/* The buttons and the drop zone open this; the preview takes drops */}
+                        <input
+                            ref={(el) => (fileInput = el)}
+                            id={'image'}
+                            type={'file'}
+                            accept={RENDER_IMAGE_TYPES.join(',')}
+                            hidden
+                            // Holds still while a save is using the picked image
+                            disabled={save.pending()}
+                            onChange={(e) => {
+                                const file = e.currentTarget.files?.[0];
+                                // Cleared, so picking the same file again after a reset still
+                                // counts as a change
+                                e.currentTarget.value = '';
+                                if (file !== undefined) void pickImage(file);
+                            }}
+                        />
+                        <button
+                            type={'button'}
+                            class={'button'}
+                            disabled={save.pending()}
+                            aria-describedby={'image-error'}
+                            onClick={() => fileInput.click()}
+                        >
+                            {hasImage() ? 'Change Image' : 'Choose Image'}
+                        </button>
+                        <Show when={image()}>
+                            {(picked) => (
+                                <>
+                                    <button
+                                        type={'button'}
+                                        class={'button reset'}
+                                        disabled={save.pending()}
+                                        title={
+                                            creating()
+                                                ? undefined
+                                                : 'Go back to the saved image'
+                                        }
+                                        onClick={() => {
+                                            picks++;
+                                            clearImage();
+                                            setImageError(undefined);
+                                        }}
+                                    >
+                                        <IconBundle name={'reset'} />
+                                        {creating()
+                                            ? 'Remove Image'
+                                            : 'Reset Image'}
+                                    </button>
+                                    <span class={'image-size'}>
+                                        {picked().width} × {picked().height}
+                                    </span>
+                                </>
+                            )}
+                        </Show>
+                        <Show when={hasImage()}>
+                            <span class={'drop-hint'}>
+                                {image() === undefined
+                                    ? 'or drop one onto the preview'
+                                    : 'Not saved yet'}
+                            </span>
+                        </Show>
+                    </div>
+                    <Show when={image() && variantProgress()}>
+                        {(progress) => (
+                            <ProgressBar
+                                id={'variant-progress'}
+                                progress={progress()}
+                                active={!variantsReady()}
+                            />
+                        )}
+                    </Show>
+                    <Show when={imageError()}>
+                        {(message) => (
+                            <p
+                                id={'image-error'}
+                                class={'form-error'}
+                                role={'alert'}
+                            >
+                                {message()}
+                            </p>
+                        )}
+                    </Show>
+                </Show>
+
+                <Show when={dragging()}>
+                    <div class={'drop-overlay'} aria-hidden={'true'}>
+                        Drop to use this image
+                    </div>
                 </Show>
             </figure>
 
@@ -659,7 +789,12 @@ function RenderEditor(props: { render?: RenderResponse }) {
                             <button
                                 type={'button'}
                                 class={'button publish'}
-                                disabled={creating() || publish.pending()}
+                                // A picked image isn't saved yet, so publishing would use the old one
+                                disabled={
+                                    creating() ||
+                                    image() !== undefined ||
+                                    publish.pending()
+                                }
                                 aria-describedby={'publish-note'}
                                 onClick={openPublish}
                             >
@@ -668,9 +803,11 @@ function RenderEditor(props: { render?: RenderResponse }) {
                             <p id={'publish-note'} class={'publish-note'}>
                                 {creating()
                                     ? 'Save the render first, then publish it.'
-                                    : scheduled()
-                                      ? 'Publishes on the chosen date.'
-                                      : 'Publishes today.'}
+                                    : image() !== undefined
+                                      ? 'Save the new image first, then publish it.'
+                                      : scheduled()
+                                        ? 'Publishes on the chosen date.'
+                                        : 'Publishes today.'}
                             </p>
                             <Show when={publishProblem()}>
                                 {(message) => (
@@ -826,11 +963,13 @@ function ResetButton(props: { field: Editable; for: string; label: string }) {
     );
 }
 
-/** The extension the API saves an image type as, with its dot. */
-function extensionOf(
-    contentType: RenderCreate['image']['contentType'],
-): string {
-    return contentType === 'image/jpeg' ? '.jpg' : `.${contentType.slice(6)}`;
+/** A picked image's type and size, as the API takes them. */
+function imageInfo(picked: PickedImage): RenderCreate['image'] {
+    return {
+        contentType: picked.contentType,
+        width: picked.width,
+        height: picked.height,
+    };
 }
 
 /** Today's date where the browser is, as YYYY-MM-DD, like a date input's value. */

@@ -185,16 +185,87 @@
         background-color: var(--surface-color-1);
     }
 
-    // A new render's image picker, below the picked image's preview
+    // Shown in the image's place while there is none: a dashed box that opens the file picker
+    // when clicked, and takes a drop like the rest of the preview
+    .drop-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        aspect-ratio: 16 / 9;
+        padding: 1rem;
+        border: 2px dashed
+            color-mix(in oklch, var(--color-mauve-400) 60%, transparent);
+        border-radius: 0.6rem;
+        background-color: var(--surface-color-1);
+        text-align: center;
+        color: var(--color-mauve-100);
+        cursor: pointer;
+        transition-property: border-color, background-color;
+
+        &:hover {
+            border-color: var(--color-mauve-300);
+            background-color: color-mix(
+                in oklch,
+                var(--color-mauve-400) 12%,
+                var(--surface-color-1)
+            );
+        }
+    }
+
+    .drop-types {
+        font-size: 0.8rem;
+        color: var(--color-mauve-300);
+    }
+
+    // The image's controls, below it while it can still change
     .image-picker {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 0.75rem;
+        margin-top: 0.75rem;
     }
 
-    img + .image-picker {
-        margin-top: 0.75rem;
+    .button.reset {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+
+        .icon {
+            width: 1rem;
+            height: 1rem;
+        }
+    }
+
+    .drop-hint {
+        font-size: 0.8rem;
+        color: var(--color-mauve-200);
+    }
+
+    // Covers the preview while a file is dragged over it
+    .drop-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px dashed var(--color-mauve-200);
+        border-radius: inherit;
+        background-color: color-mix(
+            in oklch,
+            var(--surface-color-0) 75%,
+            transparent
+        );
+        font-weight: bold;
+        color: var(--text-color-0);
+        // Drag events keep landing on the figure beneath, so leaving it is still noticed
+        pointer-events: none;
+    }
+
+    &.dragging {
+        border-color: var(--color-mauve-300);
     }
 
     .image-size {

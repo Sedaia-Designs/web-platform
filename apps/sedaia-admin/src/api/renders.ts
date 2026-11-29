@@ -144,6 +144,38 @@ export async function createRender(
     }
 }
 
+/**
+ * PATCH /v2/admin/renders/{id}/image — gives an unpublished render a new image's type and size,
+ * and answers it. Its staged image, preview and thumbnail are deleted, as they were made from the
+ * old image; upload the new ones after, with {@link uploadRenderImage} and
+ * {@link uploadRenderVariant}.
+ *
+ * @throws {Error} With the API's own message when it refuses: 409 once the render is published or
+ *     when it changed since `updatedAt`, 400 for a type renders can't have, or 502 when the old
+ *     files couldn't be removed. The `ApiError` is its `cause`.
+ */
+export async function changeRenderImage(
+    id: string,
+    change: { updatedAt: string; image: RenderCreate['image'] },
+): Promise<RenderResponse> {
+    try {
+        return await guardSession(
+            fetchJson<RenderResponse>(
+                renderImageRoute(id),
+                'Could not change the image',
+                {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(change),
+                    cache: 'no-store',
+                },
+            ),
+        );
+    } catch (error) {
+        throw withApiMessage(error);
+    }
+}
+
 /** Called as an upload sends, with the bytes sent so far and its size. */
 export type UploadProgress = (sent: number, total: number) => void;
 
@@ -268,11 +300,12 @@ export async function publishRender(
 
 /**
  * Where a render's image is shown from: the CDN once it's published, or the API's copy of the
- * staged upload before then.
+ * staged upload before then. A changed image keeps the staged URL, so it carries the upload time
+ * to make the browser load the new one.
  */
 export function renderImageUrl(render: RenderResponse): string {
     return render.basePath === null
-        ? renderImageRoute(render.id)
+        ? `${renderImageRoute(render.id)}${versionQuery(render.uploadTimestamp)}`
         : `/creations${render.basePath}${render.originalImage}`;
 }
 
@@ -284,9 +317,21 @@ function renderImageRoute(id: string): string {
 /**
  * GET /v2/admin/renders/{id}/image/{variant} — an unpublished render's staged preview or
  * thumbnail. Once it's published, its variants are on the CDN beside its image instead.
+ *
+ * @param version The render's `uploadTimestamp`, for a URL to show it with: a changed image's
+ *     variants keep their URL, so this makes the browser load the new ones. Omit it to upload.
  */
-export function stagedVariantUrl(id: string, variant: VariantName): string {
-    return `${renderImageRoute(id)}/${variant}`;
+export function stagedVariantUrl(
+    id: string,
+    variant: VariantName,
+    version?: string,
+): string {
+    return `${renderImageRoute(id)}/${variant}${versionQuery(version)}`;
+}
+
+/** A query naming which upload a staged file's URL shows, or nothing without one. */
+function versionQuery(version: string | undefined): string {
+    return version === undefined ? '' : `?v=${encodeURIComponent(version)}`;
 }
 
 /**
