@@ -178,7 +178,7 @@ The page keeps the step state, the four `createRequest`s, `signedIn` and the red
 
 | New file | From |
 | -------- | ---- |
-| `ImagePreview.tsx` | The `<figure>`: preview, drop overlay, picker buttons, variant progress |
+| `ImagePreview.tsx` | The `<figure>`: preview, drop overlay, picker buttons, variant and regenerate progress. Owns the state only the preview uses: `savedImageMissing` (resets when the render's `uploadTimestamp` changes), `hasImage` and the file input ref. Takes the picker, the render and `imageEditable` as props |
 | `DetailsFieldset.tsx` | Name, description, alt text, tags, mature and hidden |
 | `PublishingFieldset.tsx` | Schedule toggle, date, publish button and problem message |
 | `PublishRenderDialog.tsx` | The publish confirmation |
@@ -192,17 +192,52 @@ The page keeps the step state, the four `createRequest`s, `signedIn` and the red
 | New file | Holds |
 | -------- | ----- |
 | `editable.ts` | `createEditable` and `Editable` |
-| `image-picker.ts` | `createImagePicker()`: the picked image, its error, dragging, the preview URL, the pick counter, the variant job and its progress; `pickImage`, `clearImage`, the drag handlers and their cleanup. It takes the image decoder and the variant job maker as optional arguments, defaulting to `createImageBitmap` and `makeVariants`, so its specs can run in jsdom, which has neither `createImageBitmap` nor `Worker` |
-| `save.ts` | `saveRender` as a plain function over its inputs, with `sendFiles`, `variantUploads` and `imageInfo` |
-| `regenerate.ts` | `regenerateVariants` and its progress weighting |
+| `image-picker.ts` | `createImagePicker(options)`: see its interface below |
+| `save.ts` | `createRenderSave(options)`: see its interface below. Also holds `imageInfo` |
+| `regenerate.ts` | `createRegenerate()`: see its interface below |
+| `files.ts` | `sendFiles` and `variantUploads`, used by both `save.ts` and `regenerate.ts` |
 | `index.ts` | Re-exports |
 
-Image picking and regenerating are extracted because their state and handlers can't sit together in the page (rule 2): image picking alone is eight pieces of state and six handlers, used by the preview, the save and the drag events. Saving becomes a plain function because it reads several concerns' state but owns none. Field state (`createEditable`, tags, schedule) and publishing stay in the page, since each concern's state and handlers fit side by side.
+**Primitive interfaces**
+
+Each primitive is called once in the editor body, so its signals and its `onSettled` cleanup belong to the editor's owner, as they do today.
+
+`createImagePicker(options)`
+
+- **Options:**
+  - `render: () => RenderResponse | undefined`: the picked image clears when its `uploadTimestamp` changes, as after a save uploads it.
+  - `enabled: () => boolean`: whether drops are accepted. The page passes `() => imageEditable() && !save.request.pending()`.
+  - `decode?: (file: File) => Promise<{ width: number; height: number }>`, defaulting to reading the size with `createImageBitmap`.
+  - `makeVariants?`, defaulting to `makeVariants` from `lib/renders/variants`.
+  - The last two let its specs run in jsdom, which has neither `createImageBitmap` nor `Worker`.
+- **Owns:** the picked image, its error, dragging, the preview URL, the pick counter, the variant job, its progress and whether the variants are ready.
+- **Returns:**
+  - accessors `image`, `error`, `dragging`, `variantProgress`, `variantsReady`;
+  - `variants(): Promise<RenderVariants> | undefined`, the current job's result, which saving waits for;
+  - `pick(file)`, `clear()`, and `dragOver`, `dragLeave`, `drop` handlers for the preview.
+- **Cleanup:** revokes the preview URL and cancels the job on dispose.
+
+`createRenderSave(options)`
+
+- **Options:** `render: () => RenderResponse | undefined` and `picker`, the image picker.
+- **Owns:** `created`, the render a save that failed partway left behind (clears when the render's `updatedAt` changes), and the upload progress.
+- **Returns:** `request`, a `createRequest` over the save (`run(fields, updatedAt)`, `pending`, `error`), and `uploadProgress`.
+- The save itself keeps today's order: wait for the variants, create or patch the row, change the image, then upload the image and its variants.
+
+`createRegenerate()`
+
+- **Owns:** the regenerate job and its progress, with the existing 85/15 split between making and uploading.
+- **Returns:** `request`, a `createRequest` over `regenerate(render)`, and `progress`.
+- **Cleanup:** cancels the job on dispose.
+
+**Why these are extracted**
+
+Image picking, saving and regenerating each have state that only their own handlers use, and those handlers are long. Left in the page, their state would sit in the state section and their handlers 100–300 lines below, mixed in with the others (rule 2). Field state (`createEditable`, tags, schedule) and publishing stay in the page, because each concern's state and handlers fit side by side.
 
 `RenderEditor.tsx` then holds the route switch (`ModifyRender` → `EditRender` → the editor body: three components) and reads:
 
 1. **Data:** the render, known tags.
-2. **State:** one line per concern: the editables, tags, schedule, `createImagePicker()`, `createRequest(save)`, `createRequest(regenerate)`, `createRequest(publishRender)`.
+2. **State:** one line per concern: the editables, tags, schedule, `createImagePicker()`, `createRenderSave()`, `createRegenerate()`, `createRequest(publishRender)`.
 3. **Handlers:** `submitChanges`, `openPublish`, `confirmPublish`.
 4. **Layout:** `ImagePreview`, the form with `DetailsFieldset` and `PublishingFieldset`, the actions, `PublishRenderDialog`, `RenderMetadataDialog`.
 
@@ -214,16 +249,20 @@ The partials move into the same area folders as `components/`:
 
 | Current | New |
 | ------- | --- |
-| `_shared.scss` | `shared/_index.scss` |
+| `_shared.scss` | `shared/_base.scss` |
+| `dashboard/_progress-bar.scss` | `shared/_progress-bar.scss` |
+| new | `shared/_index.scss`: `@use`s `base` and `progress-bar` |
 | `_login.scss` | `login/_index.scss` |
 | `_session.scss` | `session/_index.scss` |
-| `_dashboard.scss`, `dashboard/_layout.scss`, `_nav-shelf.scss`, `_not-found.scss` | `dashboard/` |
-| `dashboard/_progress-bar.scss` | `shared/_progress-bar.scss` |
+| `_dashboard.scss` | `dashboard/_index.scss`: keeps its `:root` variables and `@use`s only `layout`, `nav-shelf` and `not-found`. It stops loading the render, tag picker and progress bar partials |
+| `dashboard/_layout.scss`, `_nav-shelf.scss`, `_not-found.scss` | `dashboard/` |
 | `dashboard/_renders.scss`, `_render-list.scss`, `_filter-pane.scss` | `renders/list/` |
 | `dashboard/_modify-render.scss`, `_tag-picker.scss` | `renders/editor/` |
-| `dashboard/_index.scss` (empty) | deleted |
+| new | `renders/list/_index.scss` and `renders/editor/_index.scss`, each `@use`ing its partials |
+| new | `renders/_index.scss`: `@use`s `list` and `editor` |
+| `dashboard/_index.scss` (empty) | deleted, replaced by the new `dashboard/_index.scss` above |
 
-`app.scss` still `@use`s every area once. Watch the existing trap noted in `app.scss`: Vite resolves a bare `styles/dashboard` to the folder's `_index.scss`, so each area folder's entry must be its `_index.scss`, with no same-named partial beside the folder.
+`app.scss` `@use`s each area once: `shared`, `login`, `session`, `dashboard`, `renders`. The order stays as today (shared first, then layouts, then components), so the cascade doesn't change. Compare the built CSS before and after phase 1: rule order may shift between areas, but no rule may be added or lost. Watch the existing trap noted in `app.scss`: Vite resolves a bare `styles/dashboard` to the folder's `_index.scss`, so each area folder's entry must be its `_index.scss`, with no same-named partial beside the folder.
 
 ## Shared helpers
 
@@ -243,9 +282,9 @@ One commit per phase, or per listed step where a phase has several. Each must pa
 npx nx run-many -t typecheck test lint build -p @sedaia/sedaia-admin
 ```
 
-### 0. Before starting
+### 0. Before starting (done)
 
-Check whether `origin/feat/admin-panel` has unmerged work. If it does, phase 1 will conflict with it; merge or close it first.
+Checked on 2026-11-28: `origin/feat/admin-panel` is fully merged into `feat/admin-panel-v1`, so phase 1 won't conflict with it.
 
 ### 1. Move files
 
@@ -283,7 +322,7 @@ Extract `HistoryGraph`, then split `RenderListItem` into its menu and dialogs us
 
 Two commits:
 
-1. **Primitives:** `editable`, `image-picker`, `save`, `regenerate`, with specs for `createEditable` and `createImagePicker` (pick, replace by a later pick, refused type, clear).
+1. **Primitives:** `editable`, `image-picker`, `save`, `regenerate`, `files`, with specs for `createEditable` and `createImagePicker` (pick, replace by a later pick, refused type, unreadable file, clear, drop refused while disabled).
 2. **Components:** the editor components, with the props fallback above if needed.
 
 ### 8. Docs
@@ -294,8 +333,14 @@ Phases 2–8 depend on phase 1. Phases 6 and 7 also depend on phase 2. The other
 
 ## Testing
 
-- Existing specs move with their sources and keep passing unchanged. They are not edited to make a phase pass.
+- Existing specs move with their sources and keep passing. Only their import paths change; their assertions are not edited to make a phase pass.
 - New specs: `requestError`, `publishDateProblem`, `createEditable`, `createImagePicker`.
+
+## Out of scope
+
+Found during planning and left for after the refactor, so that moves stay behaviour-neutral:
+
+- `RenderListItem` copies `props.data` into a local `data` at the top of the component, against Solid 2's rule to read props rather than destructure them. The row won't follow a changed `data` prop. Phase 6 carries the pattern into the split components unchanged.
 - After phases 4–7, a manual pass in the dev server:
   - sign in through each step (password, reset, enroll, passkey) and start over from each;
   - open and close the nav shelf; check breadcrumbs and the elevation badge;
