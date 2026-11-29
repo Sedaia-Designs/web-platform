@@ -8,15 +8,19 @@ import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { isUnauthorized, postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
-import { postSessionMessage } from '~/session/channel';
-import { createSessionState, SessionContext } from '~/session/context';
-import { returnPath } from '~/session/redirect';
+import { returnPath } from '~/lib/redirect';
+import {
+    activeElevation,
+    createSessionState,
+    formatClock,
+    postSessionMessage,
+    SessionContext,
+} from '~/lib/session';
 import SessionTimeout from '~/session/SessionTimeout';
-import { StepUp } from '~/step-up';
-import { activeElevation, formatClock } from '~/session/timing';
+import StepUp from '~/step-up/StepUp';
 import Breadcrumbs from '~/components/Breadcrumbs';
 import NavShelf from '~/components/NavShelf';
-import { createToolHistory, ToolHistoryContext } from '~/tool-history';
+import { createToolHistory, ToolHistoryContext } from '~/lib/tool-history';
 
 /**
  * The layout of every page under /dashboard. Each needs a signed-in session; without one,

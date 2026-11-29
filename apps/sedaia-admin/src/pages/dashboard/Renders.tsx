@@ -8,7 +8,7 @@ import {
     matchesFilters,
     NO_FILTERS,
     type RenderFilters,
-} from '~/components/renders/render-filters';
+} from '~/lib/renders';
 import RenderListItem from '~/components/renders/render-list-item';
 
 export default function Renders() {

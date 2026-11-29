@@ -2,11 +2,16 @@ import { createSignal, onSettled, useContext } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { postConfirmPassword, postElevate } from '~/api/auth';
 import type { StepUpKind } from '~/api/step-up';
-import { toggleDialog } from '~/dialog';
-import { SessionContext } from '~/session/context';
-import { StepUpContext, type StepUpState } from './context';
-import { createPromptGate } from './gate';
-import { attemptStepUp, promptForStepUp, retryAfterPrompt } from './retry';
+import { toggleDialog } from '~/lib/dialog';
+import { SessionContext } from '~/lib/session';
+import {
+    attemptStepUp,
+    createPromptGate,
+    promptForStepUp,
+    retryAfterPrompt,
+    StepUpContext,
+    type StepUpState,
+} from '~/lib/step-up';
 
 interface StepUpProps {
     children: JSX.Element;

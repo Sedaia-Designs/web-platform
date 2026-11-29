@@ -3,7 +3,7 @@ import { useLocation } from '@solidjs/router';
 import { For, Show, useContext } from 'solid-js';
 import { Anchor } from '@sedaia/ui/solid';
 import { paths } from '~/router';
-import { ToolHistoryContext } from '~/tool-history';
+import { ToolHistoryContext } from '~/lib/tool-history';
 
 // Unknown paths under /dashboard land here, inside the Protected layout. Signed-out visitors
 // never reach it: the layout's preload sends them to login first, so the panel's paths can't be

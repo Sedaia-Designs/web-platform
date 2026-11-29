@@ -7,13 +7,19 @@ import {
 } from 'solid-js';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { getSession, guardSession, isUnauthorized, postKeepalive } from '~/api';
-import { toggleDialog } from '~/dialog';
+import { toggleDialog } from '~/lib/dialog';
+import { returnPath } from '~/lib/redirect';
+import {
+    delayUntil,
+    keepaliveDue,
+    nextWakeAt,
+    openSessionChannel,
+    SessionContext,
+    sessionStatus,
+    trackActivity,
+    type SessionChannel,
+} from '~/lib/session';
 import { paths } from '~/router';
-import { trackActivity } from './activity';
-import { openSessionChannel, type SessionChannel } from './channel';
-import { SessionContext } from './context';
-import { returnPath } from './redirect';
-import { delayUntil, keepaliveDue, nextWakeAt, sessionStatus } from './timing';
 
 /**
  * Keeps an active session alive and shows the client side of the idle timeout. Render it once,

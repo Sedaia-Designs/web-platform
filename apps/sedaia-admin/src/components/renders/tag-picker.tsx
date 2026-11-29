@@ -1,5 +1,5 @@
 import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js';
-import { normalizeTag, suggestTags } from './tags';
+import { normalizeTag, suggestTags } from '~/lib/renders';
 
 interface TagPickerProps {
     /** The text input's id, for a `<label for>`. */

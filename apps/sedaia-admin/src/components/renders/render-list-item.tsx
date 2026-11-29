@@ -12,8 +12,8 @@ import {
     restoreRender,
     stagedVariantUrl,
 } from '~/api';
-import { toggleDialog } from '~/dialog';
-import { isStepUpCancelled, StepUpContext } from '~/step-up';
+import { toggleDialog } from '~/lib/dialog';
+import { isStepUpCancelled, StepUpContext } from '~/lib/step-up';
 
 interface RenderListItemProps {
     data: RenderResponse;

@@ -1,7 +1,7 @@
 import { useRouteMatches } from '@solidjs/router';
 import { createMemo, For, Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
-import { toCrumbs } from './crumbs';
+import { toCrumbs } from '~/lib/dashboard';
 
 /** The current page's place in the panel, styled like a browser's address bar. */
 export default function Breadcrumbs() {

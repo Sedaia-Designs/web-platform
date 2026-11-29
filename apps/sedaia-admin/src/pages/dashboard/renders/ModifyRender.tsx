@@ -39,12 +39,13 @@ import ProgressBar from '~/components/progress-bar';
 import TagPicker from '~/components/renders/tag-picker';
 import {
     makeVariants,
+    VARIANT_NAMES,
     type Progress,
     type VariantJob,
-} from '~/images/make-variants';
-import { VARIANT_NAMES, type VariantName } from '~/images/variants';
-import { toggleDialog } from '~/dialog';
-import { localToday } from '~/time';
+    type VariantName,
+} from '~/lib/renders';
+import { toggleDialog } from '~/lib/dialog';
+import { localToday } from '~/lib/dates';
 import RenderMetadataDialog from '~/components/renders/edit/metadata-modal.tsx';
 
 /**

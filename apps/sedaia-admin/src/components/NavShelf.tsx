@@ -2,7 +2,7 @@ import { createSignal, For, Show, untrack, useContext } from 'solid-js';
 import { useLinkState, useLocation } from '@solidjs/router';
 import { IconBundle, type IconName } from '@sedaia/icons/solid';
 import { Anchor } from '@sedaia/ui/solid';
-import { ToolHistoryContext } from '~/tool-history';
+import { ToolHistoryContext } from '~/lib/tool-history';
 
 /** A route the shelf links to. */
 interface NavRoute {

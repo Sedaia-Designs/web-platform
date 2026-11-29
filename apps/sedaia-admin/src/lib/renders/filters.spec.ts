@@ -6,7 +6,7 @@ import {
     matchesName,
     NO_FILTERS,
     type RenderFilters,
-} from './render-filters';
+} from './filters';
 
 function render(overrides: Partial<RenderResponse> = {}): RenderResponse {
     return {

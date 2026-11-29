@@ -5,7 +5,7 @@ import type {
     RenderFilesResponse,
     RenderResponse,
 } from '@sedaia/types/api/v2/responses';
-import type { VariantName } from '~/images/variants';
+import type { VariantName } from '~/lib/renders';
 import { adminRoute } from './routes';
 import { guardSession } from './session';
 

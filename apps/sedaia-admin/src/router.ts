@@ -2,7 +2,7 @@ import { createRouter, intentPreload } from '@solidjs/router';
 import { httpStatus } from '@solidjs/web';
 import { lazy } from 'solid-js';
 import { getRender, listRenders, listRenderTags, requireUser } from '~/api';
-import { returnPath } from '~/session/redirect';
+import { returnPath } from '~/lib/redirect';
 
 // The whole route tree. Pages and layouts load on demand through lazy(); preload and info stay
 // here, so the tree can be read in one place without loading any page.

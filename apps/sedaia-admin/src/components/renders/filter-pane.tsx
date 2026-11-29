@@ -5,7 +5,7 @@ import {
     NO_FILTERS,
     type RenderFilters,
     type Tristate,
-} from './render-filters';
+} from '~/lib/renders';
 
 interface FilterPaneProps {
     filters: RenderFilters;

@@ -1,4 +1,7 @@
-import { MAX_HISTORY_LENGTH, type ToolRecord } from '~/types';
+import type { ToolRecord } from '~/types';
+
+/** How many recently used tools the navigation shelf lists. */
+export const MAX_HISTORY_LENGTH = 3;
 
 /**
  * The localStorage key holding a user's tool history. Keyed per user, so a different admin
