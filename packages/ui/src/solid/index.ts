@@ -2,3 +2,4 @@
 // exported from `@sedaia/ui`.
 
 export { Anchor, type AnchorProps } from './anchor';
+export { Tooltip, type TooltipProps } from './tooltip';
