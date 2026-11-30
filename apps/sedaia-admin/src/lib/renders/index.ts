@@ -7,4 +7,4 @@ export {
     type Tristate,
 } from './filters';
 export { publishDateProblem } from './publish';
-export { normalizeTag, suggestTags } from './tags';
+export { normalizeTag, sameTags, suggestTags } from './tags';

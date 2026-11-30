@@ -53,3 +53,9 @@ export function suggestTags(
         .sort((a, b) => a.rank - b.rank || a.tag.localeCompare(b.tag))
         .map((match) => match.tag);
 }
+
+/** Whether two tag lists hold the same tags, in any order. */
+export function sameTags(a: readonly string[], b: readonly string[]): boolean {
+    const set = new Set(a);
+    return set.size === new Set(b).size && b.every((tag) => set.has(tag));
+}

@@ -26,8 +26,7 @@ export default function PublishConfirmDialog(props: {
                 {props.scheduled
                     ? `It goes public on ${props.publishDate}. Its files move to the CDN now.`
                     : 'It goes public today.'}{' '}
-                This publishes the saved render: save any changes in the form
-                first. Once published, its date and image can't be changed here.
+                Once published, its date and image can't be changed here.
             </p>
             <p class={'step-up-error'} role={'alert'}>
                 {props.error}

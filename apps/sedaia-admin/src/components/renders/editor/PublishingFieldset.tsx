@@ -9,12 +9,18 @@ import { localToday } from '~/lib/dates';
 export default function PublishingFieldset(props: {
     /** The render being edited, or none for a new one. */
     render: RenderResponse | undefined;
+    mature: boolean;
+    onMatureChange: (mature: boolean) => void;
+    hidden: boolean;
+    onHiddenChange: (hidden: boolean) => void;
     scheduled: boolean;
     onScheduledChange: (scheduled: boolean) => void;
     publishDate: string;
     onPublishDateChange: (date: string) => void;
     /** Whether an image is picked but not saved, which publishing would skip. */
     imagePicked: boolean;
+    /** Whether the form has changes not saved yet, which publishing would skip. */
+    unsaved: boolean;
     pending: boolean;
     /** Why the schedule can't be published, found when Publish was pressed. */
     problem: string | undefined;
@@ -33,7 +39,8 @@ export default function PublishingFieldset(props: {
                 name={'mature'}
                 id={'mature'}
                 type={'checkbox'}
-                checked={props.render?.mature ?? false}
+                checked={props.mature}
+                onChange={(e) => props.onMatureChange(e.currentTarget.checked)}
             />
 
             <label for={'hidden'}>Hidden</label>
@@ -41,7 +48,8 @@ export default function PublishingFieldset(props: {
                 name={'hidden'}
                 id={'hidden'}
                 type={'checkbox'}
-                checked={props.render?.hidden ?? false}
+                checked={props.hidden}
+                onChange={(e) => props.onHiddenChange(e.currentTarget.checked)}
             />
 
             <label for={'schedule-publish'} class={'schedule'}>
@@ -82,8 +90,14 @@ export default function PublishingFieldset(props: {
                 <button
                     type={'button'}
                     class={'button publish'}
-                    // A picked image isn't saved yet, so publishing would use the old one
-                    disabled={creating() || props.imagePicked || props.pending}
+                    // Publishing sends the saved render, so unsaved changes (or a picked image)
+                    // would be left out, then cleared when it reloads
+                    disabled={
+                        creating() ||
+                        props.imagePicked ||
+                        props.unsaved ||
+                        props.pending
+                    }
                     aria-describedby={'publish-note'}
                     onClick={() => props.onPublish()}
                 >
@@ -94,9 +108,11 @@ export default function PublishingFieldset(props: {
                         ? 'Save the render first, then publish it.'
                         : props.imagePicked
                           ? 'Save the new image first, then publish it.'
-                          : props.scheduled
-                            ? 'Publishes on the chosen date.'
-                            : 'Publishes today.'}
+                          : props.unsaved
+                            ? 'Save your changes first, then publish.'
+                            : props.scheduled
+                              ? 'Publishes on the chosen date.'
+                              : 'Publishes today.'}
                 </p>
                 <Show when={props.problem}>
                     {(message) => (

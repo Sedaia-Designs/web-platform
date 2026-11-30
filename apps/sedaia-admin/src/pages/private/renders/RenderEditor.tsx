@@ -14,7 +14,7 @@ import {
     listRenderTags,
     publishRender,
 } from '~/api';
-import { publishDateProblem } from '~/lib/renders';
+import { publishDateProblem, sameTags } from '~/lib/renders';
 import {
     createEditable,
     createImagePicker,
@@ -73,6 +73,27 @@ function RenderEditor(props: { render?: RenderResponse }) {
     const imageAlt = createEditable(() =>
         props.render === undefined ? undefined : (props.render.imageAlt ?? ''),
     );
+    // The flags, which also reset when another render loads
+    const [mature, setMature] = createSignal(
+        () => props.render?.mature ?? false,
+    );
+    const [hidden, setHidden] = createSignal(
+        () => props.render?.hidden ?? false,
+    );
+    // Whether the form differs from the saved render. Publishing sends only the saved render and
+    // its refetch resets the form, so it waits until these are saved
+    const unsaved = () => {
+        const render = props.render;
+        if (render === undefined) return false;
+        return (
+            name.modified() ||
+            description.modified() ||
+            imageAlt.modified() ||
+            !sameTags(tags(), render.tags) ||
+            mature() !== render.mature ||
+            hidden() !== render.hidden
+        );
+    };
     // Whether the publishing date field is in use, and its date; both reset when another render
     // loads. Neither is part of a save: only the Publish button publishes
     const [scheduled, setScheduled] = createSignal(() => published());
@@ -122,8 +143,8 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 description: text('description'),
                 imageAlt: text('imageAlt'),
                 tags: tags(),
-                mature: form.has('mature'),
-                hidden: form.has('hidden'),
+                mature: mature(),
+                hidden: hidden(),
             },
             text('updatedAt'),
         );
@@ -238,11 +259,16 @@ function RenderEditor(props: { render?: RenderResponse }) {
 
                     <PublishingFieldset
                         render={props.render}
+                        mature={mature()}
+                        onMatureChange={setMature}
+                        hidden={hidden()}
+                        onHiddenChange={setHidden}
                         scheduled={scheduled()}
                         onScheduledChange={setScheduled}
                         publishDate={publishDate()}
                         onPublishDateChange={setPublishDate}
                         imagePicked={picker.image() !== undefined}
+                        unsaved={unsaved()}
                         pending={publish.pending()}
                         problem={publishProblem()}
                         onPublish={openPublish}

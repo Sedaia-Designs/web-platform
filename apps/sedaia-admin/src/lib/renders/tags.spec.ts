@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTag, suggestTags } from './tags';
+import { normalizeTag, sameTags, suggestTags } from './tags';
 
 describe('normalizeTag', () => {
     it('lowercases and joins words with underscores', () => {
@@ -53,5 +53,18 @@ describe('suggestTags', () => {
             'minecraft',
         ]);
         expect(suggestTags(known, [], 'zelda')).toEqual([]);
+    });
+});
+
+describe('sameTags', () => {
+    it('matches the same tags in any order', () => {
+        expect(sameTags(['cave', 'night'], ['night', 'cave'])).toBe(true);
+        expect(sameTags([], [])).toBe(true);
+    });
+
+    it("doesn't match when a tag was added, removed or swapped", () => {
+        expect(sameTags(['cave'], ['cave', 'night'])).toBe(false);
+        expect(sameTags(['cave', 'night'], ['cave'])).toBe(false);
+        expect(sameTags(['cave'], ['night'])).toBe(false);
     });
 });
