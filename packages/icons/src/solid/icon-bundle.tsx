@@ -4,7 +4,6 @@ import { getIconMarkup, iconViewBox, type IconName } from '../registry.js';
 
 export interface IconBundleProps extends JSX.SvgSVGAttributes<SVGSVGElement> {
     name: IconName;
-    class?: string;
     /** Accessible name; omit for decorative icons, which are hidden from assistive technology. */
     label?: string;
 }
