@@ -1,4 +1,8 @@
-export { createEditable, type Editable } from './editable';
+export {
+    createEditable,
+    type Editable,
+    type EditableOptions,
+} from './editable';
 export { sendFiles, variantUploads, type FileUpload } from './files';
 export {
     createImagePicker,

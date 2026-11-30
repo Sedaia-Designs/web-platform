@@ -22,7 +22,6 @@ import {
     createImagePicker,
     createRegenerate,
     createRenderSave,
-    type Editable,
 } from '~/lib/renders/editor';
 import { toggleDialog } from '~/lib/dialog';
 import { requestError } from '~/lib/request';
@@ -66,40 +65,32 @@ function EditRender(props: { id: string }) {
 function RenderEditor(props: { render?: RenderResponse }) {
     const creating = () => props.render === undefined;
     const knownTags = createMemo(() => listRenderTags());
-    // Starts from the loaded render's tags and resets when another render loads
-    const [tags, setTags] = createSignal(() => props.render?.tags ?? []);
     // A published render's date is part of its path (/<year>/renders/<slug>/), so it's fixed
     const published = () => (props.render?.publishDate ?? null) !== null;
-    // The text fields' values; each starts from the loaded render and resets when it reloads,
+    // The form's values; each starts from the loaded render and resets when it reloads,
     // including the refetch after a save, so "modified" always means "differs from what's saved"
     const name = createEditable(() => props.render?.displayName);
     const description = createEditable(() => props.render?.description);
     const imageAlt = createEditable(() =>
         props.render === undefined ? undefined : (props.render.imageAlt ?? ''),
     );
-    // The flags, which also reset when another render loads
-    const [mature, setMature] = createSignal(
-        () => props.render?.mature ?? false,
-    );
-    const [hidden, setHidden] = createSignal(
-        () => props.render?.hidden ?? false,
-    );
-    // Whether the form differs from the saved render, or for a new one, from an empty form.
-    // Publishing sends only the saved render and its refetch resets the form, so it waits until
-    // these are saved
-    const unsaved = () => {
-        const render = props.render;
-        const changed = (field: Editable) =>
-            render === undefined ? field.value() !== '' : field.modified();
-        return (
-            changed(name) ||
-            changed(description) ||
-            changed(imageAlt) ||
-            !sameTags(tags(), render?.tags ?? []) ||
-            mature() !== (render?.mature ?? false) ||
-            hidden() !== (render?.hidden ?? false)
+    const tags = createEditable(() => props.render?.tags, {
+        empty: [],
+        equals: sameTags,
+    });
+    const mature = createEditable(() => props.render?.mature, {
+        empty: false,
+    });
+    const hidden = createEditable(() => props.render?.hidden, {
+        empty: false,
+    });
+    // Whether a save would change the render, or for a new one, whether the form has anything
+    // in it. Publishing sends only the saved render and its refetch resets the form, so it waits
+    // until these are saved
+    const unsaved = () =>
+        [name, description, imageAlt, tags, mature, hidden].some((field) =>
+            field.changed(),
         );
-    };
     // Whether the publishing date field is in use, and its date; both reset when another render
     // loads. Neither is part of a save: only the Publish button publishes
     const [scheduled, setScheduled] = createSignal(() => published());
@@ -169,9 +160,9 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 displayName: text('displayName'),
                 description: text('description'),
                 imageAlt: text('imageAlt'),
-                tags: tags(),
-                mature: mature(),
-                hidden: hidden(),
+                tags: tags.value(),
+                mature: mature.value(),
+                hidden: hidden.value(),
             },
             text('updatedAt'),
         );
@@ -339,17 +330,17 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         altPlaceholder={
                             props.render?.displayName ?? name.value()
                         }
-                        tags={tags()}
+                        tags={tags.value()}
                         knownTags={knownTags()}
-                        onTagsChange={setTags}
+                        onTagsChange={tags.set}
                     />
 
                     <PublishingFieldset
                         render={props.render}
-                        mature={mature()}
-                        onMatureChange={setMature}
-                        hidden={hidden()}
-                        onHiddenChange={setHidden}
+                        mature={mature.value()}
+                        onMatureChange={mature.set}
+                        hidden={hidden.value()}
+                        onHiddenChange={hidden.set}
                         scheduled={scheduled()}
                         onScheduledChange={setScheduled}
                         publishDate={publishDate()}
@@ -381,6 +372,10 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 </Show>
 
                 <div class={'form-actions'}>
+                    {/* Kept in place so screen readers hear it change */}
+                    <p class={'unsaved-note'} role={'status'}>
+                        {hasChanges() ? 'Not saved' : ''}
+                    </p>
                     <button
                         type={'submit'}
                         class={'button'}

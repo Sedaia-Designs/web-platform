@@ -493,4 +493,10 @@
         align-items: center;
         gap: 1rem;
     }
+
+    .unsaved-note {
+        margin: 0 auto 0 0;
+        font-size: 0.9rem;
+        color: var(--color-mauve-200);
+    }
 }
