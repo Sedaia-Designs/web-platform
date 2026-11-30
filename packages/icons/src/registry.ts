@@ -39,6 +39,7 @@ const iconFiles = {
 
     // UI
     'arrow-down': 'ui/arrow-down',
+    'backup-restore': 'ui/backup-restore',
     'bi-external-link': 'ui/external-link',
     'dots-vertical': 'ui/dots-vertical',
     envelope: 'ui/envelope',
@@ -48,6 +49,8 @@ const iconFiles = {
     passkey: 'ui/passkey',
     reset: 'ui/reset',
     'sign-out': 'ui/sign-out',
+    stopwatch: 'ui/stopwatch',
+    trash: 'ui/trash',
 
     // Features
     'image-management': 'features/image-management',
