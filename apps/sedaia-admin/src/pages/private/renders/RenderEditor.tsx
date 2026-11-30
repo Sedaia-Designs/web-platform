@@ -2,10 +2,12 @@ import { Title } from '@solidjs/meta';
 import {
     revalidate,
     useNavigate,
+    useBeforeLeave,
+    type BeforeLeaveEventArgs,
     type RouteSectionProps,
 } from '@solidjs/router';
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { createRequest } from '@sedaia/api/solid';
 import {
     getRender,
@@ -20,6 +22,7 @@ import {
     createImagePicker,
     createRegenerate,
     createRenderSave,
+    type Editable,
 } from '~/lib/renders/editor';
 import { toggleDialog } from '~/lib/dialog';
 import { requestError } from '~/lib/request';
@@ -30,6 +33,7 @@ import ImagePreview from '~/components/renders/editor/ImagePreview';
 import PublishingFieldset from '~/components/renders/editor/PublishingFieldset';
 import PublishConfirmDialog from '~/components/renders/editor/PublishConfirmDialog.tsx';
 import RenderMetadataDialog from '~/components/renders/editor/RenderMetadataDialog';
+import UnsavedWarningDialog from '~/components/renders/editor/UnsavedWarningDialog';
 
 /**
  * The render editor. /edit/:id edits that render; /create, which has no id, starts a new one with
@@ -80,18 +84,20 @@ function RenderEditor(props: { render?: RenderResponse }) {
     const [hidden, setHidden] = createSignal(
         () => props.render?.hidden ?? false,
     );
-    // Whether the form differs from the saved render. Publishing sends only the saved render and
-    // its refetch resets the form, so it waits until these are saved
+    // Whether the form differs from the saved render, or for a new one, from an empty form.
+    // Publishing sends only the saved render and its refetch resets the form, so it waits until
+    // these are saved
     const unsaved = () => {
         const render = props.render;
-        if (render === undefined) return false;
+        const changed = (field: Editable) =>
+            render === undefined ? field.value() !== '' : field.modified();
         return (
-            name.modified() ||
-            description.modified() ||
-            imageAlt.modified() ||
-            !sameTags(tags(), render.tags) ||
-            mature() !== render.mature ||
-            hidden() !== render.hidden
+            changed(name) ||
+            changed(description) ||
+            changed(imageAlt) ||
+            !sameTags(tags(), render?.tags ?? []) ||
+            mature() !== (render?.mature ?? false) ||
+            hidden() !== (render?.hidden ?? false)
         );
     };
     // Whether the publishing date field is in use, and its date; both reset when another render
@@ -120,22 +126,43 @@ function RenderEditor(props: { render?: RenderResponse }) {
     const regenerateError = requestError(regenerate.request);
 
     const navigate = useNavigate();
+    let form!: HTMLFormElement;
+    // Leaving with unsaved changes or a picked image asks first, in the app and when the tab
+    // closes or reloads
+    const hasChanges = () => unsaved() || picker.image() !== undefined;
+    let unsavedDialog!: HTMLDialogElement;
+    // The navigation the unsaved changes dialog is holding back
+    let blockedLeave: BeforeLeaveEventArgs | undefined;
+    // Set while leaving right after a save, before its refetch clears the changes
+    let leavingSaved = false;
+
+    useBeforeLeave((e) => {
+        if (leavingSaved || e.defaultPrevented || !hasChanges()) return;
+        e.preventDefault();
+        blockedLeave = e;
+        toggleDialog(unsavedDialog, true);
+    });
+
+    // The browser's own prompt, listened for only while there's something to lose
+    createEffect(
+        () => hasChanges(),
+        (changed) => {
+            if (!changed) return;
+            const warn = (e: BeforeUnloadEvent) => {
+                e.preventDefault();
+            };
+            window.addEventListener('beforeunload', warn);
+            return () => window.removeEventListener('beforeunload', warn);
+        },
+    );
 
     /**
-     * Saves the form. "Save & Exit" then returns to the render list; "Save" stays, and the
-     * refetched render carries the new `updatedAt` for the next save. A new render's "Save"
-     * moves on to its edit page. A refused save (such as someone else's change since this one
-     * loaded) stays on the form with its message.
-     *
-     * @param e The submit event; its submitter says which button was used.
+     * Saves the form and refreshes what it changed. A refused save (such as someone else's
+     * change since this one loaded) answers `undefined`, leaving its message in `saveError`.
      */
-    async function submitChanges(e: SubmitEvent) {
-        e.preventDefault();
-        const exit =
-            (e.submitter as HTMLButtonElement | null)?.value === 'exit';
-        const form = new FormData(e.currentTarget as HTMLFormElement);
-        const text = (name: string) => String(form.get(name) ?? '');
-        const wasCreating = creating();
+    async function saveForm(): Promise<RenderResponse | undefined> {
+        const data = new FormData(form);
+        const text = (name: string) => String(data.get(name) ?? '');
 
         const saved = await save.request.run(
             {
@@ -148,7 +175,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
             },
             text('updatedAt'),
         );
-        if (!saved) return;
+        if (!saved) return undefined;
 
         revalidate([
             getRender.keyFor(saved.id),
@@ -156,12 +183,71 @@ function RenderEditor(props: { render?: RenderResponse }) {
             listRenders.key,
             listRenderTags.key,
         ]);
-        if (exit) navigate(paths.dashboard.renders());
-        else if (wasCreating) {
-            navigate(paths.dashboard.renders.edit(saved.id)(), {
-                replace: true,
-            });
+        return saved;
+    }
+
+    /** Navigates right after a save, past the leave guard, which would still see the changes. */
+    function leaveSaved(go: () => void) {
+        leavingSaved = true;
+        try {
+            go();
+        } finally {
+            leavingSaved = false;
         }
+    }
+
+    /**
+     * Saves the form. "Save & Exit" then returns to the render list; "Save" stays, and the
+     * refetched render carries the new `updatedAt` for the next save. A new render's "Save"
+     * moves on to its edit page. A refused save stays on the form with its message.
+     *
+     * @param e The submit event; its submitter says which button was used.
+     */
+    async function submitChanges(e: SubmitEvent) {
+        e.preventDefault();
+        const exit =
+            (e.submitter as HTMLButtonElement | null)?.value === 'exit';
+        const wasCreating = creating();
+
+        const saved = await saveForm();
+        if (!saved) return;
+        if (exit) leaveSaved(() => navigate(paths.dashboard.renders()));
+        else if (wasCreating) {
+            leaveSaved(() =>
+                navigate(paths.dashboard.renders.edit(saved.id)(), {
+                    replace: true,
+                }),
+            );
+        }
+    }
+
+    /** Closes the unsaved changes dialog, staying on the editor. */
+    function stay() {
+        blockedLeave = undefined;
+        toggleDialog(unsavedDialog, false);
+    }
+
+    /** Leaves where the held-back navigation was going, dropping the changes. */
+    function discardAndLeave() {
+        const leave = blockedLeave;
+        stay();
+        leave?.retry(true);
+    }
+
+    /**
+     * Saves, then leaves where the held-back navigation was going. A field the browser rejects
+     * closes the dialog to show it; a refused save keeps the dialog open with its message.
+     */
+    async function saveAndLeave() {
+        const leave = blockedLeave;
+        if (!form.checkValidity()) {
+            stay();
+            form.reportValidity();
+            return;
+        }
+        if (!(await saveForm())) return;
+        stay();
+        leave?.retry(true);
     }
 
     /**
@@ -228,6 +314,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
 
             <form
                 id={'render-form'}
+                ref={(el) => (form = el)}
                 class={'render-form'}
                 // Nothing here is personal data, so keep browser autofill out of it
                 autocomplete={'off'}
@@ -332,6 +419,15 @@ function RenderEditor(props: { render?: RenderResponse }) {
                     />
                 )}
             </Show>
+
+            <UnsavedWarningDialog
+                dialogRef={(el) => (unsavedDialog = el)}
+                pending={save.request.pending()}
+                error={saveError()}
+                onSave={() => void saveAndLeave()}
+                onDiscard={discardAndLeave}
+                onCancel={stay}
+            />
         </article>
     );
 }

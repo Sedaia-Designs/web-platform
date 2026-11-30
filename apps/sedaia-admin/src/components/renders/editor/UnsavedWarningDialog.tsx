@@ -1,13 +1,14 @@
-import { RenderResponse } from '@sedaia/types/api/v2/responses';
-
+/** The editor's warning when leaving with unsaved changes: save them, discard them, or stay. */
 export default function UnsavedWarningDialog(props: {
-    render: RenderResponse;
+    /** Receives the dialog element, which the editor opens and closes. */
     dialogRef: (el: HTMLDialogElement) => void;
+    /** Whether a save is running, which holds the buttons still. */
+    pending: boolean;
+    /** Why the save failed, if it did. */
     error: string | undefined;
     onSave: () => void;
     onCancel: () => void;
     onDiscard: () => void;
-    bypass: boolean;
 }) {
     return (
         <dialog
@@ -15,13 +16,24 @@ export default function UnsavedWarningDialog(props: {
             class={'session-dialog step-up-dialog'}
             aria-labelledby={'unsaved-changes-confirmation'}
         >
-            <h2>Unsaved Changes</h2>
+            <h2 id={'unsaved-changes-confirmation'}>Unsaved Changes</h2>
             <p>Are you sure you want to leave? You have unsaved Changes</p>
+            <p class={'step-up-error'} role={'alert'}>
+                {props.error}
+            </p>
             <div class={'step-up-actions'}>
-                <button type={'button'} onClick={() => props.onSave()}>
+                <button
+                    type={'button'}
+                    disabled={props.pending}
+                    onClick={() => props.onSave()}
+                >
                     Save
                 </button>
-                <button type={'button'} onClick={() => props.onDiscard()}>
+                <button
+                    type={'button'}
+                    disabled={props.pending}
+                    onClick={() => props.onDiscard()}
+                >
                     Discard
                 </button>
                 <button type={'button'} onClick={() => props.onCancel()}>
