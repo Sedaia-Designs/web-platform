@@ -45,6 +45,18 @@
             },
             "cache": false
         },
+        "dev-seed-renders": {
+            "executor": "nx:run-commands",
+            "dependsOn": ["dev-migrate"],
+            "options": {
+                "commands": [
+                    "python3 database/dev/creation_renders_seed.py --apply",
+                    "node database/dev/seed-render-states.mjs"
+                ],
+                "parallel": false
+            },
+            "cache": false
+        },
         "dev-down": {
             "executor": "nx:run-commands",
             "options": {

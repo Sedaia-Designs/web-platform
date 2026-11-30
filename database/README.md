@@ -78,6 +78,15 @@ image on the CDN (needs Pillow). It only reaches the dev container and is safe
 to rerun. Without `--apply` it writes `creation_renders_seed.sql` for applying
 to production by hand.
 
+`node database/dev/seed-render-states.mjs` then puts three of those renders into
+the states the admin render list shows, with dates that never arrive:
+`sakura-sunset` deleted (purged on 9999-12-31), `frozen-phoenix` scheduled to
+publish on 9999-12-31, and `nether-honeymoon` unpublished. It copies their files
+from the CDN into `wrangler dev`'s local R2 bucket, since the folder a render's
+files are read from moves with its state. Rerun it to reset them after a restore
+or publish in the admin panel. `npx nx run database:dev-seed-renders` runs both
+render seeds in order.
+
 `dev-migrate` hardcodes the local connection string, so it cannot reach Neon,
 and it is safe to rerun. To point `wrangler dev` at it, set
 `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in
