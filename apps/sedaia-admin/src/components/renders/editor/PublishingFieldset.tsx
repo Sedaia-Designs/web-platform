@@ -58,7 +58,6 @@ export default function PublishingFieldset(props: {
                     <Checkbox
                         name={'schedule-publish'}
                         checked={props.scheduled}
-                        disabled={live()}
                         onChange={(e) =>
                             props.onScheduledChange(e.currentTarget.checked)
                         }
@@ -69,7 +68,7 @@ export default function PublishingFieldset(props: {
                 <Show
                     when={!live()}
                     fallback={
-                        <output class={'publish-date'} for={'schedule-publish'}>
+                        <output class={'publish-date'}>
                             {`Published ${savedDate()}`}
                         </output>
                     }
