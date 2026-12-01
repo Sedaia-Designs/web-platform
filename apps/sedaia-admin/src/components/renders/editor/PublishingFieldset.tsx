@@ -2,7 +2,7 @@ import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { Show } from 'solid-js';
 import { localToday } from '~/lib/dates';
 import { publishState } from '~/lib/renders/publish';
-import {Checkbox} from "@sedaia/ui/solid";
+import { Checkbox } from '@sedaia/ui/solid';
 
 /**
  * The editor's Publishing fieldset: the mature and hidden flags, which a save sends, and the
