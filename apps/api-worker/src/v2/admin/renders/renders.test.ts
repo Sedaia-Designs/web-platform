@@ -1,6 +1,7 @@
 // Specs for GET and POST /v2/admin/renders, GET /renders/tags and /renders/{id}, PATCH and DELETE
 // /renders/{id}, POST /renders/{id}/restore, PUT, PATCH and GET /renders/{id}/image, PUT and GET
-// /renders/{id}/image/{variant}, GET /renders/{id}/files, and POST /renders/{id}/publish.
+// /renders/{id}/image/{variant}, GET /renders/{id}/files, and POST, PATCH and DELETE
+// /renders/{id}/publish.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
@@ -29,6 +30,7 @@ import {
     publishRender,
     purgeRender,
     replaceRenderImage,
+    reschedulePublish,
     restoreRender,
     updateRender,
 } from './sql.ts';
@@ -51,6 +53,7 @@ vi.mock('./sql.ts', () => ({
     publishRender: vi.fn(),
     purgeRender: vi.fn(),
     replaceRenderImage: vi.fn(),
+    reschedulePublish: vi.fn(),
     deleteRender: vi.fn(),
     getRender: vi.fn(),
     listRenders: vi.fn(),
@@ -1924,5 +1927,387 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
 
         expect(res.status).toBe(401);
         expect(publishRender).not.toHaveBeenCalled();
+    });
+});
+
+describe('/v2/admin/renders/{id}/publish schedule changes', () => {
+    const bucket = {
+        list: vi.fn(),
+        get: vi.fn(),
+        put: vi.fn(),
+        delete: vi.fn(),
+    };
+    const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
+    const FOLDER = 'creations/2026/renders/sherese-camping/';
+    const FILES = [
+        `${FOLDER}sherese-camping.png`,
+        `${FOLDER}preview.webp`,
+        `${FOLDER}thumbnail.webp`,
+    ];
+
+    /** {@link unpublished} after it was scheduled for later this year. */
+    function pending(overrides: Partial<RenderResponse> = {}): RenderResponse {
+        return {
+            ...unpublished(),
+            publishDate: '2026-12-20',
+            basePath: '/2026/renders/sherese-camping/',
+            ...overrides,
+        };
+    }
+
+    beforeEach(() => {
+        stubFixedLengthStream();
+        vi.mocked(getRender).mockResolvedValue(pending());
+        vi.mocked(currentDate).mockResolvedValue('2026-11-28');
+        vi.mocked(basePathTaken).mockResolvedValue(false);
+        bucket.list.mockResolvedValue({
+            objects: FILES.map((key) => ({ key })),
+        });
+        bucket.get.mockImplementation(async () => ({
+            body: new Blob(['bytes']).stream(),
+            size: 5,
+            httpMetadata: { contentType: 'image/png' },
+            customMetadata: {},
+        }));
+    });
+
+    function send(
+        method: 'PATCH' | 'DELETE',
+        body: unknown,
+        { signedIn = true } = {},
+    ) {
+        const headers: Record<string, string> = {
+            Origin: ORIGIN,
+            'Content-Type': 'application/json',
+        };
+        if (signedIn) headers.Cookie = `${COOKIE}=${token}`;
+        return createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/publish`,
+            { method, headers, body: JSON.stringify(body) },
+            bucketEnv,
+        );
+    }
+
+    const reschedule = (publishDate: string | null) =>
+        send('PATCH', { updatedAt: pending().updatedAt, publishDate });
+    const unschedule = () => send('DELETE', { updatedAt: pending().updatedAt });
+
+    describe('PATCH', () => {
+        it('changes only the date within the same year, without touching R2', async () => {
+            const saved = pending({ publishDate: '2026-12-24' });
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: saved,
+            });
+
+            const res = await reschedule('2026-12-24');
+
+            expect(res.status).toBe(200);
+            expect(await res.json()).toEqual(saved);
+            expect(reschedulePublish).toHaveBeenCalledWith(
+                db,
+                RENDER_ID,
+                pending().updatedAt,
+                {
+                    slug: 'sherese-camping',
+                    basePath: '/2026/renders/sherese-camping/',
+                    publishDate: '2026-12-24',
+                },
+            );
+            expect(bucket.list).not.toHaveBeenCalled();
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                action: 'render.reschedule',
+                result: 'success',
+                details: {
+                    id: RENDER_ID,
+                    from: '2026-12-20',
+                    publishDate: '2026-12-24',
+                    scheduled: true,
+                },
+            });
+        });
+
+        it('publishes today without a date', async () => {
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: pending({ publishDate: '2026-11-28' }),
+            });
+
+            const res = await reschedule(null);
+
+            expect(res.status).toBe(200);
+            expect(
+                vi.mocked(reschedulePublish).mock.calls[0]?.[3].publishDate,
+            ).toBe('2026-11-28');
+            expect(lastAudit()).toMatchObject({
+                details: { scheduled: false },
+            });
+        });
+
+        it("moves the files to another year's folder, then clears the old one", async () => {
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: pending({
+                    publishDate: '2027-01-05',
+                    basePath: '/2027/renders/sherese-camping/',
+                }),
+            });
+
+            const res = await reschedule('2027-01-05');
+
+            expect(res.status).toBe(200);
+            expect(bucket.list).toHaveBeenCalledWith({ prefix: FOLDER });
+            expect(bucket.put.mock.calls.map((call) => call[0])).toEqual([
+                'creations/2027/renders/sherese-camping/sherese-camping.png',
+                'creations/2027/renders/sherese-camping/preview.webp',
+                'creations/2027/renders/sherese-camping/thumbnail.webp',
+            ]);
+            expect(vi.mocked(reschedulePublish).mock.calls[0]?.[3]).toEqual({
+                slug: 'sherese-camping',
+                basePath: '/2027/renders/sherese-camping/',
+                publishDate: '2027-01-05',
+            });
+            expect(bucket.delete).toHaveBeenCalledWith(FILES);
+            expect(lastAudit()).toMatchObject({
+                action: 'render.reschedule',
+                result: 'success',
+                details: { basePath: '/2027/renders/sherese-camping/' },
+            });
+        });
+
+        it("drops the id prefix a taken folder gave it when the new year's is free", async () => {
+            vi.mocked(getRender).mockResolvedValue(
+                pending({
+                    slug: 'sherese-camping-59ff6ab1',
+                    basePath: '/2026/renders/sherese-camping-59ff6ab1/',
+                }),
+            );
+            bucket.list.mockResolvedValue({ objects: [] });
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: pending(),
+            });
+
+            await reschedule('2027-01-05');
+
+            expect(vi.mocked(reschedulePublish).mock.calls[0]?.[3]).toEqual({
+                slug: 'sherese-camping',
+                basePath: '/2027/renders/sherese-camping/',
+                publishDate: '2027-01-05',
+            });
+        });
+
+        it("answers 409 when both of the new year's folders are taken", async () => {
+            vi.mocked(basePathTaken).mockResolvedValue(true);
+
+            const res = await reschedule('2027-01-05');
+
+            expect(res.status).toBe(409);
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(reschedulePublish).not.toHaveBeenCalled();
+        });
+
+        it('answers 400 for a date before today', async () => {
+            const res = await reschedule('2026-11-27');
+
+            expect(res.status).toBe(400);
+            expect(reschedulePublish).not.toHaveBeenCalled();
+        });
+
+        it('answers 409 once its date has come', async () => {
+            vi.mocked(getRender).mockResolvedValue(
+                pending({ publishDate: '2026-11-28' }),
+            );
+
+            const res = await reschedule('2026-12-24');
+
+            expect(res.status).toBe(409);
+            expect(reschedulePublish).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                details: { reason: 'public', id: RENDER_ID },
+            });
+        });
+
+        it('answers 409 for an unpublished render', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+
+            const res = await reschedule('2026-12-24');
+
+            expect(res.status).toBe(409);
+            expect(lastAudit()).toMatchObject({
+                details: { reason: 'unpublished' },
+            });
+        });
+
+        it('answers 409 for a render scheduled for deletion', async () => {
+            vi.mocked(getRender).mockResolvedValue(
+                pending({ deleteAfter: '2026-12-05T19:00:00+00:00' }),
+            );
+
+            const res = await reschedule('2026-12-24');
+
+            expect(res.status).toBe(409);
+            expect(lastAudit()).toMatchObject({
+                details: { reason: 'deleted' },
+            });
+        });
+
+        it('answers 409 for a stale version', async () => {
+            const res = await send('PATCH', {
+                updatedAt: '2026-01-01T00:00:00+00:00',
+                publishDate: '2026-12-24',
+            });
+
+            expect(res.status).toBe(409);
+            expect(reschedulePublish).not.toHaveBeenCalled();
+        });
+
+        it('removes the copies when the row changed mid-move, leaving the old folder', async () => {
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'conflict',
+            });
+
+            const res = await reschedule('2027-01-05');
+
+            expect(res.status).toBe(409);
+            expect(bucket.delete).toHaveBeenCalledTimes(1);
+            expect(bucket.delete).toHaveBeenCalledWith([
+                'creations/2027/renders/sherese-camping/sherese-camping.png',
+                'creations/2027/renders/sherese-camping/preview.webp',
+                'creations/2027/renders/sherese-camping/thumbnail.webp',
+            ]);
+        });
+
+        it('removes the copies already made and answers 502 when a copy fails', async () => {
+            bucket.put
+                .mockResolvedValueOnce(undefined)
+                .mockRejectedValueOnce(new Error('R2 is down'));
+
+            const res = await reschedule('2027-01-05');
+
+            expect(res.status).toBe(502);
+            expect(reschedulePublish).not.toHaveBeenCalled();
+            expect(bucket.delete).toHaveBeenCalledWith([
+                'creations/2027/renders/sherese-camping/sherese-camping.png',
+                'creations/2027/renders/sherese-camping/preview.webp',
+            ]);
+            expect(lastAudit()).toMatchObject({
+                action: 'render.reschedule',
+                result: 'failure',
+                details: { reason: 'r2_error', message: 'R2 is down' },
+            });
+        });
+
+        it('answers the render when the old folder cannot be cleared', async () => {
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: pending(),
+            });
+            bucket.delete.mockRejectedValueOnce(new Error('R2 is down'));
+
+            const res = await reschedule('2027-01-05');
+
+            expect(res.status).toBe(200);
+            expect(lastAudit()).toMatchObject({
+                result: 'success',
+                details: { filesLeft: true },
+            });
+        });
+
+        it('needs a session', async () => {
+            const res = await send(
+                'PATCH',
+                { updatedAt: pending().updatedAt, publishDate: null },
+                { signedIn: false },
+            );
+
+            expect(res.status).toBe(401);
+            expect(reschedulePublish).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('DELETE', () => {
+        it('moves the files back to staging and unpublishes it', async () => {
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: unpublished(),
+            });
+
+            const res = await unschedule();
+
+            expect(res.status).toBe(200);
+            expect(await res.json()).toEqual(unpublished());
+            expect(bucket.put.mock.calls.map((call) => call[0])).toEqual([
+                STAGED_KEY,
+                `staging/renders/${RENDER_ID}/preview.webp`,
+                `staging/renders/${RENDER_ID}/thumbnail.webp`,
+            ]);
+            expect(reschedulePublish).toHaveBeenCalledWith(
+                db,
+                RENDER_ID,
+                pending().updatedAt,
+                { slug: 'sherese-camping', basePath: null, publishDate: null },
+            );
+            expect(bucket.delete).toHaveBeenCalledWith(FILES);
+            expect(lastAudit()).toMatchObject({
+                action: 'render.unschedule',
+                result: 'success',
+                details: {
+                    id: RENDER_ID,
+                    from: '2026-12-20',
+                    basePath: '/2026/renders/sherese-camping/',
+                },
+            });
+        });
+
+        it('drops the id prefix a taken folder gave its slug', async () => {
+            vi.mocked(getRender).mockResolvedValue(
+                pending({
+                    slug: 'sherese-camping-59ff6ab1',
+                    basePath: '/2026/renders/sherese-camping-59ff6ab1/',
+                }),
+            );
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: unpublished(),
+            });
+
+            await unschedule();
+
+            expect(vi.mocked(reschedulePublish).mock.calls[0]?.[3].slug).toBe(
+                'sherese-camping',
+            );
+        });
+
+        it('answers 409 once its date has come, without touching R2', async () => {
+            vi.mocked(getRender).mockResolvedValue(render());
+
+            const res = await unschedule();
+
+            expect(res.status).toBe(409);
+            expect(bucket.list).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                action: 'render.unschedule',
+                details: { reason: 'public' },
+            });
+        });
+
+        it('answers 400 without the row version', async () => {
+            const res = await send('DELETE', {});
+
+            expect(res.status).toBe(400);
+            expect(getRender).not.toHaveBeenCalled();
+        });
+
+        it('needs a session', async () => {
+            const res = await send(
+                'DELETE',
+                { updatedAt: pending().updatedAt },
+                { signedIn: false },
+            );
+
+            expect(res.status).toBe(401);
+        });
     });
 });

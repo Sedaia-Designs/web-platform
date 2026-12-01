@@ -377,6 +377,47 @@ export async function publishRender(
 }
 
 /**
+ * Changes a scheduled render's publishing: a new `basePath` and `publishDate` reschedule it, and
+ * `null` for both unschedules it back to unpublished. `slug` replaces its slug, since its folder
+ * in the new year may need a longer one, or none once it's unscheduled. Only while its date is
+ * still after the database's today, it isn't scheduled for deletion, and its `updated_at` still
+ * matches the one the editor loaded.
+ *
+ * @return `rescheduled` with the saved render, or `conflict` when it changed, went public or was
+ *     deleted since `updatedAt`.
+ */
+export async function reschedulePublish(
+    db: Client,
+    id: string,
+    updatedAt: string,
+    publish: {
+        slug: string;
+        basePath: string | null;
+        publishDate: string | null;
+    },
+): Promise<
+    { status: 'rescheduled'; render: RenderResponse } | { status: 'conflict' }
+> {
+    const { rows } = await db.query<{ render: RenderResponse }>({
+        text: `UPDATE creation_renders
+               SET slug = $3, base_path = $4, publish_date = $5::date
+               WHERE id = $1 AND updated_at = $2::timestamptz
+                 AND publish_date > CURRENT_DATE AND delete_after IS NULL
+               RETURNING ${renderJson} AS render`,
+        values: [
+            id,
+            updatedAt,
+            publish.slug,
+            publish.basePath,
+            publish.publishDate,
+        ],
+    });
+    return rows[0]
+        ? { status: 'rescheduled', render: rows[0].render }
+        : { status: 'conflict' };
+}
+
+/**
  * Points an unpublished render at a new image: its name, for the new type, and its size. The
  * upload time becomes now. Only while it is still unpublished, not scheduled for deletion, and its
  * `updated_at` still matches the one the editor loaded.

@@ -37,6 +37,7 @@ import {
     publishRender,
     purgeRender,
     replaceRenderImage,
+    reschedulePublish,
     restoreRender,
     updateRender,
 } from './sql';
@@ -97,6 +98,17 @@ import { fitWithin } from './variants';
  *   the copies already made. Once the row is saved the publish stands, even if the staged
  *   files can't be removed (audited with `stagingLeft`). Saving never publishes; only this
  *   route does. Audited as `render.publish`.
+ * - `PATCH /{id}/publish`: moves a scheduled render (published for a later date) to the date
+ *   sent, or today without one, with the same body as publishing, and answers the
+ *   {@link RenderResponse}. Within the same year only the date changes; in another, its files
+ *   move to that year's folder, chosen as publishing does. 409 once its date has come, since it's
+ *   public and its path can't change, or when it changed since the `updatedAt` sent; 400 for a
+ *   date before today; 502 when R2 fails, leaving its files where they were. Audited as
+ *   `render.reschedule`, with `filesLeft` when the old folder couldn't be cleared.
+ * - `DELETE /{id}/publish`: unschedules a scheduled render, sent with its `updatedAt` (see
+ *   {@link renderUnschedule}): its files move back to staging and it's unpublished again, so it
+ *   can be edited and published later. Answers the {@link RenderResponse}, with the same 409s
+ *   and 502 as rescheduling. Audited as `render.unschedule`.
  * - `GET /{id}/image`: an unpublished render's staged image. 404 once it is published (its
  *   image is then on the CDN) or before one was uploaded.
  * - `GET /{id}/image/{variant}`: the same for its staged `preview` or `thumbnail`.
@@ -157,6 +169,9 @@ const renderPublish = z.object({
     publishDate: z.iso.date().nullable(),
 });
 
+/** The body of `DELETE /{id}/publish`: the row version the editor loaded. */
+const renderUnschedule = renderPublish.pick({ updatedAt: true });
+
 /**
  * The body of `PATCH /{id}/image`: the row version the editor loaded, and the type and size of
  * the image that will replace the render's.
@@ -180,7 +195,9 @@ async function renderAudit(
         | 'render.delete'
         | 'render.image'
         | 'render.publish'
-        | 'render.restore',
+        | 'render.reschedule'
+        | 'render.restore'
+        | 'render.unschedule',
 ): Promise<Audit> {
     const { session } = c.get('adminSession')!;
     return new Audit({
@@ -964,37 +981,23 @@ renders.post('/:id/publish', async (c) => {
         );
     }
 
-    // Two renders in one year can share a name; the second takes a prefix of its id
-    const year = publishDate.slice(0, 4);
-    let slug = render.slug;
-    let basePath = `/${year}/renders/${slug}/`;
-    if (await basePathTaken(db, basePath)) {
-        slug = `${render.slug}-${render.id.slice(0, 8)}`;
-        basePath = `/${year}/renders/${slug}/`;
-        if (await basePathTaken(db, basePath)) {
-            await audit.record('failure', {
-                reason: 'path_taken',
-                id: id.data,
-                basePath,
-            });
-            return c.json<ErrorResponse>(
-                { error: `Another render already uses ${basePath}.` },
-                409,
-            );
-        }
+    const free = await freeBasePath(db, render, publishDate);
+    if (free.status === 'taken') {
+        await audit.record('failure', {
+            reason: 'path_taken',
+            id: id.data,
+            basePath: free.basePath,
+        });
+        return pathTaken(c, free.basePath);
     }
+    const { slug, basePath } = free;
 
     // Copied before the row changes, so a published row always has its files. R2 can't move
     // objects, so the staged copies are deleted once the row is saved.
     const folder = `${CREATIONS_PREFIX}${basePath}`;
     const copies: string[] = [];
     try {
-        for (const key of keys) {
-            const target = folder + key.slice(staging.length);
-            // Listed first, so a put that fails partway is removed too
-            copies.push(target);
-            await copyObject(bucket, key, target);
-        }
+        await copyKeys(bucket, keys, staging, folder, copies);
     } catch (error) {
         console.error(`Could not copy render ${id.data} to ${folder}`, error);
         await removeCopies(bucket, id.data, copies);
@@ -1067,6 +1070,327 @@ function publishConflict(c: Context<AppEnv>) {
     );
 }
 
+renders.patch('/:id/publish', async (c) => {
+    const id = renderId.safeParse(c.req.param('id'));
+    if (!id.success) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+
+    const audit = await renderAudit(c, 'render.reschedule');
+    const body = renderPublish.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) {
+        const message = issueMessage(body.error);
+        await audit.record('failure', {
+            reason: 'invalid_request',
+            id: id.data,
+            message,
+        });
+        return c.json<ErrorResponse>({ error: message }, 400);
+    }
+
+    const db = await useAdminDatabase(c);
+    const render = await getRender(db, id.data);
+    if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    // The public catalog compares with the database's date, so this does too
+    const today = await currentDate(db);
+    const refused = await refuseUnlessScheduled(
+        c,
+        audit,
+        render,
+        body.data.updatedAt,
+        today,
+    );
+    if (refused) return refused;
+
+    const publishDate = body.data.publishDate ?? today;
+    if (publishDate < today) {
+        await audit.record('failure', {
+            reason: 'past_date',
+            id: id.data,
+            publishDate,
+        });
+        return c.json<ErrorResponse>(
+            { error: `Choose a publish date on or after ${today}.` },
+            400,
+        );
+    }
+
+    const details = {
+        from: render.publishDate,
+        publishDate,
+        scheduled: publishDate > today,
+    };
+
+    // Within the same year its folder stays where it is, so only the date changes
+    if (publishDate.slice(0, 4) === render.publishDate!.slice(0, 4)) {
+        const result = await reschedulePublish(
+            db,
+            id.data,
+            body.data.updatedAt,
+            { slug: render.slug, basePath: render.basePath, publishDate },
+        );
+        if (result.status === 'conflict') {
+            await audit.record('failure', { reason: 'conflict', id: id.data });
+            return scheduleConflict(c);
+        }
+        await audit.record('success', {
+            id: id.data,
+            basePath: render.basePath,
+            ...details,
+        });
+        return c.json<RenderResponse>(result.render);
+    }
+
+    const free = await freeBasePath(db, render, publishDate);
+    if (free.status === 'taken') {
+        await audit.record('failure', {
+            reason: 'path_taken',
+            id: id.data,
+            basePath: free.basePath,
+        });
+        return pathTaken(c, free.basePath);
+    }
+    const { slug, basePath } = free;
+    return moveScheduledFiles(
+        c,
+        audit,
+        render,
+        `${CREATIONS_PREFIX}${basePath}`,
+        () =>
+            reschedulePublish(db, id.data, body.data.updatedAt, {
+                slug,
+                basePath,
+                publishDate,
+            }),
+        { basePath, ...details },
+    );
+});
+
+renders.delete('/:id/publish', async (c) => {
+    const id = renderId.safeParse(c.req.param('id'));
+    if (!id.success) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+
+    const audit = await renderAudit(c, 'render.unschedule');
+    const body = renderUnschedule.safeParse(
+        await c.req.json().catch(() => null),
+    );
+    if (!body.success) {
+        const message = issueMessage(body.error);
+        await audit.record('failure', {
+            reason: 'invalid_request',
+            id: id.data,
+            message,
+        });
+        return c.json<ErrorResponse>({ error: message }, 400);
+    }
+
+    const db = await useAdminDatabase(c);
+    const render = await getRender(db, id.data);
+    if (!render) return c.json<ErrorResponse>({ error: 'Not found' }, 404);
+    const today = await currentDate(db);
+    const refused = await refuseUnlessScheduled(
+        c,
+        audit,
+        render,
+        body.data.updatedAt,
+        today,
+    );
+    if (refused) return refused;
+
+    // Unpublished, it has no folder to need a longer slug for
+    const slug = baseSlug(render);
+    return moveScheduledFiles(
+        c,
+        audit,
+        render,
+        stagingFolder(render),
+        () =>
+            reschedulePublish(db, id.data, body.data.updatedAt, {
+                slug,
+                basePath: null,
+                publishDate: null,
+            }),
+        { from: render.publishDate, basePath: render.basePath },
+    );
+});
+
+/**
+ * Refuses to change a render's publishing unless it's scheduled: published for a date after
+ * `today`, not scheduled for deletion, and still the version the editor loaded (`updatedAt`).
+ * Once its date arrives it's public, and its path can't change.
+ *
+ * @return The refusal to answer with, or `undefined` when it can change.
+ */
+async function refuseUnlessScheduled(
+    c: Context<AppEnv>,
+    audit: Audit,
+    render: RenderResponse,
+    updatedAt: string,
+    today: string,
+): Promise<Response | undefined> {
+    if (render.deleteAfter !== null) {
+        await audit.record('failure', { reason: 'deleted', id: render.id });
+        return deletedConflict(c);
+    }
+    if (render.publishDate === null) {
+        await audit.record('failure', { reason: 'unpublished', id: render.id });
+        return c.json<ErrorResponse>(
+            { error: "This render isn't scheduled. Publish it instead." },
+            409,
+        );
+    }
+    if (render.publishDate <= today) {
+        await audit.record('failure', { reason: 'public', id: render.id });
+        return c.json<ErrorResponse>(
+            {
+                error: "This render is already public, so its date can't change.",
+            },
+            409,
+        );
+    }
+    if (render.updatedAt !== updatedAt) {
+        await audit.record('failure', { reason: 'conflict', id: render.id });
+        return scheduleConflict(c);
+    }
+    return undefined;
+}
+
+/**
+ * Moves a scheduled render's files from its CDN folder to `to`, around `save`, which saves its
+ * row. They're copied first, so the row never points at a folder without them, and the old copies
+ * are deleted once it's saved. When a copy fails, or `save` finds the row changed, the copies
+ * already made are removed and the files stay where they were.
+ *
+ * @param details What the audit records beside the render's id.
+ */
+async function moveScheduledFiles(
+    c: Context<AppEnv>,
+    audit: Audit,
+    render: RenderResponse,
+    to: string,
+    save: () => Promise<
+        | { status: 'rescheduled'; render: RenderResponse }
+        | { status: 'conflict' }
+    >,
+    details: Record<string, unknown>,
+): Promise<Response> {
+    const bucket = c.env.ASSETS_BUCKET;
+    const from = renderFolder(render);
+    const copies: string[] = [];
+    let keys: string[] = [];
+    try {
+        const listed = await bucket.list({ prefix: from });
+        keys = listed.objects.map((object) => object.key);
+        await copyKeys(bucket, keys, from, to, copies);
+    } catch (error) {
+        console.error(`Could not copy render ${render.id} to ${to}`, error);
+        await removeCopies(bucket, render.id, copies);
+        await audit.record('failure', {
+            reason: 'r2_error',
+            id: render.id,
+            ...details,
+            message: error instanceof Error ? error.message : String(error),
+        });
+        return c.json<ErrorResponse>(
+            { error: "The render's files couldn't be moved. Try again." },
+            502,
+        );
+    }
+
+    const result = await save();
+    if (result.status === 'conflict') {
+        await removeCopies(bucket, render.id, copies);
+        await audit.record('failure', { reason: 'conflict', id: render.id });
+        return scheduleConflict(c);
+    }
+
+    // The row points at the new folder now; files left in the old one go when it's deleted
+    let filesLeft = false;
+    try {
+        if (keys.length > 0) await bucket.delete(keys);
+    } catch (error) {
+        console.error(
+            `Could not clear render ${render.id}'s old folder`,
+            error,
+        );
+        filesLeft = true;
+    }
+
+    await audit.record('success', {
+        id: render.id,
+        ...details,
+        ...(filesLeft && { filesLeft }),
+    });
+    return c.json<RenderResponse>(result.render);
+}
+
+/** The 409 for a schedule change to a render that changed or went public since the editor loaded it. */
+function scheduleConflict(c: Context<AppEnv>) {
+    return c.json<ErrorResponse>(
+        {
+            error: 'This render was changed or went public since you opened it. Reload it, then try again.',
+        },
+        409,
+    );
+}
+
+/**
+ * The folder a render takes when it's published on `publishDate`: `/<year>/renders/<slug>/`, or,
+ * since two renders in one year can share a name, its slug with a prefix of its id when another
+ * render has that. `taken` when both are.
+ */
+async function freeBasePath(
+    db: Client,
+    render: RenderResponse,
+    publishDate: string,
+): Promise<
+    | { status: 'free'; slug: string; basePath: string }
+    | { status: 'taken'; basePath: string }
+> {
+    const year = publishDate.slice(0, 4);
+    const plain = baseSlug(render);
+    const prefixed = `${plain}-${render.id.slice(0, 8)}`;
+    for (const slug of [plain, prefixed]) {
+        const basePath = `/${year}/renders/${slug}/`;
+        if (!(await basePathTaken(db, basePath))) {
+            return { status: 'free', slug, basePath };
+        }
+    }
+    return { status: 'taken', basePath: `/${year}/renders/${prefixed}/` };
+}
+
+/** A render's slug without the prefix of its id that a taken folder gave it (see {@link freeBasePath}). */
+function baseSlug(render: Pick<RenderResponse, 'id' | 'slug'>): string {
+    const prefix = `-${render.id.slice(0, 8)}`;
+    return render.slug.endsWith(prefix)
+        ? render.slug.slice(0, -prefix.length)
+        : render.slug;
+}
+
+/** The 409 for a folder that another render already has. */
+function pathTaken(c: Context<AppEnv>, basePath: string) {
+    return c.json<ErrorResponse>(
+        { error: `Another render already uses ${basePath}.` },
+        409,
+    );
+}
+
+/**
+ * Copies each of `keys` from the `from` folder to the same name under `to`. Each target goes into
+ * `copies` before its put, so one that fails partway can be removed with the rest.
+ */
+async function copyKeys(
+    bucket: R2Bucket,
+    keys: string[],
+    from: string,
+    to: string,
+    copies: string[],
+): Promise<void> {
+    for (const key of keys) {
+        const target = to + key.slice(from.length);
+        copies.push(target);
+        await copyObject(bucket, key, target);
+    }
+}
+
 /**
  * Copies one R2 object, streaming it. R2 only takes a stream of a known length, so the body goes
  * through a `FixedLengthStream` of the object's size.
@@ -1077,7 +1401,8 @@ async function copyObject(
     to: string,
 ): Promise<void> {
     const object = await bucket.get(from);
-    if (!object) throw new Error(`R2 object ${from} vanished while publishing`);
+    if (!object)
+        throw new Error(`R2 object ${from} vanished while being copied`);
     await bucket.put(
         to,
         object.body.pipeThrough(new FixedLengthStream(object.size)),
