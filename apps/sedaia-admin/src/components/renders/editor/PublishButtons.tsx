@@ -16,6 +16,7 @@ export default function PublishButtons(props: {
     imagePicked: boolean;
     /** Whether the form has changes not saved yet, which publishing would skip. */
     unsaved: boolean;
+    isDeleted?: boolean;
     pending: boolean;
     /** Publishes, or for a scheduled render, moves it to the chosen schedule. */
     onPublish: () => void;
@@ -35,6 +36,7 @@ export default function PublishButtons(props: {
                     props.imagePicked ||
                     props.unsaved ||
                     props.pending ||
+                    props.isDeleted ||
                     (pendingSchedule() && sameDate())
                 }
                 aria-describedby={'publish-note'}
@@ -52,7 +54,7 @@ export default function PublishButtons(props: {
                 <button
                     type={'button'}
                     class={'button publish'}
-                    disabled={props.unsaved || props.pending}
+                    disabled={props.unsaved || props.pending || props.isDeleted}
                     aria-describedby={'publish-note'}
                     onClick={() => props.onUnschedule()}
                 >

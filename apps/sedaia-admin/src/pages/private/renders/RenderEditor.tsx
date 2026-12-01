@@ -23,7 +23,7 @@ import {
     sameTags,
     type PublishAction,
 } from '~/lib/renders';
-import { localToday } from '~/lib/dates';
+import { localDateTime, localToday } from '~/lib/dates';
 import {
     createEditable,
     createImagePicker,
@@ -135,8 +135,14 @@ function RenderEditor(props: { render?: RenderResponse }) {
     // Checked before the confirmation opens; the API checks the date against its own today too
     const [publishProblem, setPublishProblem] = createSignal<string>();
 
-    // The image can change until the render is published
-    const imageEditable = () => !published();
+    // Deleted Render Protections
+    const isDeleted = () => !!props.render?.deleteAfter;
+    const restorable = () =>
+        isDeleted() && Date.parse(props.render!.deleteAfter!) > Date.now();
+    const saveDisabled = () => save.request.pending() || isDeleted();
+
+    // The image can change until the render is published, unless it's deleted
+    const imageEditable = () => !published() && !isDeleted();
     // Picking or dropping an image, held still while a save is using it
     const picker = createImagePicker({
         render: () => props.render,
@@ -153,6 +159,8 @@ function RenderEditor(props: { render?: RenderResponse }) {
     // Leaving with unsaved changes or a picked image asks first, in the app and when the tab
     // closes or reloads
     const hasChanges = () => unsaved() || picker.image() !== undefined;
+    // A deleted render can't be saved, so there's nothing to warn about losing
+    const warnOnLeave = () => hasChanges() && !isDeleted();
     let unsavedDialog!: HTMLDialogElement;
     // The navigation the unsaved changes dialog is holding back
     let blockedLeave: BeforeLeaveEventArgs | undefined;
@@ -160,7 +168,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     let leavingSaved = false;
 
     useBeforeLeave((e) => {
-        if (leavingSaved || e.defaultPrevented || !hasChanges()) return;
+        if (leavingSaved || e.defaultPrevented || !warnOnLeave()) return;
         e.preventDefault();
         blockedLeave = e;
         toggleDialog(unsavedDialog, true);
@@ -168,7 +176,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
 
     // The browser's own prompt, listened for only while there's something to lose
     createEffect(
-        () => hasChanges(),
+        () => warnOnLeave(),
         (changed) => {
             if (!changed) return;
             const warn = (e: BeforeUnloadEvent) => {
@@ -420,18 +428,37 @@ function RenderEditor(props: { render?: RenderResponse }) {
 
                 <div class={'form-actions'}>
                     <div class={'form-notes'}>
-                        {/* Kept in place so screen readers hear it change */}
-                        <p class={'unsaved-note'} role={'status'}>
-                            {hasChanges() ? 'Not saved' : ''}
-                        </p>
-                        <PublishNote
-                            render={props.render}
-                            scheduled={scheduled()}
-                            publishDate={publishDate()}
-                            imagePicked={picker.image() !== undefined}
-                            unsaved={unsaved()}
-                            problem={publishProblem()}
-                        />
+                        <Show
+                            when={isDeleted()}
+                            fallback={
+                                <>
+                                    {/* Kept in place so screen readers hear it change */}
+                                    <p class={'unsaved-note'} role={'status'}>
+                                        {hasChanges() ? 'Not saved' : ''}
+                                    </p>
+                                    <PublishNote
+                                        render={props.render}
+                                        scheduled={scheduled()}
+                                        publishDate={publishDate()}
+                                        imagePicked={
+                                            picker.image() !== undefined
+                                        }
+                                        unsaved={unsaved()}
+                                        problem={publishProblem()}
+                                    />
+                                </>
+                            }
+                        >
+                            <p
+                                id={'publish-note'}
+                                class={'publish-note'}
+                                data-deleted
+                            >
+                                {restorable()
+                                    ? `Render was deleted on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving disabled`
+                                    : `Render is scheduled for deletion on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving Disabled`}
+                            </p>
+                        </Show>
                     </div>
                     <PublishButtons
                         render={props.render}
@@ -439,25 +466,20 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         publishDate={publishDate()}
                         imagePicked={picker.image() !== undefined}
                         unsaved={unsaved()}
+                        isDeleted={isDeleted()}
                         pending={publish.pending()}
                         onPublish={openPublish}
                         onUnschedule={openUnschedule}
                     />
-                    <button
-                        type={'submit'}
-                        class={'button'}
-                        disabled={save.request.pending()}
-                    >
-                        Save
-                    </button>
-                    <button
-                        type={'submit'}
-                        class={'button'}
-                        value={'exit'}
-                        disabled={save.request.pending()}
-                    >
-                        Save & Exit
-                    </button>
+                    <SaveButton
+                        disabled={saveDisabled()}
+                        busy={save.request.pending()}
+                    />
+                    <SaveButton
+                        exit={true}
+                        disabled={saveDisabled()}
+                        busy={save.request.pending()}
+                    />
                     <a
                         href={String(paths.dashboard.renders())}
                         class={'button cancel'}
@@ -491,5 +513,24 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 onCancel={stay}
             />
         </article>
+    );
+}
+
+function SaveButton(props: {
+    exit?: boolean;
+    disabled?: boolean;
+    /** Whether a save is running, which shows a busy cursor rather than a refusal. */
+    busy?: boolean;
+}) {
+    return (
+        <button
+            type={'submit'}
+            class={'button'}
+            value={props.exit ? 'exit' : undefined}
+            disabled={props.disabled}
+            aria-busy={props.busy ? 'true' : undefined}
+        >
+            {props.exit ? 'Save & Exit' : 'Save'}
+        </button>
     );
 }

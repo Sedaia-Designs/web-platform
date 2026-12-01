@@ -72,7 +72,12 @@ $panel-padding: 1rem;
 
         &:disabled {
             opacity: 0.6;
-            cursor: progress;
+            cursor: not-allowed;
+
+            // Disabled only while something runs, so it's waiting, not refused
+            &[aria-busy='true'] {
+                cursor: progress;
+            }
         }
     }
 
@@ -519,6 +524,19 @@ $panel-padding: 1rem;
         margin: 0;
         font-size: 0.8rem;
         color: var(--color-mauve-200);
+
+        &[data-deleted] {
+            padding: 0.1rem 0.7rem;
+            font-size: 1rem;
+            border: 1px solid var(--color-orange-500);
+            border-radius: var(--radius-control);
+            background-color: color-mix(
+                    in oklch,
+                    var(--color-orange-800) 45%,
+                    transparent
+            );
+            color: var(--color-orange-100);
+        }
     }
 
     .form-error.publish-note {
