@@ -20,6 +20,14 @@ Shared Variables used by both apps.
     --tooltip-background: var(--surface-color-2);
     --tooltip-color: var(--text-color-0);
     --tooltip-shadow-color: var(--surface-color-0);
+
+    --checkbox-border-color: var(--surface-color-button);
+    --checkbox-hover-border-color: var(--surface-color-button-hover);
+    --checkbox-checked-background: var(--surface-color-button);
+    --checkbox-checked-hover-background: var(--surface-color-button-hover);
+    --checkbox-mark-color: var(--text-color-0);
+    --checkbox-focus-color: var(--accent-color-0);
+    --checkbox-invalid-color: var(--accent-color-0);
 }
 
 * {
