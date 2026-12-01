@@ -20,6 +20,11 @@ export default function Renders() {
         [...new Set(renders().flatMap((render) => render.tags))].toSorted(),
     );
 
+    const visibleRenders = createMemo(() => {
+        const active = filters();
+        return renders().filter((render) => matchesFilters(render, active));
+    });
+
     // Clicking a row's tag filters by it, and opens the pane so the filter can be seen and removed
     function addTag(tag: string) {
         setFilters((current) =>
@@ -103,11 +108,16 @@ export default function Renders() {
                         <div class={'actions'}>Actions</div>
                     </div>
 
-                    <For each={renders()}>
+                    <For
+                        each={visibleRenders()}
+                        fallback={
+                            <div class={'render-list-empty'}>
+                                <h2>No Items Found in selection</h2>
+                            </div>
+                        }
+                    >
                         {(render) => (
-                            <Show when={matchesFilters(render, filters())}>
-                                <RenderListItem data={render} addTag={addTag} />
-                            </Show>
+                            <RenderListItem data={render} addTag={addTag} />
                         )}
                     </For>
                 </div>
