@@ -148,6 +148,66 @@ export async function publishRender(
 }
 
 /**
+ * PATCH /v2/admin/renders/{id}/publish — moves a scheduled render, published for a later date, to
+ * `publishDate`, or to today when it's `null`, and answers it. In another year its files move to
+ * that year's CDN folder.
+ *
+ * @throws {Error} With the API's own message when it refuses: 400 for a date before today, or 409
+ *     once its date has come (it's public, and its path is fixed), or when it changed since
+ *     `updatedAt`. The `ApiError` is its `cause`.
+ */
+export async function rescheduleRender(
+    id: string,
+    publish: { updatedAt: string; publishDate: string | null },
+): Promise<RenderResponse> {
+    try {
+        return await guardSession(
+            fetchJson<RenderResponse>(
+                adminRoute(`/renders/${encodeURIComponent(id)}/publish`),
+                'Could not reschedule the render',
+                {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(publish),
+                    cache: 'no-store',
+                },
+            ),
+        );
+    } catch (error) {
+        throw withApiMessage(error);
+    }
+}
+
+/**
+ * DELETE /v2/admin/renders/{id}/publish — unschedules a scheduled render: its files move back to
+ * staging and it's unpublished again. Answers the unpublished render.
+ *
+ * @throws {Error} With the API's own message when it refuses: 409 once its date has come, or when
+ *     it changed since `updatedAt`. The `ApiError` is its `cause`.
+ */
+export async function unscheduleRender(
+    id: string,
+    updatedAt: string,
+): Promise<RenderResponse> {
+    try {
+        return await guardSession(
+            fetchJson<RenderResponse>(
+                adminRoute(`/renders/${encodeURIComponent(id)}/publish`),
+                'Could not unschedule the render',
+                {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ updatedAt }),
+                    cache: 'no-store',
+                },
+            ),
+        );
+    } catch (error) {
+        throw withApiMessage(error);
+    }
+}
+
+/**
  * DELETE /v2/admin/renders/{id} — schedules a render for deletion, after the user typed its slug
  * to confirm, and answers it with its `deleteAfter`. Its files and row are removed a day later
  * while it's unpublished, or a week later once it's published; until then {@link restoreRender}

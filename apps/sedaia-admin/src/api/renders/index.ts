@@ -9,6 +9,8 @@ export {
     createRender,
     changeRenderImage,
     publishRender,
+    rescheduleRender,
+    unscheduleRender,
     deleteRender,
     restoreRender,
 } from './mutations';

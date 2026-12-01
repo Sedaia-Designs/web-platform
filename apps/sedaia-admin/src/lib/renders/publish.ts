@@ -1,6 +1,14 @@
 import { localToday } from '~/lib/dates';
 
 /**
+ * What the editor's publish confirmation does: publish an unpublished render today, or schedule
+ * it for a later date; or for a scheduled one, move it to another date (or today), or unschedule
+ * it back to unpublished.
+ */
+export type PublishAction =
+    'publish' | 'schedule' | 'reschedule' | 'unschedule';
+
+/**
  * Why a render can't be published on the chosen schedule, or `undefined` when it can. A scheduled
  * publish needs a date on or after today; the API checks the date against its own today too.
  *

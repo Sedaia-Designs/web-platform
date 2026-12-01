@@ -15,8 +15,15 @@ import {
     listRenders,
     listRenderTags,
     publishRender,
+    rescheduleRender,
+    unscheduleRender,
 } from '~/api';
-import { publishDateProblem, sameTags } from '~/lib/renders';
+import {
+    publishDateProblem,
+    sameTags,
+    type PublishAction,
+} from '~/lib/renders';
+import { localToday } from '~/lib/dates';
 import {
     createEditable,
     createImagePicker,
@@ -65,8 +72,11 @@ function EditRender(props: { id: string }) {
 function RenderEditor(props: { render?: RenderResponse }) {
     const creating = () => props.render === undefined;
     const knownTags = createMemo(() => listRenderTags());
-    // A published render's date is part of its path (/<year>/renders/<slug>/), so it's fixed
     const published = () => (props.render?.publishDate ?? null) !== null;
+    // A scheduled render's schedule can change until its date comes. Once it's public, its date
+    // is part of its path (/<year>/renders/<slug>/), so it's fixed
+    const pendingSchedule = () =>
+        published() && props.render!.publishDate! > localToday();
     // The form's values; each starts from the loaded render and resets when it reloads,
     // including the refetch after a save, so "modified" always means "differs from what's saved"
     const name = createEditable(() => props.render?.displayName);
@@ -98,7 +108,24 @@ function RenderEditor(props: { render?: RenderResponse }) {
         () => props.render?.publishDate ?? '',
     );
     let publishDialog!: HTMLDialogElement;
-    const publish = createRequest(publishRender);
+    // What the confirmation is for, set as it opens
+    const [publishAction, setPublishAction] =
+        createSignal<PublishAction>('publish');
+    const publish = createRequest(
+        (
+            render: RenderResponse,
+            action: PublishAction,
+            date: string | null,
+        ) => {
+            if (action === 'unschedule') {
+                return unscheduleRender(render.id, render.updatedAt);
+            }
+            const change = { updatedAt: render.updatedAt, publishDate: date };
+            return render.publishDate === null
+                ? publishRender(render.id, change)
+                : rescheduleRender(render.id, change);
+        },
+    );
     const publishError = requestError(publish);
     // Checked before the confirmation opens; the API checks the date against its own today too
     const [publishProblem, setPublishProblem] = createSignal<string>();
@@ -248,21 +275,41 @@ function RenderEditor(props: { render?: RenderResponse }) {
     function openPublish() {
         const problem = publishDateProblem(scheduled(), publishDate());
         setPublishProblem(problem);
-        if (problem === undefined) toggleDialog(publishDialog, true);
+        if (problem !== undefined) return;
+        // Going out today is a plain publish, even for a scheduled render
+        setPublishAction(
+            !scheduled()
+                ? 'publish'
+                : pendingSchedule()
+                  ? 'reschedule'
+                  : 'schedule',
+        );
+        toggleDialog(publishDialog, true);
     }
 
-    /** Publishes the saved render, today or on the scheduled date, then shows it as published. */
+    /** Opens the confirmation for unscheduling a scheduled render back to unpublished. */
+    function openUnschedule() {
+        setPublishProblem(undefined);
+        setPublishAction('unschedule');
+        toggleDialog(publishDialog, true);
+    }
+
+    /**
+     * Carries out the confirmed action on the saved render: publishes it, today or on the
+     * scheduled date, or for a scheduled render, moves or unschedules it. Then shows it as saved.
+     */
     async function confirmPublish() {
         const render = props.render;
         if (render === undefined) return;
-        const done = await publish.run(render.id, {
-            updatedAt: render.updatedAt,
-            publishDate: scheduled() ? publishDate() : null,
-        });
+        const done = await publish.run(
+            render,
+            publishAction(),
+            scheduled() ? publishDate() : null,
+        );
         if (!done) return;
 
         toggleDialog(publishDialog, false);
-        // Its files moved to the CDN
+        // Its files moved: to the CDN, to another year's folder, or back to staging
         revalidate([
             getRender.keyFor(done.id),
             getRenderFiles.keyFor(done.id),
@@ -350,6 +397,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         pending={publish.pending()}
                         problem={publishProblem()}
                         onPublish={openPublish}
+                        onUnschedule={openUnschedule}
                     />
                 </div>
 
@@ -405,7 +453,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
                     <PublishConfirmDialog
                         render={render()}
                         dialogRef={(el) => (publishDialog = el)}
-                        scheduled={scheduled()}
+                        action={publishAction()}
                         publishDate={publishDate()}
                         pending={publish.pending()}
                         error={publishError()}

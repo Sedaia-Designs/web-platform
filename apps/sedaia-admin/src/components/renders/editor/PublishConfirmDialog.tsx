@@ -1,17 +1,42 @@
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
+import type { PublishAction } from '~/lib/renders';
 
-/** The editor's publish confirmation, for the saved render, today or on the scheduled date. */
+const verbs: Record<PublishAction, string> = {
+    publish: 'Publish',
+    schedule: 'Schedule',
+    reschedule: 'Reschedule',
+    unschedule: 'Unschedule',
+};
+
+/**
+ * The editor's publish confirmation, for the saved render: publishing it today or on the scheduled
+ * date, or for a scheduled render, moving it to another date or unscheduling it.
+ */
 export default function PublishConfirmDialog(props: {
     render: RenderResponse;
     /** Receives the dialog element, which the editor opens and closes. */
     dialogRef: (el: HTMLDialogElement) => void;
-    scheduled: boolean;
+    action: PublishAction;
+    /** The date it goes public on, for a scheduled publish or reschedule. */
     publishDate: string;
     pending: boolean;
     error: string | undefined;
     onCancel: () => void;
     onConfirm: () => void;
 }) {
+    function explanation(): string {
+        switch (props.action) {
+            case 'publish':
+                return "It goes public today. Once published, its date and image can't be changed here.";
+            case 'schedule':
+                return `It goes public on ${props.publishDate}. Its files move to the CDN now, and its schedule can change until then.`;
+            case 'reschedule':
+                return `It goes public on ${props.publishDate} instead of ${props.render.publishDate}.`;
+            case 'unschedule':
+                return 'It goes back to unpublished, and its files move back to staging. It can be edited and published again later.';
+        }
+    }
+
     return (
         <dialog
             ref={props.dialogRef}
@@ -19,15 +44,9 @@ export default function PublishConfirmDialog(props: {
             aria-labelledby={'publish-render-title'}
         >
             <h2 id={'publish-render-title'}>
-                {props.scheduled ? 'Schedule' : 'Publish'}{' '}
-                {props.render.displayName}?
+                {verbs[props.action]} {props.render.displayName}?
             </h2>
-            <p>
-                {props.scheduled
-                    ? `It goes public on ${props.publishDate}. Its files move to the CDN now.`
-                    : 'It goes public today.'}{' '}
-                Once published, its date and image can't be changed here.
-            </p>
+            <p>{explanation()}</p>
             <p class={'step-up-error'} role={'alert'}>
                 {props.error}
             </p>
@@ -40,7 +59,7 @@ export default function PublishConfirmDialog(props: {
                     disabled={props.pending}
                     onClick={() => props.onConfirm()}
                 >
-                    {props.scheduled ? 'Schedule' : 'Publish'}
+                    {verbs[props.action]}
                 </button>
             </div>
         </dialog>

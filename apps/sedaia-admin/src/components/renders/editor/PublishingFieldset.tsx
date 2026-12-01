@@ -4,7 +4,9 @@ import { localToday } from '~/lib/dates';
 
 /**
  * The editor's Publishing fieldset: the mature and hidden flags, which a save sends, and the
- * schedule and Publish button, which only publishing uses.
+ * schedule and Publish button, which only publishing uses. A scheduled render, published for a
+ * later date, keeps its schedule open: it can move to another date, go out today, or be
+ * unscheduled back to unpublished.
  */
 export default function PublishingFieldset(props: {
     /** The render being edited, or none for a new one. */
@@ -24,11 +26,40 @@ export default function PublishingFieldset(props: {
     pending: boolean;
     /** Why the schedule can't be published, found when Publish was pressed. */
     problem: string | undefined;
+    /** Publishes, or for a scheduled render, moves it to the chosen schedule. */
     onPublish: () => void;
+    onUnschedule: () => void;
 }) {
     const creating = () => props.render === undefined;
-    // A published render's date is part of its path (/<year>/renders/<slug>/), so it's fixed
-    const published = () => (props.render?.publishDate ?? null) !== null;
+    const savedDate = () => props.render?.publishDate ?? null;
+    const published = () => savedDate() !== null;
+    // Until its date comes, a scheduled render's schedule can change. Once it's public, its date
+    // is part of its path (/<year>/renders/<slug>/), so it's fixed
+    const pendingSchedule = () => published() && savedDate()! > localToday();
+    const live = () => published() && !pendingSchedule();
+    const sameDate = () => props.scheduled && props.publishDate === savedDate();
+
+    /** What the publish button would do, or what has to happen before it can. */
+    function note(): string {
+        if (creating()) return 'Save the render first, then publish it.';
+        if (props.imagePicked)
+            return 'Save the new image first, then publish it.';
+        if (pendingSchedule()) {
+            if (props.unsaved) {
+                return 'Save your changes first, then change the schedule.';
+            }
+            if (sameDate()) {
+                return `Scheduled for ${savedDate()}. Choose another date to reschedule it.`;
+            }
+            return props.scheduled
+                ? 'Moves it to the chosen date.'
+                : 'Publishes it today instead.';
+        }
+        if (props.unsaved) return 'Save your changes first, then publish.';
+        return props.scheduled
+            ? 'Publishes on the chosen date.'
+            : 'Publishes today.';
+    }
 
     return (
         <fieldset class={'publishing'}>
@@ -59,18 +90,16 @@ export default function PublishingFieldset(props: {
                 id={'schedule-publish'}
                 type={'checkbox'}
                 checked={props.scheduled}
-                disabled={published()}
+                disabled={live()}
                 onChange={(e) =>
                     props.onScheduledChange(e.currentTarget.checked)
                 }
             />
             <Show
-                when={!published()}
+                when={!live()}
                 fallback={
                     <output class={'publish-date'} for={'schedule-publish'}>
-                        {(props.render?.publishDate ?? '') > localToday()
-                            ? `Scheduled for ${props.render?.publishDate}`
-                            : `Published ${props.render?.publishDate}`}
+                        {`Published ${savedDate()}`}
                     </output>
                 }
             >
@@ -96,23 +125,33 @@ export default function PublishingFieldset(props: {
                         creating() ||
                         props.imagePicked ||
                         props.unsaved ||
-                        props.pending
+                        props.pending ||
+                        (pendingSchedule() && sameDate())
                     }
                     aria-describedby={'publish-note'}
                     onClick={() => props.onPublish()}
                 >
-                    {props.scheduled ? 'Schedule Publish' : 'Publish'}
+                    {pendingSchedule()
+                        ? props.scheduled
+                            ? 'Reschedule'
+                            : 'Publish Now'
+                        : props.scheduled
+                          ? 'Schedule Publish'
+                          : 'Publish'}
                 </button>
+                <Show when={pendingSchedule()}>
+                    <button
+                        type={'button'}
+                        class={'button publish'}
+                        disabled={props.unsaved || props.pending}
+                        aria-describedby={'publish-note'}
+                        onClick={() => props.onUnschedule()}
+                    >
+                        Unschedule
+                    </button>
+                </Show>
                 <p id={'publish-note'} class={'publish-note'}>
-                    {creating()
-                        ? 'Save the render first, then publish it.'
-                        : props.imagePicked
-                          ? 'Save the new image first, then publish it.'
-                          : props.unsaved
-                            ? 'Save your changes first, then publish.'
-                            : props.scheduled
-                              ? 'Publishes on the chosen date.'
-                              : 'Publishes today.'}
+                    {note()}
                 </p>
                 <Show when={props.problem}>
                     {(message) => (
