@@ -26,3 +26,24 @@ export function publishDateProblem(
     }
     return undefined;
 }
+
+/**
+ * Where an edited render stands for publishing, shared by the Publishing fieldset and the publish
+ * note in the form actions. Pass the component's props so each value stays reactive.
+ */
+export function publishState(input: {
+    /** The render being edited, or none for a new one. */
+    render: { publishDate: string | null } | undefined;
+    scheduled: boolean;
+    publishDate: string;
+}) {
+    const creating = () => input.render === undefined;
+    const savedDate = () => input.render?.publishDate ?? null;
+    const published = () => savedDate() !== null;
+    // Until its date comes, a scheduled render's schedule can change. Once it's public, its date
+    // is part of its path (/<year>/renders/<slug>/), so it's fixed
+    const pendingSchedule = () => published() && savedDate()! > localToday();
+    const live = () => published() && !pendingSchedule();
+    const sameDate = () => input.scheduled && input.publishDate === savedDate();
+    return { creating, savedDate, pendingSchedule, live, sameDate };
+}

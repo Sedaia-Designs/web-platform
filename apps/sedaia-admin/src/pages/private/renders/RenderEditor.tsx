@@ -36,6 +36,7 @@ import { paths } from '~/router';
 import ProgressBar from '~/components/shared/ProgressBar';
 import DetailsFieldset from '~/components/renders/editor/DetailsFieldset';
 import ImagePreview from '~/components/renders/editor/ImagePreview';
+import PublishNote from '~/components/renders/editor/PublishNote';
 import PublishingFieldset from '~/components/renders/editor/PublishingFieldset';
 import PublishConfirmDialog from '~/components/renders/editor/PublishConfirmDialog.tsx';
 import RenderMetadataDialog from '~/components/renders/editor/RenderMetadataDialog';
@@ -395,7 +396,6 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         imagePicked={picker.image() !== undefined}
                         unsaved={unsaved()}
                         pending={publish.pending()}
-                        problem={publishProblem()}
                         onPublish={openPublish}
                         onUnschedule={openUnschedule}
                     />
@@ -420,10 +420,20 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 </Show>
 
                 <div class={'form-actions'}>
-                    {/* Kept in place so screen readers hear it change */}
-                    <p class={'unsaved-note'} role={'status'}>
-                        {hasChanges() ? 'Not saved' : ''}
-                    </p>
+                    <div class={'form-notes'}>
+                        {/* Kept in place so screen readers hear it change */}
+                        <p class={'unsaved-note'} role={'status'}>
+                            {hasChanges() ? 'Not saved' : ''}
+                        </p>
+                        <PublishNote
+                            render={props.render}
+                            scheduled={scheduled()}
+                            publishDate={publishDate()}
+                            imagePicked={picker.image() !== undefined}
+                            unsaved={unsaved()}
+                            problem={publishProblem()}
+                        />
+                    </div>
                     <button
                         type={'submit'}
                         class={'button'}
