@@ -2,15 +2,15 @@
 
 // The editor's panels (the preview, Details and Publishing) share one card look, with the title in
 // a pill on the top border. The pill is placed there rather than left as a native legend, whose
-// rendered height would set the gap above a fieldset's content, so every card's content starts the
-// same $panel-top below its border. The margin above a card leaves room for the half of the pill
-// that sits outside it.
-$panel-top: 1.25rem;
+// rendered height would set the gap above a fieldset's content, so every card has the same
+// $panel-padding on all four sides. That clears the half of the pill inside the card, and the
+// margin above a card leaves room for the half outside it.
+$panel-padding: 1rem;
 
 @mixin panel-card {
     position: relative;
     margin: 0.75rem 0 0;
-    padding-top: $panel-top;
+    padding: $panel-padding;
     border: 1px solid
         color-mix(in oklch, var(--color-mauve-400) 55%, transparent);
     border-radius: var(--radius-surface);
@@ -201,9 +201,6 @@ $panel-top: 1.25rem;
 .render-preview {
     @include panel-card;
 
-    padding-inline: 0.75rem;
-    padding-bottom: 0.75rem;
-
     figcaption {
         @include panel-label;
     }
@@ -214,7 +211,7 @@ $panel-top: 1.25rem;
         height: auto;
         aspect-ratio: 16 / 9;
         object-fit: cover;
-        border-radius: var(--radius-control);
+        border-radius: var(--radius-nested);
         background-color: var(--surface-color-1);
     }
 
@@ -230,7 +227,7 @@ $panel-top: 1.25rem;
         padding: 1rem;
         border: 2px dashed
             color-mix(in oklch, var(--color-mauve-400) 60%, transparent);
-        border-radius: var(--radius-control);
+        border-radius: var(--radius-nested);
         background-color: var(--surface-color-1);
         text-align: center;
         color: var(--color-mauve-100);
@@ -366,8 +363,6 @@ $panel-top: 1.25rem;
         display: grid;
         align-items: center;
         gap: 0.6rem 0.75rem;
-        padding-inline: 1.25rem;
-        padding-bottom: 1.25rem;
     }
 
     legend {

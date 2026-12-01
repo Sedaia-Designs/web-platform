@@ -30,11 +30,12 @@ Shared Variables used by both apps.
     --checkbox-invalid-color: var(--accent-color-0);
 
     // Corner radii, after Liquid Glass: controls are capsules, and a corner nested inside another
-    // is concentric with it (the outer radius minus the padding between them). Surface padding of
-    // 0.75rem gives a control radius; control padding of 0.25rem gives a nested one.
+    // is concentric with it (the outer radius minus the padding between them): inside a surface,
+    // 0.75rem of padding gives a control radius and 1rem a nested one; inside a control or menu,
+    // 0.25rem gives a nested one.
     --radius-surface: 1.5rem; // cards, panels, dialogs, popovers
-    --radius-control: 0.75rem; // text fields, menus, images and callouts inside a surface
-    --radius-nested: 0.5rem; // rows and buttons inset in a control or menu
+    --radius-control: 0.75rem; // text fields, menus and callouts inside a surface
+    --radius-nested: 0.5rem; // rows and buttons in a control or menu, images in an editor card
     --radius-capsule: 9999px; // buttons, pills, badges, the address bar, progress bars
 }
 
