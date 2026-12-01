@@ -73,7 +73,10 @@ function EditRender(props: { id: string }) {
  */
 function RenderEditor(props: { render?: RenderResponse }) {
     const creating = () => props.render === undefined;
-    const knownTags = createMemo(() => listRenderTags());
+    // Only suggestions: when they can't load, tags can still be typed, so the editor stays up
+    const knownTags = createMemo(() =>
+        listRenderTags().catch((): string[] => []),
+    );
     const published = () => (props.render?.publishDate ?? null) !== null;
     // A scheduled render's schedule can change until its date comes. Once it's public, its date
     // is part of its path (/<year>/renders/<slug>/), so it's fixed

@@ -4,7 +4,7 @@ import {
     useLocation,
     useNavigate,
 } from '@solidjs/router';
-import { createMemo, createSignal, onSettled } from 'solid-js';
+import { createMemo, createSignal, Errored, onSettled } from 'solid-js';
 import { isUnauthorized, postLogout, requireUser } from '~/api';
 import { paths } from '~/router';
 import { returnPath } from '~/lib/redirect';
@@ -18,6 +18,7 @@ import SessionTimeout from '~/components/session/SessionTimeout';
 import StepUp from '~/components/step-up/StepUp';
 import PageRibbon from '~/components/dashboard/PageRibbon';
 import NavShelf from '~/components/dashboard/NavShelf';
+import PageError from '~/components/dashboard/PageError';
 import { createToolHistory, ToolHistoryContext } from '~/lib/tool-history';
 
 /**
@@ -71,7 +72,17 @@ export default function Dashboard(props: RouteSectionProps) {
                 <main class={'route-container'}>
                     {/* inert while closed: off-screen links can't be tabbed to, selected, or read out */}
                     <NavShelf isOpen={isNavShelfOpen()} />
-                    <StepUp>{props.children}</StepUp>
+                    <StepUp>
+                        {/* A page that fails, such as one whose data didn't load, shows why
+                            here, keeping the ribbon and shelf to move on with */}
+                        <Errored
+                            fallback={(error, reset) => (
+                                <PageError error={error()} reset={reset} />
+                            )}
+                        >
+                            {props.children}
+                        </Errored>
+                    </StepUp>
                 </main>
                 <SessionTimeout />
             </ToolHistoryContext>

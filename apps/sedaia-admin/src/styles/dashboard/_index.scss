@@ -1,7 +1,9 @@
-// The dashboard layout around the private pages (navbar and nav shelf), and its 404.
+// The dashboard layout around the private pages (navbar and nav shelf), its 404, and its
+// page error.
 @use 'layout';
 @use 'nav-shelf';
 @use 'not-found';
+@use 'page-error';
 
 // Specific styles for this route in particular
 :root {

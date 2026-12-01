@@ -1,0 +1,63 @@
+import { Title } from '@solidjs/meta';
+import { useLocation } from '@solidjs/router';
+import { ApiError } from '@sedaia/api';
+import { createEffect, Show, untrack } from 'solid-js';
+import { Anchor } from '@sedaia/ui/solid';
+import { renderErrorMessage } from '~/api';
+import { paths } from '~/router';
+
+/**
+ * What the Dashboard layout shows in place of a page that failed, such as one whose data didn't
+ * load: a 404 from the API reads as not found, anything else can be tried again. Moving to another
+ * page clears it, so the next page gets its own try.
+ */
+export default function PageError(props: {
+    error: unknown;
+    reset: () => void;
+}) {
+    const location = useLocation();
+    const notFound = () =>
+        props.error instanceof ApiError && props.error.status === 404;
+
+    const failedAt = untrack(() => location.pathname);
+    createEffect(
+        () => location.pathname,
+        (path) => {
+            if (path !== failedAt) props.reset();
+        },
+    );
+
+    return (
+        <section class={'page-error'} role={'alert'}>
+            <Title>
+                {`${notFound() ? 'Not Found' : 'Error'} - Sedaia Admin`}
+            </Title>
+            <Show when={notFound()}>
+                <p class={'page-error-code'}>404</p>
+            </Show>
+            <h1>{notFound() ? 'Not found' : "This page couldn't load"}</h1>
+            <p>{renderErrorMessage(props.error)}</p>
+            <div class={'page-error-actions'}>
+                <Show when={!notFound()}>
+                    <button
+                        type={'button'}
+                        class={'button'}
+                        onClick={() => props.reset()}
+                    >
+                        Try again
+                    </button>
+                </Show>
+                <button
+                    type={'button'}
+                    class={'button'}
+                    onClick={() => history.back()}
+                >
+                    Go back
+                </button>
+                <Anchor href={String(paths.dashboard())} emboss>
+                    Go to the Dashboard
+                </Anchor>
+            </div>
+        </section>
+    );
+}
