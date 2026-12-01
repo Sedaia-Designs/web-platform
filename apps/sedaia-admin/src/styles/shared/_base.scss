@@ -16,6 +16,10 @@ Shared Variables used by both apps.
     --accent-color-0: var(--color-pink-200);
 
     --text-color-0: var(--color-slate-50);
+
+    --tooltip-background: var(--surface-color-2);
+    --tooltip-color: var(--text-color-0);
+    --tooltip-shadow-color: var(--surface-color-0);
 }
 
 * {

@@ -10,7 +10,7 @@ import {
     restoreRender,
     stagedVariantUrl,
 } from '~/api';
-import { localDate, localDateTime } from '~/lib/dates';
+import { localDate, localDateTime, localToday } from '~/lib/dates';
 import { requestError } from '~/lib/request';
 import { paths } from '~/router';
 import RenderActionsMenu, {
@@ -18,6 +18,7 @@ import RenderActionsMenu, {
 } from '~/components/renders/list/RenderActionsMenu';
 import QuickPublishDialog from '~/components/renders/list/QuickPublishDialog';
 import DeleteRenderDialog from '~/components/renders/list/DeleteRenderDialog';
+import RenderListStatusFlag from '~/components/renders/list/RenderListStatusFlag';
 
 interface RenderListItemProps {
     data: RenderResponse;
@@ -34,6 +35,9 @@ export default function RenderListItem(props: RenderListItemProps) {
         scheduledForDeletion() &&
         Date.parse(props.data.deleteAfter!) > Date.now();
     const unpublished = () => props.data.publishDate == null;
+    const scheduledForPublish = () =>
+        props.data.publishDate !== null &&
+        localToday() < props.data.publishDate;
 
     function refresh() {
         revalidate([
@@ -80,11 +84,7 @@ export default function RenderListItem(props: RenderListItemProps) {
             class={'render-list-item'}
             data-unfinished={unpublished()}
             data-deleting={scheduledForDeletion()}
-            title={
-                scheduledForDeletion()
-                    ? `Deleted: removed for good after ${localDateTime(props.data.deleteAfter!)}`
-                    : undefined
-            }
+            data-publish-scheduled={scheduledForPublish()}
         >
             <div class={'image-container'}>
                 {/* Unpublished renders have no base path: their files are still in staging */}
@@ -137,6 +137,22 @@ export default function RenderListItem(props: RenderListItemProps) {
                 </Show>
             </div>
             <div class={'updated-date'}>{localDate(props.data.updatedAt)}</div>
+            <div class={'flags'}>
+                <RenderListStatusFlag
+                    flag={'delete'}
+                    when={props.data.deleteAfter}
+                    tooltip={(date) =>
+                        restorable()
+                            ? `Deletion Scheduled for ${localDateTime(date)}`
+                            : 'Deletion in Progress; Cannot be Restored'
+                    }
+                />
+                <RenderListStatusFlag
+                    flag={'publish-scheduled'}
+                    when={scheduledForPublish() && props.data.publishDate}
+                    tooltip={(date) => `Publish Scheduled for ${date}`}
+                />
+            </div>
             <div class={'actions'}>
                 <RenderActionsMenu
                     displayName={props.data.displayName}

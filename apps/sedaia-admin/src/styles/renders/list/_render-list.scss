@@ -46,35 +46,77 @@
 }
 
 .render-list-item {
+    --state-color: transparent;
+    --stripe-color: var(--color-lime-400);
+    --stripe-thickness: 0;
     --height: 3rem;
     display: grid;
-    // Each row is its own grid, so every column but the flexible name and tags has a fixed width
-    // to keep the rows lined up: thumbnail, name, tags, published and updated dates (each fits
-    // YYYY-MM-DD), options button
+    // Each row is its own grid, so the columns have fixed or bounded widths to keep the rows lined
+    // up: thumbnail, flexible name and tags, published and updated dates (each fits YYYY-MM-DD),
+    // flags, options button
     grid-template-columns: 6rem minmax(8rem, 1.25fr) minmax(
             0,
             2fr
-        ) 6.5rem 6.5rem 4.5rem;
+        ) 6.5rem 6.5rem minmax(3rem, 6rem) 4.5rem;
     column-gap: 1rem;
     padding-right: 1rem;
     height: var(--height);
     align-content: center;
     align-items: center;
     border-bottom: 1px solid dimgrey;
-    background-color: var(--surface-color-1);
     background-image: linear-gradient(
-        to top,
-        hsla(from var(--surface-color-2) h s l / 25%),
-        transparent
+            to bottom,
+            hsla(from var(--surface-color-1) h s l / 25%),
+            transparent
     );
 
-    &[data-unfinished] {
-        background-color: var(--color-orange-800);
+    box-shadow: inset var(--stripe-thickness) 0 0 var(--stripe-color);
+    background-color: var(--state-color);
+
+    &[data-header] {
+        --state-color: var(--surface-color-1);
+        --stripe-color: transparent;
+
+        .image-container{
+            align-content: center;
+            padding-left: 1rem;
+        }
     }
 
-    // After [data-unfinished], so a deleted unpublished render shows as deleted
+    // Each state sets the row's background and the stripe on its left edge
+    &[data-unfinished] {
+        --state-color: var(--color-stone-800);
+        --stripe-color: var(--color-slate-400);
+        --stripe-thickness: .25rem;
+
+        .actions button {
+            --color: var(--color-slate-300);
+        }
+    }
+
+    &[data-publish-scheduled] {
+        --state-color: var(--color-sky-900);
+        --stripe-color: var(--color-sky-400);
+        --stripe-thickness: .25rem;
+
+        .actions button {
+            --color: var(--color-sky-300);
+        }
+    }
+
+    // Last, so a deleted render shows as deleted whatever else it is
     &[data-deleting] {
-        background-color: var(--color-red-800);
+        --state-color: var(--color-rose-900);
+        --stripe-color: var(--color-red-400);
+        --stripe-thickness: .25rem;
+
+        .flags .tooltip-container .icon {
+            color: var(--color-rose-200);
+        }
+
+        .actions button {
+            --color: var(--color-rose-100);
+        }
     }
 
     > div {
@@ -84,6 +126,8 @@
 
     .image-container {
         padding: 0;
+        // Compensate for the Left Stripe
+        margin-left: var(--stripe-thickness);
         text-align: left;
         overflow: hidden;
         height: var(--height);
@@ -165,6 +209,28 @@
         }
     }
 
+    .flags {
+        --size: 24px;
+        display: flex;
+        gap: .5rem;
+        align-items: center;
+        height: var(--size);
+
+        .tooltip-container {
+            max-height: var(--size);
+
+            .icon {
+                width: var(--size);
+                height: var(--size);
+
+                svg {
+                    width: var(--size);
+                    height: var(--size);
+                }
+            }
+        }
+    }
+
     .published-date,
     .updated-date {
         text-align: left;
@@ -183,8 +249,8 @@
         justify-content: flex-end;
 
         > button {
-            $color: hsl(314 100% 92%);
-            $hover-color: hsl(220 100% 90%);
+            --color: hsl(314 100% 92%);
+            --hover-color: hsl(220 100% 90%);
             display: inline-block;
             align-items: center;
             justify-content: center;
@@ -197,24 +263,24 @@
             color: var(--color-text-0);
             text-decoration: none;
             cursor: pointer;
-            background-color: hsl(from $color h s l / 8%);
+            background-color: hsl(from var(--color) h s l / 8%);
             transition-property: background-color, box-shadow;
             box-shadow:
-                0 0.1rem 0 inset hsl(from $color h s l / 30%),
-                0 -0.1rem 0 inset hsl(from $color h s l / 25%);
+                0 0.1rem 0 inset hsl(from var(--color) h s l / 30%),
+                0 -0.1rem 0 inset hsl(from var(--color) h s l / 25%);
             background-image: linear-gradient(
                 to top,
-                hsl(from $color h s l / 15%),
-                hsl(from $color h s l / 5%),
-                hsl(from $color h s l / 15%)
+                hsl(from var(--color) h s l / 15%),
+                hsl(from var(--color) h s l / 5%),
+                hsl(from var(--color) h s l / 15%)
             );
 
             &:hover {
-                background-color: hsl(from $hover-color h s l / 42%);
-                box-shadow:
-                    0 0.1rem 0 inset hsl(from $hover-color h s l / 60%),
-                    0 -0.1rem 0 inset hsl(from $hover-color h s l / 45%),
-                    0 0 20px hsl(from $hover-color h s l / 50%);
+                background-color: hsl(from var(--hover-color) h s l / 42%);
+                box-shadow:ß
+                    0 0.1rem 0 inset hsl(from var(--hover-color) h s l / 60%),
+                    0 -0.1rem 0 inset hsl(from var(--hover-color) h s l / 45%),
+                    0 0 20px hsl(from var(--hover-color) h s l / 50%);
             }
 
             &:focus-visible {
