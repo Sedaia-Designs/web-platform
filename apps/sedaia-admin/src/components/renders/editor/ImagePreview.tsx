@@ -40,6 +40,7 @@ export default function ImagePreview(props: {
         <figure
             class={{
                 'render-preview': true,
+                editable: props.imageEditable,
                 dragging: props.picker.dragging(),
             }}
             onDragEnter={(e) => props.picker.dragOver(e)}
