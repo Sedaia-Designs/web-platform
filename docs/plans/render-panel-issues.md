@@ -1,6 +1,6 @@
 # Render Management Panel: Issues to Fix
 
-State as of 2026-11-30, on `feat/admin-panel-v1` at `3ef8c74`. This brings together the open items from `.scratchbook/Render Creation Pipeline.md` ("Before this version is complete") and `.scratchbook/Issues to fix.md`. Each one was checked against the code on that date. Items already resolved there (scratchbook issues 5, 8 and 9, and pipeline items 3–5 and 9) aren't repeated.
+State as of 2026-11-30, on `feat/admin-panel-v1` at `3ef8c74`. This brings together the open items from `.scratchbook/Render Creation Pipeline.md` ("Before this version is complete") and `.scratchbook/Render Panel Issues.md` (formerly `Issues to fix.md`). Each one was checked against the code on that date. Items already resolved there, and pipeline items 3–5 and 9, aren't repeated.
 
 The admin panel isn't deployed yet (V1), so none of these affect production. They are work toward the first release.
 
