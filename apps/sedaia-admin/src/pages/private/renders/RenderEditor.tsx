@@ -281,6 +281,17 @@ function RenderEditor(props: { render?: RenderResponse }) {
         leave?.retry(true);
     }
 
+    // A turned-back Publish's message is about the old schedule, so a change clears it
+    function changeScheduled(value: boolean) {
+        setPublishProblem(undefined);
+        setScheduled(value);
+    }
+
+    function changePublishDate(value: string) {
+        setPublishProblem(undefined);
+        setPublishDate(value);
+    }
+
     /**
      * Opens the publishing confirmation, once the schedule makes sense: a scheduled publishing needs a
      * date on or after today.
@@ -402,9 +413,9 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         hidden={hidden.value()}
                         onHiddenChange={hidden.set}
                         scheduled={scheduled()}
-                        onScheduledChange={setScheduled}
+                        onScheduledChange={changeScheduled}
                         publishDate={publishDate()}
-                        onPublishDateChange={setPublishDate}
+                        onPublishDateChange={changePublishDate}
                     />
                 </div>
 
