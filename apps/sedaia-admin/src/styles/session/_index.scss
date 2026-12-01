@@ -4,7 +4,7 @@
 dialog.session-dialog {
     max-width: 22rem;
     padding: 1rem 1.25rem;
-    border-radius: 8px;
+    border-radius: var(--radius-surface);
     border: 0.125rem solid hsla(from var(--accent-color-0) h s l / 50%);
     background-color: var(--surface-color-1);
     color: var(--text-color-0);
@@ -43,7 +43,7 @@ dialog.step-up-dialog {
         height: 30px;
         padding-inline: 10px;
         border: none;
-        border-radius: 15px;
+        border-radius: var(--radius-control);
         background-color: var(--surface-color-input);
         color: var(--text-color-0);
     }

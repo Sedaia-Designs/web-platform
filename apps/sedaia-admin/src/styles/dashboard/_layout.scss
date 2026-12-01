@@ -94,7 +94,7 @@ nav.breadcrumbs {
     padding-inline: 0.75rem;
     box-sizing: border-box;
     border: 1px solid var(--border-color-address-bar);
-    border-radius: 999px;
+    border-radius: var(--radius-capsule);
     background-color: var(--surface-color-address-bar);
     color: var(--text-color-address-bar-muted);
     font-size: 0.875rem;
@@ -142,7 +142,7 @@ nav.breadcrumbs {
     a {
         color: inherit;
         text-decoration: none;
-        border-radius: 0.25rem;
+        border-radius: var(--radius-nested);
         transition-property: color;
 
         &:hover {

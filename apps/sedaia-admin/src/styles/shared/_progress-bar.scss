@@ -28,7 +28,7 @@ $stripe-color: hsl(0 0% 100% / 0.18);
         height: 0.6rem;
         appearance: none;
         border: none;
-        border-radius: 999px;
+        border-radius: var(--radius-capsule);
         overflow: hidden;
         background-color: $track-color;
         // Firefox fills the bar itself
@@ -40,12 +40,12 @@ $stripe-color: hsl(0 0% 100% / 0.18);
 
         &::-webkit-progress-value {
             background-color: $fill-color;
-            border-radius: 999px;
+            border-radius: var(--radius-capsule);
         }
 
         &::-moz-progress-bar {
             background-color: $fill-color;
-            border-radius: 999px;
+            border-radius: var(--radius-capsule);
         }
     }
 

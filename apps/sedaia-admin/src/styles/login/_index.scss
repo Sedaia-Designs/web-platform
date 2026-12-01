@@ -28,7 +28,7 @@ main#login {
             width: fit-content;
             margin: 0 auto;
             padding: 1rem;
-            border-radius: 8px;
+            border-radius: var(--radius-surface);
             border: 0.125rem solid hsla(from var(--accent-color-0) h s l / 50%);
 
             h1 {
@@ -50,7 +50,7 @@ main#login {
                     padding-inline: calc($inline-pad);
                     height: 30px;
                     border: none;
-                    border-radius: 15px;
+                    border-radius: var(--radius-control);
                 }
             }
 
