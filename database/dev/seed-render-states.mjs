@@ -1,14 +1,17 @@
-// Puts three seeded renders in a LOCAL database into the states the admin render list shows,
-// with dates far enough away that they never run out:
+// Puts four seeded renders in a LOCAL database into the states the admin render list shows,
+// with dates far enough away that they never run out, or long past for a purge that's due:
 //
 //     node database/dev/seed-render-states.mjs
 //
 //   sakura-sunset      deleted: purged on 9999-12-31, so it stays restorable
+//   sakura-couch       purge due: its grace period ended on 2000-01-01, so it can't be restored.
+//                      `wrangler dev` runs the hourly purge only when triggered by hand
+//                      (/__scheduled); a purge removes the row, which the Python seed brings back
 //   frozen-phoenix     scheduled: published on 9999-12-31, so the public catalog never lists it
 //   nether-honeymoon   unpublished: its files wait in staging
 //
 // The renders come from `python3 database/dev/creation_renders_seed.py --apply`, so run that
-// first. Rerunning puts all three back in these states, undoing a restore or publish made in
+// first. Rerunning puts all four back in these states, undoing a restore or publish made in
 // the admin panel. A render purged since can only come back by rerunning the Python seed.
 //
 // Moving a render changes the folder its files are read from: `/<year>/renders/<slug>/` follows
@@ -27,6 +30,7 @@ const BUCKET = 'sedaia-web-platform-storage';
 const WORKER_DIR = resolve(import.meta.dirname, '../../apps/api-worker');
 const FAR_FUTURE_DATE = '9999-12-31';
 const FAR_FUTURE_TIME = '9999-12-31T23:59:59Z';
+const PAST_TIME = '2000-01-01T00:00:00Z';
 const VARIANTS = ['preview.webp', 'thumbnail.webp'];
 const CONTENT_TYPES = {
     avif: 'image/avif',
@@ -44,6 +48,12 @@ const RENDERS = [
         state: 'deleted',
         source: '/2024/renders/sakura-sunset/',
         publishDate: '2024-10-01',
+    },
+    {
+        slug: 'sakura-couch',
+        state: 'purge-due',
+        source: '/2023/renders/sakura-couch/',
+        publishDate: '2023-09-01',
     },
     {
         slug: 'frozen-phoenix',
@@ -67,18 +77,16 @@ if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host)) {
 
 /** Sets the render's columns for its state and answers the R2 folder its files must be in. */
 async function applyState(query, render) {
+    // A deleted render keeps its published date and folder until the purge removes it
+    const deleted = (deleteAfter) => ({
+        text: `UPDATE creation_renders
+               SET publish_date = $2::date, base_path = $3, delete_after = $4::timestamptz
+               WHERE slug = $1`,
+        values: [render.slug, render.publishDate, render.source, deleteAfter],
+    });
     const updates = {
-        deleted: {
-            text: `UPDATE creation_renders
-                   SET publish_date = $2::date, base_path = $3, delete_after = $4::timestamptz
-                   WHERE slug = $1`,
-            values: [
-                render.slug,
-                render.publishDate,
-                render.source,
-                FAR_FUTURE_TIME,
-            ],
-        },
+        deleted: deleted(FAR_FUTURE_TIME),
+        'purge-due': deleted(PAST_TIME),
         scheduled: {
             text: `UPDATE creation_renders
                    SET publish_date = $2::date, base_path = $3, delete_after = NULL
