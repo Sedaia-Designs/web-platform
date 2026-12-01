@@ -35,12 +35,38 @@ export default function ImagePreview(props: {
         (props.render !== undefined && !savedImageMissing());
     let fileInput!: HTMLInputElement;
 
+    // Whether the saved render has its preview and thumbnail, with the button that makes them again
+    const variantStatus = (render: RenderResponse) => (
+        <Errored
+            fallback={(cause) => (
+                <p class={'form-error'} role={'alert'}>
+                    {errorMessage(cause())}
+                </p>
+            )}
+        >
+            <Loading
+                fallback={
+                    <p class={'variant-status'}>
+                        Checking the preview and thumbnail…
+                    </p>
+                }
+            >
+                <VariantStatus
+                    render={render}
+                    busy={props.saving || props.regenerate.request.pending()}
+                    onRegenerate={() =>
+                        void props.regenerate.request.run(render)
+                    }
+                />
+            </Loading>
+        </Errored>
+    );
+
     // Until the render is published, a file dropped anywhere on the preview replaces its image
     return (
         <figure
             class={{
                 'render-preview': true,
-                editable: props.imageEditable,
                 dragging: props.picker.dragging(),
             }}
             onDragEnter={(e) => props.picker.dragOver(e)}
@@ -153,6 +179,12 @@ export default function ImagePreview(props: {
                                 : 'Not saved yet'}
                         </span>
                     </Show>
+                    {/* Until it's published, the regenerate button shares this row */}
+                    <Show
+                        when={props.picker.image() === undefined && props.render}
+                    >
+                        {(render) => variantStatus(render())}
+                    </Show>
                 </div>
                 <Show
                     when={
@@ -184,34 +216,9 @@ export default function ImagePreview(props: {
             <Show when={props.picker.image() === undefined && props.render}>
                 {(render) => (
                     <>
-                        <Errored
-                            fallback={(cause) => (
-                                <p class={'form-error'} role={'alert'}>
-                                    {errorMessage(cause())}
-                                </p>
-                            )}
-                        >
-                            <Loading
-                                fallback={
-                                    <p class={'variant-status'}>
-                                        Checking the preview and thumbnail…
-                                    </p>
-                                }
-                            >
-                                <VariantStatus
-                                    render={render()}
-                                    busy={
-                                        props.saving ||
-                                        props.regenerate.request.pending()
-                                    }
-                                    onRegenerate={() =>
-                                        void props.regenerate.request.run(
-                                            render(),
-                                        )
-                                    }
-                                />
-                            </Loading>
-                        </Errored>
+                        <Show when={!props.imageEditable}>
+                            {variantStatus(render())}
+                        </Show>
                         <Show when={props.regenerate.progress()}>
                             {(progress) => (
                                 <ProgressBar
