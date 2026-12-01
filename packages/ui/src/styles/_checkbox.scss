@@ -4,6 +4,7 @@
 //   --checkbox-size, --checkbox-radius, --checkbox-border-width, --checkbox-gap
 //   --checkbox-border-color, --checkbox-background
 //   --checkbox-checked-border-color, --checkbox-checked-background, --checkbox-mark-color
+//   --checkbox-hover-border-color, --checkbox-checked-hover-background
 //   --checkbox-focus-color, --checkbox-invalid-color
 .checkbox {
   display: inline-flex;
@@ -53,6 +54,23 @@
         background-color 0.15s,
         border-color 0.15s;
     }
+  }
+
+  &:hover .checkbox-control:has(> .checkbox-input:not(:disabled)) {
+    border-color: var(
+      --checkbox-hover-border-color,
+      var(--checkbox-border-color, var(--color-accent-1))
+    );
+  }
+
+  &:hover .checkbox-control:has(> .checkbox-input:not(:disabled):checked),
+  &:hover .checkbox-control:has(> .checkbox-input:not(:disabled):indeterminate) {
+    $hover-background: var(
+      --checkbox-checked-hover-background,
+      var(--checkbox-checked-background, var(--color-accent-1))
+    );
+    border-color: $hover-background;
+    background-color: $hover-background;
   }
 
   // Covers the box so clicks, focus and the validation bubble all land on the real input. The
