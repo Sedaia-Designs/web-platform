@@ -377,8 +377,8 @@ $panel-padding: 1rem;
         }
     }
 
-    // Each label sits left with its checkbox at the panel's right edge; Schedule Publish and its
-    // date sit at the bottom of the panel, below the gap the other toggles leave
+    // Mature and Hidden at the top, and Schedule Publish with its date at the bottom: the
+    // visibility group grows to fill the space between them
     .publishing {
         display: flex;
         flex-direction: column;
@@ -397,14 +397,6 @@ $panel-padding: 1rem;
 
         .visibility-container {
             flex-basis: 100%;
-        }
-
-        .schedule,
-        .schedule + input {
-            margin-top: 2.5rem;
-        }
-        .publish-date {
-            grid-column: 1 / -1;
         }
     }
 
