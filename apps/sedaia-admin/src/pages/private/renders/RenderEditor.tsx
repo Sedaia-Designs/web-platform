@@ -455,8 +455,8 @@ function RenderEditor(props: { render?: RenderResponse }) {
                                 data-deleted
                             >
                                 {restorable()
-                                    ? `Render was deleted on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving disabled`
-                                    : `Render is scheduled for deletion on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving Disabled`}
+                                    ? `Render is scheduled for deletion on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving disabled`
+                                    : `Render was deleted on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving disabled`}
                             </p>
                         </Show>
                     </div>
