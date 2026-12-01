@@ -76,7 +76,7 @@
 
     box-shadow: inset var(--stripe-thickness) 0 0 var(--stripe-color);
     background-color: var(--state-color);
-
+    
     &[data-header] {
         --state-color: var(--surface-color-1);
         --stripe-color: transparent;
@@ -86,20 +86,28 @@
             padding-left: 1rem;
         }
 
-        // Header cells that sort their column; they look like the plain labels beside them
+        // Header cells that sort their column. Unlike the plain labels beside them they carry a
+        // stacked up/down arrow pair, dimmed until the column is sorted, and highlight on hover.
         .sort-header {
             display: inline-flex;
             align-items: center;
-            gap: 0.25rem;
-            padding: 0;
+            gap: 0.375rem;
+            margin-inline: -0.375rem;
+            padding: 0.125rem 0.375rem;
             border: 0;
+            border-radius: var(--radius-control);
             background: none;
             font: inherit;
             color: inherit;
             cursor: pointer;
+            transition-property: background-color;
 
             &:hover {
-                text-decoration: underline;
+                background-color: hsl(220 100% 90% / 12%);
+
+                .sort-arrow {
+                    opacity: 0.6;
+                }
             }
 
             &:focus-visible {
@@ -107,18 +115,37 @@
                 outline-offset: 0.125rem;
             }
 
-            .sort-arrow {
-                width: 1rem;
-                height: 1rem;
+            // IconBundle wraps each svg in a span.icon and puts the class on the svg itself
+            .sort-arrows {
+                display: inline-flex;
+                flex-direction: column;
 
-                svg {
-                    width: 1rem;
-                    height: 1rem;
+                > .icon {
+                    display: block;
+                    height: 0.5rem;
+                    line-height: 0;
                 }
             }
 
-            &[data-direction='asc'] .sort-arrow {
-                rotate: 180deg;
+            .sort-arrow {
+                width: 0.75rem;
+                height: 0.75rem;
+                margin-block: -0.125rem;
+                opacity: 0.3;
+                transition-property: opacity;
+
+                &.asc {
+                    rotate: 180deg;
+                }
+            }
+
+            &[data-direction] {
+                font-weight: 600;
+            }
+
+            &[data-direction='asc'] .sort-arrow.asc,
+            &[data-direction='desc'] .sort-arrow.desc {
+                opacity: 1;
             }
         }
     }
