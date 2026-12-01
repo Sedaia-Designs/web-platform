@@ -36,6 +36,7 @@ import { paths } from '~/router';
 import ProgressBar from '~/components/shared/ProgressBar';
 import DetailsFieldset from '~/components/renders/editor/DetailsFieldset';
 import ImagePreview from '~/components/renders/editor/ImagePreview';
+import PublishButtons from '~/components/renders/editor/PublishButtons';
 import PublishNote from '~/components/renders/editor/PublishNote';
 import PublishingFieldset from '~/components/renders/editor/PublishingFieldset';
 import PublishConfirmDialog from '~/components/renders/editor/PublishConfirmDialog.tsx';
@@ -393,11 +394,6 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         onScheduledChange={setScheduled}
                         publishDate={publishDate()}
                         onPublishDateChange={setPublishDate}
-                        imagePicked={picker.image() !== undefined}
-                        unsaved={unsaved()}
-                        pending={publish.pending()}
-                        onPublish={openPublish}
-                        onUnschedule={openUnschedule}
                     />
                 </div>
 
@@ -434,6 +430,16 @@ function RenderEditor(props: { render?: RenderResponse }) {
                             problem={publishProblem()}
                         />
                     </div>
+                    <PublishButtons
+                        render={props.render}
+                        scheduled={scheduled()}
+                        publishDate={publishDate()}
+                        imagePicked={picker.image() !== undefined}
+                        unsaved={unsaved()}
+                        pending={publish.pending()}
+                        onPublish={openPublish}
+                        onUnschedule={openUnschedule}
+                    />
                     <button
                         type={'submit'}
                         class={'button'}

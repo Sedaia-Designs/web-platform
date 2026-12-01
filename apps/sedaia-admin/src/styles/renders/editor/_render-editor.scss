@@ -387,13 +387,8 @@
             margin-top: 2.5rem;
         }
 
-        .publish-date,
-        .publish {
+        .publish-date {
             grid-column: 1 / -1;
-        }
-
-        .publish {
-            margin-top: 0.5rem;
         }
     }
 
@@ -493,7 +488,9 @@
         text-align: left;
     }
 
+    // Holds its line while empty, so the bar doesn't jump when the text appears
     .unsaved-note {
+        min-height: 1lh;
         margin: 0;
         font-size: 0.9rem;
         color: var(--color-mauve-200);
