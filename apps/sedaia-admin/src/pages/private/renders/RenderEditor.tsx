@@ -291,7 +291,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
         if (problem !== undefined) return;
         // Going out today is a plain publish, even for a scheduled render
         setPublishAction(
-            !scheduled()
+            !(scheduled() && publishDate() > localToday())
                 ? 'publish'
                 : pendingSchedule()
                   ? 'reschedule'
@@ -317,7 +317,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
         const done = await publish.run(
             render,
             publishAction(),
-            scheduled() ? publishDate() : null,
+            publishAction() === 'publish' ? null : publishDate(),
         );
         if (!done) return;
 

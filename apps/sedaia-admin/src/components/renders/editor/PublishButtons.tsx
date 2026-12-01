@@ -22,7 +22,8 @@ export default function PublishButtons(props: {
     onPublish: () => void;
     onUnschedule: () => void;
 }) {
-    const { creating, pendingSchedule, live, sameDate } = publishState(props);
+    const { creating, pendingSchedule, live, sameDate, later } =
+        publishState(props);
 
     return (
         <Show when={!live()}>
@@ -43,10 +44,10 @@ export default function PublishButtons(props: {
                 onClick={() => props.onPublish()}
             >
                 {pendingSchedule()
-                    ? props.scheduled
+                    ? later()
                         ? 'Reschedule'
                         : 'Publish Now'
-                    : props.scheduled
+                    : later()
                       ? 'Schedule Publish'
                       : 'Publish'}
             </button>

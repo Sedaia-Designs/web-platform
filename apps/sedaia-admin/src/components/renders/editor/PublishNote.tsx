@@ -20,7 +20,7 @@ export default function PublishNote(props: {
     /** Why the schedule can't be published, found when Publish was pressed. */
     problem: string | undefined;
 }) {
-    const { creating, savedDate, pendingSchedule, live, sameDate } =
+    const { creating, savedDate, pendingSchedule, live, sameDate, later } =
         publishState(props);
 
     function note(): string {
@@ -34,12 +34,12 @@ export default function PublishNote(props: {
             if (sameDate()) {
                 return `Scheduled for ${savedDate()}. Choose another date to reschedule it.`;
             }
-            return props.scheduled
+            return later()
                 ? 'Moves it to the chosen date.'
                 : 'Publishes it today instead.';
         }
         if (props.unsaved) return 'Save your changes first, then publish.';
-        return props.scheduled
+        return later()
             ? 'Publishes on the chosen date.'
             : 'Publishes today.';
     }

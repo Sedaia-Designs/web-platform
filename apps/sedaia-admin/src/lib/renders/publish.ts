@@ -45,5 +45,7 @@ export function publishState(input: {
     const pendingSchedule = () => published() && savedDate()! > localToday();
     const live = () => published() && !pendingSchedule();
     const sameDate = () => input.scheduled && input.publishDate === savedDate();
-    return { creating, savedDate, pendingSchedule, live, sameDate };
+    // A schedule for today (or an earlier date, which is turned back) goes out at once
+    const later = () => input.scheduled && input.publishDate > localToday();
+    return { creating, savedDate, pendingSchedule, live, sameDate, later };
 }
