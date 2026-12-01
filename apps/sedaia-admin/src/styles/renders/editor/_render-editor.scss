@@ -382,12 +382,20 @@ $panel-padding: 1rem;
     .publishing {
         display: flex;
         flex-direction: column;
+        // The panels centre their items and the page centres text; the toggles line up down the
+        // panel's left edge instead
+        align-items: flex-start;
+        text-align: left;
 
-        .visibility-container {
+        .visibility-container,
+        .publish-container {
             display: flex;
             flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
 
-            gap: .5rem;
+        .visibility-container {
             flex-basis: 100%;
         }
 
