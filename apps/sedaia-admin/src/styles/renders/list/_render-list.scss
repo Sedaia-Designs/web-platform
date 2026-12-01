@@ -76,6 +76,11 @@
 
     box-shadow: inset var(--stripe-thickness) 0 0 var(--stripe-color);
     background-color: var(--state-color);
+
+    &:nth-child(even) {
+        --state-color: hsl(from var(--surface-color-1) h s l / 50%);
+
+    }
     
     &[data-header] {
         --state-color: var(--surface-color-1);
