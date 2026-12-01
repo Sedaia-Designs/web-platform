@@ -2,4 +2,5 @@
 // exported from `@sedaia/ui`.
 
 export { Anchor, type AnchorProps } from './anchor';
+export { Checkbox, type CheckboxProps } from './checkbox';
 export { Tooltip, type TooltipProps } from './tooltip';
