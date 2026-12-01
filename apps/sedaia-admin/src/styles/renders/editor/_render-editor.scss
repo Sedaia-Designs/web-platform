@@ -380,15 +380,21 @@ $panel-padding: 1rem;
     // Each label sits left with its checkbox at the panel's right edge; Schedule Publish and its
     // date sit at the bottom of the panel, below the gap the other toggles leave
     .publishing {
-        grid-template-columns: 1fr auto;
-        grid-auto-rows: min-content;
-        align-content: start;
+        display: flex;
+        flex-direction: column;
+
+        .visibility-container {
+            display: flex;
+            flex-direction: column;
+
+            gap: .5rem;
+            flex-basis: 100%;
+        }
 
         .schedule,
         .schedule + input {
             margin-top: 2.5rem;
         }
-
         .publish-date {
             grid-column: 1 / -1;
         }
@@ -459,13 +465,6 @@ $panel-padding: 1rem;
             outline: 0.125rem solid currentColor;
             outline-offset: 0;
         }
-    }
-
-    input[type='checkbox'] {
-        width: 1.125rem;
-        height: 1.125rem;
-        margin: 0;
-        accent-color: var(--surface-color-button);
     }
 
     .form-error {

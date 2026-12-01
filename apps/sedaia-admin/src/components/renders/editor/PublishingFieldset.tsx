@@ -2,6 +2,7 @@ import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { Show } from 'solid-js';
 import { localToday } from '~/lib/dates';
 import { publishState } from '~/lib/renders/publish';
+import {Checkbox} from "@sedaia/ui/solid";
 
 /**
  * The editor's Publishing fieldset: the mature and hidden flags, which a save sends, and the
@@ -27,59 +28,67 @@ export default function PublishingFieldset(props: {
     return (
         <fieldset class={'publishing'}>
             <legend>Publishing</legend>
+            <div class={'visibility-container'}>
+                <div class={'visibility-option'}>
+                    <Checkbox
+                        name={'mature'}
+                        checked={props.mature}
+                        onChange={(e) =>
+                            props.onMatureChange(e.currentTarget.checked)
+                        }
+                    >
+                        Mature
+                    </Checkbox>
+                </div>
+                <div class={'visibility-option'}>
+                    <Checkbox
+                        name={'hidden'}
+                        checked={props.hidden}
+                        onChange={(e) =>
+                            props.onHiddenChange(e.currentTarget.checked)
+                        }
+                    >
+                        Hidden
+                    </Checkbox>
+                </div>
+            </div>
 
-            <label for={'mature'}>Mature</label>
-            <input
-                name={'mature'}
-                id={'mature'}
-                type={'checkbox'}
-                checked={props.mature}
-                onChange={(e) => props.onMatureChange(e.currentTarget.checked)}
-            />
-
-            <label for={'hidden'}>Hidden</label>
-            <input
-                name={'hidden'}
-                id={'hidden'}
-                type={'checkbox'}
-                checked={props.hidden}
-                onChange={(e) => props.onHiddenChange(e.currentTarget.checked)}
-            />
-
-            <label for={'schedule-publish'} class={'schedule'}>
-                Schedule Publish
-            </label>
-            <input
-                id={'schedule-publish'}
-                type={'checkbox'}
-                checked={props.scheduled}
-                disabled={live()}
-                onChange={(e) =>
-                    props.onScheduledChange(e.currentTarget.checked)
-                }
-            />
-            <Show
-                when={!live()}
-                fallback={
-                    <output class={'publish-date'} for={'schedule-publish'}>
-                        {`Published ${savedDate()}`}
-                    </output>
-                }
-            >
-                {/* No name: the date is sent by Publish, never by a save */}
-                <input
-                    id={'publish-date'}
-                    class={'publish-date'}
-                    type={'date'}
-                    aria-label={'Publish date'}
-                    min={localToday()}
-                    disabled={!props.scheduled}
-                    value={props.publishDate}
-                    onInput={(e) =>
-                        props.onPublishDateChange(e.currentTarget.value)
+            <div class={'publish-container'}>
+                <Show when={!live()}>
+                    <Checkbox
+                        name={'schedule-publish'}
+                        checked={props.scheduled}
+                        disabled={live()}
+                        onChange={(e) =>
+                            props.onScheduledChange(e.currentTarget.checked)
+                        }
+                    >
+                        Schedule Publish
+                    </Checkbox>
+                </Show>
+                <Show
+                    when={!live()}
+                    fallback={
+                        <output class={'publish-date'} for={'schedule-publish'}>
+                            {`Published ${savedDate()}`}
+                        </output>
                     }
-                />
-            </Show>
+                >
+                    {/* No name: the date is sent by Publish, never by a save */}
+                    <input
+                        id={'publish-date'}
+                        class={'publish-date'}
+                        type={'date'}
+                        aria-label={'Publish date'}
+                        min={localToday()}
+                        disabled={!props.scheduled}
+                        value={props.publishDate}
+                        onInput={(e) =>
+                            props.onPublishDateChange(e.currentTarget.value)
+                        }
+                    />
+                </Show>
+            </div>
         </fieldset>
     );
 }
