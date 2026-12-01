@@ -45,6 +45,10 @@
     }
 }
 
+.render-list-empty {
+    min-height: 30rem;
+}
+
 .render-list-item {
     --state-color: transparent;
     --stripe-color: var(--color-lime-400);
