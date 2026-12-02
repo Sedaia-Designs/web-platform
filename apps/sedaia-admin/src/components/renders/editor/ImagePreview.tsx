@@ -92,6 +92,12 @@ export default function ImagePreview(props: {
                                     <span class={'drop-types'}>
                                         AVIF, PNG, JPEG or WebP
                                     </span>
+                                    <Show when={creating()}>
+                                        <span class={'drop-types'}>
+                                            A new render needs an image before
+                                            it can be saved
+                                        </span>
+                                    </Show>
                                 </label>
                             </Show>
                         }

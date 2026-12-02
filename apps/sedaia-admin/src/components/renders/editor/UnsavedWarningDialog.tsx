@@ -4,6 +4,8 @@ export default function UnsavedWarningDialog(props: {
     dialogRef: (el: HTMLDialogElement) => void;
     /** Whether a save is running, which holds the buttons still. */
     pending: boolean;
+    /** Whether the form can be saved; a new render can't until it has an image. */
+    canSave: boolean;
     /** Why the save failed, if it did. */
     error: string | undefined;
     onSave: () => void;
@@ -24,7 +26,7 @@ export default function UnsavedWarningDialog(props: {
             <div class={'step-up-actions'}>
                 <button
                     type={'button'}
-                    disabled={props.pending}
+                    disabled={props.pending || !props.canSave}
                     onClick={() => props.onSave()}
                 >
                     Save

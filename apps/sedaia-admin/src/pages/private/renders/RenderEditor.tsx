@@ -139,7 +139,10 @@ function RenderEditor(props: { render?: RenderResponse }) {
     const isDeleted = () => !!props.render?.deleteAfter;
     const restorable = () =>
         isDeleted() && Date.parse(props.render!.deleteAfter!) > Date.now();
-    const saveDisabled = () => save.request.pending() || isDeleted();
+    // A new render is created with its image, so it can't be saved until one is picked
+    const needsImage = () => creating() && picker.image() === undefined;
+    const saveDisabled = () =>
+        save.request.pending() || isDeleted() || needsImage();
 
     // The image can change until the render is published, unless it's deleted
     const imageEditable = () => !published() && !isDeleted();
@@ -520,6 +523,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
             <UnsavedWarningDialog
                 dialogRef={(el) => (unsavedDialog = el)}
                 pending={save.request.pending()}
+                canSave={!needsImage()}
                 error={saveError()}
                 onSave={() => void saveAndLeave()}
                 onDiscard={discardAndLeave}

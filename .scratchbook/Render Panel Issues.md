@@ -4,7 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Editor
 
-2. **Save is enabled on a new render with no image.** `saveDisabled` checks only pending and deleted, and the click fails with "Choose an image first." (`save.ts:60`). Fix: disable Save until an image is picked, with a hint at the drop zone.
 3. **The alt text placeholder shows the saved name.** `props.render?.displayName ?? name.value()` (`RenderEditor.tsx:390`). The API falls back to the name as saved, which will be the typed one. Fix: always use `name.value()`.
 4. **The publish dialog borrows the sign-in dialog's styles.** It uses `session-dialog step-up-dialog`, `step-up-error` and `step-up-actions` from `styles/session/_index.scss`, as the list's delete dialog does. Fix: a shared confirmation-dialog class for all three.
 5. **Unsaved-changes wording.** `UnsavedWarningDialog.tsx:20` reads "You have unsaved Changes", with a stray capital and no full stop.
@@ -58,3 +57,4 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 - ~~The publish dialog keeps the previous error.~~ `createRequest` has a `reset()`, which the editor calls as the dialog opens.
 - ~~No empty state in the render list.~~ f4b8443: the list filters before rendering, and `<For>`'s fallback shows a placeholder when nothing is left. It is one generic message for now, with no create link or Clear button.
 - ~~The publish dialog ignores Hidden.~~ `PublishConfirmDialog` reads the saved `hidden` flag: for a hidden render, Publish, Schedule and Reschedule say its files go to the CDN but it stays out of the gallery.
+- ~~Save is enabled on a new render with no image.~~ Save, Save & Exit and the unsaved-changes dialog's Save are off until a new render has an image, and its drop zone says one is needed before saving.
