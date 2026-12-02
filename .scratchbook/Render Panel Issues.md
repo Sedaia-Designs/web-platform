@@ -2,10 +2,6 @@
 
 State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item below was checked against the code on that date. The admin panel isn't deployed yet, so these are all work toward V1, not fixes to a live system. The full write-up, with fixes in more detail, is in `docs/plans/render-panel-issues.md`. Release steps (first deploy, bucket check) are in `Render Creation Pipeline.md`.
 
-## Editor
-
-5. **Unsaved-changes wording.** `UnsavedWarningDialog.tsx:20` reads "You have unsaved Changes", with a stray capital and no full stop.
-
 ## Render list
 
 6. **The Statistics graph is a placeholder.** `RenderList.tsx:45` has `value={42}` and a hard-coded history. Fix: derive it from the renders, or hide the card for now.
@@ -46,6 +42,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~**Unsaved-changes wording.** `UnsavedWarningDialog.tsx:20` reads "You have unsaved Changes", with a stray capital and no full stop.~~ Corrected the grammer
 - ~~A scheduled render can't be rescheduled or unscheduled.~~ 8778b94 (API), 39e103a (editor). The CDN cache after a move is item 15.
 - ~~A published render shows a disabled Schedule Publish checkbox.~~ `PublishingFieldset` hides it once the render is live.
 - ~~No error boundary for the render pages.~~ 52bbaca. The 401 flash is under "Not re-checked".

@@ -19,7 +19,7 @@ export default function UnsavedWarningDialog(props: {
             aria-labelledby={'unsaved-changes-confirmation'}
         >
             <h2 id={'unsaved-changes-confirmation'}>Unsaved Changes</h2>
-            <p>Are you sure you want to leave? You have unsaved Changes</p>
+            <p>Are you sure you want to leave? You have unsaved changes.</p>
             <p class={'confirm-dialog-error'} role={'alert'}>
                 {props.error}
             </p>
