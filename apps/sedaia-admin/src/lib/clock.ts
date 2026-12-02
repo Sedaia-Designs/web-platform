@@ -1,5 +1,5 @@
 import { createSignal } from 'solid-js';
-import { localToday } from '~/lib/dates';
+import { publishToday } from '~/lib/dates';
 
 // One clock for time-based state, such as whether a deleted render can still be restored or a
 // scheduled one is still pending. Reading it inside a computation subscribes to a tick each
@@ -35,9 +35,9 @@ export function now(): number {
     return Date.now();
 }
 
-/** Today's date where the browser is, as YYYY-MM-DD, re-read each minute like {@link now}. */
+/** Today's publish date, as YYYY-MM-DD, re-read each minute like {@link now}. */
 export function today(): string {
     start();
     minute();
-    return localToday();
+    return publishToday();
 }

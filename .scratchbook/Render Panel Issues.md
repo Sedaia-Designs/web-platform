@@ -5,7 +5,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 ## API
 
 11. **The public catalog cache isn't purged.** Nothing in `apps/api-worker/src` purges, and catalog responses are cached at the CDN for 5 minutes with a 24-hour `stale-while-revalidate`. A hidden, edited or deleted render can stay public for up to a day. Fix: `Cache-Tag: catalog-renders`, purged after each publish, reschedule, unschedule, edit, delete, restore and cron purge. Blocks V1.
-12. **"Today" is Postgres' `CURRENT_DATE`.** It's used in `currentDate()` (`sql.ts:325`), `reschedulePublish` (`sql.ts:405`) and the public view (`016_admin_panel.sql:294`), with no session time zone set (probably UTC; not queried). The editor and list use the browser's `localToday()`. On a US evening, scheduling for local today is refused, an immediate publish is stamped tomorrow, and the editor offers Reschedule or Unschedule after the API's date has passed. Fix: one fixed zone for all three places.
 13. **A database error after the publish copy strands CDN files.** `publishRender` (`index.ts:1016`) isn't in a `try`. If it throws, the copies stay under `creations/<year>/renders/<slug>/` with no row, and nothing is audited. The same applies to cross-year reschedule and unschedule moves. Fix: catch the error, call `removeCopies`, audit `db_error`.
 14. **Removed or replaced CDN images stay cached.** This follows a delete, a cron purge, a regenerated published variant, a cross-year reschedule or an unschedule. Fix: purge by URL alongside 11.
 15. **Upload failures aren't audited.** `storeUpload`'s `ASSETS_BUCKET.put` (`index.ts:727`) isn't in a `try`, so an R2 failure is a bare 500 with no audit entry. Database errors elsewhere aren't audited either. Fix: audit `r2_error` and answer 502, or use a shared wrapper for unexpected throws.
@@ -26,6 +25,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~"Today" is Postgres' `CURRENT_DATE`.~~ `catalog_today()` (in `016_admin_panel.sql`) gives today in `America/Chicago`. The public view, `reschedulePublish`'s guard, `currentDate()` and the catalog check in `migrations.mjs` use it. The admin panel's `today()` counts in the same zone (`PUBLISH_TIME_ZONE` in `lib/dates.ts`), whatever the browser's zone is.
 - ~~Import nits.~~ The `.tsx` extensions are gone from the `PublishConfirmDialog` import and the `RenderEditor` lazy imports, and `RenderMetadataDialog` uses `import type`. `errorMessage` now comes from `@sedaia/api` everywhere, since it is framework-agnostic; `@sedaia/api/solid` is kept for `createRequest`.
 - ~~Edit is offered on deleted renders.~~ The options menu says "View" for a deleted render, since the editor opens read-only for it.
 - ~~Render list accessibility.~~ The `+` link is labelled "Create render", and the filter button reads "Filters". The options menu moves focus to its first item on opening, takes the arrow keys, Home and End, and closes on Tab; Escape and returning focus come from the native popover. The list carries ARIA table roles, with `aria-sort` on the sorted column's header.

@@ -272,8 +272,17 @@ CREATE TRIGGER creation_renders_updated_at BEFORE UPDATE ON creation_renders
     WHEN (OLD.variants_updated_at IS NOT DISTINCT FROM NEW.variants_updated_at)
     EXECUTE FUNCTION set_updated_at();
 
+-- "Today" for publish dates, in one fixed zone rather than the session's, so the public view,
+-- the admin API and the admin panel agree on when a scheduled render goes public. The admin
+-- panel's PUBLISH_TIME_ZONE in apps/sedaia-admin/src/lib/dates.ts must name the same zone.
+CREATE FUNCTION catalog_today() RETURNS date
+    LANGUAGE sql STABLE AS
+$$
+SELECT (now() AT TIME ZONE 'America/Chicago')::date
+$$;
+
 -- Public catalog: a future publish date schedules a render, so the view filters on
--- CURRENT_DATE, which the partial index above cannot.
+-- catalog_today(), which the partial index above cannot.
 CREATE VIEW creation_render_catalog AS
 SELECT COALESCE(
     jsonb_agg(
@@ -297,7 +306,7 @@ SELECT COALESCE(
     '[]'::jsonb
 ) AS data
 FROM creation_renders r
-WHERE r.publish_date <= CURRENT_DATE AND NOT r.hidden AND r.delete_after IS NULL;
+WHERE r.publish_date <= catalog_today() AND NOT r.hidden AND r.delete_after IS NULL;
 
 -- The least-privilege role behind the HYPERDRIVE_ADMIN binding. In production, create
 -- sedaia_admin_api in the Neon console (Roles -> New role) before applying this, so Neon

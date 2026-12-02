@@ -336,10 +336,10 @@ export async function createRender(
     return rows[0]!.render;
 }
 
-/** Postgres' current date, which the public view compares publish dates with. */
+/** Today in the catalog's fixed zone, which the public view compares publish dates with. */
 export async function currentDate(db: Client): Promise<string> {
     const { rows } = await db.query<{ today: string }>(
-        `SELECT CURRENT_DATE::text AS today`,
+        `SELECT catalog_today()::text AS today`,
     );
     return rows[0]!.today;
 }
@@ -395,7 +395,7 @@ export async function publishRender(
  * Changes a scheduled render's publishing: a new `basePath` and `publishDate` reschedule it, and
  * `null` for both unschedules it back to unpublished. `slug` replaces its slug, since its folder
  * in the new year may need a longer one, or none once it's unscheduled. Only while its date is
- * still after the database's today, it isn't scheduled for deletion, and its `updated_at` still
+ * still after the catalog's today, it isn't scheduled for deletion, and its `updated_at` still
  * matches the one the editor loaded.
  *
  * @return `rescheduled` with the saved render, or `conflict` when it changed, went public or was
@@ -417,7 +417,7 @@ export async function reschedulePublish(
         text: `UPDATE creation_renders
                SET slug = $3, base_path = $4, publish_date = $5::date
                WHERE id = $1 AND updated_at = $2::timestamptz
-                 AND publish_date > CURRENT_DATE AND delete_after IS NULL
+                 AND publish_date > catalog_today() AND delete_after IS NULL
                RETURNING ${renderJson} AS render`,
         values: [
             id,

@@ -223,7 +223,7 @@ export const catalogChecks = [
     ],
     [
         'creation render view lists every public render',
-        'SELECT jsonb_array_length(data) = (SELECT count(*) FROM creation_renders WHERE publish_date <= CURRENT_DATE AND NOT hidden AND delete_after IS NULL) AS ok FROM creation_render_catalog',
+        'SELECT jsonb_array_length(data) = (SELECT count(*) FROM creation_renders WHERE publish_date <= catalog_today() AND NOT hidden AND delete_after IS NULL) AS ok FROM creation_render_catalog',
         true,
     ],
     [

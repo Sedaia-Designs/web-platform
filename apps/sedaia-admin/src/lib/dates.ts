@@ -9,9 +9,17 @@ export function formatTime(iso: string): string {
     });
 }
 
-/** Today's date where the browser is, as YYYY-MM-DD, like a date input's value. */
-export function localToday(): string {
-    return new Date().toLocaleDateString('en-CA');
+/**
+ * The zone publish dates are counted in. It must match `catalog_today()` in
+ * `database/016_admin_panel.sql`, which the API and the public catalog use.
+ */
+export const PUBLISH_TIME_ZONE = 'America/Chicago';
+
+/** Today's date in {@link PUBLISH_TIME_ZONE}, as YYYY-MM-DD, like a date input's value. */
+export function publishToday(): string {
+    return new Date().toLocaleDateString('en-CA', {
+        timeZone: PUBLISH_TIME_ZONE,
+    });
 }
 
 /**

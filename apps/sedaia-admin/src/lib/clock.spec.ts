@@ -26,6 +26,14 @@ describe('clock', () => {
         expect(today()).toBe('2026-06-16');
     });
 
+    it("counts today in the publish time zone, not the browser's", () => {
+        // 9 PM in Chicago on the 15th is already the 16th in UTC
+        vi.setSystemTime(new Date('2026-06-16T02:00:00Z'));
+        expect(today()).toBe('2026-06-15');
+        vi.setSystemTime(new Date('2026-06-16T05:00:00Z'));
+        expect(today()).toBe('2026-06-16');
+    });
+
     it('re-runs computations as each minute passes', () => {
         const { createMemo, createRoot, flush } = solid;
         // The timers run outside the root, as they do from the event loop
