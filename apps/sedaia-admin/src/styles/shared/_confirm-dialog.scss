@@ -1,0 +1,13 @@
+@use 'dialog';
+
+// A dialog that asks before an action: the render list's delete and publish, and the editor's
+// publish and unsaved-changes warnings. An optional field, then .confirm-dialog-error and the
+// buttons in .confirm-dialog-actions; a destructive button takes .danger.
+dialog.confirm-dialog {
+    @include dialog.surface;
+    @include dialog.form('.confirm-dialog-error', '.confirm-dialog-actions');
+
+    button.danger:enabled {
+        color: hsl(0 85% 72%);
+    }
+}

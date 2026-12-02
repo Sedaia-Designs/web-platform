@@ -71,7 +71,7 @@ export default function DeleteRenderDialog(props: {
     return (
         <dialog
             ref={(el) => (dialog = el)}
-            class={'session-dialog step-up-dialog delete-render-dialog'}
+            class={'confirm-dialog delete-render-dialog'}
             aria-labelledby={titleId}
         >
             <h2 id={titleId}>
@@ -109,10 +109,10 @@ export default function DeleteRenderDialog(props: {
                     required
                     disabled={remove.pending()}
                 />
-                <p class={'step-up-error'} role={'alert'}>
+                <p class={'confirm-dialog-error'} role={'alert'}>
                     {error()}
                 </p>
-                <div class={'step-up-actions'}>
+                <div class={'confirm-dialog-actions'}>
                     <button
                         type={'button'}
                         onClick={() => toggleDialog(dialog, false)}

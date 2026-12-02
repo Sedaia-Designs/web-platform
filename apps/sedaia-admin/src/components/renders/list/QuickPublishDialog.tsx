@@ -63,7 +63,7 @@ export default function QuickPublishDialog(props: {
     return (
         <dialog
             ref={(el) => (dialog = el)}
-            class={'session-dialog step-up-dialog'}
+            class={'confirm-dialog'}
             aria-labelledby={titleId}
         >
             <h2 id={titleId}>
@@ -87,10 +87,10 @@ export default function QuickPublishDialog(props: {
                     onInput={(e) => setPublishDate(e.currentTarget.value)}
                     disabled={publish.pending()}
                 />
-                <p class={'step-up-error'} role={'alert'}>
+                <p class={'confirm-dialog-error'} role={'alert'}>
                     {error()}
                 </p>
-                <div class={'step-up-actions'}>
+                <div class={'confirm-dialog-actions'}>
                     <button
                         type={'button'}
                         onClick={() => toggleDialog(dialog, false)}

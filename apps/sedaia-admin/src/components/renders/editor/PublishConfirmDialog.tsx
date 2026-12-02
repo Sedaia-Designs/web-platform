@@ -48,17 +48,17 @@ export default function PublishConfirmDialog(props: {
     return (
         <dialog
             ref={props.dialogRef}
-            class={'session-dialog step-up-dialog'}
+            class={'confirm-dialog'}
             aria-labelledby={'publish-render-title'}
         >
             <h2 id={'publish-render-title'}>
                 {verbs[props.action]} {props.render.displayName}?
             </h2>
             <p>{explanation()}</p>
-            <p class={'step-up-error'} role={'alert'}>
+            <p class={'confirm-dialog-error'} role={'alert'}>
                 {props.error}
             </p>
-            <div class={'step-up-actions'}>
+            <div class={'confirm-dialog-actions'}>
                 <button type={'button'} onClick={() => props.onCancel()}>
                     Cancel
                 </button>

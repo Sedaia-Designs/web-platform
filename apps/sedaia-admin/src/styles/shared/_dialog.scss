@@ -1,0 +1,64 @@
+@use '@sedaia/ui/styles/mixins';
+
+// The look every modal dialog shares, for the session dialogs (styles/session) and the
+// confirmation dialog (_confirm-dialog.scss). Mixins only: using this module emits nothing.
+
+@mixin surface {
+    max-width: 22rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-surface);
+    border: 0.125rem solid hsla(from var(--accent-color-0) h s l / 50%);
+    background-color: var(--surface-color-1);
+    color: var(--text-color-0);
+
+    &::backdrop {
+        backdrop-filter: blur(4px) brightness(50%);
+    }
+
+    h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+        color: var(--accent-color-0);
+    }
+
+    p {
+        margin: 0 0 1rem;
+    }
+
+    button {
+        @include mixins.glass-button;
+
+        // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+        color: var(--text-color-0);
+        min-height: initial;
+        height: 30px;
+    }
+}
+
+// A text, password or date field, with the error line under it and the buttons right-aligned
+@mixin form($error, $actions) {
+    input {
+        @include mixins.glass();
+
+        box-sizing: border-box;
+        width: 100%;
+        height: 30px;
+        padding-inline: 10px;
+        border: none;
+        border-radius: var(--radius-control);
+        background-color: var(--surface-color-input);
+        color: var(--text-color-0);
+    }
+
+    #{$error} {
+        min-height: 1lh;
+        margin: 0.5rem 0;
+        color: var(--accent-color-0);
+    }
+
+    #{$actions} {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+}

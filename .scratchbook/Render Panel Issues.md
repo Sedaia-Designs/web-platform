@@ -4,7 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Editor
 
-4. **The publish dialog borrows the sign-in dialog's styles.** It uses `session-dialog step-up-dialog`, `step-up-error` and `step-up-actions` from `styles/session/_index.scss`, as the list's delete dialog does. Fix: a shared confirmation-dialog class for all three.
 5. **Unsaved-changes wording.** `UnsavedWarningDialog.tsx:20` reads "You have unsaved Changes", with a stray capital and no full stop.
 
 ## Render list
@@ -58,3 +57,4 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 - ~~The publish dialog ignores Hidden.~~ `PublishConfirmDialog` reads the saved `hidden` flag: for a hidden render, Publish, Schedule and Reschedule say its files go to the CDN but it stays out of the gallery.
 - ~~Save is enabled on a new render with no image.~~ Save, Save & Exit and the unsaved-changes dialog's Save are off until a new render has an image, and its drop zone says one is needed before saving.
 - ~~The alt text placeholder shows the saved name.~~ It now follows the typed name, as the API's fallback does.
+- ~~The publish dialog borrows the sign-in dialog's styles.~~ The four render dialogs (the list's delete and publish, the editor's publish and unsaved-changes) use `confirm-dialog` from `styles/shared/_confirm-dialog.scss`. It and the session dialogs build on mixins in `styles/shared/_dialog.scss`.
