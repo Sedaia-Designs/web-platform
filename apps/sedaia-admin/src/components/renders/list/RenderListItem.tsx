@@ -34,12 +34,10 @@ export default function RenderListItem(props: RenderListItemProps) {
     // Once its time has passed the trigger may already be removing its files, so it can't be.
     const scheduledForDeletion = () => props.data.deleteAfter !== null;
     const restorable = () =>
-        scheduledForDeletion() &&
-        Date.parse(props.data.deleteAfter!) > now();
+        scheduledForDeletion() && Date.parse(props.data.deleteAfter!) > now();
     const unpublished = () => props.data.publishDate == null;
     const scheduledForPublish = () =>
-        props.data.publishDate !== null &&
-        today() < props.data.publishDate;
+        props.data.publishDate !== null && today() < props.data.publishDate;
 
     function refresh() {
         revalidate([
@@ -84,11 +82,12 @@ export default function RenderListItem(props: RenderListItemProps) {
     return (
         <div
             class={'render-list-item'}
+            role={'row'}
             data-unfinished={unpublished()}
             data-deleting={scheduledForDeletion()}
             data-publish-scheduled={scheduledForPublish()}
         >
-            <div class={'image-container'}>
+            <div class={'image-container'} role={'cell'}>
                 {/* Unpublished renders have no base path: their files are still in staging */}
                 <img
                     src={
@@ -107,8 +106,10 @@ export default function RenderListItem(props: RenderListItemProps) {
                     alt={props.data.imageAlt ?? props.data.displayName}
                 />
             </div>
-            <div class={'title'}>{props.data.displayName}</div>
-            <div class={'tags'}>
+            <div class={'title'} role={'cell'}>
+                {props.data.displayName}
+            </div>
+            <div class={'tags'} role={'cell'}>
                 <For each={props.data.tags}>
                     {(tag: string) => (
                         <button
@@ -121,7 +122,7 @@ export default function RenderListItem(props: RenderListItemProps) {
                     )}
                 </For>
             </div>
-            <div class={'published-date'}>
+            <div class={'published-date'} role={'cell'}>
                 <Show
                     when={restoreError()}
                     fallback={
@@ -142,8 +143,10 @@ export default function RenderListItem(props: RenderListItemProps) {
                     )}
                 </Show>
             </div>
-            <div class={'updated-date'}>{localDate(props.data.updatedAt)}</div>
-            <div class={'flags'}>
+            <div class={'updated-date'} role={'cell'}>
+                {localDate(props.data.updatedAt)}
+            </div>
+            <div class={'flags'} role={'cell'}>
                 <RenderListStatusFlag
                     flag={'delete'}
                     when={props.data.deleteAfter}
@@ -159,7 +162,7 @@ export default function RenderListItem(props: RenderListItemProps) {
                     tooltip={(date) => `Publish Scheduled for ${date}`}
                 />
             </div>
-            <div class={'actions'}>
+            <div class={'actions'} role={'cell'}>
                 <RenderActionsMenu
                     displayName={props.data.displayName}
                     options={options()}

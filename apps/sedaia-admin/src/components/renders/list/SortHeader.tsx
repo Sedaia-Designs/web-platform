@@ -10,24 +10,18 @@ interface SortHeaderProps {
 
 /**
  * A render list column header that sorts by its column when clicked. Its up and down arrows always
- * show, dimmed until the column is sorted, so sortable columns stand out from the plain ones.
+ * show, dimmed until the column is sorted, so sortable columns stand out from the plain ones. The
+ * header cell around it carries aria-sort.
  */
 export default function SortHeader(props: SortHeaderProps) {
     const direction = () =>
         props.sort?.column === props.column ? props.sort.direction : null;
-    const directionLabel = () =>
-        direction() === 'asc'
-            ? ', sorted ascending'
-            : direction() === 'desc'
-              ? ', sorted descending'
-              : '';
 
     return (
         <button
             class={'sort-header'}
             type={'button'}
             data-direction={direction() ?? undefined}
-            aria-label={`${props.label}${directionLabel()}`}
             title={`Sort by ${props.label.toLowerCase()}`}
             onClick={() => props.onSort(props.column)}
         >

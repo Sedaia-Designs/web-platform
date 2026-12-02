@@ -4,11 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Render list
 
-9. **Accessibility:**
-    - The `+` create link has no `aria-label`.
-    - The "Search" button opens the filters; call it "Filters".
-    - The options menu is `role="menu"` with no arrow-key, Escape or focus handling. Either add the keyboard pattern or drop the roles.
-    - The list is a `div` grid with no table semantics, so its column headers aren't announced.
 10. **Edit is offered on deleted renders.** Since 311d73d the editor blocks changes on them, so Edit now opens a read-only view. Decide whether to keep it, relabel it "View", or drop it.
 
 ## API
@@ -39,6 +34,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~Render list accessibility.~~ The `+` link is labelled "Create render", and the filter button reads "Filters". The options menu moves focus to its first item on opening, takes the arrow keys, Home and End, and closes on Tab; Escape and returning focus come from the native popover. The list carries ARIA table roles, with `aria-sort` on the sorted column's header.
 - ~~Time-based state doesn't update.~~ `lib/clock.ts` has `now()` and `today()`, which re-run their computations each minute and when the tab becomes visible again. The list's `restorable()` and `scheduledForPublish()`, the editor's `restorable` and `pendingSchedule`, `publishState` and the date inputs' `min` read them.
 - ~~The published thumbnail URL is built inline, with no version.~~ The list uses `publishedVariantUrl(basePath, variant, variantsUpdatedAt)`. `variants_updated_at` (in `016_admin_panel.sql`) is set by each variant upload and left out of the `updated_at` trigger, so a regenerate changes the URL without breaking an open editor's save.
 - ~~**Unsaved-changes wording.** `UnsavedWarningDialog.tsx:20` reads "You have unsaved Changes", with a stray capital and no full stop.~~ Corrected the grammer

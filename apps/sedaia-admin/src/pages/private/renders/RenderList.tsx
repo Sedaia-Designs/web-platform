@@ -29,6 +29,12 @@ export default function Renders() {
     function sortBy(column: SortColumn) {
         setSort((current) => nextSort(current, column));
     }
+    // Screen readers announce the sorted column from its header cell's aria-sort
+    function ariaSort(column: SortColumn) {
+        const current = sort();
+        if (current?.column !== column) return undefined;
+        return current.direction === 'asc' ? 'ascending' : 'descending';
+    }
 
     const visibleRenders = createMemo(() => {
         const active = filters();
@@ -79,6 +85,8 @@ export default function Renders() {
                         <a
                             class={'create-render-button'}
                             href={String(paths.dashboard.renders.create())}
+                            aria-label={'Create render'}
+                            title={'Create render'}
                         >
                             +
                         </a>
@@ -90,7 +98,7 @@ export default function Renders() {
                             aria-controls={'render-filters'}
                             onClick={toggleFilters}
                         >
-                            Search
+                            Filters
                             <Show when={activeFilterCount()}>
                                 {(count) => (
                                     <span class={'filter-count'}>
@@ -112,10 +120,20 @@ export default function Renders() {
                         knownTags={knownTags()}
                     />
                 </aside>
-                <div class={'list-container'}>
-                    <div class={'render-list-item'} data-header>
-                        <div class={'image-container'}>Preview</div>
-                        <div class={'title'}>
+                <div
+                    class={'list-container'}
+                    role={'table'}
+                    aria-label={'Renders'}
+                >
+                    <div class={'render-list-item'} role={'row'} data-header>
+                        <div class={'image-container'} role={'columnheader'}>
+                            Preview
+                        </div>
+                        <div
+                            class={'title'}
+                            role={'columnheader'}
+                            aria-sort={ariaSort('name')}
+                        >
                             <SortHeader
                                 column={'name'}
                                 label={'Name'}
@@ -123,8 +141,14 @@ export default function Renders() {
                                 onSort={sortBy}
                             />
                         </div>
-                        <div class={'tags'}>Tags</div>
-                        <div class={'published-date'}>
+                        <div class={'tags'} role={'columnheader'}>
+                            Tags
+                        </div>
+                        <div
+                            class={'published-date'}
+                            role={'columnheader'}
+                            aria-sort={ariaSort('published')}
+                        >
                             <SortHeader
                                 column={'published'}
                                 label={'Published'}
@@ -132,7 +156,11 @@ export default function Renders() {
                                 onSort={sortBy}
                             />
                         </div>
-                        <div class={'updated-date'}>
+                        <div
+                            class={'updated-date'}
+                            role={'columnheader'}
+                            aria-sort={ariaSort('updated')}
+                        >
                             <SortHeader
                                 column={'updated'}
                                 label={'Updated'}
@@ -140,15 +168,21 @@ export default function Renders() {
                                 onSort={sortBy}
                             />
                         </div>
-                        <div class={'flags'}>Flags</div>
-                        <div class={'actions'}>Actions</div>
+                        <div class={'flags'} role={'columnheader'}>
+                            Flags
+                        </div>
+                        <div class={'actions'} role={'columnheader'}>
+                            Actions
+                        </div>
                     </div>
 
                     <For
                         each={visibleRenders()}
                         fallback={
-                            <div class={'render-list-empty'}>
-                                <h2>No Items Found in selection</h2>
+                            <div class={'render-list-empty'} role={'row'}>
+                                <div role={'cell'} aria-colspan={7}>
+                                    <h2>No Items Found in selection</h2>
+                                </div>
                             </div>
                         }
                     >
