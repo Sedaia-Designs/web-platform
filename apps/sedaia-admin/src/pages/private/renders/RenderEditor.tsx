@@ -308,6 +308,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
                   ? 'reschedule'
                   : 'schedule',
         );
+        publish.reset();
         toggleDialog(publishDialog, true);
     }
 
@@ -315,6 +316,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     function openUnschedule() {
         setPublishProblem(undefined);
         setPublishAction('unschedule');
+        publish.reset();
         toggleDialog(publishDialog, true);
     }
 

@@ -11,6 +11,8 @@ export interface Request<Args extends unknown[], T> {
     pending: Accessor<boolean>;
     /** Starts a run; resolves with its result, or `undefined` if it failed or was superseded */
     run(...args: Args): Promise<T | undefined>;
+    /** Clears `data` and `error`, such as when a dialog reopens; a run in flight still updates them */
+    reset(): void;
 }
 
 /**
@@ -46,6 +48,10 @@ export function createRequest<Args extends unknown[], T>(
             } finally {
                 if (id === latest) setPending(false);
             }
+        },
+        reset() {
+            setData(() => undefined);
+            setError(() => undefined);
         },
     };
 }
