@@ -4,7 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Render list
 
-6. **The Statistics graph is a placeholder.** `RenderList.tsx:45` has `value={42}` and a hard-coded history. Fix: derive it from the renders, or hide the card for now.
 7. **The published thumbnail URL is built inline, with no version.** `RenderListItem.tsx:99` builds `/creations${basePath}thumbnail.webp`, so a regenerated published thumbnail shows the cached copy. Fix: a `publishedVariantUrl` helper beside `stagedVariantUrl`, versioned by something that changes on regenerate (`uploadTimestamp` may not).
 8. **Time-based state doesn't update.** `restorable()` and `scheduledForPublish()` in `RenderListItem.tsx`, and `restorable` and `pendingSchedule` in the editor, read `Date.now()` or `localToday()` with nothing making them re-run. A row keeps offering Restore past its window until the list reloads, and the API refuses it. Fix: a shared `now` signal that ticks each minute.
 9. **Accessibility:**
@@ -55,3 +54,4 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 - ~~Save is enabled on a new render with no image.~~ Save, Save & Exit and the unsaved-changes dialog's Save are off until a new render has an image, and its drop zone says one is needed before saving.
 - ~~The alt text placeholder shows the saved name.~~ It now follows the typed name, as the API's fallback does.
 - ~~The publish dialog borrows the sign-in dialog's styles.~~ The four render dialogs (the list's delete and publish, the editor's publish and unsaved-changes) use `confirm-dialog` from `styles/shared/_confirm-dialog.scss`. It and the session dialogs build on mixins in `styles/shared/_dialog.scss`.
+- ~~`RenderList.tsx:45` has `value={42}` and a hard-coded history. Fix: derive it from the renders, or hide the card for now It is hidden.~~ Wrapped teh section in a `<Show>` Element, hiding it from the DOM while keeping the placeholder.

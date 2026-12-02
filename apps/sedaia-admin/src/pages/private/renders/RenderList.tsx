@@ -56,14 +56,16 @@ export default function Renders() {
     return (
         <article id={'renderDashboard'}>
             <Title>Renders - Sedaia Admin</Title>
-            <div class={'information'}>
-                <h2>Statistics</h2>
-                <HistoryGraph
-                    name={'Renders'}
-                    value={42}
-                    valueHistory={[12, 18, 9, 24, 30, 22, 35, 28, 42]}
-                />
-            </div>
+            <Show when={false}>
+                <div class={'information'}>
+                    <h2>Statistics</h2>
+                    <HistoryGraph
+                        name={'Renders'}
+                        value={42}
+                        valueHistory={[12, 18, 9, 24, 30, 22, 35, 28, 42]}
+                    />
+                </div>
+            </Show>
             <div
                 class={'render-list'}
                 style={{
