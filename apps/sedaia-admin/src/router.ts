@@ -47,7 +47,7 @@ export const Router = createRouter({
                             path: '/edit/:id',
                             component: lazy(
                                 () =>
-                                    import('./pages/private/renders/RenderEditor.tsx'),
+                                    import('./pages/private/renders/RenderEditor'),
                             ),
                             preload: ({ params }) => {
                                 // The editor's tag suggestions load beside the render
@@ -60,7 +60,7 @@ export const Router = createRouter({
                             path: '/create',
                             component: lazy(
                                 () =>
-                                    import('./pages/private/renders/RenderEditor.tsx'),
+                                    import('./pages/private/renders/RenderEditor'),
                             ),
                             // The editor's tag suggestions
                             preload: () => listRenderTags(),

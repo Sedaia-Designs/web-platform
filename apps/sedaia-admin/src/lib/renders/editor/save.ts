@@ -1,5 +1,6 @@
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
-import { createRequest, errorMessage } from '@sedaia/api/solid';
+import { errorMessage } from '@sedaia/api';
+import { createRequest } from '@sedaia/api/solid';
 import { createSignal } from 'solid-js';
 import {
     changeRenderImage,

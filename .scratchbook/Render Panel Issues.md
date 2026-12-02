@@ -14,10 +14,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Code and tests
 
-18. **Import nits:**
-    - `RenderEditor.tsx:42` imports `PublishConfirmDialog.tsx` with its extension, and `router.ts:50` and `:63` lazy-import `RenderEditor.tsx` with one.
-    - `RenderMetadataDialog.tsx` imports `RenderFile` and `RenderResponse` without `import type`.
-    - `RenderMetadataDialog.tsx` takes `errorMessage` from `@sedaia/api`, where the editor uses `@sedaia/api/solid`. `api/renders/error.ts` and `pages/public/Index.tsx` use `@sedaia/api` too, so settle on one.
 19. **`position-anchor` lint warning.** oxlint flags it at `RenderActionsMenu.tsx:40`. The property is valid and the rule is out of date. Fix: disable the rule for that line, with the reason.
 20. **No save → publish → reload test.** There are specs for the picker, editable, tags, publish, filters and variants, but none for `lib/renders/editor/save.ts` or the whole flow.
 21. **Variant generation in real browsers.** It has only been run in headless Chromium. Try picking, generating and Regenerate in the real editor in Chrome, Firefox and Safari.
@@ -30,6 +26,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~Import nits.~~ The `.tsx` extensions are gone from the `PublishConfirmDialog` import and the `RenderEditor` lazy imports, and `RenderMetadataDialog` uses `import type`. `errorMessage` now comes from `@sedaia/api` everywhere, since it is framework-agnostic; `@sedaia/api/solid` is kept for `createRequest`.
 - ~~Edit is offered on deleted renders.~~ The options menu says "View" for a deleted render, since the editor opens read-only for it.
 - ~~Render list accessibility.~~ The `+` link is labelled "Create render", and the filter button reads "Filters". The options menu moves focus to its first item on opening, takes the arrow keys, Home and End, and closes on Tab; Escape and returning focus come from the native popover. The list carries ARIA table roles, with `aria-sort` on the sorted column's header.
 - ~~Time-based state doesn't update.~~ `lib/clock.ts` has `now()` and `today()`, which re-run their computations each minute and when the tab becomes visible again. The list's `restorable()` and `scheduledForPublish()`, the editor's `restorable` and `pendingSchedule`, `publishState` and the date inputs' `min` read them.

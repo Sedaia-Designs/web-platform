@@ -1,4 +1,4 @@
-import { errorMessage } from '@sedaia/api/solid';
+import { errorMessage } from '@sedaia/api';
 import type { Accessor } from 'solid-js';
 
 /**

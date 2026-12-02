@@ -1,5 +1,5 @@
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
-import { errorMessage } from '@sedaia/api/solid';
+import { errorMessage } from '@sedaia/api';
 import { createSignal, onSettled, type Accessor } from 'solid-js';
 import { RENDER_IMAGE_TYPES } from '~/api';
 import type { PickedImage } from '~/types';

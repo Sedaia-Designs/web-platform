@@ -40,7 +40,7 @@ import ImagePreview from '~/components/renders/editor/ImagePreview';
 import PublishButtons from '~/components/renders/editor/PublishButtons';
 import PublishNote from '~/components/renders/editor/PublishNote';
 import PublishingFieldset from '~/components/renders/editor/PublishingFieldset';
-import PublishConfirmDialog from '~/components/renders/editor/PublishConfirmDialog.tsx';
+import PublishConfirmDialog from '~/components/renders/editor/PublishConfirmDialog';
 import RenderMetadataDialog from '~/components/renders/editor/RenderMetadataDialog';
 import UnsavedWarningDialog from '~/components/renders/editor/UnsavedWarningDialog';
 

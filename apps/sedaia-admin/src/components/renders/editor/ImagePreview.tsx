@@ -1,7 +1,7 @@
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { createSignal, Errored, Loading, Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
-import { errorMessage } from '@sedaia/api/solid';
+import { errorMessage } from '@sedaia/api';
 import { RENDER_IMAGE_TYPES, renderImageUrl } from '~/api';
 import type { ImagePicker, Regenerate } from '~/lib/renders/editor';
 import ProgressBar from '~/components/shared/ProgressBar';
