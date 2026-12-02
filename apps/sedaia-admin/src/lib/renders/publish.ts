@@ -1,4 +1,4 @@
-import { localToday } from '~/lib/dates';
+import { today } from '~/lib/clock';
 
 /**
  * What the editor's publish confirmation does: publish an unpublished render today, or schedule
@@ -21,7 +21,7 @@ export function publishDateProblem(
 ): string | undefined {
     if (!scheduled) return undefined;
     if (date === '') return 'Choose a date to schedule the publish for.';
-    if (date < localToday()) {
+    if (date < today()) {
         return "A scheduled publish date can't be in the past.";
     }
     return undefined;
@@ -42,10 +42,10 @@ export function publishState(input: {
     const published = () => savedDate() !== null;
     // Until its date comes, a scheduled render's schedule can change. Once it's public, its date
     // is part of its path (/<year>/renders/<slug>/), so it's fixed
-    const pendingSchedule = () => published() && savedDate()! > localToday();
+    const pendingSchedule = () => published() && savedDate()! > today();
     const live = () => published() && !pendingSchedule();
     const sameDate = () => input.scheduled && input.publishDate === savedDate();
     // A schedule for today (or an earlier date, which is turned back) goes out at once
-    const later = () => input.scheduled && input.publishDate > localToday();
+    const later = () => input.scheduled && input.publishDate > today();
     return { creating, savedDate, pendingSchedule, live, sameDate, later };
 }

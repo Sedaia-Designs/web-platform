@@ -23,7 +23,8 @@ import {
     sameTags,
     type PublishAction,
 } from '~/lib/renders';
-import { localDateTime, localToday } from '~/lib/dates';
+import { now, today } from '~/lib/clock';
+import { localDateTime } from '~/lib/dates';
 import {
     createEditable,
     createImagePicker,
@@ -81,7 +82,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     // A scheduled render's schedule can change until its date comes. Once it's public, its date
     // is part of its path (/<year>/renders/<slug>/), so it's fixed
     const pendingSchedule = () =>
-        published() && props.render!.publishDate! > localToday();
+        published() && props.render!.publishDate! > today();
     // The form's values; each starts from the loaded render and resets when it reloads,
     // including the refetch after a save, so "modified" always means "differs from what's saved"
     const name = createEditable(() => props.render?.displayName);
@@ -138,7 +139,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     // Deleted Render Protections
     const isDeleted = () => !!props.render?.deleteAfter;
     const restorable = () =>
-        isDeleted() && Date.parse(props.render!.deleteAfter!) > Date.now();
+        isDeleted() && Date.parse(props.render!.deleteAfter!) > now();
     // A new render is created with its image, so it can't be saved until one is picked
     const needsImage = () => creating() && picker.image() === undefined;
     const saveDisabled = () =>
@@ -305,7 +306,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
         if (problem !== undefined) return;
         // Going out today is a plain publish, even for a scheduled render
         setPublishAction(
-            !(scheduled() && publishDate() > localToday())
+            !(scheduled() && publishDate() > today())
                 ? 'publish'
                 : pendingSchedule()
                   ? 'reschedule'

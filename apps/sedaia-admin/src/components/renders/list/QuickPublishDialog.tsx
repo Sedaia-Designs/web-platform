@@ -2,7 +2,7 @@ import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { createRequest } from '@sedaia/api/solid';
 import { createSignal, createUniqueId, untrack } from 'solid-js';
 import { publishRender, renderErrorMessage } from '~/api';
-import { localToday } from '~/lib/dates';
+import { today } from '~/lib/clock';
 import { toggleDialog } from '~/lib/dialog';
 import { publishDateProblem } from '~/lib/renders';
 import { requestError } from '~/lib/request';
@@ -21,7 +21,7 @@ export default function QuickPublishDialog(props: {
     let dialog!: HTMLDialogElement;
     const titleId = `render-publish-title-${createUniqueId()}`;
     const [publishDate, setPublishDate] = createSignal('');
-    const scheduled = () => publishDate() > localToday();
+    const scheduled = () => publishDate() > today();
 
     const publish = createRequest((date: string | null) =>
         publishRender(props.render.id, {
@@ -37,7 +37,7 @@ export default function QuickPublishDialog(props: {
     const error = () => problem() ?? (stale() ? undefined : publishError());
 
     function open() {
-        setPublishDate(localToday());
+        setPublishDate(today());
         setProblem(undefined);
         setStale(true);
         toggleDialog(dialog, true);
@@ -82,7 +82,7 @@ export default function QuickPublishDialog(props: {
                     type={'date'}
                     name={'publishDate'}
                     aria-label={'Publish date'}
-                    min={localToday()}
+                    min={today()}
                     value={publishDate()}
                     onInput={(e) => setPublishDate(e.currentTarget.value)}
                     disabled={publish.pending()}

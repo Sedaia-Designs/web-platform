@@ -11,7 +11,8 @@ import {
     restoreRender,
     stagedVariantUrl,
 } from '~/api';
-import { localDate, localDateTime, localToday } from '~/lib/dates';
+import { now, today } from '~/lib/clock';
+import { localDate, localDateTime } from '~/lib/dates';
 import { requestError } from '~/lib/request';
 import { paths } from '~/router';
 import RenderActionsMenu, {
@@ -34,11 +35,11 @@ export default function RenderListItem(props: RenderListItemProps) {
     const scheduledForDeletion = () => props.data.deleteAfter !== null;
     const restorable = () =>
         scheduledForDeletion() &&
-        Date.parse(props.data.deleteAfter!) > Date.now();
+        Date.parse(props.data.deleteAfter!) > now();
     const unpublished = () => props.data.publishDate == null;
     const scheduledForPublish = () =>
         props.data.publishDate !== null &&
-        localToday() < props.data.publishDate;
+        today() < props.data.publishDate;
 
     function refresh() {
         revalidate([

@@ -1,6 +1,6 @@
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { Show } from 'solid-js';
-import { localToday } from '~/lib/dates';
+import { today } from '~/lib/clock';
 import { publishState } from '~/lib/renders/publish';
 import { Checkbox } from '@sedaia/ui/solid';
 
@@ -79,7 +79,7 @@ export default function PublishingFieldset(props: {
                         class={'publish-date'}
                         type={'date'}
                         aria-label={'Publish date'}
-                        min={localToday()}
+                        min={today()}
                         disabled={!props.scheduled}
                         value={props.publishDate}
                         onInput={(e) =>
