@@ -24,14 +24,22 @@ export default function PublishConfirmDialog(props: {
     onCancel: () => void;
     onConfirm: () => void;
 }) {
+    // Publishing waits until the form is saved, so the saved flag is the one ticked in the form
     function explanation(): string {
+        const hidden = props.render.hidden;
         switch (props.action) {
             case 'publish':
-                return "It goes public today. Once published, its date and image can't be changed here.";
+                return hidden
+                    ? "Its files go to the CDN today, but it stays out of the gallery while Hidden is ticked. Once published, its date and image can't be changed here."
+                    : "It goes public today. Once published, its date and image can't be changed here.";
             case 'schedule':
-                return `It goes public on ${props.publishDate}. Its files move to the CDN now, and its schedule can change until then.`;
+                return hidden
+                    ? `It publishes on ${props.publishDate}, but stays out of the gallery while Hidden is ticked. Its files move to the CDN now, and its schedule can change until then.`
+                    : `It goes public on ${props.publishDate}. Its files move to the CDN now, and its schedule can change until then.`;
             case 'reschedule':
-                return `It goes public on ${props.publishDate} instead of ${props.render.publishDate}.`;
+                return hidden
+                    ? `It publishes on ${props.publishDate} instead of ${props.render.publishDate}, but stays out of the gallery while Hidden is ticked.`
+                    : `It goes public on ${props.publishDate} instead of ${props.render.publishDate}.`;
             case 'unschedule':
                 return 'It goes back to unpublished, and its files move back to staging. It can be edited and published again later.';
         }
