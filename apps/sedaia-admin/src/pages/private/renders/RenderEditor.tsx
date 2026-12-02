@@ -403,9 +403,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         name={name}
                         description={description}
                         imageAlt={imageAlt}
-                        altPlaceholder={
-                            props.render?.displayName ?? name.value()
-                        }
+                        altPlaceholder={name.value()}
                         tags={tags.value()}
                         knownTags={knownTags()}
                         onTagsChange={tags.set}
