@@ -2,10 +2,6 @@
 
 State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item below was checked against the code on that date. The admin panel isn't deployed yet, so these are all work toward V1, not fixes to a live system. The full write-up, with fixes in more detail, is in `docs/plans/render-panel-issues.md`. Release steps (first deploy, bucket check) are in `Render Creation Pipeline.md`.
 
-## Render list
-
-10. **Edit is offered on deleted renders.** Since 311d73d the editor blocks changes on them, so Edit now opens a read-only view. Decide whether to keep it, relabel it "View", or drop it.
-
 ## API
 
 11. **The public catalog cache isn't purged.** Nothing in `apps/api-worker/src` purges, and catalog responses are cached at the CDN for 5 minutes with a 24-hour `stale-while-revalidate`. A hidden, edited or deleted render can stay public for up to a day. Fix: `Cache-Tag: catalog-renders`, purged after each publish, reschedule, unschedule, edit, delete, restore and cron purge. Blocks V1.
@@ -34,6 +30,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~Edit is offered on deleted renders.~~ The options menu says "View" for a deleted render, since the editor opens read-only for it.
 - ~~Render list accessibility.~~ The `+` link is labelled "Create render", and the filter button reads "Filters". The options menu moves focus to its first item on opening, takes the arrow keys, Home and End, and closes on Tab; Escape and returning focus come from the native popover. The list carries ARIA table roles, with `aria-sort` on the sorted column's header.
 - ~~Time-based state doesn't update.~~ `lib/clock.ts` has `now()` and `today()`, which re-run their computations each minute and when the tab becomes visible again. The list's `restorable()` and `scheduledForPublish()`, the editor's `restorable` and `pendingSchedule`, `publishState` and the date inputs' `min` read them.
 - ~~The published thumbnail URL is built inline, with no version.~~ The list uses `publishedVariantUrl(basePath, variant, variantsUpdatedAt)`. `variants_updated_at` (in `016_admin_panel.sql`) is set by each variant upload and left out of the `updated_at` trigger, so a regenerate changes the URL without breaking an open editor's save.
@@ -41,7 +38,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 - ~~A scheduled render can't be rescheduled or unscheduled.~~ 8778b94 (API), 39e103a (editor). The CDN cache after a move is item 15.
 - ~~A published render shows a disabled Schedule Publish checkbox.~~ `PublishingFieldset` hides it once the render is live.
 - ~~No error boundary for the render pages.~~ 52bbaca. The 401 flash is under "Not re-checked".
-- ~~The editor doesn't notice a deleted render.~~ 311d73d and 3ef8c74: Save, Publish, Unschedule, image changes and Regenerate are off while a render is deleted. The list's Edit is item 11.
+- ~~The editor doesn't notice a deleted render.~~ 311d73d and 3ef8c74: Save, Publish, Unschedule, image changes and Regenerate are off while a render is deleted. The list's entry for them now says View.
 - ~~Scheduling for today is treated as a schedule.~~ d1771da: a date of today publishes at once, and the button, note and dialog say so.
 - ~~`publishProblem` doesn't clear.~~ 68f66a4: changing the schedule or date clears it.
 - ~~The publish dialog keeps the previous error.~~ `createRequest` has a `reset()`, which the editor calls as the dialog opens.

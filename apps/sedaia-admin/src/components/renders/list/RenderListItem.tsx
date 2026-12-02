@@ -61,10 +61,11 @@ export default function RenderListItem(props: RenderListItemProps) {
     let openPublish = () => {};
     let openDelete = () => {};
 
-    // Deleting a render that's already scheduled removes it at once, so its label says so
+    // The editor is read-only for a deleted render, so its entry says View. Deleting a render
+    // that's already scheduled removes it at once, so its label says so.
     const options = (): MenuOption[] => [
         {
-            label: 'Edit',
+            label: scheduledForDeletion() ? 'View' : 'Edit',
             action: () =>
                 navigate(paths.dashboard.renders.edit(props.data.id)()),
         },
