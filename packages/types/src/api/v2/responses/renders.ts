@@ -19,6 +19,11 @@ export interface RenderResponse {
     tags: string[];
     /** ISO time the image was uploaded. */
     uploadTimestamp: string;
+    /**
+     * ISO time a preview or thumbnail was last stored, which versions their URLs, or `null` when
+     * none has been. Storing one leaves `updatedAt` alone.
+     */
+    variantsUpdatedAt: string | null;
     /** ISO time the row last changed; send it back with an edit for optimistic locking. */
     updatedAt: string;
     hidden: boolean;

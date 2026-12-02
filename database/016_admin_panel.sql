@@ -236,6 +236,8 @@ CREATE TABLE creation_renders (
     tags TEXT[] NOT NULL DEFAULT '{}',
     upload_timestamp TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- When a preview or thumbnail was last stored, to version their URLs; null before then
+    variants_updated_at TIMESTAMPTZ,
     hidden BOOLEAN NOT NULL DEFAULT FALSE,
     mature BOOLEAN NOT NULL DEFAULT FALSE,
     delete_after TIMESTAMPTZ,
@@ -263,8 +265,12 @@ CREATE INDEX creation_renders_delete_after_idx
     ON creation_renders (delete_after)
     WHERE delete_after IS NOT NULL;
 
+-- Storing a variant isn't an edit, so it leaves updated_at alone and an editor that has the row
+-- open can still save
 CREATE TRIGGER creation_renders_updated_at BEFORE UPDATE ON creation_renders
-    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+    FOR EACH ROW
+    WHEN (OLD.variants_updated_at IS NOT DISTINCT FROM NEW.variants_updated_at)
+    EXECUTE FUNCTION set_updated_at();
 
 -- Public catalog: a future publish date schedules a render, so the view filters on
 -- CURRENT_DATE, which the partial index above cannot.

@@ -23,6 +23,7 @@ function render(overrides: Partial<RenderResponse> = {}): RenderResponse {
         tags: ['city', 'night'],
         uploadTimestamp: '2025-06-15T00:00:00Z',
         updatedAt: '2025-06-15T00:00:00Z',
+        variantsUpdatedAt: null,
         hidden: false,
         mature: false,
         deleteAfter: null,

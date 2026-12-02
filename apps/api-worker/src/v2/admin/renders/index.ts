@@ -34,6 +34,7 @@ import {
     getRender,
     listRenders,
     listRenderTags,
+    markVariantsUpdated,
     publishRender,
     purgeRender,
     replaceRenderImage,
@@ -464,6 +465,7 @@ renders.put('/:id/image/:variant', async (c) => {
             RENDER_VARIANT_BOXES[variant.data],
         ),
         variant: variant.data,
+        stored: () => markVariantsUpdated(db, render.id),
     });
 });
 
@@ -600,6 +602,8 @@ async function storeUpload(
         maxBytes: number;
         size: { width: number; height: number };
         variant?: (typeof RENDER_VARIANTS)[number];
+        /** Run once the file is in R2. */
+        stored?: () => Promise<void>;
     },
 ) {
     const { id } = render;
@@ -729,6 +733,7 @@ async function storeUpload(
         stream.pipeThrough(new FixedLengthStream(size)),
         { httpMetadata: { contentType } },
     );
+    await upload.stored?.();
 
     await audit.record('success', {
         id,

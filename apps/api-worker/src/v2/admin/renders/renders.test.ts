@@ -27,6 +27,7 @@ import {
     getRender,
     listRenders,
     listRenderTags,
+    markVariantsUpdated,
     publishRender,
     purgeRender,
     replaceRenderImage,
@@ -58,6 +59,7 @@ vi.mock('./sql.ts', () => ({
     getRender: vi.fn(),
     listRenders: vi.fn(),
     listRenderTags: vi.fn(),
+    markVariantsUpdated: vi.fn(),
     restoreRender: vi.fn(),
     updateRender: vi.fn(),
 }));
@@ -116,6 +118,7 @@ function render(): RenderResponse {
         tags: ['camping', 'taiga'],
         uploadTimestamp: '2026-10-06T23:08:00+00:00',
         updatedAt: '2026-11-27T23:29:08+00:00',
+        variantsUpdatedAt: null,
         hidden: false,
         mature: false,
         deleteAfter: null,
@@ -928,6 +931,7 @@ describe('/v2/admin/renders/{id}/image', () => {
             );
             // The bytes read for the header are stored too, not just the rest
             expect(await readAll(bucket.put.mock.calls[0]![1])).toEqual(PNG_4K);
+            expect(markVariantsUpdated).not.toHaveBeenCalled();
             expect(lastAudit()).toMatchObject({
                 action: 'render.image',
                 result: 'success',
@@ -1357,6 +1361,7 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
                 expect.any(ReadableStream),
                 { httpMetadata: { contentType: 'image/webp' } },
             );
+            expect(markVariantsUpdated).toHaveBeenCalledWith(db, RENDER_ID);
             expect(lastAudit()).toMatchObject({
                 action: 'render.image',
                 result: 'success',
@@ -1416,6 +1421,7 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
             error: "This thumbnail is 320 × 320, but this render's must be 320 × 180. Choose the image again to remake it.",
         });
         expect(bucket.put).not.toHaveBeenCalled();
+        expect(markVariantsUpdated).not.toHaveBeenCalled();
         expect(lastAudit()).toMatchObject({
             details: {
                 reason: 'wrong_size',
@@ -1447,6 +1453,7 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
             expect.any(ReadableStream),
             { httpMetadata: { contentType: 'image/webp' } },
         );
+        expect(markVariantsUpdated).toHaveBeenCalledWith(db, RENDER_ID);
         expect(lastAudit()).toMatchObject({
             result: 'success',
             details: { variant: 'thumbnail', key, published: true },

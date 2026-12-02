@@ -6,6 +6,7 @@ import {
     getRender,
     listRenders,
     listRenderTags,
+    publishedVariantUrl,
     renderErrorMessage,
     restoreRender,
     stagedVariantUrl,
@@ -96,7 +97,11 @@ export default function RenderListItem(props: RenderListItemProps) {
                                   'thumbnail',
                                   props.data.uploadTimestamp,
                               )
-                            : `/creations${props.data.basePath}thumbnail.webp`
+                            : publishedVariantUrl(
+                                  props.data.basePath,
+                                  'thumbnail',
+                                  props.data.variantsUpdatedAt,
+                              )
                     }
                     alt={props.data.imageAlt ?? props.data.displayName}
                 />

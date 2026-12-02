@@ -19,6 +19,7 @@ const renderJson = `jsonb_build_object(
     'tags', tags,
     'uploadTimestamp', upload_timestamp,
     'updatedAt', updated_at,
+    'variantsUpdatedAt', variants_updated_at,
     'hidden', hidden,
     'mature', mature,
     'deleteAfter', delete_after
@@ -35,6 +36,20 @@ export async function listRenders(db: Client): Promise<RenderResponse[]> {
          ORDER BY publish_date DESC NULLS FIRST, slug`,
     );
     return rows.map((row) => row.render);
+}
+
+/**
+ * Records that one of a render's variants was just stored, so its URLs change. The row's
+ * `updated_at` stays as it was, since this isn't an edit.
+ */
+export async function markVariantsUpdated(
+    db: Client,
+    id: string,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE creation_renders SET variants_updated_at = now() WHERE id = $1`,
+        values: [id],
+    });
 }
 
 /** Loads one render by id, hidden and unpublished ones included. `null` when no render has that id. */

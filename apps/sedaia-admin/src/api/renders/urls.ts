@@ -33,6 +33,21 @@ export function stagedVariantUrl(
     return `${renderImageRoute(id)}/${variant}${versionQuery(version)}`;
 }
 
+/**
+ * A published render's preview or thumbnail, in its CDN folder beside its image.
+ *
+ * @param basePath The render's `basePath`.
+ * @param version The render's `variantsUpdatedAt`: a variant made again keeps its URL, so this
+ *     makes the browser load the new one. `null` for one never stored through the API.
+ */
+export function publishedVariantUrl(
+    basePath: string,
+    variant: VariantName,
+    version: string | null,
+): string {
+    return `/creations${basePath}${variant}.webp${versionQuery(version ?? undefined)}`;
+}
+
 /** A query naming which upload a staged file's URL shows, or nothing without one. */
 function versionQuery(version: string | undefined): string {
     return version === undefined ? '' : `?v=${encodeURIComponent(version)}`;

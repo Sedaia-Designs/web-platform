@@ -4,7 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Render list
 
-7. **The published thumbnail URL is built inline, with no version.** `RenderListItem.tsx:99` builds `/creations${basePath}thumbnail.webp`, so a regenerated published thumbnail shows the cached copy. Fix: a `publishedVariantUrl` helper beside `stagedVariantUrl`, versioned by something that changes on regenerate (`uploadTimestamp` may not).
 8. **Time-based state doesn't update.** `restorable()` and `scheduledForPublish()` in `RenderListItem.tsx`, and `restorable` and `pendingSchedule` in the editor, read `Date.now()` or `localToday()` with nothing making them re-run. A row keeps offering Restore past its window until the list reloads, and the API refuses it. Fix: a shared `now` signal that ticks each minute.
 9. **Accessibility:**
     - The `+` create link has no `aria-label`.
@@ -41,6 +40,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~The published thumbnail URL is built inline, with no version.~~ The list uses `publishedVariantUrl(basePath, variant, variantsUpdatedAt)`. `variants_updated_at` (in `016_admin_panel.sql`) is set by each variant upload and left out of the `updated_at` trigger, so a regenerate changes the URL without breaking an open editor's save.
 - ~~**Unsaved-changes wording.** `UnsavedWarningDialog.tsx:20` reads "You have unsaved Changes", with a stray capital and no full stop.~~ Corrected the grammer
 - ~~A scheduled render can't be rescheduled or unscheduled.~~ 8778b94 (API), 39e103a (editor). The CDN cache after a move is item 15.
 - ~~A published render shows a disabled Schedule Publish checkbox.~~ `PublishingFieldset` hides it once the render is live.
