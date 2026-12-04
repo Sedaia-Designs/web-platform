@@ -904,6 +904,7 @@ describe('/v2/admin/renders/{id}/image', () => {
         head: vi.fn(),
         put: vi.fn(),
         get: vi.fn(),
+        delete: vi.fn(),
     };
     const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
 
@@ -1013,6 +1014,41 @@ describe('/v2/admin/renders/{id}/image', () => {
 
             expect(res.status).toBe(204);
             expect(lastAudit()).toMatchObject({ details: { first: false } });
+        });
+
+        it('removes the staged image and answers 409 when the render was published during the upload', async () => {
+            vi.mocked(getRender)
+                .mockResolvedValueOnce(unpublished())
+                .mockResolvedValueOnce({
+                    ...unpublished(),
+                    basePath: '/2026/renders/sherese-camping/',
+                });
+            bucket.head.mockResolvedValue(null);
+
+            const res = await put(PNG_4K);
+
+            expect(res.status).toBe(409);
+            expect(bucket.put).toHaveBeenCalled();
+            expect(bucket.delete).toHaveBeenCalledWith(STAGED_KEY);
+            expect(lastAudit()).toMatchObject({
+                result: 'failure',
+                details: { reason: 'moved', id: RENDER_ID, key: STAGED_KEY },
+            });
+        });
+
+        it('notes a stray image it could not remove', async () => {
+            vi.mocked(getRender)
+                .mockResolvedValueOnce(unpublished())
+                .mockResolvedValueOnce(null);
+            bucket.head.mockResolvedValue(null);
+            bucket.delete.mockRejectedValue(new Error('R2 is down'));
+
+            const res = await put(PNG_4K);
+
+            expect(res.status).toBe(409);
+            expect(lastAudit()).toMatchObject({
+                details: { reason: 'moved', strayLeft: true },
+            });
         });
 
         it('answers 415 for a type other than the one the image was named for', async () => {
@@ -1361,7 +1397,7 @@ describe('PATCH /v2/admin/renders/{id}/image', () => {
 });
 
 describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
-    const bucket = { head: vi.fn(), put: vi.fn() };
+    const bucket = { head: vi.fn(), put: vi.fn(), delete: vi.fn() };
     const bucketEnv = { ASSETS_BUCKET: bucket } as unknown as Env;
     // unpublished()'s 3840 × 2160 image, fit within each variant's box
     const PREVIEW = webpFile(1920, 1080);
@@ -1530,6 +1566,44 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
             result: 'success',
             details: { variant: 'thumbnail', key, published: true },
         });
+    });
+
+    it('removes a variant left in the old CDN folder of a render unscheduled during the upload', async () => {
+        vi.mocked(getRender)
+            .mockResolvedValueOnce(render())
+            .mockResolvedValueOnce({
+                ...render(),
+                basePath: null,
+                publishDate: null,
+            });
+        bucket.head.mockResolvedValue(null);
+
+        const res = await put('thumbnail', THUMBNAIL);
+
+        const key =
+            'creations/2026/renders/sherese-camping-with-friends/thumbnail.webp';
+        expect(res.status).toBe(409);
+        expect(bucket.delete).toHaveBeenCalledWith(key);
+        expect(markVariantsUpdated).not.toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: { reason: 'moved', variant: 'thumbnail', key },
+        });
+    });
+
+    it('keeps a variant stored in a render deleted during the upload', async () => {
+        vi.mocked(getRender)
+            .mockResolvedValueOnce(unpublished())
+            .mockResolvedValueOnce({
+                ...unpublished(),
+                deleteAfter: '2026-12-05T19:00:00+00:00',
+            });
+        bucket.head.mockResolvedValue(null);
+
+        const res = await put('preview', PREVIEW);
+
+        expect(res.status).toBe(204);
+        expect(bucket.delete).not.toHaveBeenCalled();
     });
 
     it('answers 409 without storing for a render scheduled for deletion', async () => {
@@ -2572,6 +2646,42 @@ describe('cache purges after render changes', () => {
         );
 
         expect(res.status).toBe(204);
+        expect(purges()).toEqual([
+            {
+                files: [
+                    `https://assets.sedaia-designs.org/${FOLDER}preview.webp`,
+                ],
+            },
+        ]);
+    });
+
+    it('purges the CDN URL of a variant removed from a folder its render left during the upload', async () => {
+        vi.mocked(getRender)
+            .mockResolvedValueOnce(render())
+            .mockResolvedValueOnce({
+                ...render(),
+                basePath: '/2027/renders/sherese-camping-with-friends/',
+            });
+        bucket.head.mockResolvedValue({});
+        const file = webpFile(1920, 1080);
+
+        const res = await createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/image/preview`,
+            {
+                method: 'PUT',
+                headers: {
+                    Origin: ORIGIN,
+                    Cookie: `${COOKIE}=${token}`,
+                    'Content-Type': 'image/webp',
+                    'Content-Length': String(file.byteLength),
+                },
+                body: file,
+            },
+            purgeEnv,
+        );
+
+        expect(res.status).toBe(409);
+        expect(bucket.delete).toHaveBeenCalledWith(`${FOLDER}preview.webp`);
         expect(purges()).toEqual([
             {
                 files: [

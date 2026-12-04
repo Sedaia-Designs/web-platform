@@ -2,10 +2,6 @@
 
 State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item below was checked against the code on that date. The admin panel isn't deployed yet, so these are all work toward V1, not fixes to a live system. The full write-up, with fixes in more detail, is in `docs/plans/render-panel-issues.md`. Release steps (first deploy, bucket check) are in `Render Creation Pipeline.md`.
 
-## API
-
-17. **An upload can race a publish.** `storeUpload` picks staging or CDN from the render it read before streaming the body. A publish in between leaves a stray staged file for a published render. Fix: re-check `base_path` before or after the `put`.
-
 ## Code and tests
 
 19. **`position-anchor` lint warning.** oxlint flags it at `RenderActionsMenu.tsx:40`. The property is valid and the rule is out of date. Fix: disable the rule for that line, with the reason.
@@ -20,6 +16,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~An upload can race a publish.~~ After the `put`, `storeUpload` reads the render again. If it was published, moved by a reschedule or unschedule, or purged while the body streamed, the file is deleted from the folder it left (its CDN URL purged when it was a CDN key), the attempt is audited as `moved` (with `strayLeft` when the delete failed) and the answer is 409. A render deleted meanwhile keeps its folder, so the upload stands. A publish whose copy ran before the `put` and whose row save came after can still drop the new file with the rest of staging; the editor then shows the variant from before.
 - ~~Failing renders can block the purge.~~ A failed removal sets `purge_failed_at` (in `016_admin_panel.sql`, left out of the `updated_at` trigger), and `listDueRenders` orders by `purge_failed_at NULLS FIRST, delete_after`: renders that never failed go first, then failed ones, longest since their last failure first, so 25 failing renders can't fill every batch.
 - ~~Upload failures aren't audited.~~ `storeUpload` catches an R2 failure, audits `r2_error` with the key, variant and message, and answers 502. A throw from the database update after the file is stored (`markVariantsUpdated`) is audited as `db_error` and answers 500, after purging a published variant's URL. Any other throw in a render route that set up its audit goes through the router's `onError`, which records `failure` with `reason: 'internal'` and the message, then answers the usual 500.
 - ~~The public catalog cache isn't purged.~~ `/v2/creations/*` carries `Cache-Tag: catalog-renders` (`publicCacheHeaders({ tag })`). `lib/cache-purge.ts` purges it through the zone's `purge_cache` API after a publish, either kind of reschedule, an unschedule, and an edit, delete, delete now or restore of a published or scheduled render. The cron purges it once a run, when a published render's files went. `/v1/creations` reads the legacy table, which the panel doesn't touch, so it isn't tagged. Needs `CF_ZONE_ID` and `CF_CACHE_PURGE_TOKEN` (Zone → Cache Purge on `sedaia-designs.org`) set as Worker secrets; without them nothing is purged and a warning is logged. After the first deploy, check `CF-Cache-Status` on a catalog response: a Worker's own response isn't stored in the zone cache unless something in front of it caches, in which case the tag purge is harmless and only the browser's 60 seconds remain.

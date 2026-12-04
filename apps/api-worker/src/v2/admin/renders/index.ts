@@ -672,7 +672,8 @@ function imageConflict(c: Context<AppEnv>) {
  * `Content-Type` or file format other than `contentType`, 411 without a length, 413 past
  * `maxBytes`, and 422 when the file's pixel size isn't `size`. The format and size come from the
  * file's own header, read before anything is stored. 502 when R2 fails, and 500 when `stored`
- * throws once the file is in R2.
+ * throws once the file is in R2. When the render was published, moved or removed while the body
+ * streamed, the file is deleted from the folder it left and the answer is 409.
  */
 async function storeUpload(
     c: Context<AppEnv>,
@@ -832,6 +833,26 @@ async function storeUpload(
         );
     }
 
+    // A publish or schedule move may have run while the body streamed, leaving this file in a
+    // folder the render no longer uses
+    const current = await getRender(await useAdminDatabase(c), id);
+    if (current === null || renderFolder(current) !== renderFolder(render)) {
+        const strayLeft = !(await removeStray(c, id, upload.key));
+        await audit.record('failure', {
+            reason: 'moved',
+            id,
+            variant,
+            key: upload.key,
+            ...(strayLeft && { strayLeft }),
+        });
+        return c.json<ErrorResponse>(
+            {
+                error: `This render was published or moved while the ${what} uploaded. Reload it, then try again.`,
+            },
+            409,
+        );
+    }
+
     try {
         await upload.stored?.();
     } catch (error) {
@@ -864,6 +885,27 @@ async function storeUpload(
     // A replaced variant keeps its CDN URL, so the cached copy has to go
     if (published) await purgeAfter(c, id, { keys: [upload.key] });
     return c.body(null, 204);
+}
+
+/**
+ * Deletes an upload stored in a folder its render left, and purges its CDN URL when it was in
+ * the render's old CDN folder. A failure is only logged.
+ *
+ * @return Whether the file is gone.
+ */
+async function removeStray(
+    c: Context<AppEnv>,
+    id: string,
+    key: string,
+): Promise<boolean> {
+    try {
+        await c.env.ASSETS_BUCKET.delete(key);
+    } catch (error) {
+        console.error(`Could not remove the stray upload ${key}`, error);
+        return false;
+    }
+    await purgeAfter(c, id, { keys: [key] });
+    return true;
 }
 
 /**
