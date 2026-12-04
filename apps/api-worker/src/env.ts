@@ -13,6 +13,9 @@ export interface AppEnv {
         /**
          * Signs admin cookies. Not in the generated `Env`, because `types` skips
          * `.env`; set it in `.env` locally and with `wrangler secret put` in production.
+         * Generate a new one (32 random bytes, base64) on macOS or Unix with
+         * `openssl rand -base64 32`, or pipe it straight into the Worker secret:
+         * `openssl rand -base64 32 | npx wrangler secret put COOKIE_SECRET`.
          */
         COOKIE_SECRET?: string;
         /**
