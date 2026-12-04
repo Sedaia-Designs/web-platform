@@ -225,7 +225,11 @@ export interface DueRender {
     basePath: string | null;
 }
 
-/** Lists the renders whose `delete_after` has passed, oldest first, up to `limit`. */
+/**
+ * Lists the renders whose `delete_after` has passed, up to `limit`: those never failed first,
+ * oldest first, then those that failed, the longest since their last failure first. A render
+ * whose removal keeps failing moves behind the others, so it can't hold up the rest.
+ */
 export async function listDueRenders(
     db: Client,
     limit: number,
@@ -234,11 +238,19 @@ export async function listDueRenders(
         text: `SELECT id, slug, base_path AS "basePath"
                FROM creation_renders
                WHERE delete_after <= now()
-               ORDER BY delete_after
+               ORDER BY purge_failed_at NULLS FIRST, delete_after
                LIMIT $1`,
         values: [limit],
     });
     return rows;
+}
+
+/** Records that removing a due render failed, which moves it behind the others next run. */
+export async function markPurgeFailed(db: Client, id: string): Promise<void> {
+    await db.query({
+        text: `UPDATE creation_renders SET purge_failed_at = now() WHERE id = $1`,
+        values: [id],
+    });
 }
 
 /**

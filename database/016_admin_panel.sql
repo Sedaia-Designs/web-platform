@@ -221,7 +221,9 @@ ALTER TABLE sacr_releases
 -- mistake can be restored. delete_after is when the API Worker's cron trigger removes the
 -- render's files from R2 and then its row: a day after an unpublished render is deleted, and
 -- seven days after a published one. Clearing it restores the render. While it is set, the
--- public catalog leaves the render out.
+-- public catalog leaves the render out. purge_failed_at is when the cron trigger last failed to
+-- remove a due render, so the next run tries the others first and a few failing renders can't
+-- hold up the rest.
 CREATE TABLE creation_renders (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug TEXT NOT NULL,
@@ -241,6 +243,7 @@ CREATE TABLE creation_renders (
     hidden BOOLEAN NOT NULL DEFAULT FALSE,
     mature BOOLEAN NOT NULL DEFAULT FALSE,
     delete_after TIMESTAMPTZ,
+    purge_failed_at TIMESTAMPTZ,
     CONSTRAINT creation_renders_base_path_key UNIQUE (base_path),
     CONSTRAINT creation_renders_slug_format CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
     CONSTRAINT creation_renders_base_path_format
@@ -266,10 +269,11 @@ CREATE INDEX creation_renders_delete_after_idx
     WHERE delete_after IS NOT NULL;
 
 -- Storing a variant isn't an edit, so it leaves updated_at alone and an editor that has the row
--- open can still save
+-- open can still save. Nor is a failed purge.
 CREATE TRIGGER creation_renders_updated_at BEFORE UPDATE ON creation_renders
     FOR EACH ROW
-    WHEN (OLD.variants_updated_at IS NOT DISTINCT FROM NEW.variants_updated_at)
+    WHEN (OLD.variants_updated_at IS NOT DISTINCT FROM NEW.variants_updated_at
+        AND OLD.purge_failed_at IS NOT DISTINCT FROM NEW.purge_failed_at)
     EXECUTE FUNCTION set_updated_at();
 
 -- "Today" for publish dates, in one fixed zone rather than the session's, so the public view,

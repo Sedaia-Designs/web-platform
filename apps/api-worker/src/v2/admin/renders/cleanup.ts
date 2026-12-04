@@ -18,6 +18,7 @@ import {
     type DueRender,
     listDueRenders,
     listStaleUnpublished,
+    markPurgeFailed,
     purgeRender,
     scheduleAbandoned,
 } from './sql.ts';
@@ -67,7 +68,8 @@ export async function scheduleAbandonedCreates(
 /**
  * Removes each render whose `delete_after` has passed, up to `RENDER_PURGE_BATCH` a run: its
  * staging folder and, once published, its CDN folder, then its row. A render whose files can't
- * all be removed keeps its row and is tried again next run. Once a published render's files are
+ * all be removed keeps its row and is tried again next run, behind the renders that haven't
+ * failed, so failing renders can't fill every batch. Once a published render's files are
  * gone, the catalog's cache tag and their CDN URLs are purged once, after the batch. A failed
  * purge is audited as `catalog.cache.purge` and otherwise ignored.
  */
@@ -92,6 +94,7 @@ export async function purgeDueRenders(
             });
         } catch (error) {
             console.error(`Could not remove render ${render.id}`, error);
+            await markPurgeFailed(db, render.id);
             await audit.record('failure', {
                 id: render.id,
                 reason: 'r2_error',

@@ -10,6 +10,7 @@ import {
 import {
     listDueRenders,
     listStaleUnpublished,
+    markPurgeFailed,
     purgeRender,
     scheduleAbandoned,
 } from './sql.ts';
@@ -21,6 +22,7 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
 vi.mock('./sql.ts', () => ({
     listDueRenders: vi.fn(),
     listStaleUnpublished: vi.fn(),
+    markPurgeFailed: vi.fn(),
     purgeRender: vi.fn(),
     scheduleAbandoned: vi.fn(),
 }));
@@ -208,6 +210,7 @@ describe('purgeDueRenders', () => {
             'creations/2026/renders/camping/thumbnail.webp',
         ]);
         expect(purgeRender).toHaveBeenCalledWith(db, ID);
+        expect(markPurgeFailed).not.toHaveBeenCalled();
         expect(audits()).toEqual([
             expect.objectContaining({
                 action: 'render.purge',
@@ -254,6 +257,8 @@ describe('purgeDueRenders', () => {
 
         expect(purgeRender).not.toHaveBeenCalledWith(db, ID);
         expect(purgeRender).toHaveBeenCalledWith(db, OTHER_ID);
+        expect(markPurgeFailed).toHaveBeenCalledTimes(1);
+        expect(markPurgeFailed).toHaveBeenCalledWith(db, ID);
         expect(audits()).toEqual([
             expect.objectContaining({
                 result: 'failure',
