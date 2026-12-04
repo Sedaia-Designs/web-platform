@@ -4,7 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Code and tests
 
-20. **No save → publish → reload test.** There are specs for the picker, editable, tags, publish, filters and variants, but none for `lib/renders/editor/save.ts` or the whole flow.
 21. **Variant generation in real browsers.** It has only been run in headless Chromium. Try picking, generating and Regenerate in the real editor in Chrome, Firefox and Safari.
 
 ## Not re-checked
@@ -15,6 +14,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~No save → publish → reload test.~~ `lib/renders/editor/save.spec.ts` mocks `~/api` and covers a create with its image and variants, a save with no image, an image change, a failed upload whose retry patches the created render, and a failed image change's retry. Two flow tests save, publish and reload the render, checking the next save sends the reloaded `updatedAt`. The editor component itself (its publish dialog and `revalidate`) isn't rendered in them.
 - ~~`position-anchor` lint warning.~~ `RenderActionsMenu.tsx` disables `solid/style-prop` for the menu's `style` line, saying why: `position-anchor` is valid CSS and the rule's property list predates anchor positioning.
 - ~~An upload can race a publish.~~ After the `put`, `storeUpload` reads the render again. If it was published, moved by a reschedule or unschedule, or purged while the body streamed, the file is deleted from the folder it left (its CDN URL purged when it was a CDN key), the attempt is audited as `moved` (with `strayLeft` when the delete failed) and the answer is 409. A render deleted meanwhile keeps its folder, so the upload stands. A publish whose copy ran before the `put` and whose row save came after can still drop the new file with the rest of staging; the editor then shows the variant from before.
 - ~~Failing renders can block the purge.~~ A failed removal sets `purge_failed_at` (in `016_admin_panel.sql`, left out of the `updated_at` trigger), and `listDueRenders` orders by `purge_failed_at NULLS FIRST, delete_after`: renders that never failed go first, then failed ones, longest since their last failure first, so 25 failing renders can't fill every batch.
