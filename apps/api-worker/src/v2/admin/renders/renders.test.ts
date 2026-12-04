@@ -257,6 +257,32 @@ describe('PATCH /v2/admin/renders/{id}', () => {
         });
     });
 
+    it('audits an unexpected database error before answering 500', async () => {
+        vi.mocked(updateRender).mockRejectedValue(new Error('Neon is down'));
+
+        const res = await patch(RENDER_ID, edit());
+
+        expect(res.status).toBe(500);
+        expect(lastAudit()).toMatchObject({
+            action: 'render.update',
+            result: 'failure',
+            details: {
+                reason: 'internal',
+                id: RENDER_ID,
+                message: 'Neon is down',
+            },
+        });
+    });
+
+    it('still answers 500 when the internal audit fails too', async () => {
+        vi.mocked(updateRender).mockRejectedValue(new Error('Neon is down'));
+        vi.mocked(writeAudit).mockRejectedValue(new Error('Neon is down'));
+
+        const res = await patch(RENDER_ID, edit());
+
+        expect(res.status).toBe(500);
+    });
+
     it('trims the text, lowercases and dedupes tags, and stores an empty alt as null', async () => {
         vi.mocked(updateRender).mockResolvedValue({
             status: 'updated',
@@ -940,6 +966,29 @@ describe('/v2/admin/renders/{id}/image', () => {
             });
         });
 
+        it('audits an R2 failure and answers 502', async () => {
+            vi.mocked(getRender).mockResolvedValue(unpublished());
+            bucket.head.mockResolvedValue(null);
+            bucket.put.mockRejectedValue(new Error('R2 is down'));
+
+            const res = await put(PNG_4K);
+
+            expect(res.status).toBe(502);
+            expect(await res.json()).toEqual({
+                error: "The image couldn't be stored. Try again.",
+            });
+            expect(lastAudit()).toMatchObject({
+                action: 'render.image',
+                result: 'failure',
+                details: {
+                    reason: 'r2_error',
+                    id: RENDER_ID,
+                    key: STAGED_KEY,
+                    message: 'R2 is down',
+                },
+            });
+        });
+
         it('answers 409 without uploading for a render scheduled for deletion', async () => {
             vi.mocked(getRender).mockResolvedValue({
                 ...unpublished(),
@@ -1370,6 +1419,28 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
             });
         },
     );
+
+    it('audits a database error after storing the variant and answers 500', async () => {
+        vi.mocked(getRender).mockResolvedValue(unpublished());
+        bucket.head.mockResolvedValue(null);
+        vi.mocked(markVariantsUpdated).mockRejectedValue(
+            new Error('Neon is down'),
+        );
+
+        const res = await put('preview', PREVIEW);
+
+        expect(res.status).toBe(500);
+        expect(bucket.put).toHaveBeenCalled();
+        expect(lastAudit()).toMatchObject({
+            result: 'failure',
+            details: {
+                reason: 'db_error',
+                variant: 'preview',
+                key: `staging/renders/${RENDER_ID}/preview.webp`,
+                message: 'Neon is down',
+            },
+        });
+    });
 
     it('answers 404 for another variant name', async () => {
         const res = await put('original', PREVIEW);

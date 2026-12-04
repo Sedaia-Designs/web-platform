@@ -6,9 +6,12 @@ import type {
 } from '@sedaia/types/api/v2/responses';
 import { z } from 'zod';
 import type { Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import type { Client } from 'pg';
 import type { AppEnv } from '~/env.ts';
 import { CATALOG_RENDERS_TAG, purgeCache } from '~/lib/cache-purge.ts';
+import { errorHandler } from '~/lib/error-handler.ts';
+import { ApiException } from '~/lib/errors.ts';
 import { createRouter } from '~/lib/router.ts';
 import {
     CREATIONS_PREFIX,
@@ -77,7 +80,7 @@ import { fitWithin } from './variants';
  *   image, replacing any earlier upload, and answers 204. Its `Content-Type`, and the format its
  *   bytes start with, must be the type its `originalImage` was named for (415), and its size the
  *   `imageWidth` × `imageHeight` it was created with (422). 409 once the render is published.
- *   Audited as `render.image`.
+ *   502 when R2 fails. Audited as `render.image`.
  * - `PUT /{id}/image/{variant}`: the same for the render's `preview` or `thumbnail`, which the
  *   editor makes in the browser and stores beside the image as `<variant>.webp`. Every render
  *   needs both, so unlike the image they can be replaced after publishing: a published render's
@@ -120,10 +123,36 @@ import { fitWithin } from './variants';
  *
  * Once a change to a published or scheduled render succeeds, the public catalog's cache tag is
  * purged, and so is each CDN URL it removed or replaced (see {@link purgeAfter}).
+ *
+ * Any other throw in a route that set up its audit is audited as `internal`, with the message,
+ * before the usual 500.
  */
 export const renders = createRouter();
 
 renders.use('*', requireSession());
+
+/** Each request's render audit, so {@link renders}' error handler can record a throw. */
+const requestAudits = new WeakMap<Context<AppEnv>, Audit>();
+
+renders.onError(async (error, c) => {
+    const audit = requestAudits.get(c);
+    if (
+        audit &&
+        !(error instanceof HTTPException) &&
+        !(error instanceof ApiException)
+    ) {
+        try {
+            await audit.record('failure', {
+                reason: 'internal',
+                id: c.req.param('id'),
+                message: error instanceof Error ? error.message : String(error),
+            });
+        } catch (auditError) {
+            console.error('Could not audit a render route failure', auditError);
+        }
+    }
+    return errorHandler(error, c);
+});
 
 const renderId = z.uuid();
 
@@ -207,13 +236,15 @@ async function renderAudit(
         | 'catalog.cache.purge',
 ): Promise<Audit> {
     const { session } = c.get('adminSession')!;
-    return new Audit({
+    const audit = new Audit({
         db: await useAdminDatabase(c),
         userId: session.user_id,
         username: session.username,
         action,
         ...requestMeta(c),
     });
+    requestAudits.set(c, audit);
+    return audit;
 }
 
 /**
@@ -640,7 +671,8 @@ function imageConflict(c: Context<AppEnv>) {
  * replaced, in its CDN folder), 415 for a
  * `Content-Type` or file format other than `contentType`, 411 without a length, 413 past
  * `maxBytes`, and 422 when the file's pixel size isn't `size`. The format and size come from the
- * file's own header, read before anything is stored.
+ * file's own header, read before anything is stored. 502 when R2 fails, and 500 when `stored`
+ * throws once the file is in R2.
  */
 async function storeUpload(
     c: Context<AppEnv>,
@@ -776,14 +808,50 @@ async function storeUpload(
         );
     }
 
-    const first = (await c.env.ASSETS_BUCKET.head(upload.key)) === null;
-    // The header was read off the body, so R2 gets the rest at the length the request gave
-    await c.env.ASSETS_BUCKET.put(
-        upload.key,
-        stream.pipeThrough(new FixedLengthStream(size)),
-        { httpMetadata: { contentType } },
-    );
-    await upload.stored?.();
+    let first: boolean;
+    try {
+        first = (await c.env.ASSETS_BUCKET.head(upload.key)) === null;
+        // The header was read off the body, so R2 gets the rest at the length the request gave
+        await c.env.ASSETS_BUCKET.put(
+            upload.key,
+            stream.pipeThrough(new FixedLengthStream(size)),
+            { httpMetadata: { contentType } },
+        );
+    } catch (error) {
+        console.error(`Could not store ${upload.key}`, error);
+        await audit.record('failure', {
+            reason: 'r2_error',
+            id,
+            variant,
+            key: upload.key,
+            message: error instanceof Error ? error.message : String(error),
+        });
+        return c.json<ErrorResponse>(
+            { error: `The ${what} couldn't be stored. Try again.` },
+            502,
+        );
+    }
+
+    try {
+        await upload.stored?.();
+    } catch (error) {
+        console.error(`Could not save the upload of ${upload.key}`, error);
+        await audit.record('failure', {
+            reason: 'db_error',
+            id,
+            variant,
+            key: upload.key,
+            message: error instanceof Error ? error.message : String(error),
+        });
+        // The file was still replaced, so a published render's cached copy has to go
+        if (published) await purgeAfter(c, id, { keys: [upload.key] });
+        return c.json<ErrorResponse>(
+            {
+                error: `The ${what} was stored, but the render couldn't be updated. Try again.`,
+            },
+            500,
+        );
+    }
 
     await audit.record('success', {
         id,

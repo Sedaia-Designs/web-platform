@@ -4,7 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## API
 
-15. **Upload failures aren't audited.** `storeUpload`'s `ASSETS_BUCKET.put` (`index.ts:727`) isn't in a `try`, so an R2 failure is a bare 500 with no audit entry. Database errors elsewhere aren't audited either. Fix: audit `r2_error` and answer 502, or use a shared wrapper for unexpected throws.
 16. **Failing renders can block the purge.** `listDueRenders` takes the 25 oldest due renders (`RENDER_PURGE_BATCH`). If 25 keep failing in R2, the rest are never reached. Fix: record attempts and order or skip by them.
 17. **An upload can race a publish.** `storeUpload` picks staging or CDN from the render it read before streaming the body. A publish in between leaves a stray staged file for a published render. Fix: re-check `base_path` before or after the `put`.
 
@@ -22,6 +21,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~Upload failures aren't audited.~~ `storeUpload` catches an R2 failure, audits `r2_error` with the key, variant and message, and answers 502. A throw from the database update after the file is stored (`markVariantsUpdated`) is audited as `db_error` and answers 500, after purging a published variant's URL. Any other throw in a render route that set up its audit goes through the router's `onError`, which records `failure` with `reason: 'internal'` and the message, then answers the usual 500.
 - ~~The public catalog cache isn't purged.~~ `/v2/creations/*` carries `Cache-Tag: catalog-renders` (`publicCacheHeaders({ tag })`). `lib/cache-purge.ts` purges it through the zone's `purge_cache` API after a publish, either kind of reschedule, an unschedule, and an edit, delete, delete now or restore of a published or scheduled render. The cron purges it once a run, when a published render's files went. `/v1/creations` reads the legacy table, which the panel doesn't touch, so it isn't tagged. Needs `CF_ZONE_ID` and `CF_CACHE_PURGE_TOKEN` (Zone → Cache Purge on `sedaia-designs.org`) set as Worker secrets; without them nothing is purged and a warning is logged. After the first deploy, check `CF-Cache-Status` on a catalog response: a Worker's own response isn't stored in the zone cache unless something in front of it caches, in which case the tag purge is harmless and only the browser's 60 seconds remain.
 - ~~Removed or replaced CDN images stay cached.~~ The same purge drops the CDN URL of each `creations/` key removed or overwritten: a delete now, a cron purge, a regenerated published variant, and the old folder of a cross-year reschedule or an unschedule. Staging keys are skipped. A failed purge never fails the change; it's audited as `catalog.cache.purge` (under `cron` for the cron) with the tags, keys and Cloudflare's error. There's no "Purge again" button yet.
 
