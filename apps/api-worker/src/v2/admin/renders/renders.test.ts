@@ -25,8 +25,12 @@ import {
     currentDate,
     deleteRender,
     getRender,
+    inSavepoint,
+    inTransaction,
     listRenders,
     listRenderTags,
+    lockBasePath,
+    lockRender,
     markVariantsUpdated,
     publishRender,
     purgeRender,
@@ -57,7 +61,11 @@ vi.mock('./sql.ts', () => ({
     reschedulePublish: vi.fn(),
     deleteRender: vi.fn(),
     getRender: vi.fn(),
+    inSavepoint: vi.fn(),
+    inTransaction: vi.fn(),
     listRenders: vi.fn(),
+    lockBasePath: vi.fn(),
+    lockRender: vi.fn(),
     listRenderTags: vi.fn(),
     markVariantsUpdated: vi.fn(),
     restoreRender: vi.fn(),
@@ -78,6 +86,9 @@ beforeEach(async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.mocked(useAdminDatabase).mockResolvedValue(db as never);
+    vi.mocked(inTransaction).mockImplementation((_db, work) => work());
+    vi.mocked(inSavepoint).mockImplementation((_db, work) => work());
+    vi.mocked(lockRender).mockResolvedValue(true);
     vi.mocked(getSession).mockResolvedValue(session());
     vi.mocked(touchSession).mockResolvedValue(
         new Date(Date.now() + 15 * 60_000),
@@ -955,7 +966,10 @@ describe('/v2/admin/renders/{id}/image', () => {
             expect(bucket.put).toHaveBeenCalledWith(
                 STAGED_KEY,
                 expect.any(ReadableStream),
-                { httpMetadata: { contentType: 'image/png' } },
+                {
+                    httpMetadata: { contentType: 'image/png' },
+                    customMetadata: { renderId: RENDER_ID },
+                },
             );
             // The bytes read for the header are stored too, not just the rest
             expect(await readAll(bucket.put.mock.calls[0]![1])).toEqual(PNG_4K);
@@ -1445,7 +1459,10 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
             expect(bucket.put).toHaveBeenCalledWith(
                 key,
                 expect.any(ReadableStream),
-                { httpMetadata: { contentType: 'image/webp' } },
+                {
+                    httpMetadata: { contentType: 'image/webp' },
+                    customMetadata: { renderId: RENDER_ID },
+                },
             );
             expect(markVariantsUpdated).toHaveBeenCalledWith(db, RENDER_ID);
             expect(lastAudit()).toMatchObject({
@@ -1559,7 +1576,10 @@ describe('PUT /v2/admin/renders/{id}/image/{variant}', () => {
         expect(bucket.put).toHaveBeenCalledWith(
             key,
             expect.any(ReadableStream),
-            { httpMetadata: { contentType: 'image/webp' } },
+            {
+                httpMetadata: { contentType: 'image/webp' },
+                customMetadata: { renderId: RENDER_ID },
+            },
         );
         expect(markVariantsUpdated).toHaveBeenCalledWith(db, RENDER_ID);
         expect(lastAudit()).toMatchObject({
@@ -1792,13 +1812,17 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         vi.mocked(getRender).mockResolvedValue(unpublished());
         vi.mocked(currentDate).mockResolvedValue('2026-11-28');
         vi.mocked(basePathTaken).mockResolvedValue(false);
-        bucket.list.mockResolvedValue({
-            objects: [
-                { key: STAGED_KEY },
-                { key: PREVIEW_KEY },
-                { key: THUMBNAIL_KEY },
-            ],
-        });
+        // The staged files, and an empty folder on the CDN
+        bucket.list.mockImplementation(async ({ prefix }) => ({
+            objects: prefix.startsWith('staging/')
+                ? [
+                      { key: STAGED_KEY },
+                      { key: PREVIEW_KEY },
+                      { key: THUMBNAIL_KEY },
+                  ]
+                : [],
+            truncated: false,
+        }));
         bucket.get.mockImplementation(async () => ({
             body: new Blob(['bytes']).stream(),
             size: 5,
@@ -2099,6 +2123,224 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         });
     });
 
+    describe('while another request may publish it', () => {
+        const PLAIN = 'creations/2026/renders/sherese-camping/';
+        const OTHER_ID = '0b8d2d54-6c1e-4a52-9a0c-3f7e2f9c1d11';
+
+        /** R2 holding `held` in the year's plain folder, and the staged files. */
+        function holding(held: { key: string; customMetadata?: object }[]) {
+            bucket.list.mockImplementation(async ({ prefix }) => ({
+                objects: prefix.startsWith('staging/')
+                    ? [
+                          { key: STAGED_KEY },
+                          { key: PREVIEW_KEY },
+                          { key: THUMBNAIL_KEY },
+                      ]
+                    : prefix === PLAIN
+                      ? held
+                      : [],
+                truncated: false,
+            }));
+        }
+
+        it("answers 409 without touching R2 while another request holds the render's lock", async () => {
+            vi.mocked(lockRender).mockResolvedValue(false);
+
+            const res = await publish({
+                updatedAt: unpublished().updatedAt,
+                publishDate: null,
+            });
+
+            expect(res.status).toBe(409);
+            expect(getRender).not.toHaveBeenCalled();
+            expect(bucket.list).not.toHaveBeenCalled();
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(publishRender).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                action: 'render.publish',
+                result: 'failure',
+                details: { reason: 'busy', id: RENDER_ID },
+            });
+        });
+
+        it('reads the render under its lock, in a transaction, and saves the row in a savepoint', async () => {
+            vi.mocked(publishRender).mockResolvedValue({
+                status: 'published',
+                render: published('2026-11-28'),
+            });
+
+            await publish({
+                updatedAt: unpublished().updatedAt,
+                publishDate: null,
+            });
+
+            expect(inTransaction).toHaveBeenCalledWith(
+                db,
+                expect.any(Function),
+            );
+            expect(lockRender).toHaveBeenCalledWith(db, RENDER_ID);
+            expect(
+                vi.mocked(lockRender).mock.invocationCallOrder[0],
+            ).toBeLessThan(vi.mocked(getRender).mock.invocationCallOrder[0]!);
+            expect(inSavepoint).toHaveBeenCalledTimes(1);
+        });
+
+        it('checks the folder under its lock', async () => {
+            vi.mocked(publishRender).mockResolvedValue({
+                status: 'published',
+                render: published('2026-11-28'),
+            });
+
+            await publish({
+                updatedAt: unpublished().updatedAt,
+                publishDate: null,
+            });
+
+            expect(lockBasePath).toHaveBeenCalledWith(
+                db,
+                '/2026/renders/sherese-camping/',
+            );
+            expect(
+                vi.mocked(lockBasePath).mock.invocationCallOrder[0],
+            ).toBeLessThan(
+                vi.mocked(basePathTaken).mock.invocationCallOrder[0]!,
+            );
+            expect(bucket.list).toHaveBeenCalledWith({
+                prefix: PLAIN,
+                cursor: undefined,
+                include: ['customMetadata'],
+            });
+        });
+
+        it("stamps each copy with the render's id", async () => {
+            vi.mocked(publishRender).mockResolvedValue({
+                status: 'published',
+                render: published('2026-11-28'),
+            });
+
+            await publish({
+                updatedAt: unpublished().updatedAt,
+                publishDate: null,
+            });
+
+            expect(bucket.put).toHaveBeenCalledTimes(3);
+            for (const call of bucket.put.mock.calls) {
+                expect(call[2]).toMatchObject({
+                    customMetadata: { renderId: RENDER_ID },
+                });
+            }
+        });
+
+        it.each([
+            ["another render's files", { renderId: OTHER_ID }],
+            ['files with no render id', undefined],
+        ])(
+            'takes the id-prefixed folder when the plain one holds %s',
+            async (_, customMetadata) => {
+                holding([{ key: `${PLAIN}preview.webp`, customMetadata }]);
+                vi.mocked(publishRender).mockResolvedValue({
+                    status: 'published',
+                    render: published('2026-11-28', 'sherese-camping-59ff6ab1'),
+                });
+
+                const res = await publish({
+                    updatedAt: unpublished().updatedAt,
+                    publishDate: null,
+                });
+
+                expect(res.status).toBe(200);
+                expect(lockBasePath).toHaveBeenCalledWith(
+                    db,
+                    '/2026/renders/sherese-camping-59ff6ab1/',
+                );
+                expect(
+                    vi.mocked(publishRender).mock.calls[0]?.[3],
+                ).toMatchObject({
+                    slug: 'sherese-camping-59ff6ab1',
+                    basePath: '/2026/renders/sherese-camping-59ff6ab1/',
+                });
+                expect(
+                    bucket.put.mock.calls.every((call) =>
+                        String(call[0]).startsWith(
+                            'creations/2026/renders/sherese-camping-59ff6ab1/',
+                        ),
+                    ),
+                ).toBe(true);
+            },
+        );
+
+        it('publishes into a folder holding only its own leftover copies', async () => {
+            holding([
+                {
+                    key: `${PLAIN}preview.webp`,
+                    customMetadata: { renderId: RENDER_ID },
+                },
+            ]);
+            vi.mocked(publishRender).mockResolvedValue({
+                status: 'published',
+                render: published('2026-11-28'),
+            });
+
+            await publish({
+                updatedAt: unpublished().updatedAt,
+                publishDate: null,
+            });
+
+            expect(vi.mocked(publishRender).mock.calls[0]?.[3]).toMatchObject({
+                basePath: '/2026/renders/sherese-camping/',
+            });
+        });
+
+        it('answers 409 without copying when both folders are taken', async () => {
+            vi.mocked(basePathTaken)
+                .mockResolvedValueOnce(true)
+                .mockResolvedValueOnce(true);
+
+            const res = await publish({
+                updatedAt: unpublished().updatedAt,
+                publishDate: null,
+            });
+
+            expect(res.status).toBe(409);
+            expect(bucket.put).not.toHaveBeenCalled();
+            expect(publishRender).not.toHaveBeenCalled();
+            expect(lastAudit()).toMatchObject({
+                details: {
+                    reason: 'path_taken',
+                    basePath: '/2026/renders/sherese-camping-59ff6ab1/',
+                },
+            });
+        });
+
+        it('removes the copies and keeps the staged files when the transaction cannot commit', async () => {
+            vi.mocked(publishRender).mockResolvedValue({
+                status: 'published',
+                render: published('2026-11-28'),
+            });
+            vi.mocked(inTransaction).mockImplementation(async (_db, work) => {
+                await work();
+                throw new Error('Commit failed');
+            });
+
+            const res = await publish({
+                updatedAt: unpublished().updatedAt,
+                publishDate: null,
+            });
+
+            expect(res.status).toBe(500);
+            expect(bucket.delete).toHaveBeenCalledTimes(1);
+            expect(bucket.delete).toHaveBeenCalledWith([
+                `${PLAIN}sherese-camping.png`,
+                `${PLAIN}preview.webp`,
+                `${PLAIN}thumbnail.webp`,
+            ]);
+            expect(lastAudit()).toMatchObject({
+                result: 'failure',
+                details: { reason: 'internal', message: 'Commit failed' },
+            });
+        });
+    });
+
     it('needs a session', async () => {
         const res = await publish(
             { updatedAt: unpublished().updatedAt, publishDate: null },
@@ -2140,9 +2382,11 @@ describe('/v2/admin/renders/{id}/publish schedule changes', () => {
         vi.mocked(getRender).mockResolvedValue(pending());
         vi.mocked(currentDate).mockResolvedValue('2026-11-28');
         vi.mocked(basePathTaken).mockResolvedValue(false);
-        bucket.list.mockResolvedValue({
-            objects: FILES.map((key) => ({ key })),
-        });
+        // Its files in its folder, and nothing in any other
+        bucket.list.mockImplementation(async ({ prefix }) => ({
+            objects: prefix === FOLDER ? FILES.map((key) => ({ key })) : [],
+            truncated: false,
+        }));
         bucket.get.mockImplementation(async () => ({
             body: new Blob(['bytes']).stream(),
             size: 5,
@@ -2429,6 +2673,114 @@ describe('/v2/admin/renders/{id}/publish schedule changes', () => {
 
             expect(res.status).toBe(401);
             expect(reschedulePublish).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('while another request may change it', () => {
+        it.each([
+            ['PATCH', 'render.reschedule'],
+            ['DELETE', 'render.unschedule'],
+        ] as const)(
+            "%s answers 409 without touching R2 while another request holds the render's lock",
+            async (method, action) => {
+                vi.mocked(lockRender).mockResolvedValue(false);
+
+                const res =
+                    method === 'PATCH'
+                        ? await reschedule('2027-01-05')
+                        : await unschedule();
+
+                expect(res.status).toBe(409);
+                expect(getRender).not.toHaveBeenCalled();
+                expect(bucket.list).not.toHaveBeenCalled();
+                expect(reschedulePublish).not.toHaveBeenCalled();
+                expect(lastAudit()).toMatchObject({
+                    action,
+                    result: 'failure',
+                    details: { reason: 'busy', id: RENDER_ID },
+                });
+            },
+        );
+
+        it('reads the render under its lock and saves a move in a savepoint', async () => {
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: unpublished(),
+            });
+
+            await unschedule();
+
+            expect(inTransaction).toHaveBeenCalledWith(
+                db,
+                expect.any(Function),
+            );
+            expect(
+                vi.mocked(lockRender).mock.invocationCallOrder[0],
+            ).toBeLessThan(vi.mocked(getRender).mock.invocationCallOrder[0]!);
+            expect(inSavepoint).toHaveBeenCalledTimes(1);
+        });
+
+        it("moves into the id-prefixed folder when the new year's holds another render's files", async () => {
+            const target = 'creations/2027/renders/sherese-camping/';
+            bucket.list.mockImplementation(async ({ prefix }) => ({
+                objects:
+                    prefix === FOLDER
+                        ? FILES.map((key) => ({ key }))
+                        : prefix === target
+                          ? [
+                                {
+                                    key: `${target}preview.webp`,
+                                    customMetadata: {
+                                        renderId:
+                                            '0b8d2d54-6c1e-4a52-9a0c-3f7e2f9c1d11',
+                                    },
+                                },
+                            ]
+                          : [],
+                truncated: false,
+            }));
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: pending(),
+            });
+
+            const res = await reschedule('2027-01-05');
+
+            expect(res.status).toBe(200);
+            expect(vi.mocked(reschedulePublish).mock.calls[0]?.[3]).toEqual({
+                slug: 'sherese-camping-59ff6ab1',
+                basePath: '/2027/renders/sherese-camping-59ff6ab1/',
+                publishDate: '2027-01-05',
+            });
+            for (const call of bucket.put.mock.calls) {
+                expect(call[2]).toMatchObject({
+                    customMetadata: { renderId: RENDER_ID },
+                });
+            }
+        });
+
+        it('removes the copies and keeps the old folder when the transaction cannot commit', async () => {
+            vi.mocked(reschedulePublish).mockResolvedValue({
+                status: 'rescheduled',
+                render: pending({
+                    publishDate: '2027-01-05',
+                    basePath: '/2027/renders/sherese-camping/',
+                }),
+            });
+            vi.mocked(inTransaction).mockImplementation(async (_db, work) => {
+                await work();
+                throw new Error('Commit failed');
+            });
+
+            const res = await reschedule('2027-01-05');
+
+            expect(res.status).toBe(500);
+            expect(bucket.delete).toHaveBeenCalledTimes(1);
+            expect(bucket.delete).toHaveBeenCalledWith([
+                'creations/2027/renders/sherese-camping/sherese-camping.png',
+                'creations/2027/renders/sherese-camping/preview.webp',
+                'creations/2027/renders/sherese-camping/thumbnail.webp',
+            ]);
         });
     });
 

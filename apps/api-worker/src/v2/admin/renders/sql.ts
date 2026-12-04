@@ -348,6 +348,78 @@ export async function createRender(
     return rows[0]!.render;
 }
 
+/**
+ * Runs `work` in a transaction, committing once it returns and rolling back when it throws. The
+ * locks below last until then. Hyperdrive keeps one connection for a transaction, so they hold
+ * across its queries.
+ */
+export async function inTransaction<T>(
+    db: Client,
+    work: () => Promise<T>,
+): Promise<T> {
+    await db.query('BEGIN');
+    // A folder's lock is waited for, but not forever
+    await db.query(`SET LOCAL lock_timeout = '30s'`);
+    let result: T;
+    try {
+        result = await work();
+    } catch (error) {
+        await db.query('ROLLBACK').catch((rollbackError: unknown) => {
+            console.error('Could not roll back a render change', rollbackError);
+        });
+        throw error;
+    }
+    await db.query('COMMIT');
+    return result;
+}
+
+/**
+ * Runs `work` in a savepoint of the open transaction, so a throw from it undoes only its own
+ * changes and the transaction can go on, to audit the failure for one.
+ */
+export async function inSavepoint<T>(
+    db: Client,
+    work: () => Promise<T>,
+): Promise<T> {
+    await db.query('SAVEPOINT render_change');
+    try {
+        const result = await work();
+        await db.query('RELEASE SAVEPOINT render_change');
+        return result;
+    } catch (error) {
+        await db.query('ROLLBACK TO SAVEPOINT render_change');
+        throw error;
+    }
+}
+
+/**
+ * Takes the lock on one render's publishing, keyed on its id, until the transaction ends, so one
+ * publish, reschedule or unschedule of it runs at a time.
+ *
+ * @return Whether it was taken; `false` while another request holds it.
+ */
+export async function lockRender(db: Client, id: string): Promise<boolean> {
+    const { rows } = await db.query<{ locked: boolean }>({
+        text: `SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS locked`,
+        values: [`creation_renders:id:${id}`],
+    });
+    return rows[0]?.locked ?? false;
+}
+
+/**
+ * Takes the lock on one CDN folder until the transaction ends, waiting for a request that holds
+ * it, so two renders can't both claim the folder before either row says so.
+ */
+export async function lockBasePath(
+    db: Client,
+    basePath: string,
+): Promise<void> {
+    await db.query({
+        text: `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
+        values: [`creation_renders:path:${basePath}`],
+    });
+}
+
 /** Today in the catalog's fixed zone, which the public view compares publish dates with. */
 export async function currentDate(db: Client): Promise<string> {
     const { rows } = await db.query<{ today: string }>(
