@@ -1859,6 +1859,33 @@ describe('POST /v2/admin/renders/{id}/publish', () => {
         ]);
     });
 
+    it('removes the copies, keeps the staged files and answers 500 when saving the row fails', async () => {
+        vi.mocked(publishRender).mockRejectedValue(new Error('Neon is down'));
+
+        const res = await publish({
+            updatedAt: unpublished().updatedAt,
+            publishDate: null,
+        });
+
+        expect(res.status).toBe(500);
+        expect(bucket.delete).toHaveBeenCalledTimes(1);
+        expect(bucket.delete).toHaveBeenCalledWith([
+            'creations/2026/renders/sherese-camping/sherese-camping.png',
+            'creations/2026/renders/sherese-camping/preview.webp',
+            'creations/2026/renders/sherese-camping/thumbnail.webp',
+        ]);
+        expect(lastAudit()).toMatchObject({
+            action: 'render.publish',
+            result: 'failure',
+            details: {
+                reason: 'db_error',
+                id: RENDER_ID,
+                basePath: '/2026/renders/sherese-camping/',
+                message: 'Neon is down',
+            },
+        });
+    });
+
     it('removes the copies already made and answers 502 when a copy fails partway', async () => {
         bucket.put
             .mockResolvedValueOnce(undefined)
@@ -2186,6 +2213,31 @@ describe('/v2/admin/renders/{id}/publish schedule changes', () => {
             ]);
         });
 
+        it('removes the copies and answers 500 when saving the row fails, leaving the old folder', async () => {
+            vi.mocked(reschedulePublish).mockRejectedValue(
+                new Error('Neon is down'),
+            );
+
+            const res = await reschedule('2027-01-05');
+
+            expect(res.status).toBe(500);
+            expect(bucket.delete).toHaveBeenCalledTimes(1);
+            expect(bucket.delete).toHaveBeenCalledWith([
+                'creations/2027/renders/sherese-camping/sherese-camping.png',
+                'creations/2027/renders/sherese-camping/preview.webp',
+                'creations/2027/renders/sherese-camping/thumbnail.webp',
+            ]);
+            expect(lastAudit()).toMatchObject({
+                action: 'render.reschedule',
+                result: 'failure',
+                details: {
+                    reason: 'db_error',
+                    id: RENDER_ID,
+                    message: 'Neon is down',
+                },
+            });
+        });
+
         it('removes the copies already made and answers 502 when a copy fails', async () => {
             bucket.put
                 .mockResolvedValueOnce(undefined)
@@ -2265,6 +2317,27 @@ describe('/v2/admin/renders/{id}/publish schedule changes', () => {
                     from: '2026-12-20',
                     basePath: '/2026/renders/sherese-camping/',
                 },
+            });
+        });
+
+        it('removes the staged copies and answers 500 when saving the row fails', async () => {
+            vi.mocked(reschedulePublish).mockRejectedValue(
+                new Error('Neon is down'),
+            );
+
+            const res = await unschedule();
+
+            expect(res.status).toBe(500);
+            expect(bucket.delete).toHaveBeenCalledTimes(1);
+            expect(bucket.delete).toHaveBeenCalledWith([
+                STAGED_KEY,
+                `staging/renders/${RENDER_ID}/preview.webp`,
+                `staging/renders/${RENDER_ID}/thumbnail.webp`,
+            ]);
+            expect(lastAudit()).toMatchObject({
+                action: 'render.unschedule',
+                result: 'failure',
+                details: { reason: 'db_error', message: 'Neon is down' },
             });
         });
 

@@ -96,20 +96,21 @@ import { fitWithin } from './variants';
  *   on the CDN, but the public catalog lists it from that date. 400 for a date before today,
  *   409 when it changed or was published since the `updatedAt` sent, or before its image,
  *   preview and thumbnail were uploaded. 502 when copying to the CDN fails, after removing
- *   the copies already made. Once the row is saved the publish stands, even if the staged
- *   files can't be removed (audited with `stagingLeft`). Saving never publishes; only this
- *   route does. Audited as `render.publish`.
+ *   the copies already made, and 500 when saving the row fails, after removing all of them.
+ *   Once the row is saved the publish stands, even if the staged files can't be removed
+ *   (audited with `stagingLeft`). Saving never publishes; only this route does. Audited as
+ *   `render.publish`.
  * - `PATCH /{id}/publish`: moves a scheduled render (published for a later date) to the date
  *   sent, or today without one, with the same body as publishing, and answers the
  *   {@link RenderResponse}. Within the same year only the date changes; in another, its files
  *   move to that year's folder, chosen as publishing does. 409 once its date has come, since it's
  *   public and its path can't change, or when it changed since the `updatedAt` sent; 400 for a
- *   date before today; 502 when R2 fails, leaving its files where they were. Audited as
- *   `render.reschedule`, with `filesLeft` when the old folder couldn't be cleared.
+ *   date before today; 502 when R2 fails and 500 when saving the row fails, leaving its files
+ *   where they were. Audited as `render.reschedule`, with `filesLeft` when the old folder couldn't be cleared.
  * - `DELETE /{id}/publish`: unschedules a scheduled render, sent with its `updatedAt` (see
  *   {@link renderUnschedule}): its files move back to staging and it's unpublished again, so it
- *   can be edited and published later. Answers the {@link RenderResponse}, with the same 409s
- *   and 502 as rescheduling. Audited as `render.unschedule`.
+ *   can be edited and published later. Answers the {@link RenderResponse}, with the same 409s,
+ *   502 and 500 as rescheduling. Audited as `render.unschedule`.
  * - `GET /{id}/image`: an unpublished render's staged image. 404 once it is published (its
  *   image is then on the CDN) or before one was uploaded.
  * - `GET /{id}/image/{variant}`: the same for its staged `preview` or `thumbnail`.
@@ -1018,11 +1019,27 @@ renders.post('/:id/publish', async (c) => {
         );
     }
 
-    const result = await publishRender(db, id.data, body.data.updatedAt, {
-        slug,
-        basePath,
-        publishDate,
-    });
+    let result: Awaited<ReturnType<typeof publishRender>>;
+    try {
+        result = await publishRender(db, id.data, body.data.updatedAt, {
+            slug,
+            basePath,
+            publishDate,
+        });
+    } catch (error) {
+        console.error(`Could not save render ${id.data}'s publish`, error);
+        await removeCopies(bucket, id.data, copies);
+        await audit.record('failure', {
+            reason: 'db_error',
+            id: id.data,
+            basePath,
+            message: error instanceof Error ? error.message : String(error),
+        });
+        return c.json<ErrorResponse>(
+            { error: "The render couldn't be published. Try again." },
+            500,
+        );
+    }
     if (result.status === 'conflict') {
         await removeCopies(bucket, id.data, copies);
         await audit.record('failure', { reason: 'conflict', id: id.data });
@@ -1262,7 +1279,8 @@ async function refuseUnlessScheduled(
  * Moves a scheduled render's files from its CDN folder to `to`, around `save`, which saves its
  * row. They're copied first, so the row never points at a folder without them, and the old copies
  * are deleted once it's saved. When a copy fails, or `save` finds the row changed, the copies
- * already made are removed and the files stay where they were.
+ * already made are removed and the files stay where they were. The same happens when `save`
+ * throws, which is audited as `db_error` and answers 500.
  *
  * @param details What the audit records beside the render's id.
  */
@@ -1300,7 +1318,23 @@ async function moveScheduledFiles(
         );
     }
 
-    const result = await save();
+    let result: Awaited<ReturnType<typeof save>>;
+    try {
+        result = await save();
+    } catch (error) {
+        console.error(`Could not save render ${render.id}'s move`, error);
+        await removeCopies(bucket, render.id, copies);
+        await audit.record('failure', {
+            reason: 'db_error',
+            id: render.id,
+            ...details,
+            message: error instanceof Error ? error.message : String(error),
+        });
+        return c.json<ErrorResponse>(
+            { error: "The render's schedule couldn't be saved. Try again." },
+            500,
+        );
+    }
     if (result.status === 'conflict') {
         await removeCopies(bucket, render.id, copies);
         await audit.record('failure', { reason: 'conflict', id: render.id });
