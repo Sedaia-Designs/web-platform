@@ -11,6 +11,8 @@ export interface PublicCacheOptions {
     cdnMaxAge?: number;
     /** Seconds after `cdnMaxAge` a shared cache may serve it stale while refreshing. */
     staleWhileRevalidate?: number;
+    /** A `Cache-Tag` that lets a change purge every cached URL carrying it (see `lib/cache-purge.ts`). */
+    tag?: string;
 }
 
 /**
@@ -23,6 +25,7 @@ export function publicCacheHeaders({
     browserMaxAge = 60,
     cdnMaxAge = 5 * 60,
     staleWhileRevalidate = 24 * 60 * 60,
+    tag,
 }: PublicCacheOptions = {}) {
     const browser = `public, max-age=${browserMaxAge}`;
     const cdn = `public, max-age=${cdnMaxAge}, stale-while-revalidate=${staleWhileRevalidate}`;
@@ -33,5 +36,6 @@ export function publicCacheHeaders({
         if (c.res.status < 200 || c.res.status > 399) return;
         c.res.headers.set('Cache-Control', browser);
         c.res.headers.set(CDN_CACHE_CONTROL, cdn);
+        if (tag) c.res.headers.set('Cache-Tag', tag);
     });
 }

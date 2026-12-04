@@ -20,6 +20,13 @@ export interface AppEnv {
          * falling back to the CDN (see `lib/local-assets.ts`). Never set in production.
          */
         LOCAL_ASSETS?: string;
+        /**
+         * The `sedaia-designs.org` zone's ID and an API token limited to Zone → Cache Purge on
+         * it (`wrangler secret put`), for `lib/cache-purge.ts`. Unset locally, where nothing is
+         * purged.
+         */
+        CF_ZONE_ID?: string;
+        CF_CACHE_PURGE_TOKEN?: string;
     };
     Variables: {
         /** This request's database connection, opened on first use by `useDatabase`. */

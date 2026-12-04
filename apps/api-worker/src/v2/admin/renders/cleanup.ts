@@ -1,4 +1,9 @@
 import type { Client } from 'pg';
+import {
+    CATALOG_RENDERS_TAG,
+    purgeCache,
+    type PurgeEnv,
+} from '~/lib/cache-purge.ts';
 import { connect } from '~/lib/database/client.ts';
 import {
     CREATIONS_PREFIX,
@@ -21,11 +26,11 @@ import {
  * The cron trigger's render cleanup. It opens its own admin database client, since a scheduled
  * run has no request.
  */
-export async function cleanUpRenders(env: Env): Promise<void> {
+export async function cleanUpRenders(env: Env & PurgeEnv): Promise<void> {
     const db = await connect(env.HYPERDRIVE_ADMIN.connectionString);
     try {
         await scheduleAbandonedCreates(db, env.ASSETS_BUCKET);
-        await purgeDueRenders(db, env.ASSETS_BUCKET);
+        await purgeDueRenders(db, env.ASSETS_BUCKET, env);
     } finally {
         await db.end();
     }
@@ -62,17 +67,21 @@ export async function scheduleAbandonedCreates(
 /**
  * Removes each render whose `delete_after` has passed, up to `RENDER_PURGE_BATCH` a run: its
  * staging folder and, once published, its CDN folder, then its row. A render whose files can't
- * all be removed keeps its row and is tried again next run.
+ * all be removed keeps its row and is tried again next run. Once a published render's files are
+ * gone, the catalog's cache tag and their CDN URLs are purged once, after the batch. A failed
+ * purge is audited as `catalog.cache.purge` and otherwise ignored.
  */
 export async function purgeDueRenders(
     db: Client,
     bucket: R2Bucket,
+    env: PurgeEnv = {},
 ): Promise<void> {
     const due = await listDueRenders(db, RENDER_PURGE_BATCH);
+    const removed: string[] = [];
     for (const render of due) {
         const audit = cronAudit(db, 'render.purge');
         try {
-            const objects = await removeRenderFiles(bucket, render);
+            const objects = await removeRenderFiles(bucket, render, removed);
             const purged = await purgeRender(db, render.id);
             await audit.record('success', {
                 id: render.id,
@@ -90,17 +99,34 @@ export async function purgeDueRenders(
             });
         }
     }
+
+    // Staging keys are skipped, since the CDN doesn't serve them
+    const keys = removed.filter((key) =>
+        key.startsWith(`${CREATIONS_PREFIX}/`),
+    );
+    if (keys.length === 0) return;
+    const tags = [CATALOG_RENDERS_TAG];
+    const result = await purgeCache(env, { tags, keys });
+    if (result.status === 'failed') {
+        await cronAudit(db, 'catalog.cache.purge').record('failure', {
+            tags,
+            keys,
+            message: result.message,
+        });
+    }
 }
 
 /**
  * Deletes a render's files from R2: its staging folder and, once published, its CDN folder. The
  * row is left for `purgeRender`, so a render whose files can't all be removed stays listed.
  *
+ * @param removed Collects each deleted key, those deleted before a failure included.
  * @return How many objects were deleted.
  */
 export async function removeRenderFiles(
     bucket: R2Bucket,
     render: Pick<DueRender, 'id' | 'basePath'>,
+    removed?: string[],
 ): Promise<number> {
     const folders = [stagingFolder(render)];
     if (render.basePath !== null) {
@@ -108,7 +134,7 @@ export async function removeRenderFiles(
     }
     let objects = 0;
     for (const folder of folders) {
-        objects += await deleteFolder(bucket, folder);
+        objects += await deleteFolder(bucket, folder, removed);
     }
     return objects;
 }
@@ -116,12 +142,14 @@ export async function removeRenderFiles(
 /**
  * Deletes every R2 object under one render folder.
  *
+ * @param removed Collects each deleted key, those deleted before a failure included.
  * @return How many objects were deleted.
  * @throws {Error} For a folder that isn't one render's, so a bad path can't empty the bucket.
  */
 export async function deleteFolder(
     bucket: R2Bucket,
     folder: string,
+    removed?: string[],
 ): Promise<number> {
     const staging = new RegExp(`^${RENDER_STAGING_PREFIX}[0-9a-f-]{36}/$`);
     const published = new RegExp(
@@ -138,6 +166,7 @@ export async function deleteFolder(
         const keys = page.objects.map((object) => object.key);
         if (keys.length > 0) {
             await bucket.delete(keys);
+            removed?.push(...keys);
             deleted += keys.length;
         }
         cursor = page.truncated ? page.cursor : undefined;

@@ -1,5 +1,6 @@
 import type { RenderCatalogEntry } from '@sedaia/types/api/v2/responses';
 import { publicCacheHeaders } from '~/lib/cache-headers';
+import { CATALOG_RENDERS_TAG } from '~/lib/cache-purge';
 import { publicCors } from '~/lib/cors';
 import { newestFirst, parseRenderCount } from '~/lib/render-catalog';
 import { createRouter } from '~/lib/router';
@@ -12,11 +13,12 @@ import { createRouter } from '~/lib/router';
  * - `GET /renders`: every render as {@link RenderCatalogEntry}s, newest publish date first
  * - `GET /renders/latest/{n}`: up to `n` of them; 400 when `n` isn't a nonnegative integer
  *
- * Like `/v1`, responses are publicly cacheable and open to the Sedaia sites through CORS.
+ * Like `/v1`, responses are publicly cacheable and open to the Sedaia sites through CORS. They
+ * carry the `catalog-renders` cache tag, which the admin render routes purge after a change.
  */
 export const creations = createRouter();
 creations.use('*', publicCors);
-creations.use('*', publicCacheHeaders());
+creations.use('*', publicCacheHeaders({ tag: CATALOG_RENDERS_TAG }));
 
 creations.get('/renders', async (c) =>
     c.json<RenderCatalogEntry[]>(

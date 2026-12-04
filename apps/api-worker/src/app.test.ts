@@ -148,6 +148,19 @@ describe('publicCacheHeaders', () => {
         }
     });
 
+    it('tags responses with the cache tag given', async () => {
+        app.use(
+            '/test/tagged/*',
+            publicCacheHeaders({ tag: 'catalog-renders' }),
+        );
+        app.get('/test/tagged/ok', (c) => c.text('ok'));
+
+        const tagged = await app.request('/test/tagged/ok', {}, env);
+        expect(tagged.headers.get('Cache-Tag')).toBe('catalog-renders');
+        const plain = await app.request('/test/cache/ok', {}, env);
+        expect(plain.headers.get('Cache-Tag')).toBeNull();
+    });
+
     it('never caches errors or non-GET requests', async () => {
         const missing = await app.request('/test/cache/missing', {}, env);
         expect(missing.status).toBe(404);

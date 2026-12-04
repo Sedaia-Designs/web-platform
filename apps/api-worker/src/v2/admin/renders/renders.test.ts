@@ -3,7 +3,7 @@
 // /renders/{id}/image/{variant}, GET /renders/{id}/files, and POST, PATCH and DELETE
 // /renders/{id}/publish.
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
 import {
     RENDER_DELETE_GRACE,
@@ -76,6 +76,7 @@ beforeEach(async () => {
     vi.resetAllMocks();
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.mocked(useAdminDatabase).mockResolvedValue(db as never);
     vi.mocked(getSession).mockResolvedValue(session());
     vi.mocked(touchSession).mockResolvedValue(
@@ -2388,6 +2389,214 @@ describe('/v2/admin/renders/{id}/publish schedule changes', () => {
             );
 
             expect(res.status).toBe(401);
+        });
+    });
+});
+
+describe('cache purges after render changes', () => {
+    const bucket = {
+        head: vi.fn(),
+        list: vi.fn(),
+        get: vi.fn(),
+        put: vi.fn(),
+        delete: vi.fn(),
+    };
+    const purgeEnv = {
+        ASSETS_BUCKET: bucket,
+        ASSETS_ORIGIN: 'https://assets.sedaia-designs.org',
+        CF_ZONE_ID: 'zone',
+        CF_CACHE_PURGE_TOKEN: 'token',
+    } as unknown as Env;
+    const PURGE_URL =
+        'https://api.cloudflare.com/client/v4/zones/zone/purge_cache';
+    const FOLDER = 'creations/2026/renders/sherese-camping-with-friends/';
+    const fetchMock = vi.fn();
+
+    beforeEach(() => {
+        stubFixedLengthStream();
+        vi.stubGlobal('fetch', fetchMock);
+        fetchMock.mockImplementation(async () =>
+            Response.json({ success: true }),
+        );
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** The bodies of the purge requests sent, in order. */
+    function purges() {
+        return fetchMock.mock.calls.map(([url, init]) => {
+            expect(url).toBe(PURGE_URL);
+            return JSON.parse((init as RequestInit).body as string);
+        });
+    }
+
+    function send(method: string, path: string, body: unknown) {
+        return createApp().request(
+            `/v2/admin/renders/${RENDER_ID}${path}`,
+            {
+                method,
+                headers: {
+                    Origin: ORIGIN,
+                    Cookie: `${COOKIE}=${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(body),
+            },
+            purgeEnv,
+        );
+    }
+
+    const edit = {
+        updatedAt: render().updatedAt,
+        displayName: 'Sherese Camping',
+        description: 'A campfire in the Taiga',
+        imageAlt: null,
+        tags: [],
+        hidden: true,
+        mature: false,
+    };
+
+    it("purges the catalog's tag after a published render is edited", async () => {
+        vi.mocked(updateRender).mockResolvedValue({
+            status: 'updated',
+            render: { ...render(), hidden: true },
+        });
+
+        const res = await send('PATCH', '', edit);
+
+        expect(res.status).toBe(200);
+        expect(purges()).toEqual([{ tags: ['catalog-renders'] }]);
+    });
+
+    it('purges nothing after an unpublished render is edited', async () => {
+        vi.mocked(updateRender).mockResolvedValue({
+            status: 'updated',
+            render: unpublished(),
+        });
+
+        const res = await send('PATCH', '', edit);
+
+        expect(res.status).toBe(200);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("purges a published render's replaced variant by URL", async () => {
+        vi.mocked(getRender).mockResolvedValue(render());
+        bucket.head.mockResolvedValue({});
+        const file = webpFile(1920, 1080);
+
+        const res = await createApp().request(
+            `/v2/admin/renders/${RENDER_ID}/image/preview`,
+            {
+                method: 'PUT',
+                headers: {
+                    Origin: ORIGIN,
+                    Cookie: `${COOKIE}=${token}`,
+                    'Content-Type': 'image/webp',
+                    'Content-Length': String(file.byteLength),
+                },
+                body: file,
+            },
+            purgeEnv,
+        );
+
+        expect(res.status).toBe(204);
+        expect(purges()).toEqual([
+            {
+                files: [
+                    `https://assets.sedaia-designs.org/${FOLDER}preview.webp`,
+                ],
+            },
+        ]);
+    });
+
+    it("purges the catalog's tag and the old CDN URLs after an unschedule", async () => {
+        const files = [`${FOLDER}preview.webp`, `${FOLDER}thumbnail.webp`];
+        vi.mocked(getRender).mockResolvedValue({
+            ...render(),
+            publishDate: '2026-12-20',
+        });
+        vi.mocked(currentDate).mockResolvedValue('2026-11-28');
+        bucket.list.mockResolvedValue({
+            objects: files.map((key) => ({ key })),
+        });
+        bucket.get.mockImplementation(async () => ({
+            body: new Blob(['bytes']).stream(),
+            size: 5,
+            httpMetadata: { contentType: 'image/webp' },
+            customMetadata: {},
+        }));
+        vi.mocked(reschedulePublish).mockResolvedValue({
+            status: 'rescheduled',
+            render: unpublished(),
+        });
+
+        const res = await send('DELETE', '/publish', {
+            updatedAt: render().updatedAt,
+        });
+
+        expect(res.status).toBe(200);
+        expect(purges()).toEqual([
+            { tags: ['catalog-renders'] },
+            {
+                files: files.map(
+                    (key) => `https://assets.sedaia-designs.org/${key}`,
+                ),
+            },
+        ]);
+    });
+
+    it('purges the removed CDN URLs, not the staged ones, after an immediate delete', async () => {
+        vi.mocked(consumeDanger).mockResolvedValue(true);
+        vi.mocked(deleteRender).mockResolvedValue({
+            status: 'due',
+            render: scheduled(),
+        });
+        vi.mocked(purgeRender).mockResolvedValue(true);
+        bucket.list.mockImplementation(async ({ prefix }) => ({
+            objects: [{ key: `${prefix}preview.webp` }],
+            truncated: false,
+        }));
+
+        const res = await send('DELETE', '', {
+            slug: render().slug,
+        });
+
+        expect(res.status).toBe(204);
+        expect(purges()).toEqual([
+            { tags: ['catalog-renders'] },
+            {
+                files: [
+                    `https://assets.sedaia-designs.org/${FOLDER}preview.webp`,
+                ],
+            },
+        ]);
+    });
+
+    it('audits a failed purge without failing the change', async () => {
+        vi.mocked(updateRender).mockResolvedValue({
+            status: 'updated',
+            render: render(),
+        });
+        fetchMock.mockResolvedValue(
+            Response.json(
+                { success: false, errors: [{ message: 'Invalid token' }] },
+                { status: 403 },
+            ),
+        );
+
+        const res = await send('PATCH', '', edit);
+
+        expect(res.status).toBe(200);
+        expect(lastAudit()).toMatchObject({
+            action: 'catalog.cache.purge',
+            result: 'failure',
+            details: {
+                id: RENDER_ID,
+                tags: ['catalog-renders'],
+                keys: [],
+                message: 'Invalid token',
+            },
         });
     });
 });

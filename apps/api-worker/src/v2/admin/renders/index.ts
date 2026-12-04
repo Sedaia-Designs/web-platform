@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { Context } from 'hono';
 import type { Client } from 'pg';
 import type { AppEnv } from '~/env.ts';
+import { CATALOG_RENDERS_TAG, purgeCache } from '~/lib/cache-purge.ts';
 import { createRouter } from '~/lib/router.ts';
 import {
     CREATIONS_PREFIX,
@@ -116,6 +117,9 @@ import { fitWithin } from './variants';
  * - `GET /{id}/image/{variant}`: the same for its staged `preview` or `thumbnail`.
  * - `GET /{id}/files`: what R2 holds of the render's image, preview and thumbnail, in staging or
  *   its CDN folder (see {@link RenderFilesResponse}), so the editor can show a missing one.
+ *
+ * Once a change to a published or scheduled render succeeds, the public catalog's cache tag is
+ * purged, and so is each CDN URL it removed or replaced (see {@link purgeAfter}).
  */
 export const renders = createRouter();
 
@@ -199,7 +203,8 @@ async function renderAudit(
         | 'render.publish'
         | 'render.reschedule'
         | 'render.restore'
-        | 'render.unschedule',
+        | 'render.unschedule'
+        | 'catalog.cache.purge',
 ): Promise<Audit> {
     const { session } = c.get('adminSession')!;
     return new Audit({
@@ -208,6 +213,32 @@ async function renderAudit(
         username: session.username,
         action,
         ...requestMeta(c),
+    });
+}
+
+/**
+ * Purges Cloudflare's cache after a render changed: the public catalog's tag when `catalog` is
+ * set, and the CDN URL of each of `keys` (staging keys are skipped, since the CDN doesn't serve
+ * them). A failed purge doesn't undo the change; it's audited as `catalog.cache.purge`, and the
+ * catalog's own expiry catches up.
+ */
+async function purgeAfter(
+    c: Context<AppEnv>,
+    id: string,
+    { catalog = false, keys = [] }: { catalog?: boolean; keys?: string[] },
+): Promise<void> {
+    const tags = catalog ? [CATALOG_RENDERS_TAG] : [];
+    const cdnKeys = keys.filter((key) =>
+        key.startsWith(`${CREATIONS_PREFIX}/`),
+    );
+    const result = await purgeCache(c.env, { tags, keys: cdnKeys });
+    if (result.status !== 'failed') return;
+    const audit = await renderAudit(c, 'catalog.cache.purge');
+    await audit.record('failure', {
+        id,
+        tags,
+        keys: cdnKeys,
+        message: result.message,
     });
 }
 
@@ -295,6 +326,9 @@ renders.patch('/:id', async (c) => {
     }
 
     await audit.record('success', { id: id.data });
+    if (result.render.basePath !== null) {
+        await purgeAfter(c, id.data, { catalog: true });
+    }
     return c.json<RenderResponse>(result.render);
 });
 
@@ -343,12 +377,16 @@ renders.delete('/:id', requireDangerConfirmed(), async (c) => {
         slug: body.data.slug,
         deleteAfter: result.render.deleteAfter,
     });
+    if (result.render.basePath !== null) {
+        await purgeAfter(c, id.data, { catalog: true });
+    }
     return c.json<RenderResponse>(result.render);
 });
 
 /**
  * Removes a render that a second delete made due: its files, then its row, answering 204. When R2
- * fails, the row stays due for the cron trigger to finish, and this answers 502.
+ * fails, the row stays due for the cron trigger to finish, and this answers 502. Either way, the
+ * CDN URLs of the files already removed are purged.
  */
 async function deleteNow(
     c: Context<AppEnv>,
@@ -357,8 +395,14 @@ async function deleteNow(
     render: RenderResponse,
 ) {
     const { id, slug, basePath } = render;
+    const removed: string[] = [];
+    let response: Response;
     try {
-        const objects = await removeRenderFiles(c.env.ASSETS_BUCKET, render);
+        const objects = await removeRenderFiles(
+            c.env.ASSETS_BUCKET,
+            render,
+            removed,
+        );
         const purged = await purgeRender(db, id);
         await audit.record('success', {
             id,
@@ -368,7 +412,7 @@ async function deleteNow(
             objects,
             purged,
         });
-        return c.body(null, 204);
+        response = c.body(null, 204);
     } catch (error) {
         console.error(`Could not remove render ${id}`, error);
         await audit.record('failure', {
@@ -377,13 +421,15 @@ async function deleteNow(
             immediate: true,
             message: error instanceof Error ? error.message : String(error),
         });
-        return c.json<ErrorResponse>(
+        response = c.json<ErrorResponse>(
             {
                 error: "This render can't be restored any more, but its files couldn't all be removed. The hourly cleanup will finish deleting it.",
             },
             502,
         );
     }
+    await purgeAfter(c, id, { catalog: basePath !== null, keys: removed });
+    return response;
 }
 
 renders.post('/:id/restore', async (c) => {
@@ -415,6 +461,9 @@ renders.post('/:id/restore', async (c) => {
     }
 
     await audit.record('success', { id: id.data });
+    if (result.render.basePath !== null) {
+        await purgeAfter(c, id.data, { catalog: true });
+    }
     return c.json<RenderResponse>(result.render);
 });
 
@@ -744,6 +793,8 @@ async function storeUpload(
         first,
         ...(published && { published }),
     });
+    // A replaced variant keeps its CDN URL, so the cached copy has to go
+    if (published) await purgeAfter(c, id, { keys: [upload.key] });
     return c.body(null, 204);
 }
 
@@ -1062,6 +1113,7 @@ renders.post('/:id/publish', async (c) => {
         scheduled: publishDate > today,
         ...(stagingLeft && { stagingLeft }),
     });
+    await purgeAfter(c, id.data, { catalog: true });
     return c.json<RenderResponse>(result.render);
 });
 
@@ -1158,6 +1210,7 @@ renders.patch('/:id/publish', async (c) => {
             basePath: render.basePath,
             ...details,
         });
+        await purgeAfter(c, id.data, { catalog: true });
         return c.json<RenderResponse>(result.render);
     }
 
@@ -1280,7 +1333,8 @@ async function refuseUnlessScheduled(
  * row. They're copied first, so the row never points at a folder without them, and the old copies
  * are deleted once it's saved. When a copy fails, or `save` finds the row changed, the copies
  * already made are removed and the files stay where they were. The same happens when `save`
- * throws, which is audited as `db_error` and answers 500.
+ * throws, which is audited as `db_error` and answers 500. Once it's saved, the catalog's cache tag
+ * and the old folder's CDN URLs are purged.
  *
  * @param details What the audit records beside the render's id.
  */
@@ -1358,6 +1412,7 @@ async function moveScheduledFiles(
         ...details,
         ...(filesLeft && { filesLeft }),
     });
+    await purgeAfter(c, render.id, { catalog: true, keys });
     return c.json<RenderResponse>(result.render);
 }
 

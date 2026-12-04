@@ -26,7 +26,7 @@ Done in the browser, not by Cloudflare: Images can't read AVIF below Enterprise,
 - Staged previews and thumbnails can be read back with `GET /renders/{id}/image/{preview|thumbnail}` (404 once published or before upload). The render list uses the staged thumbnail for unpublished renders.
 - Every render must have a preview and thumbnail (decided 2026-11-28). Generic website images don't need them; this rule is only for renders.
 - The edit page checks a saved render's files with `GET /renders/{id}/files` (staging while unpublished, the CDN folder once published). When the preview or thumbnail is missing, an orange warning says which. **Regenerate Preview & Thumbnail** downloads the saved image, runs the same Web Worker, and uploads both over the old ones or in place of missing ones, with one progress bar. It's off while a picked image is unsaved (saving makes them anyway), while saving, and while the render is scheduled for deletion.
-- Unlike the image, a published render's preview and thumbnail can be replaced: `PUT /renders/{id}/image/{variant}` writes them straight into its CDN folder, audited with `published: true`. Cloudflare's cache isn't purged, so the old copy can show for a while (as in section 2).
+- Unlike the image, a published render's preview and thumbnail can be replaced: `PUT /renders/{id}/image/{variant}` writes them straight into its CDN folder, audited with `published: true`, and its CDN URL is purged from Cloudflare's cache.
 - See Hidden Metadata lists the image, preview and thumbnail: each one's R2 key, and its pixel size (read from its header), format, byte size and upload time, or "Missing".
 
 ## 2. Deleting and cleaning up
@@ -39,7 +39,7 @@ Built, not yet deployed. Needs `016_admin_panel.sql` (the unreleased 016–024 m
 - An hourly cron trigger (`0 * * * *`, `src/v2/admin/renders/cleanup.ts`) removes each due render's staging folder and CDN folder from R2, then its row. If R2 fails, the row stays and the next run tries again. Each run is audited as `render.purge` under the username `cron`.
 - The same run schedules abandoned creates for deletion: unpublished renders unchanged for a day with no image in staging. They get the usual one-day grace, so they show red and can be restored first. Restoring one gives it another day before it's rescheduled.
 - In the admin list, deleted renders have a red background (orange is unpublished) and a hover title with the removal time.
-- Deleting from R2 doesn't purge Cloudflare's cache, so a removed published image can stay reachable at its CDN URL until the cache expires.
+- Removing a published render's files, by delete now or the cron, purges their CDN URLs and the catalog's cache tag (`src/lib/cache-purge.ts`).
 - Try it locally with `wrangler dev --test-scheduled`, then open `/__scheduled?cron=0+*+*+*+*`.
 
 ## 3. Editing after the first save
@@ -67,6 +67,7 @@ Migration Plan steps 3–4 in `Render Editor.md`.
 ## 6. Infrastructure
 
 - `ASSETS_BUCKET` → `sedaia-web-platform-storage` is in `wrangler.jsonc`. Check that this is really the bucket behind `assets.sedaia-designs.org`. If it is, objects stored as `creations/<year>/renders/<slug>/…` appear at `/creations/<year>/renders/<slug>/…`.
+- Cache purges need `CF_ZONE_ID` (the `sedaia-designs.org` zone) and `CF_CACHE_PURGE_TOKEN` (an API token limited to Zone → Cache Purge on it), both set with `wrangler secret put`. Without them, nothing is purged and the Worker logs a warning. Local dev leaves them unset.
 - Local `wrangler dev` uses a simulated R2, so images published locally never reach the CDN. With `LOCAL_ASSETS=true` in `apps/api-worker/.env`, the local Worker serves `/creations/*` from the simulated bucket and falls back to the CDN for anything it lacks (`src/lib/local-assets.ts`); the admin's Vite `/creations/` proxy points at it. Production is unchanged: `vercel.json` still rewrites `/creations/` to the CDN, and without the flag the route doesn't exist.
 
 ## 7. Issues found reading the code (2026-11-28)
@@ -96,7 +97,7 @@ Resolved 2026-11-28. Each upload's format and pixel size are now read from its o
 
 ### Caching
 
-- **The public catalog isn't purged on change.** `/v1/creations/*` (and the planned `/v2` route) is cached for 5 minutes at the CDN with a 24-hour `stale-while-revalidate`. No admin route purges it. A render that is hidden, deleted or edited can stay on the public site for up to a day, served stale. `catalog-admin-plan.md` planned a `Cache-Tag` purge (`catalog-renders`) for this, but it hasn't been built. The CDN image cache (section 2) is a separate problem.
+- ~~**The public catalog isn't purged on change.**~~ Done: `/v2/creations/*` carries `Cache-Tag: catalog-renders`, purged after each change to a published or scheduled render, together with the CDN URLs it removed or replaced. See `Render Panel Issues.md`.
 
 ### Untested paths
 
@@ -114,13 +115,13 @@ Blocking:
 3. ~~Build the public `/v2/creations/renders` route~~ Done (section 5). The sites move to it after the admin panel is published, not as part of this version. Decided: `project_renders` isn't synced. Renders published before the cutover wait for `/v2`, with a one-off manual row for any that can't wait, and `/v1/creations/renders` is retired after the cutover.
 4. ~~Make a failed publish clean up its partial copies, and stop a staging-delete failure from turning a successful publish into a 500~~ Done (section 7, Publishing).
 5. ~~Give renders without variants a way forward~~ Done: the edit page warns when the preview or thumbnail is missing and regenerates them from the saved image, published or not (section 1). The cron still leaves these renders alone.
-6. Purge the public catalog cache on publish, edit, hide and delete (section 7, Caching).
+6. ~~Purge the public catalog cache on publish, edit, hide and delete~~ Done (section 7, Caching). Set the `CF_ZONE_ID` and `CF_CACHE_PURGE_TOKEN` secrets before the first deploy (section 6).
 
 Should do:
 
 7. Unpublish, and changing a scheduled date (section 4). Image replacement before publishing is done (section 3).
 8. Publish dates in the admin's time zone instead of Postgres' `CURRENT_DATE` (section 4).
 9. ~~Check the uploaded image's dimensions and the variants' format on the server~~ Done: uploads are checked against their headers (section 7, Trusting the browser).
-10. Purge deleted published images from the CDN cache (section 2).
+10. ~~Purge deleted published images from the CDN cache~~ Done (section 2).
 11. Audit unexpected publish and upload failures. Let failing purges stop blocking the rest of the batch (section 7).
 12. Test variant generation, and Regenerate Preview & Thumbnail, in Safari and Firefox.

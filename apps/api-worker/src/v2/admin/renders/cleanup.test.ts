@@ -1,6 +1,6 @@
 // Specs for the cron trigger's render cleanup: abandoned creates are scheduled for deletion, and
 // renders whose time has passed lose their R2 folders and then their rows.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeAudit } from '../lib/sql.ts';
 import {
     deleteFolder,
@@ -39,6 +39,7 @@ const r2 = bucket as unknown as R2Bucket;
 beforeEach(() => {
     vi.resetAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 function audits() {
@@ -103,6 +104,85 @@ describe('scheduleAbandonedCreates', () => {
 });
 
 describe('purgeDueRenders', () => {
+    describe('cache purge', () => {
+        const env = {
+            ASSETS_ORIGIN: 'https://assets.sedaia-designs.org',
+            CF_ZONE_ID: 'zone',
+            CF_CACHE_PURGE_TOKEN: 'token',
+        };
+        const fetchMock = vi.fn();
+        const bodies = () =>
+            fetchMock.mock.calls.map(([, init]) =>
+                JSON.parse((init as RequestInit).body as string),
+            );
+
+        beforeEach(() => {
+            vi.stubGlobal('fetch', fetchMock);
+            fetchMock.mockImplementation(async () =>
+                Response.json({ success: true }),
+            );
+        });
+
+        afterEach(() => vi.unstubAllGlobals());
+
+        it("purges the catalog's tag and the removed CDN URLs once, after the batch", async () => {
+            vi.mocked(listDueRenders).mockResolvedValue([
+                { id: ID, slug: 'camping', basePath: '/2026/renders/camping/' },
+                { id: OTHER_ID, slug: 'draft', basePath: null },
+            ]);
+            listing([
+                'creations/2026/renders/camping/preview.webp',
+                `staging/renders/${OTHER_ID}/draft.png`,
+            ]);
+            vi.mocked(purgeRender).mockResolvedValue(true);
+
+            await purgeDueRenders(db, r2, env);
+
+            expect(bodies()).toEqual([
+                { tags: ['catalog-renders'] },
+                {
+                    files: [
+                        'https://assets.sedaia-designs.org/creations/2026/renders/camping/preview.webp',
+                    ],
+                },
+            ]);
+        });
+
+        it('purges nothing when only staging files went', async () => {
+            vi.mocked(listDueRenders).mockResolvedValue([
+                { id: OTHER_ID, slug: 'draft', basePath: null },
+            ]);
+            listing([`staging/renders/${OTHER_ID}/draft.png`]);
+            vi.mocked(purgeRender).mockResolvedValue(true);
+
+            await purgeDueRenders(db, r2, env);
+
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+
+        it('audits a failed purge under cron', async () => {
+            vi.mocked(listDueRenders).mockResolvedValue([
+                { id: ID, slug: 'camping', basePath: '/2026/renders/camping/' },
+            ]);
+            listing(['creations/2026/renders/camping/preview.webp']);
+            vi.mocked(purgeRender).mockResolvedValue(true);
+            fetchMock.mockRejectedValue(new Error('network down'));
+
+            await purgeDueRenders(db, r2, env);
+
+            expect(audits().at(-1)).toMatchObject({
+                username: 'cron',
+                action: 'catalog.cache.purge',
+                result: 'failure',
+                details: {
+                    tags: ['catalog-renders'],
+                    keys: ['creations/2026/renders/camping/preview.webp'],
+                    message: 'network down',
+                },
+            });
+        });
+    });
+
     it("deletes a published render's staging and CDN folders, then its row", async () => {
         vi.mocked(listDueRenders).mockResolvedValue([
             { id: ID, slug: 'camping', basePath: '/2026/renders/camping/' },

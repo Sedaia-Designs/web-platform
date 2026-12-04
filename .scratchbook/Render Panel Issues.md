@@ -4,8 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## API
 
-11. **The public catalog cache isn't purged.** Nothing in `apps/api-worker/src` purges, and catalog responses are cached at the CDN for 5 minutes with a 24-hour `stale-while-revalidate`. A hidden, edited or deleted render can stay public for up to a day. Fix: `Cache-Tag: catalog-renders`, purged after each publish, reschedule, unschedule, edit, delete, restore and cron purge. Blocks V1.
-14. **Removed or replaced CDN images stay cached.** This follows a delete, a cron purge, a regenerated published variant, a cross-year reschedule or an unschedule. Fix: purge by URL alongside 11.
 15. **Upload failures aren't audited.** `storeUpload`'s `ASSETS_BUCKET.put` (`index.ts:727`) isn't in a `try`, so an R2 failure is a bare 500 with no audit entry. Database errors elsewhere aren't audited either. Fix: audit `r2_error` and answer 502, or use a shared wrapper for unexpected throws.
 16. **Failing renders can block the purge.** `listDueRenders` takes the 25 oldest due renders (`RENDER_PURGE_BATCH`). If 25 keep failing in R2, the rest are never reached. Fix: record attempts and order or skip by them.
 17. **An upload can race a publish.** `storeUpload` picks staging or CDN from the render it read before streaming the body. A publish in between leaves a stray staged file for a published render. Fix: re-check `base_path` before or after the `put`.
@@ -23,6 +21,9 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 - A damaged image with a valid header passes the upload check.
 
 ## Resolved
+
+- ~~The public catalog cache isn't purged.~~ `/v2/creations/*` carries `Cache-Tag: catalog-renders` (`publicCacheHeaders({ tag })`). `lib/cache-purge.ts` purges it through the zone's `purge_cache` API after a publish, either kind of reschedule, an unschedule, and an edit, delete, delete now or restore of a published or scheduled render. The cron purges it once a run, when a published render's files went. `/v1/creations` reads the legacy table, which the panel doesn't touch, so it isn't tagged. Needs `CF_ZONE_ID` and `CF_CACHE_PURGE_TOKEN` (Zone → Cache Purge on `sedaia-designs.org`) set as Worker secrets; without them nothing is purged and a warning is logged. After the first deploy, check `CF-Cache-Status` on a catalog response: a Worker's own response isn't stored in the zone cache unless something in front of it caches, in which case the tag purge is harmless and only the browser's 60 seconds remain.
+- ~~Removed or replaced CDN images stay cached.~~ The same purge drops the CDN URL of each `creations/` key removed or overwritten: a delete now, a cron purge, a regenerated published variant, and the old folder of a cross-year reschedule or an unschedule. Staging keys are skipped. A failed purge never fails the change; it's audited as `catalog.cache.purge` (under `cron` for the cron) with the tags, keys and Cloudflare's error. There's no "Purge again" button yet.
 
 - ~~A database error after the publish copy strands CDN files.~~ Publish, cross-year reschedule and unschedule catch a throw from the row save, remove the copies, audit `db_error` and answer 500.
 - ~~"Today" is Postgres' `CURRENT_DATE`.~~ `catalog_today()` (in `016_admin_panel.sql`) gives today in `America/Chicago`. The public view, `reschedulePublish`'s guard, `currentDate()` and the catalog check in `migrations.mjs` use it. The admin panel's `today()` counts in the same zone (`PUBLISH_TIME_ZONE` in `lib/dates.ts`), whatever the browser's zone is.
