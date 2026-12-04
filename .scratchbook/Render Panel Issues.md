@@ -4,7 +4,6 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Code and tests
 
-19. **`position-anchor` lint warning.** oxlint flags it at `RenderActionsMenu.tsx:40`. The property is valid and the rule is out of date. Fix: disable the rule for that line, with the reason.
 20. **No save → publish → reload test.** There are specs for the picker, editable, tags, publish, filters and variants, but none for `lib/renders/editor/save.ts` or the whole flow.
 21. **Variant generation in real browsers.** It has only been run in headless Chromium. Try picking, generating and Regenerate in the real editor in Chrome, Firefox and Safari.
 
@@ -16,6 +15,7 @@ State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item
 
 ## Resolved
 
+- ~~`position-anchor` lint warning.~~ `RenderActionsMenu.tsx` disables `solid/style-prop` for the menu's `style` line, saying why: `position-anchor` is valid CSS and the rule's property list predates anchor positioning.
 - ~~An upload can race a publish.~~ After the `put`, `storeUpload` reads the render again. If it was published, moved by a reschedule or unschedule, or purged while the body streamed, the file is deleted from the folder it left (its CDN URL purged when it was a CDN key), the attempt is audited as `moved` (with `strayLeft` when the delete failed) and the answer is 409. A render deleted meanwhile keeps its folder, so the upload stands. A publish whose copy ran before the `put` and whose row save came after can still drop the new file with the rest of staging; the editor then shows the variant from before.
 - ~~Failing renders can block the purge.~~ A failed removal sets `purge_failed_at` (in `016_admin_panel.sql`, left out of the `updated_at` trigger), and `listDueRenders` orders by `purge_failed_at NULLS FIRST, delete_after`: renders that never failed go first, then failed ones, longest since their last failure first, so 25 failing renders can't fill every batch.
 - ~~Upload failures aren't audited.~~ `storeUpload` catches an R2 failure, audits `r2_error` with the key, variant and message, and answers 502. A throw from the database update after the file is stored (`markVariantsUpdated`) is audited as `db_error` and answers 500, after purging a published variant's URL. Any other throw in a render route that set up its audit goes through the router's `onError`, which records `failure` with `reason: 'internal'` and the message, then answers the usual 500.
