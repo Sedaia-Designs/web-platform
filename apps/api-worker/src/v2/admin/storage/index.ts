@@ -11,7 +11,7 @@ import { read } from './read';
 // region Create Routers
 /**
  * File management for the R2 bucket (`ASSETS_BUCKET`), under `/v2/admin/storage`. See
- * docs/plans/storage-access-plan.md.
+ * .scratchbook/archive/docs/plans/storage-access-plan.md.
  *
  * Every file is public on `assets.sedaia-designs.org`, so these permissions control
  * management and visibility in the panel, not downloads. R2 has no per-user

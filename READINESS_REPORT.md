@@ -1,6 +1,6 @@
 # Production readiness: remaining work
 
-The business and portfolio sites and shared API were deployed on 2026-10-16. The [apex rollout record](docs/records/apex-rollout-2026-10-16.md) contains the release evidence, serving versions, and rollback targets. This file tracks work that remains open; it is not a fresh production audit.
+The business and portfolio sites and shared API were deployed on 2026-10-16. The [apex rollout record](.scratchbook/archive/docs/records/apex-rollout-2026-10-16.md) contains the release evidence, serving versions, and rollback targets. This file tracks work that remains open; it is not a fresh production audit.
 
 ## Public experience
 
@@ -19,4 +19,4 @@ The business and portfolio sites and shared API were deployed on 2026-10-16. The
 
 - Recheck dependency advisories and triage affected build inputs. The previous audit's counts were point-in-time results and have not been refreshed for this report.
 - Bound `GET /v1/creations/renders/latest/{n}` in [creations.ts](apps/api-worker/src/v1/routes/creations.ts). It currently accepts any nonnegative `n` and loads and sorts the catalog before taking that many entries; production impact has not been measured.
-- Decide when to implement the separate [artifact publishing plan](docs/plans/release-publishing.md). Its authenticated publishing API and automation are still planned work.
+- Decide when to implement the separate [artifact publishing plan](.scratchbook/archive/docs/plans/release-publishing.md). Its authenticated publishing API and automation are still planned work.

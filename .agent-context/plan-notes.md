@@ -1,12 +1,12 @@
 # Plan Documentation Location
 
-All plan documentation is located in the `@docs/plans` directory.
+Active plans and notes are in the root of the `@.scratchbook` directory. Earlier plans, specs and records are archived in `@.scratchbook/archive/docs`.
 
 ## Reference
 
-- For any plan-related context and information, refer to the files in `@docs/plans`
-- Use this location as the primary source for plan definitions, strategies, and related documentation
+- For any plan-related context and information, start with the files in the root of `@.scratchbook`
+- Check `@.scratchbook/archive/docs` for the history behind a decision; archived documents may be out of date
 
 ## Usage
 
-When working with plans, always check `@docs/plans` first for the most up-to-date information before making any decisions or implementing changes.
+When working with plans, always check `@.scratchbook` first for the most up-to-date information before making any decisions or implementing changes.

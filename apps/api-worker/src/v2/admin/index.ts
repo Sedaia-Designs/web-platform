@@ -62,7 +62,7 @@ admin.route('/renders', renders);
 // region Planned Routes
 /*
  * The routes still to build, from
- * docs/plans/admin-auth-plan.md (section 6, "Routes and middleware").
+ * .scratchbook/archive/docs/plans/admin-auth-plan.md (section 6, "Routes and middleware").
  *
  * App routes:
  *   TODO: user management for sudoers (createUser, revokeOtherSessions), behind
