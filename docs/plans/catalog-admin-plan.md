@@ -364,8 +364,8 @@ Progress is marked on each step.
    Move the proof render into `renders/` with it, then validate the constraint.
    **Not started.**
 6. **Blender Development**, then **SACR**, in the same pattern. SACR comes
-   last because of its release/build nesting and order shifting. **Not
-   started.**
+   last because of its release/build nesting and order shifting. **Superseded
+   (2026-12-05)** by the [release management plan](release-management-plan.md).
 
 <a id="open"></a>
 
