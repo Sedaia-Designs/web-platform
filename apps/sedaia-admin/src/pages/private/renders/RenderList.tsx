@@ -2,7 +2,6 @@ import { Title } from '@solidjs/meta';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { listRenders } from '~/api';
 import FilterPane from '~/components/renders/list/FilterPane';
-import HistoryGraph from '~/components/renders/list/HistoryGraph';
 import {
     countActiveFilters,
     matchesFilters,
@@ -62,16 +61,6 @@ export default function Renders() {
     return (
         <article id={'renderDashboard'}>
             <Title>Renders - Sedaia Admin</Title>
-            <Show when={false}>
-                <div class={'information'}>
-                    <h2>Statistics</h2>
-                    <HistoryGraph
-                        name={'Renders'}
-                        value={42}
-                        valueHistory={[12, 18, 9, 24, 30, 22, 35, 28, 42]}
-                    />
-                </div>
-            </Show>
             <div
                 class={'render-list'}
                 style={{
