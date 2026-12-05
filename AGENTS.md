@@ -37,6 +37,12 @@ These instructions apply to AI coding agents working in this repository, such as
 - Build frontend apps in SvelteKit (`apps/business-svelte`, `apps/portfolio-svelte`) with shared code in `packages/ui`. The product docs (`apps/docs`) stay on Astro Starlight. The admin panel (`apps/sedaia-admin`) is the exception and uses SolidJS 2; follow its `AGENTS.md`.
 - For Svelte or SvelteKit work, use the `svelte-docs` skill to check the official documentation before writing or reviewing code.
 
+## Documentation
+
+- `docs/` is for official repository documentation: lasting guides and references about the repository that don't belong to one app. App documentation lives in each app's README, and the public documentation site is `apps/docs`.
+- `.scratchbook/` is for temporary, quick working documentation, such as plans, specs, todo logs, and investigation notes. Keep active documents in its root and move finished or superseded ones to `.scratchbook/archive/`.
+- Write new documents in Markdown. See `CONTRIBUTING.md`.
+
 ## Public Assets
 
 - All fonts, images, and other public assets must be stored locally in the project that uses them or served from a CDN on `sedaia-designs.org`, `sakura-sedaia.com`, or their subdomains.

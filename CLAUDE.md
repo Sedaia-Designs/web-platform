@@ -26,6 +26,12 @@
 - Run Nx commands with `npx` (for example, `npx nx build` or `npx nx run ui:test`). Do not use `pnpm` to run Nx commands.
 - This rule overrides any package-manager guidance in the Nx-managed section above.
 
+## Documentation
+
+- `docs/` is for official repository documentation: lasting guides and references about the repository that don't belong to one app. App documentation lives in each app's README, and the public documentation site is `apps/docs`.
+- `.scratchbook/` is for temporary, quick working documentation, such as plans, specs, todo logs, and investigation notes. Keep active documents in its root and move finished or superseded ones to `.scratchbook/archive/`.
+- Write new documents in Markdown. See `CONTRIBUTING.md`.
+
 ## Public Assets
 
 - All fonts, images, and other public assets must be stored locally in the project that uses them or served from a CDN on `sedaia-designs.org`, `sakura-sedaia.com`, or their subdomains.
