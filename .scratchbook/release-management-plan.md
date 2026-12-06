@@ -1,7 +1,7 @@
 # Release Management Plan
 
 Artifact and version management for downloadable projects (Sakura Character
-Rig, Blender Development, and future apps) from `apps/sedaia-admin`, through
+Rig, Blender Development, and future apps) from `../apps/sedaia-admin`, through
 new `/v2/admin/releases` routes on the Hono Worker (`apps/api-worker`). The
 panel creates releases, writes their changelogs in Markdown, uploads one or
 more build files per version, sets status labels, and publishes, following the
@@ -11,9 +11,9 @@ Written 2026-12-05.
 
 This plan supersedes, for SACR and Blender Development:
 
-- [Catalog admin plan](catalog-admin-plan.md) §7 "Rigs" and "Plugins" and
+- [Catalog admin plan](archive/docs/plans/catalog-admin-plan.md) §7 "Rigs" and "Plugins" and
   build step 6, which edited the legacy tables in place and never started.
-- The API half of the [release publishing plan](release-publishing.md), which
+- The API half of the [release publishing plan](archive/docs/plans/release-publishing.md), which
   targets the retired Ktor service. CI publishing comes back as a
   [later phase](#later) on top of this plan's publish service.
 
@@ -528,7 +528,7 @@ next starts, and committed on its own.
    and Blender Development project and branch rows. Rehearse on a throwaway
    local database. You apply it to Neon yourself.
 2. **Seed script** for the legacy rows, checked by comparing the rebuilt legacy
-   JSON against the current views on a production copy (`database/dev/prod_copy.py`).
+   JSON against the current views on a production copy (`../database/dev/prod_copy.py`).
 3. **Shared pieces**: `version_sort` and git tag helpers, response types in
    `@sedaia/types` (only what the sites will also read), `renderMarkdown` in
    `@sedaia/lib`.
@@ -558,7 +558,7 @@ next starts, and committed on its own.
 - **CI publishing.** Project repositories publish through the same service:
   a per-repository credential (or GitHub OIDC), a manifest that creates a
   draft release with its builds and changelog sections, presigned uploads, and
-  finish/publish calls. The [release publishing plan](release-publishing.md)'s
+  finish/publish calls. The [release publishing plan](archive/docs/plans/release-publishing.md)'s
   workflow side still applies; its API side is replaced by this plan's routes
   under a non-session auth path.
 - **`/v1` cutover** and the sites' move to `/v2/products` (see
