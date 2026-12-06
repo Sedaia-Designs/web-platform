@@ -42,7 +42,7 @@ COMPOSE_FILE = Path(__file__).resolve().parent / "compose.yaml"
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
-# project_renders, as described in .scratchbook/Render Editor.md ("The Current Schema").
+# project_renders, as described in .scratchbook/archive/Render Editor.md ("The Current Schema").
 OLD_BASE_PATH = re.compile(r"^/[0-9]{4}/([a-z0-9]+(-[a-z0-9]+)*/)*$")
 OLD_ORIGINAL_IMAGE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+$")
 

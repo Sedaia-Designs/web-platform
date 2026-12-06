@@ -1,5 +1,7 @@
 # Render Creation Pipeline: What's Left
 
+> **Archived 2026-12-05.** Superseded by `Render Panel Issues.md` in the scratchbook root, which carries its open deploy steps, cutover plan and local dev notes. Sections 4 and 7 are out of date: reschedule and unschedule exist, publish dates use `catalog_today()`, and the upload race, unaudited failures and purge blocking are fixed (see `Render Panel Resolved.md`).
+
 State as of 2026-11-28. The admin panel isn't deployed to production yet; everything here runs locally. Done so far: creating a render from the editor (`POST /v2/admin/renders`), streaming its one image into R2 staging (`PUT /renders/{id}/image`), making and staging its preview and thumbnail in the browser (`PUT /renders/{id}/image/{preview|thumbnail}`), showing any staged file (`GET /renders/{id}/image` and `GET /renders/{id}/image/{preview|thumbnail}`), and publishing on demand, either today or on a scheduled date (`POST /renders/{id}/publish`). Saving never publishes.
 
 The render list now shows unpublished renders too: their thumbnail comes from staging through the admin API instead of the CDN, and their row has an orange background (`data-unfinished`). A full create → upload → publish run in the real editor is being verified as of 2026-11-28.

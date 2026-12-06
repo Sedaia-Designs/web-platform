@@ -1,46 +1,54 @@
-# Render Panel: Issues to Fix
+# Render Panel: What's Left Before V1
 
-State as of 2026-11-30 (`feat/admin-panel-v1`, after `3ef8c74`). Every open item below was checked against the code on that date. The admin panel isn't deployed yet, so these are all work toward V1, not fixes to a live system. The full write-up, with fixes in more detail, is in `archive/docs/plans/render-panel-issues.md`. Release steps (first deploy, bucket check) are in `Render Creation Pipeline.md`.
+Checked against the code on 2026-12-05 (`feat/admin-panel-v1`). The admin panel isn't deployed yet, so everything here is work toward V1, not fixes to a live system.
+
+Earlier documents, now archived:
+
+- `archive/Render Panel Resolved.md`: every issue fixed up to 2026-12-05, with how it was fixed.
+- `archive/Render Creation Pipeline.md`: how the create, upload, publish and delete pipeline works (as of 2026-11-28; parts of its sections 4 and 7 have since changed).
+- `archive/Render Editor.md`: the original schema design and migration plan.
+- `archive/docs/plans/render-panel-issues.md`: the full 2026-11-30 write-up, with fixes in more detail.
+
+## Before the first deploy
+
+1. **Apply `016_admin_panel.sql`** before the Worker that reads `delete_after` goes out. You apply it yourself.
+2. **Check the seed.** Confirm the output of `database/dev/creation_renders_seed.py` has been applied, so the existing renders are in `creation_renders`.
+3. **Confirm the assets bucket.** `ASSETS_BUCKET` → `sedaia-web-platform-storage` in `apps/api-worker/wrangler.jsonc`. Check that it's really the bucket behind `assets.sedaia-designs.org`. If it is, objects stored as `creations/<year>/renders/<slug>/…` appear at `/creations/<year>/renders/<slug>/…`.
+4. **Set the cache purge secrets** with `wrangler secret put`: `CF_ZONE_ID` (the `sedaia-designs.org` zone) and `CF_CACHE_PURGE_TOKEN` (an API token limited to Zone → Cache Purge on it). Without them nothing is purged and the Worker logs a warning.
+5. **Deploy the admin panel and Worker**, then run create → upload → publish, and delete → restore → delete now, in the real panel.
+
+## After the first deploy
+
+- **Check `CF-Cache-Status` on a catalog response.** A Worker's own response isn't stored in the zone cache unless something in front of it caches. If nothing does, the `catalog-renders` tag purge is harmless and only the browser's 60 seconds remain.
+- **Try the publish locks through Hyperdrive.** The advisory locks (`lockRender`, `lockBasePath`) were checked only against a local Postgres.
 
 ## Code and tests
 
-21. **Variant generation in real browsers.** It has only been run in headless Chromium. Try picking, generating and Regenerate in the real editor in Chrome, Firefox and Safari.
+- **Variant generation in real browsers.** It has only been run in headless Chromium. Try picking, generating and Regenerate Preview & Thumbnail in the real editor in Chrome, Firefox and Safari.
+- **The editor component isn't rendered in tests.** `lib/renders/editor/save.spec.ts` covers save and publish flows, but not the publish dialog or `revalidate`.
 
 ## Not re-checked
 
 - An expired session (401) can briefly show the page error before the redirect to login.
-- The abandoned-create cron ignores renders that have an image but no variants.
-- A damaged image with a valid header passes the upload check.
 
-## Resolved
+## Known limits
 
-- ~~Two publishes of one render at once could delete the winner's files, and two renders with one slug could claim the same folder.~~ Publish, reschedule and unschedule now run in a transaction (`inTransaction` in `renders/sql.ts`) that first tries a Postgres advisory lock keyed on the render's UUID (`lockRender`). While another request holds it they answer 409, audited as `busy`, and the render is read again under the lock. `freeBasePath` locks each candidate folder (`lockBasePath`, waited for up to the 30 s `lock_timeout`) before checking it. A folder is taken when another row has it, or when R2 holds a file there stamped with another render's id or with no id, such as a legacy render or a move's leftover. Every upload and copy carries `customMetadata.renderId` (`RENDER_ID_METADATA`), so a render can reuse a folder holding only its own leftover copies. The row save runs in a savepoint, so a `db_error` can still be audited. Staging and old-folder deletes, the success audit and cache purges happen after commit, and a commit that fails removes the copies. Checked against a local Postgres: the try-lock answers false while held, and both locks release at commit. Not yet tried through Hyperdrive.
-- ~~No save → publish → reload test.~~ `lib/renders/editor/save.spec.ts` mocks `~/api` and covers a create with its image and variants, a save with no image, an image change, a failed upload whose retry patches the created render, and a failed image change's retry. Two flow tests save, publish and reload the render, checking the next save sends the reloaded `updatedAt`. The editor component itself (its publish dialog and `revalidate`) isn't rendered in them.
-- ~~`position-anchor` lint warning.~~ `RenderActionsMenu.tsx` disables `solid/style-prop` for the menu's `style` line, saying why: `position-anchor` is valid CSS and the rule's property list predates anchor positioning.
-- ~~An upload can race a publish.~~ After the `put`, `storeUpload` reads the render again. If it was published, moved by a reschedule or unschedule, or purged while the body streamed, the file is deleted from the folder it left (its CDN URL purged when it was a CDN key), the attempt is audited as `moved` (with `strayLeft` when the delete failed) and the answer is 409. A render deleted meanwhile keeps its folder, so the upload stands. A publish whose copy ran before the `put` and whose row save came after can still drop the new file with the rest of staging; the editor then shows the variant from before.
-- ~~Failing renders can block the purge.~~ A failed removal sets `purge_failed_at` (in `016_admin_panel.sql`, left out of the `updated_at` trigger), and `listDueRenders` orders by `purge_failed_at NULLS FIRST, delete_after`: renders that never failed go first, then failed ones, longest since their last failure first, so 25 failing renders can't fill every batch.
-- ~~Upload failures aren't audited.~~ `storeUpload` catches an R2 failure, audits `r2_error` with the key, variant and message, and answers 502. A throw from the database update after the file is stored (`markVariantsUpdated`) is audited as `db_error` and answers 500, after purging a published variant's URL. Any other throw in a render route that set up its audit goes through the router's `onError`, which records `failure` with `reason: 'internal'` and the message, then answers the usual 500.
-- ~~The public catalog cache isn't purged.~~ `/v2/creations/*` carries `Cache-Tag: catalog-renders` (`publicCacheHeaders({ tag })`). `lib/cache-purge.ts` purges it through the zone's `purge_cache` API after a publish, either kind of reschedule, an unschedule, and an edit, delete, delete now or restore of a published or scheduled render. The cron purges it once a run, when a published render's files went. `/v1/creations` reads the legacy table, which the panel doesn't touch, so it isn't tagged. Needs `CF_ZONE_ID` and `CF_CACHE_PURGE_TOKEN` (Zone → Cache Purge on `sedaia-designs.org`) set as Worker secrets; without them nothing is purged and a warning is logged. After the first deploy, check `CF-Cache-Status` on a catalog response: a Worker's own response isn't stored in the zone cache unless something in front of it caches, in which case the tag purge is harmless and only the browser's 60 seconds remain.
-- ~~Removed or replaced CDN images stay cached.~~ The same purge drops the CDN URL of each `creations/` key removed or overwritten: a delete now, a cron purge, a regenerated published variant, and the old folder of a cross-year reschedule or an unschedule. Staging keys are skipped. A failed purge never fails the change; it's audited as `catalog.cache.purge` (under `cron` for the cron) with the tags, keys and Cloudflare's error. There's no "Purge again" button yet.
+These are accepted for V1 unless they become a problem.
 
-- ~~A database error after the publish copy strands CDN files.~~ Publish, cross-year reschedule and unschedule catch a throw from the row save, remove the copies, audit `db_error` and answer 500.
-- ~~"Today" is Postgres' `CURRENT_DATE`.~~ `catalog_today()` (in `016_admin_panel.sql`) gives today in `America/Chicago`. The public view, `reschedulePublish`'s guard, `currentDate()` and the catalog check in `migrations.mjs` use it. The admin panel's `today()` counts in the same zone (`PUBLISH_TIME_ZONE` in `lib/dates.ts`), whatever the browser's zone is.
-- ~~Import nits.~~ The `.tsx` extensions are gone from the `PublishConfirmDialog` import and the `RenderEditor` lazy imports, and `RenderMetadataDialog` uses `import type`. `errorMessage` now comes from `@sedaia/api` everywhere, since it is framework-agnostic; `@sedaia/api/solid` is kept for `createRequest`.
-- ~~Edit is offered on deleted renders.~~ The options menu says "View" for a deleted render, since the editor opens read-only for it.
-- ~~Render list accessibility.~~ The `+` link is labelled "Create render", and the filter button reads "Filters". The options menu moves focus to its first item on opening, takes the arrow keys, Home and End, and closes on Tab; Escape and returning focus come from the native popover. The list carries ARIA table roles, with `aria-sort` on the sorted column's header.
-- ~~Time-based state doesn't update.~~ `lib/clock.ts` has `now()` and `today()`, which re-run their computations each minute and when the tab becomes visible again. The list's `restorable()` and `scheduledForPublish()`, the editor's `restorable` and `pendingSchedule`, `publishState` and the date inputs' `min` read them.
-- ~~The published thumbnail URL is built inline, with no version.~~ The list uses `publishedVariantUrl(basePath, variant, variantsUpdatedAt)`. `variants_updated_at` (in `016_admin_panel.sql`) is set by each variant upload and left out of the `updated_at` trigger, so a regenerate changes the URL without breaking an open editor's save.
-- ~~**Unsaved-changes wording.** `UnsavedWarningDialog.tsx:20` reads "You have unsaved Changes", with a stray capital and no full stop.~~ Corrected the grammer
-- ~~A scheduled render can't be rescheduled or unscheduled.~~ 8778b94 (API), 39e103a (editor). The CDN cache after a move is item 15.
-- ~~A published render shows a disabled Schedule Publish checkbox.~~ `PublishingFieldset` hides it once the render is live.
-- ~~No error boundary for the render pages.~~ 52bbaca. The 401 flash is under "Not re-checked".
-- ~~The editor doesn't notice a deleted render.~~ 311d73d and 3ef8c74: Save, Publish, Unschedule, image changes and Regenerate are off while a render is deleted. The list's entry for them now says View.
-- ~~Scheduling for today is treated as a schedule.~~ d1771da: a date of today publishes at once, and the button, note and dialog say so.
-- ~~`publishProblem` doesn't clear.~~ 68f66a4: changing the schedule or date clears it.
-- ~~The publish dialog keeps the previous error.~~ `createRequest` has a `reset()`, which the editor calls as the dialog opens.
-- ~~No empty state in the render list.~~ f4b8443: the list filters before rendering, and `<For>`'s fallback shows a placeholder when nothing is left. It is one generic message for now, with no create link or Clear button.
-- ~~The publish dialog ignores Hidden.~~ `PublishConfirmDialog` reads the saved `hidden` flag: for a hidden render, Publish, Schedule and Reschedule say its files go to the CDN but it stays out of the gallery.
-- ~~Save is enabled on a new render with no image.~~ Save, Save & Exit and the unsaved-changes dialog's Save are off until a new render has an image, and its drop zone says one is needed before saving.
-- ~~The alt text placeholder shows the saved name.~~ It now follows the typed name, as the API's fallback does.
-- ~~The publish dialog borrows the sign-in dialog's styles.~~ The four render dialogs (the list's delete and publish, the editor's publish and unsaved-changes) use `confirm-dialog` from `styles/shared/_confirm-dialog.scss`. It and the session dialogs build on mixins in `styles/shared/_dialog.scss`.
-- ~~`RenderList.tsx:45` has `value={42}` and a hard-coded history. Fix: derive it from the renders, or hide the card for now It is hidden.~~ Wrapped teh section in a `<Show>` Element, hiding it from the DOM while keeping the placeholder.
+- The abandoned-create cron (`cleanup.ts`) only checks for the original image, so a render with an image but no preview or thumbnail is never cleaned up automatically. It waits for someone to regenerate or delete it.
+- A damaged image with a valid header passes the upload check (`image-header.ts` reads only the header). A truncated upload is caught by its `Content-Length`.
+- A publish whose copy ran before an upload's `put`, and whose row save came after it, can drop the new file along with the rest of staging. The editor then shows the variant from before.
+- A failed cache purge is audited as `catalog.cache.purge`, but there's no "Purge again" button.
+- The render list's empty state is one generic message, with no create link or Clear button.
+- Scheduled renders' files can be reached on the CDN by URL before their date, because the move happens when the render is scheduled. The public catalog view still hides them until the date.
+
+## After the admin panel is published
+
+- **Move the sites to `/v2`.** The business and portfolio sites stay on `/v1` until then. Point `@sedaia/ui`'s render helpers at `/v2/creations/renders`, add the new fields (`id`, image size, `imageAlt`, `mature`), and route `/v2/creations` in both sites (rewrites and Vite proxies). Renders published through the panel don't appear on the sites until this is done.
+- **`project_renders` isn't kept in sync** (decided 2026-11-28). Renders published before the cutover appear on the sites once they move to `/v2`. One that can't wait gets a one-off row added to `project_renders` by hand.
+- **Retire `/v1/creations/renders`** once nothing calls it, along with `render_catalog`, `project_renders` and `database/render-catalog.md`.
+
+## Local development
+
+- `wrangler dev` uses a simulated R2, so images published locally never reach the CDN. With `LOCAL_ASSETS=true` in `apps/api-worker/.env`, the local Worker serves `/creations/*` from the simulated bucket and falls back to the CDN for anything it lacks (`src/lib/local-assets.ts`). The admin's Vite `/creations/` proxy points at it.
+- Try the cleanup cron with `wrangler dev --test-scheduled`, then open `/__scheduled?cron=0+*+*+*+*`.

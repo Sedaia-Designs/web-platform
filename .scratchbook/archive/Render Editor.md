@@ -1,5 +1,7 @@
 # The Render Editing Deshboard
 
+> **Archived 2026-12-05.** The original design for `creation_renders`. The schema and migration steps 1–3 are built (the migrations it numbers `021`/`022` were combined into `016_admin_panel.sql`). Step 4, the cutover, is tracked in `Render Panel Issues.md` in the scratchbook root.
+
 The Render editing dashboard is a dedicated tool where I can upload and manage my various renders as I make them. Currently, Renders are added manually, this tool aims to fix that.
 
 ## The Current Schema
