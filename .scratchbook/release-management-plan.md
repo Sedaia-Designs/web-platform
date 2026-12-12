@@ -558,7 +558,16 @@ since a fresh session starts from that prompt and this file.
    (17 of 38 empty); it isn't carried over.
 3. **Shared pieces**: git tag and `changelogSections` helpers, response types in
    `@sedaia/types` (only what the sites will also read), `renderMarkdown` in
-   `@sedaia/lib`.
+   `@sedaia/lib`. **Done 2026-12-12.** `@sedaia/lib` exports
+   `gitTag(format, { version, prefix, branch })` (replaces in the view's
+   order), `changelogSections(source)` → `{ intro, sections: [{ title, body }] }`
+   (splits on the lowest ATX level present, skips fenced code, keeps repeated
+   titles, round-trips the seed's format) and `renderMarkdown(source)`
+   (micromark + GFM, raw HTML escaped, `javascript:` links dropped,
+   `rel="noopener noreferrer"` on every link except `#` fragments).
+   `@sedaia/types` `api/v2/responses` has `ProductCatalog` → `ProductBranch` →
+   `ProductRelease` → `ProductBuild` and `ReleaseStatusLabel`, matching
+   `release_catalog` exactly; admin types stay in `apps/api-worker`.
 4. **API: projects and releases** without files: CRUD, changelog, notes, labels
    with exclusivity, `updatedAt` checks, audit. Tests for version format and
    prefix, duplicate versions, label moves and the deprecated/latest rule.
