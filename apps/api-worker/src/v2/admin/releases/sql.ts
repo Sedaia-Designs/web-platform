@@ -3,8 +3,10 @@ import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
 import { gitTag } from '@sedaia/lib';
 import type { Client } from 'pg';
 import { EXCLUSIVE_LABELS, isExclusive } from './labels';
+import { STORAGE_BUCKET } from '~/v2/admin/constants.ts';
 import type { ProjectInput } from './schemas';
 import type {
+    ReleaseBuild,
     ReleaseBranch,
     ReleaseProjectResponse,
     ReleaseResponse,
@@ -197,6 +199,37 @@ export async function updateProject(
 // endregion
 
 // region Releases
+/** The fields of a build summary, from `release_builds bu`. */
+const buildSummaryFields = `
+    'id', bu.id,
+    'buildKey', bu.build_key,
+    'label', bu.label,
+    'fileName', bu.file_name,
+    'sizeBytes', bu.size_bytes,
+    'uploaded', bu.uploaded_at IS NOT NULL,
+    'published', bu.published_at IS NOT NULL,
+    'deleteAfter', bu.delete_after`;
+
+/** One `release_builds` row `bu` as a {@link ReleaseBuild}. */
+const buildJson = `jsonb_build_object(${buildSummaryFields},
+    'notes', bu.notes,
+    'sha256', bu.sha256,
+    'contentType', bu.content_type,
+    'uploadedAt', bu.uploaded_at,
+    'cdnPath', bu.cdn_path,
+    'publishedAt', bu.published_at,
+    'updatedAt', bu.updated_at
+)`;
+
+/** Release `r`'s builds, each as `json`, in display order. */
+function buildsOf(json: string): string {
+    return `COALESCE((
+        SELECT jsonb_agg(${json} ORDER BY bu.display_order)
+        FROM release_builds bu
+        WHERE bu.release_id = r.id
+    ), '[]'::jsonb)`;
+}
+
 /** The fields shared by a release summary and a full release, from `releases r`, its project `p` and branch `b`. */
 const summaryFields = `
     'id', r.id,
@@ -219,24 +252,15 @@ const summaryFields = `
         FROM release_status_labels l
         WHERE l.release_id = r.id
     ), '[]'::jsonb),
-    'builds', COALESCE((
-        SELECT jsonb_agg(jsonb_build_object(
-            'id', bu.id,
-            'buildKey', bu.build_key,
-            'label', bu.label,
-            'fileName', bu.file_name,
-            'sizeBytes', bu.size_bytes,
-            'uploaded', bu.uploaded_at IS NOT NULL,
-            'published', bu.published_at IS NOT NULL,
-            'deleteAfter', bu.delete_after
-        ) ORDER BY bu.display_order)
-        FROM release_builds bu
-        WHERE bu.release_id = r.id
-    ), '[]'::jsonb),
     'updatedAt', r.updated_at,
     'deleteAfter', r.delete_after`;
 
+const summaryJson = `jsonb_build_object(${summaryFields},
+    'builds', ${buildsOf(`jsonb_build_object(${buildSummaryFields})`)}
+)`;
+
 const releaseJson = `jsonb_build_object(${summaryFields},
+    'builds', ${buildsOf(buildJson)},
     'productName', r.product_name,
     'requiresVersion', r.requires_version,
     'requiresVersionBasis', r.requires_version_basis,
@@ -296,7 +320,7 @@ export async function listReleases(
     projectId: string,
 ): Promise<ReleaseSummary[]> {
     const { rows } = await db.query<{ release: SummaryRow }>({
-        text: `SELECT jsonb_build_object(${summaryFields}) AS release
+        text: `SELECT ${summaryJson} AS release
                FROM ${releaseFrom}
                WHERE r.project_id = $1
                ORDER BY b.display_order, r.version_sort DESC`,
@@ -325,6 +349,8 @@ export interface LockedRelease {
     current: boolean;
     /** Every branch of the release's project, in display order. */
     branches: ReleaseBranch[];
+    /** Whether the project holds several builds per release. */
+    multiBuild: boolean;
 }
 
 /**
@@ -344,9 +370,11 @@ export async function lockRelease(
         project_id: string;
         current: boolean;
         branches: ReleaseBranch[];
+        multi_build: boolean;
     }>({
         text: `SELECT ${releaseJson} AS release,
                       r.project_id,
+                      p.multi_build,
                       $2::timestamptz IS NULL OR r.updated_at = $2::timestamptz AS current,
                       (SELECT jsonb_agg(jsonb_build_object(
                                   'key', pb.branch_key, 'prefix', pb.prefix, 'description', pb.description
@@ -364,6 +392,7 @@ export async function lockRelease(
         projectId: row.project_id,
         current: row.current,
         branches: row.branches,
+        multiBuild: row.multi_build,
     };
 }
 
@@ -467,5 +496,242 @@ export async function setLabels(
         ],
     });
     return movedFrom;
+}
+// endregion
+
+// region Builds
+/** A new build's columns. */
+export interface NewBuild {
+    build_key: string;
+    label: string;
+    notes: string | null;
+    file_name: string;
+}
+
+/**
+ * Adds builds to a release after its last one, in the order given. Call it in a transaction,
+ * after {@link lockRelease} (or right after creating the release), so two adds can't take the
+ * same place.
+ *
+ * @return The new builds' ids, in the order given.
+ */
+export async function insertBuilds(
+    db: Client,
+    releaseId: string,
+    builds: readonly NewBuild[],
+): Promise<string[]> {
+    if (builds.length === 0) return [];
+    const { rows } = await db.query<{ id: string; display_order: number }>({
+        text: `INSERT INTO release_builds (release_id, build_key, label, notes, file_name, display_order)
+               SELECT $1, b.build_key, b.label, b.notes, b.file_name,
+                      (SELECT COALESCE(max(display_order) + 1, 0) FROM release_builds WHERE release_id = $1)
+                          + b.ord - 1
+               FROM unnest($2::text[], $3::text[], $4::text[], $5::text[])
+                        WITH ORDINALITY AS b (build_key, label, notes, file_name, ord)
+               ORDER BY b.ord
+               RETURNING id, display_order`,
+        values: [
+            releaseId,
+            builds.map((b) => b.build_key),
+            builds.map((b) => b.label),
+            builds.map((b) => b.notes),
+            builds.map((b) => b.file_name),
+        ],
+    });
+    return rows
+        .sort((a, b) => a.display_order - b.display_order)
+        .map((row) => row.id);
+}
+
+/**
+ * Loads one build of a release and checks its row version.
+ *
+ * @param updatedAt The row version the editor loaded, for an edit that checks it.
+ * @return The build and whether `updatedAt` is still its version (true when none was sent), or
+ *     `null` when the release has no build with the id.
+ */
+export async function getBuild(
+    db: Client,
+    releaseId: string,
+    buildId: string,
+    updatedAt?: string,
+): Promise<{ build: ReleaseBuild; current: boolean } | null> {
+    const { rows } = await db.query<{ build: ReleaseBuild; current: boolean }>({
+        text: `SELECT ${buildJson} AS build,
+                          $3::timestamptz IS NULL OR bu.updated_at = $3::timestamptz AS current
+                   FROM release_builds bu
+                   WHERE bu.id = $1 AND bu.release_id = $2`,
+        values: [buildId, releaseId, updatedAt ?? null],
+    });
+    return rows[0] ?? null;
+}
+
+/** The columns a build edit sets, by name. */
+export interface BuildColumns {
+    build_key: string;
+    label: string;
+    notes: string | null;
+    file_name: string;
+}
+
+/**
+ * Sets some of a build's columns. Call it after {@link lockRelease}, with at least one column.
+ *
+ * @param clearUpload Also forgets the build's verified file, for a file name change: the staged
+ *     object is under the old name.
+ */
+export async function updateBuild(
+    db: Client,
+    buildId: string,
+    columns: Partial<BuildColumns>,
+    clearUpload = false,
+): Promise<void> {
+    const names = Object.keys(columns) as (keyof BuildColumns)[];
+    const sets = names.map((name, i) => `${name} = $${i + 2}`);
+    if (clearUpload) {
+        sets.push(
+            'size_bytes = NULL, sha256 = NULL, content_type = NULL, uploaded_at = NULL',
+        );
+    }
+    await db.query({
+        text: `UPDATE release_builds SET ${sets.join(', ')} WHERE id = $1`,
+        values: [buildId, ...names.map((name) => columns[name])],
+    });
+}
+
+/**
+ * Puts a release's builds in the order given, which must be all of them. Only builds whose place
+ * changes are written, so the others' row versions stay. Call it after {@link lockRelease}.
+ *
+ * @return Whether any build moved.
+ */
+export async function orderBuilds(
+    db: Client,
+    releaseId: string,
+    buildIds: readonly string[],
+): Promise<boolean> {
+    // Builds swap places, which are unique; checked at commit
+    await db.query(
+        `SET CONSTRAINTS release_builds_release_id_display_order_key DEFERRED`,
+    );
+    const { rowCount } = await db.query({
+        text: `UPDATE release_builds bu
+               SET display_order = o.ord - 1
+               FROM unnest($2::uuid[]) WITH ORDINALITY AS o (id, ord)
+               WHERE bu.id = o.id AND bu.release_id = $1 AND bu.display_order <> o.ord - 1`,
+        values: [releaseId, buildIds],
+    });
+    return (rowCount ?? 0) > 0;
+}
+// endregion
+
+// region Uploads
+/** A started build upload, as `admin.storage_uploads` holds it. */
+export interface BuildUpload {
+    id: string;
+    key: string;
+    expectedSize: number;
+    contentType: string;
+    sha256: string;
+    expired: boolean;
+}
+
+/**
+ * Starts a build upload: records it in `admin.storage_uploads`, so an abandoned one's object can
+ * be found and removed, and forgets the build's verified file, since the `PUT` replaces the
+ * object at its staging key. Any earlier upload of that key is dropped: only the latest can be
+ * finished. Call it after {@link lockRelease}.
+ *
+ * @param window How long it can be finished, as a Postgres interval.
+ * @return The upload's id.
+ */
+export async function startUpload(
+    db: Client,
+    upload: {
+        buildId: string;
+        key: string;
+        size: number;
+        contentType: string;
+        sha256: string;
+        userId: string;
+    },
+    window: string,
+): Promise<string> {
+    await db.query({
+        text: `UPDATE release_builds
+               SET size_bytes = NULL, sha256 = NULL, content_type = NULL, uploaded_at = NULL
+               WHERE id = $1 AND uploaded_at IS NOT NULL`,
+        values: [upload.buildId],
+    });
+    await db.query({
+        text: `DELETE FROM admin.storage_uploads WHERE bucket = $1 AND key = $2`,
+        values: [STORAGE_BUCKET, upload.key],
+    });
+    const { rows } = await db.query<{ id: string }>({
+        text: `INSERT INTO admin.storage_uploads
+                   (bucket, key, expected_size, content_type, overwrite, user_id, expires_at, sha256)
+               VALUES ($1, $2, $3, $4, false, $5, now() + $6::interval, $7)
+               RETURNING id`,
+        values: [
+            STORAGE_BUCKET,
+            upload.key,
+            upload.size,
+            upload.contentType,
+            upload.userId,
+            window,
+            upload.sha256,
+        ],
+    });
+    return rows[0]!.id;
+}
+
+/**
+ * Loads a build upload the user started. Another user's reads as missing, as does one of the
+ * storage panel's (no hash).
+ *
+ * @return The upload, expired or not, or `null`.
+ */
+export async function getUpload(
+    db: Client,
+    uploadId: string,
+    userId: string,
+): Promise<BuildUpload | null> {
+    const { rows } = await db.query<BuildUpload>({
+        text: `SELECT id, key, expected_size::float8 AS "expectedSize", content_type AS "contentType",
+                      sha256, expires_at <= now() AS expired
+               FROM admin.storage_uploads
+               WHERE id = $1 AND user_id = $2 AND bucket = $3 AND sha256 IS NOT NULL`,
+        values: [uploadId, userId, STORAGE_BUCKET],
+    });
+    return rows[0] ?? null;
+}
+
+/** Removes a finished, refused or expired upload's row. @return Whether it was still there. */
+export async function deleteUpload(
+    db: Client,
+    uploadId: string,
+): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `DELETE FROM admin.storage_uploads WHERE id = $1`,
+        values: [uploadId],
+    });
+    return (rowCount ?? 0) > 0;
+}
+
+/**
+ * Records a build's verified file: its size, hash and content type, together with `uploaded_at`.
+ * Call it after {@link lockRelease}.
+ */
+export async function recordUpload(
+    db: Client,
+    buildId: string,
+    file: { size: number; sha256: string; contentType: string },
+): Promise<void> {
+    await db.query({
+        text: `UPDATE release_builds
+               SET size_bytes = $2, sha256 = $3, content_type = $4, uploaded_at = now()
+               WHERE id = $1`,
+        values: [buildId, file.size, file.sha256, file.contentType],
+    });
 }
 // endregion

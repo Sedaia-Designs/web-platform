@@ -1,8 +1,12 @@
 // region Imports
 import { z } from 'zod';
 import {
+    RELEASE_BUILD_CONTENT_TYPES,
+    RELEASE_BUILD_NOTES_MAX_LENGTH,
+    RELEASE_BUILDS_MAX,
     RELEASE_CHANGELOG_MAX_BYTES,
     RELEASE_NOTES_MAX_BYTES,
+    STORAGE_UPLOAD_MAX_BYTES,
 } from '~/v2/admin/constants.ts';
 import { STATUS_LABELS } from './labels';
 import { VERSION_MAX_LENGTH } from './versions';
@@ -82,6 +86,37 @@ const requires = z
         basis: z.enum(['stated', 'current at release']),
     })
     .nullable();
+
+/** A build's key, as `release_builds.build_key` allows it. */
+const buildKey = z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(
+        /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
+        'Use letters, digits, ".", "_" and "-", starting with a letter or digit',
+    );
+
+/**
+ * A build's file name, as `release_builds.file_name` allows it: it becomes the last part of the
+ * download URL, so no folders, spaces or `..`.
+ */
+const fileName = z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .regex(
+        /^[A-Za-z0-9][A-Za-z0-9._+-]*$/,
+        'Use letters, digits, ".", "_", "+" and "-", starting with a letter or digit',
+    )
+    .refine((value) => !value.includes('..'), {
+        message: 'Must not contain ".."',
+    });
+
+const buildLabel = z.string().trim().min(1).max(100);
+const buildNotes = optionalText(RELEASE_BUILD_NOTES_MAX_LENGTH);
 // endregion
 
 // region Projects
@@ -141,8 +176,101 @@ export const projectEdit = projectCreate.extend({ updatedAt });
 export type ProjectInput = z.infer<typeof projectCreate>;
 // endregion
 
+// region Builds
+/**
+ * A new build, without its file. The key may be left out for a single-build project, which
+ * uses `SINGLE_BUILD_KEY`; a multi-build project's route refuses a build without one.
+ */
+export const buildCreate = z.object({
+    buildKey: buildKey.optional(),
+    label: buildLabel,
+    notes: buildNotes.default(null),
+    fileName,
+});
+
+export type BuildCreateInput = z.infer<typeof buildCreate>;
+
+/** Builds sent together: their keys and file names must differ. */
+const newBuilds = z
+    .array(buildCreate)
+    .max(RELEASE_BUILDS_MAX)
+    .superRefine((builds, ctx) => {
+        for (const field of ['buildKey', 'fileName'] as const) {
+            const seen = new Set<string>();
+            builds.forEach((b, index) => {
+                const value = b[field];
+                if (value === undefined) return;
+                if (seen.has(value)) {
+                    ctx.addIssue({
+                        code: 'custom',
+                        message: `Each build needs its own ${field === 'buildKey' ? 'key' : 'file name'}`,
+                        path: [index, field],
+                    });
+                }
+                seen.add(value);
+            });
+        }
+    });
+
+/**
+ * `PATCH /{id}/builds/{buildId}`: the build's row version and the fields to change; fields left
+ * out keep their value. The key and file name change only before the build is published.
+ */
+export const buildEdit = z.object({
+    updatedAt,
+    buildKey: buildKey.optional(),
+    label: buildLabel.optional(),
+    notes: buildNotes.optional(),
+    fileName: fileName.optional(),
+});
+
+export type BuildEditInput = z.infer<typeof buildEdit>;
+
+/** `PUT /{id}/builds/order`: every build of the release, in the order wanted. */
+export const buildOrder = z.object({
+    buildIds: z
+        .array(z.uuid())
+        .min(1)
+        .max(RELEASE_BUILDS_MAX)
+        .refine((ids) => new Set(ids).size === ids.length, {
+            message: 'Each build can appear once',
+        }),
+});
+
+/**
+ * `POST /{id}/builds/{buildId}/upload`: the file the browser is about to `PUT`, hashed in the
+ * browser first.
+ */
+export const uploadStart = z.object({
+    size: z.number().int().positive().max(STORAGE_UPLOAD_MAX_BYTES),
+    contentType: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .pipe(
+            z.enum(RELEASE_BUILD_CONTENT_TYPES, {
+                message:
+                    'This file type is not allowed; send other files as application/octet-stream',
+            }),
+        ),
+    sha256: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .regex(/^[0-9a-f]{64}$/, 'Must be a SHA-256 in hex'),
+});
+
+export type UploadStartInput = z.infer<typeof uploadStart>;
+
+/** `POST /{id}/builds/{buildId}/upload/finish`: the upload `…/upload` started. */
+export const uploadFinish = z.object({ uploadId: z.uuid() });
+// endregion
+
 // region Releases
-/** `POST /projects/{slug}/releases`: a new draft. The version may carry its branch's prefix. */
+/**
+ * `POST /projects/{slug}/releases`: a new draft, with any builds it starts with (no files). The
+ * version may carry its branch's prefix.
+ */
 export const releaseCreate = z.object({
     branchKey,
     version: releaseVersion,
@@ -151,6 +279,7 @@ export const releaseCreate = z.object({
     license: optionalText(200).default(null),
     changelog: markdown(RELEASE_CHANGELOG_MAX_BYTES).default(''),
     notes: markdown(RELEASE_NOTES_MAX_BYTES).default(''),
+    builds: newBuilds.default([]),
 });
 
 /**
@@ -184,5 +313,6 @@ export const labelsBody = z.object({
 
 // region Parameters
 export const releaseId = z.uuid();
+export const buildId = z.uuid();
 export const projectSlug = slug;
 // endregion

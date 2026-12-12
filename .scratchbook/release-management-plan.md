@@ -606,6 +606,53 @@ since a fresh session starts from that prompt and this file.
 5. **API: builds and uploads**: build CRUD and order, the single-build rule,
    presigned upload and finish with hash verification. Tests for missing, short
    and mismatched uploads and abandoned uploads.
+   **Done 2026-12-12**: `builds.ts` (`POST /{id}/builds`,
+   `PATCH /{id}/builds/{buildId}`, `PUT /{id}/builds/order`), `uploads.ts`
+   (`POST …/upload`, `POST …/upload/finish`, `GET …/file`), `files.ts` (staging key,
+   streamed SHA-256), and `src/lib/r2-presign.ts` (aws4fetch; the storage
+   panel's `create.ts` can reuse it). `POST /projects/{slug}/releases` takes an
+   optional `builds` array. Tests in `builds.test.ts`; the SQL ran against a
+   throwaway PostgreSQL 18 with `001`–`018` applied, as `sedaia_admin_api`.
+   Decisions made while building it:
+    - **Migration `018`** adds `admin.storage_uploads.sha256` (and a
+      `(bucket, key)` index), so finish checks the hash declared at the start.
+      You apply it to Neon with `017`.
+    - `ReleaseResponse.builds` are now full `ReleaseBuild`s (notes, hash,
+      content type, `cdnPath`, `publishedAt`, `updatedAt`); the list keeps
+      summaries. `LockedRelease` has `multiBuild`.
+    - The build key may be left out for a single-build project, which gets
+      `bundle`; a multi-build project's builds need one (400). A second build
+      in a single-build project is refused 409 before the insert, including
+      two in a create body.
+    - Adding a build is refused for a scheduled release (unschedule it first).
+      A build's key, file name and file are locked once it's published or its
+      release is scheduled. Nothing changes while the release or the build is
+      scheduled for deletion (409).
+    - `PATCH` build checks the build's own `updatedAt`. A new file name on an
+      uploaded draft build forgets its verified file and deletes the old
+      staging object after commit: upload again.
+    - `PUT …/order` sends `{ buildIds }`, which must be exactly the release's
+      builds (409 `stale_row` otherwise); only moved rows are written.
+    - Upload start answers
+      `{ upload: { id, url, method, headers, expiresAt }, release }`, not a bare `ReleaseResponse`. It forgets any verified file
+      (the `PUT` replaces the object at the same key), drops earlier upload
+      rows for the key, and allows a content type list
+      (`RELEASE_BUILD_CONTENT_TYPES`; no HTML, SVG, XML or script). The URL
+      lasts 15 minutes; the upload can be finished for a day
+      (`RELEASE_UPLOAD_FINISH_WINDOW`), then it's abandoned (404, row and
+      object removed). Only the starting user's latest upload finishes.
+    - Finish verifies without holding the release lock (`head()` for size,
+      then a `DigestStream`), then locks and re-checks; a newer upload started
+      meanwhile gets 409. Any 422 removes the object and the row.
+    - Starting needs the `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
+      `R2_ACCOUNT_ID` bindings (none are in `wrangler.jsonc` yet) and the
+      bucket's CORS rule; without them it answers 500 and changes nothing.
+      Local dev can't use the flow, since the URL is for the real bucket.
+    - Nothing yet removes the objects of abandoned uploads that are never
+      finished: the storage cleanup cron isn't built. Step 7's purge runner
+      should take expired `admin.storage_uploads` rows too.
+    - `GET …/file` answers 409 for a published build (step 6 empties staging)
+      and 404 before a file is verified.
 6. **API: publishing**: publish, schedule, unschedule, per-build publish,
    partial-copy rollback, existing-object refusal, cache purge.
 7. **API: deletion**: soft delete, restore, delete now, and the purge runner

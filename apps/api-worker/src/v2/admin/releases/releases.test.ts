@@ -185,6 +185,7 @@ function locked(
             prefix,
             description,
         })),
+        multiBuild: true,
     };
 }
 

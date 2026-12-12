@@ -75,7 +75,7 @@ export async function staleRow(
     c: Context<AppEnv>,
     audit: Audit,
     details: Record<string, unknown>,
-    what: 'project' | 'release',
+    what: 'project' | 'release' | 'build',
 ): Promise<Response> {
     await audit.record('failure', { reason: 'stale_row', ...details });
     return releaseError(
@@ -96,6 +96,43 @@ export async function conflict(
 ): Promise<Response> {
     await audit.record('failure', { reason, message, ...details });
     return releaseError(c, 409, 'conflict', message);
+}
+
+/** A request the route refuses once it has looked at the release. */
+export interface Refusal {
+    status: 400 | 409;
+    /** The audit entry's `reason`. */
+    reason: string;
+    message: string;
+}
+
+/** Answers a {@link Refusal}: 400 `invalid_request` or 409 `conflict`, recorded as a `failure`. */
+export function refuse(
+    c: Context<AppEnv>,
+    audit: Audit,
+    refusal: Refusal,
+    details: Record<string, unknown>,
+): Promise<Response> {
+    return refusal.status === 400
+        ? badRequest(c, audit, refusal.message, details)
+        : conflict(c, audit, refusal.reason, refusal.message, details);
+}
+
+/** Answers 502 `r2_error` for a failed R2 call, recorded as a `failure` with its message. */
+export async function r2Failure(
+    c: Context<AppEnv>,
+    audit: Audit,
+    error: unknown,
+    details: Record<string, unknown>,
+): Promise<Response> {
+    const message = error instanceof Error ? error.message : String(error);
+    await audit.record('failure', { reason: 'r2_error', message, ...details });
+    return releaseError(
+        c,
+        502,
+        'r2_error',
+        'The file storage could not be reached. Try again.',
+    );
 }
 // endregion
 

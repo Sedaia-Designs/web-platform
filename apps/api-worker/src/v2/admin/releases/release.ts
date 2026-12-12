@@ -3,7 +3,8 @@ import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import { transaction, useAdminDatabase } from '~/v2/admin/lib';
 import { changedFields, releaseAudit } from './audit';
-import { conflictMessage, releaseError } from './errors';
+import { planNewBuilds } from './builds';
+import { buildConflictMessage, conflictMessage, releaseError } from './errors';
 import { checkLabels, diffLabels } from './labels';
 import {
     badRequest,
@@ -12,6 +13,7 @@ import {
     parse,
     purgeCatalog,
     readJson,
+    refuse,
     staleRow,
 } from './request';
 import {
@@ -25,6 +27,7 @@ import {
 import {
     createRelease,
     getProject,
+    insertBuilds,
     getRelease,
     lockRelease,
     setLabels,
@@ -42,9 +45,11 @@ import { normalizeVersion } from './versions';
  * public catalog.
  *
  * - `POST /projects/{slug}/releases`: creates a draft release on one of the project's branches,
- *   with its changelog and notes, and answers 201. The version may carry the branch's prefix
- *   (`R7.4.1`), which is dropped; another branch's prefix, or a version that isn't semver, is
- *   refused (400). 409 when the branch already has the version. Audited as `release.create`.
+ *   with its changelog, notes and any builds (without files), and answers 201. The version may
+ *   carry the branch's prefix (`R7.4.1`), which is dropped; another branch's prefix, or a version
+ *   that isn't semver, is refused (400). 409 when the branch already has the version, and for
+ *   more than one build in a single-build project, whose build's key may be left out. Audited as
+ *   `release.create`, with the builds' keys.
  * - `GET /{id}`: one release
  * - `PATCH /{id}`: saves the fields sent (see `releaseEdit`); those left out keep their value. 409
  *   `stale_row` when it changed since the `updatedAt` sent. 409 `conflict` when it's scheduled
@@ -86,8 +91,10 @@ release.post('/projects/:slug/releases', async (c) => {
     const project = await getProject(db, slug.data);
     if (!project) return notFound(c);
 
-    const { branchKey, requires, ...fields } = body.data;
+    const { branchKey, requires, builds, ...fields } = body.data;
     const details = { project: slug.data, branch: branchKey };
+    const plan = planNewBuilds(builds, project.multiBuild, 0, true);
+    if (!plan.ok) return refuse(c, audit, plan, details);
     const branch = project.branches.find((b) => b.key === branchKey);
     if (!branch) {
         return badRequest(
@@ -115,11 +122,17 @@ release.post('/projects/:slug/releases', async (c) => {
                 changelog_md: fields.changelog,
                 notes_md: fields.notes,
             });
-            await audit.success({ id, ...details, version: version.version });
+            await insertBuilds(db, id, plan.builds);
+            await audit.success({
+                id,
+                ...details,
+                version: version.version,
+                builds: plan.builds.map((b) => b.build_key),
+            });
             return (await getRelease(db, id))!;
         });
     } catch (error) {
-        const message = conflictMessage(error);
+        const message = buildConflictMessage(error);
         if (!message) throw error;
         return conflict(c, audit, 'conflict', message, {
             ...details,

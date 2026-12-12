@@ -237,3 +237,61 @@ export const RELEASE_CHANGELOG_MAX_BYTES = 32 * 1024;
 
 /** Longest release notes, in UTF-8 bytes once their ends are trimmed. */
 export const RELEASE_NOTES_MAX_BYTES = 16 * 1024;
+
+/** Longest build notes, in characters once their ends are trimmed. */
+export const RELEASE_BUILD_NOTES_MAX_LENGTH = 2000;
+
+/** Most builds one release can hold. */
+export const RELEASE_BUILDS_MAX = 50;
+
+/**
+ * The build key of a single-build project's one build. The panel hides the key for those
+ * projects, and the API uses this one when none is sent.
+ */
+export const SINGLE_BUILD_KEY = 'bundle';
+
+/**
+ * The R2 folder an unpublished build's file waits in, as `<build id>/<file name>`, until it is
+ * published.
+ */
+export const RELEASE_STAGING_PREFIX = 'staging/releases/';
+
+/**
+ * How long a build upload's presigned PUT URL can be used to start the upload, in seconds. A
+ * PUT that has started keeps going after it expires.
+ */
+export const RELEASE_UPLOAD_URL_SECONDS = 15 * 60;
+
+/**
+ * How long a started build upload can be finished, as a Postgres interval: its
+ * `admin.storage_uploads` row's `expires_at`. Long enough for a large file on a slow line; after
+ * it, the upload is abandoned and has to start again.
+ */
+export const RELEASE_UPLOAD_FINISH_WINDOW = '1 day';
+
+/**
+ * The content types a build file can be uploaded as. Everything on the asset bucket is served
+ * from our own domain, so nothing a browser would render as a page or run as script (HTML, SVG,
+ * XML, JavaScript) is allowed. A file of another type goes up as `application/octet-stream`.
+ */
+export const RELEASE_BUILD_CONTENT_TYPES = [
+    'application/octet-stream',
+    'application/zip',
+    'application/x-zip-compressed',
+    'application/gzip',
+    'application/x-gzip',
+    'application/x-tar',
+    'application/x-xz',
+    'application/zstd',
+    'application/x-7z-compressed',
+    'application/x-blender',
+    'application/java-archive',
+    'application/pdf',
+    'application/x-msdownload',
+    'application/vnd.microsoft.portable-executable',
+    'application/x-msi',
+    'application/x-apple-diskimage',
+    'application/vnd.debian.binary-package',
+    'application/x-rpm',
+    'application/vnd.appimage',
+] as const;

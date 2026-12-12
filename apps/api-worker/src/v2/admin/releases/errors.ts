@@ -9,9 +9,14 @@ export function releaseError(
     status: ContentfulStatusCode,
     code: ReleaseErrorCode,
     message: string,
+    extra: Pick<ReleaseErrorResponse, 'expected' | 'actual'> = {},
 ): Response {
-    return c.json<ReleaseErrorResponse>({ code, message }, status);
+    return c.json<ReleaseErrorResponse>({ code, message, ...extra }, status);
 }
+
+/** The 409 message when a single-build project's release would get a second build. */
+export const SINGLE_BUILD_MESSAGE =
+    'This project is single-build, so each release holds one build.';
 
 /** What each unique, foreign key or check constraint the release routes can trip means for the panel. */
 const CONSTRAINT_MESSAGES: Record<string, string> = {
@@ -29,6 +34,12 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
         'This branch already has a release with this version.',
     release_builds_single_build:
         'A release has more than one build, so the project must stay multi-build.',
+    release_builds_release_id_build_key_key:
+        'This release already has a build with this key.',
+    release_builds_release_id_file_name_key:
+        'This release already has a build with this file name.',
+    release_builds_release_id_display_order_key:
+        'Each build needs its own place in the order.',
     release_status_latest: 'Another release took Latest meanwhile. Try again.',
     release_status_recommended:
         'Another release took Recommended meanwhile. Try again.',
@@ -48,4 +59,17 @@ export function conflictMessage(error: unknown): string | null {
     if (code !== '23505' && code !== '23503' && code !== '23514') return null;
     if (typeof constraint !== 'string') return null;
     return CONSTRAINT_MESSAGES[constraint] ?? null;
+}
+
+/**
+ * {@link conflictMessage} for a write that adds builds, where the single-build trigger means a
+ * second build, not a project setting.
+ */
+export function buildConflictMessage(error: unknown): string | null {
+    const message = conflictMessage(error);
+    if (message === null) return null;
+    const { constraint } = error as { constraint: string };
+    return constraint === 'release_builds_single_build'
+        ? SINGLE_BUILD_MESSAGE
+        : message;
 }

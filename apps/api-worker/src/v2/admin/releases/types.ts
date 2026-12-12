@@ -73,6 +73,21 @@ export interface ReleaseBuildSummary {
     deleteAfter: string | null;
 }
 
+/** One build of a release with everything the editor shows. */
+export interface ReleaseBuild extends ReleaseBuildSummary {
+    notes: string | null;
+    /** Lowercase hex; null until an upload is verified. */
+    sha256: string | null;
+    /** Null until an upload is verified. */
+    contentType: string | null;
+    uploadedAt: string | null;
+    /** The CDN path without `downloads/`; null until published. */
+    cdnPath: string | null;
+    publishedAt: string | null;
+    /** The row version a build edit sends back. */
+    updatedAt: string;
+}
+
 /** A release in a project's list: `GET /projects/{slug}/releases`, highest version first per branch. */
 export interface ReleaseSummary {
     id: string;
@@ -99,6 +114,8 @@ export interface ReleaseSummary {
 
 /** One release with everything the editor shows: `GET /{id}`, and the answer to every release write. */
 export interface ReleaseResponse extends ReleaseSummary {
+    /** In display order, deleted ones included. */
+    builds: ReleaseBuild[];
     /** Null: the project's name. */
     productName: string | null;
     requiresVersion: string | null;
@@ -110,6 +127,24 @@ export interface ReleaseResponse extends ReleaseSummary {
     gitTag: string;
     createdAt: string;
 }
+
+/**
+ * `POST /{id}/builds/{buildId}/upload`: where the browser `PUT`s the file, and the release, whose
+ * build now shows no verified file until the upload is finished.
+ */
+export interface ReleaseUploadResponse {
+    upload: {
+        /** Sent back to `…/upload/finish`. */
+        id: string;
+        url: string;
+        method: 'PUT';
+        /** Headers the `PUT` must carry. */
+        headers: { 'Content-Type': string };
+        /** When the URL stops working; a `PUT` already started keeps going. */
+        expiresAt: string;
+    };
+    release: ReleaseResponse;
+}
 // endregion
 
 /** Error kinds the release routes answer with, beside the shared ones. */
@@ -118,6 +153,10 @@ export type ReleaseErrorCode =
     | 'not_found'
     | 'stale_row'
     | 'conflict'
+    | 'object_missing'
+    | 'size_mismatch'
+    | 'hash_mismatch'
+    | 'r2_error'
     | 'internal_error';
 
 /** The body of a refused release request. */
@@ -125,4 +164,7 @@ export interface ReleaseErrorResponse {
     code: ReleaseErrorCode;
     /** Human-readable explanation. Do not parse it; it can change. */
     message: string;
+    /** For `size_mismatch` and `hash_mismatch`: what the upload declared and what R2 holds. */
+    expected?: string | number;
+    actual?: string | number;
 }
