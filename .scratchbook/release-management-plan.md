@@ -601,8 +601,8 @@ since a fresh session starts from that prompt and this file.
       or scheduled release purge `catalog-releases-<slug>` (`catalogReleasesTag`
       in `src/lib/cache-purge.ts`).
     - `POST /projects/{slug}/releases` takes no builds yet; step 5 adds them.
-    - The admin CORS `allowMethods` lacks `PATCH` (it affects the render routes
-      too); not changed here.
+    - The admin CORS `allowMethods` now includes `PATCH`, which the render
+      routes needed too.
 5. **API: builds and uploads**: build CRUD and order, the single-build rule,
    presigned upload and finish with hash verification. Tests for missing, short
    and mismatched uploads and abandoned uploads.

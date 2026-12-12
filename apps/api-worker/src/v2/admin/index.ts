@@ -26,7 +26,7 @@ export const adminCors = allowOrigins({
     ...adminOrigins,
     credentials: true,
     allowHeaders: ['Content-Type'],
-    allowMethods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 });
 
 /** Rejects cross-site form posts to any admin route; see `requireOrigins`. */
