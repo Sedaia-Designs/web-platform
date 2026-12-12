@@ -15,5 +15,8 @@
         },
         "./package.json": "./package.json"
     },
-    "dependencies": {}
+    "dependencies": {
+        "micromark": "^4.0.3",
+        "micromark-extension-gfm": "^3.0.0"
+    }
 }
