@@ -30,6 +30,15 @@ export interface AppEnv {
          */
         CF_ZONE_ID?: string;
         CF_CACHE_PURGE_TOKEN?: string;
+        /**
+         * An R2 API token limited to the asset bucket, object read and write
+         * (`wrangler secret put`), and the Cloudflare account's ID, for signing presigned upload
+         * URLs (`lib/r2-presign.ts`). The bucket also needs a CORS rule allowing `PUT` from the
+         * admin panel's origins. Unset, uploads answer 500.
+         */
+        R2_ACCESS_KEY_ID?: string;
+        R2_SECRET_ACCESS_KEY?: string;
+        R2_ACCOUNT_ID?: string;
     };
     Variables: {
         /** This request's database connection, opened on first use by `useDatabase`. */
