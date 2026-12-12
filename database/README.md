@@ -5,14 +5,14 @@ Hyperdrive. Changing rows does not require a site or API deployment.
 
 ## Layout
 
-| Path                | Purpose                                                                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin panel and `/v2` renders, `017_release_management.sql` the `/v2` release tables |
-| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                                                                               |
-| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                                                                              |
-| `pg-client.mjs`     | Minimal `pg` wrapper used by the runner                                                                                                             |
-| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                                                                         |
-| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                                                                     |
+| Path                | Purpose                                                                                                                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin panel and `/v2` renders, `017_release_management.sql` the `/v2` release tables, `018_release_upload_hash.sql` the declared hash on build uploads |
+| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                                                                                                                                                 |
+| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                                                                                                                                                |
+| `pg-client.mjs`     | Minimal `pg` wrapper used by the runner                                                                                                                                                                               |
+| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                                                                                                                                           |
+| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                                                                                                                                       |
 
 `001`–`015` are the files production's ledger records, byte for byte, so their
 checksums match it. Number `003` is retired: `003_split_plugin_artifacts.sql`
