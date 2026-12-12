@@ -571,6 +571,38 @@ since a fresh session starts from that prompt and this file.
 4. **API: projects and releases** without files: CRUD, changelog, notes, labels
    with exclusivity, `updatedAt` checks, audit. Tests for version format and
    prefix, duplicate versions, label moves and the deprecated/latest rule.
+   **Done 2026-12-12** in `apps/api-worker/src/v2/admin/releases/`, mounted at
+   `/v2/admin/releases`: `GET`/`POST /projects`, `PATCH /projects/{slug}`,
+   `GET`/`POST /projects/{slug}/releases`, `GET`/`PATCH /{id}`, `PUT /{id}/labels`.
+   Files: `projects.ts` and `release.ts` (routes), `sql.ts`, `schemas.ts` (Zod),
+   `types.ts` (admin responses), `versions.ts`, `labels.ts`, `audit.ts`,
+   `errors.ts`, `request.ts`. Errors are `{ code, message }`, except the
+   `Confirmation required` 403, which keeps the `{ error }` shape the panel's
+   step-up flow reads. The SQL was run against a throwaway PostgreSQL 18 with
+   `017` applied (duplicates, branch removal, deferred reorder, stale checks,
+   label moves). Decisions made while building it:
+    - A version may be sent with its branch's prefix (`R7.4.1`), which is
+      dropped; another branch's letter is refused (400), not dropped.
+    - `PATCH /{id}` is partial (fields left out keep their value) and skips the
+      write, so `updated_at` doesn't move, when nothing changed. `hidden` is part
+      of it and is refused before a release is published; audited as
+      `release.update` (no separate `release.hide`).
+    - `PATCH /projects/{slug}` sends every setting and all branches (display
+      order = array order; left-out branches are removed, refused with 409 while
+      they have releases). Once any release is published or scheduled, the
+      slug, `cdn_prefix`, `version_folders` and existing branches' prefixes are
+      locked (409); before that, changing `cdn_prefix`, `version_folders` or a
+      prefix uses up a danger confirmation inside the transaction.
+    - `PUT /{id}/labels` sends the whole set. No `updatedAt` check: labels don't
+      touch `releases.updated_at`, so a move doesn't make the other release's
+      editor stale. A per-project advisory lock serializes label changes.
+      Clearing every label is allowed in any state.
+    - Constraint errors map to 409 by name (`errors.ts`); writes to a published
+      or scheduled release purge `catalog-releases-<slug>` (`catalogReleasesTag`
+      in `src/lib/cache-purge.ts`).
+    - `POST /projects/{slug}/releases` takes no builds yet; step 5 adds them.
+    - The admin CORS `allowMethods` lacks `PATCH` (it affects the render routes
+      too); not changed here.
 5. **API: builds and uploads**: build CRUD and order, the single-build rule,
    presigned upload and finish with hash verification. Tests for missing, short
    and mismatched uploads and abandoned uploads.

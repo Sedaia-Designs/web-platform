@@ -8,6 +8,7 @@ import { session } from '~/v2/admin/session';
 import { auth } from '~/v2/admin/auth';
 import { storage } from '~/v2/admin/storage';
 import { renders } from '~/v2/admin/renders';
+import { releases } from '~/v2/admin/releases';
 // endregion
 
 // region Origins, CORS and CSRF
@@ -44,6 +45,7 @@ export const adminCsrf = requireOrigins(adminOrigins);
  * - `/auth`: password confirmation and the sudo step-up
  * - `/storage`: R2 file management and per-folder access grants
  * - `/renders`: the render catalog
+ * - `/releases`: downloadable projects, their releases and labels
  */
 export const admin = createRouter();
 
@@ -57,6 +59,7 @@ admin.route('/logout', logout);
 admin.route('/auth', auth);
 admin.route('/storage', storage);
 admin.route('/renders', renders);
+admin.route('/releases', releases);
 // endregion
 
 // region Planned Routes

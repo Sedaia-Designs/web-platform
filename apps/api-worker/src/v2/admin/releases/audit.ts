@@ -1,0 +1,82 @@
+// region Imports
+import { changelogSections } from '@sedaia/lib';
+import type { Context } from 'hono';
+import type { AppEnv } from '~/env.ts';
+import { Audit, requestMeta, useAdminDatabase } from '~/v2/admin/lib';
+// endregion
+
+/**
+ * The `admin.audit_log` actions the release routes record. Every write records its outcome:
+ * `success` inside the transaction that makes the change, `failure` otherwise.
+ */
+export type ReleaseAction =
+    | 'release_project.create'
+    | 'release_project.update'
+    | 'release.create'
+    | 'release.update'
+    | 'release_label.set'
+    | 'catalog.cache.purge';
+
+/** Each request's release audit, so the router's error handler can record a throw. */
+export const requestAudits = new WeakMap<Context<AppEnv>, Audit>();
+
+/**
+ * Sets up a release audit under the signed-in session's user. Call it after `requireSession()`,
+ * which every release route has.
+ */
+export async function releaseAudit(
+    c: Context<AppEnv>,
+    action: ReleaseAction,
+): Promise<Audit> {
+    const { session } = c.get('adminSession')!;
+    const audit = new Audit({
+        db: await useAdminDatabase(c),
+        userId: session.user_id,
+        username: session.username,
+        action,
+        ...requestMeta(c),
+    });
+    requestAudits.set(c, audit);
+    return audit;
+}
+
+/**
+ * How a changelog or notes edit is recorded, rather than both whole texts: their lengths, and
+ * the section headings added and removed.
+ */
+export function textChange(before: string, after: string) {
+    const headings = (text: string) =>
+        changelogSections(text).sections.map((section) => section.title);
+    const old = headings(before);
+    const next = headings(after);
+    return {
+        oldLength: before.length,
+        newLength: after.length,
+        headingsAdded: next.filter((title) => !old.includes(title)),
+        headingsRemoved: old.filter((title) => !next.includes(title)),
+    };
+}
+
+/**
+ * The fields that differ between two versions of a row, each as `{ old, new }`. Fields in
+ * `texts` are recorded with {@link textChange} instead.
+ */
+export function changedFields<T extends object>(
+    before: T,
+    after: T,
+    texts: readonly (keyof T)[] = [],
+): Record<string, unknown> {
+    const changed: Record<string, unknown> = {};
+    for (const key of Object.keys(after) as (keyof T)[]) {
+        const old = before[key];
+        const next = after[key];
+        if (JSON.stringify(old) === JSON.stringify(next)) continue;
+        changed[key as string] =
+            texts.includes(key) &&
+            typeof old === 'string' &&
+            typeof next === 'string'
+                ? textChange(old, next)
+                : { old, new: next };
+    }
+    return changed;
+}

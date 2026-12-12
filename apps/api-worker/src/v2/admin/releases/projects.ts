@@ -1,0 +1,226 @@
+// region Imports
+import { createRouter } from '~/lib/router.ts';
+import {
+    consumeDanger,
+    InvalidAttempt,
+    requireRole,
+    transaction,
+    useAdminDatabase,
+} from '~/v2/admin/lib';
+import { changedFields, releaseAudit } from './audit';
+import { conflictMessage } from './errors';
+import {
+    badRequest,
+    conflict,
+    notFound,
+    parse,
+    readJson,
+    staleRow,
+} from './request';
+import {
+    projectCreate,
+    projectEdit,
+    projectSlug,
+    type ProjectInput,
+} from './schemas';
+import {
+    createProject,
+    getProject,
+    listProjects,
+    listReleases,
+    lockProject,
+    updateProject,
+} from './sql';
+import type {
+    ReleaseBranch,
+    ReleaseProject,
+    ReleaseProjectResponse,
+    ReleaseSummary,
+} from './types';
+// endregion
+
+/**
+ * The project routes under `/v2/admin/releases/projects`:
+ *
+ * - `GET /`: every project with its branches, each with its Latest release and its draft and
+ *   scheduled counts, as {@link ReleaseProjectResponse}s
+ * - `POST /`: creates a project with its branches and answers 201 with it. Sudoers only. 409
+ *   when another project has the slug or CDN folder. Audited as `release_project.create`.
+ * - `PATCH /{slug}`: saves every setting and the branches (in display order; branches left out
+ *   are removed) and answers the project. Sudoers only. 409 `stale_row` when it changed since the
+ *   `updatedAt` sent; 409 `conflict` when a release has been published and the slug, CDN folder,
+ *   version folders or a branch's key or prefix would change, since they form download URLs, or
+ *   when a removed branch has releases. A change to the CDN folder, version folders or a branch
+ *   prefix needs a password confirmation (403 `Confirmation required`, as
+ *   `requireDangerConfirmed`). Audited as `release_project.update`, with the changed fields.
+ * - `GET /{slug}/releases`: the project's releases as {@link ReleaseSummary}s
+ */
+export const projects = createRouter();
+
+// region Reads
+projects.get('/', async (c) => {
+    const db = await useAdminDatabase(c);
+    return c.json<ReleaseProjectResponse[]>(await listProjects(db));
+});
+
+projects.get('/:slug/releases', async (c) => {
+    const slug = parse(projectSlug, c.req.param('slug'));
+    if (!slug.ok) return notFound(c);
+
+    const db = await useAdminDatabase(c);
+    const project = await getProject(db, slug.data);
+    if (!project) return notFound(c);
+
+    return c.json<ReleaseSummary[]>(await listReleases(db, project.id));
+});
+// endregion
+
+// region Create
+projects.post('/', requireRole('sudoer'), async (c) => {
+    const audit = await releaseAudit(c, 'release_project.create');
+    const body = parse(projectCreate, await readJson(c));
+    if (!body.ok) return badRequest(c, audit, body.message);
+
+    const db = await useAdminDatabase(c);
+    let project: ReleaseProjectResponse;
+    try {
+        project = await transaction(db, async () => {
+            const id = await createProject(db, body.data);
+            await audit.success({ id, slug: body.data.slug });
+            return (await getProject(db, body.data.slug))!;
+        });
+    } catch (error) {
+        const message = conflictMessage(error);
+        if (!message) throw error;
+        return conflict(c, audit, 'conflict', message, {
+            slug: body.data.slug,
+        });
+    }
+    return c.json<ReleaseProjectResponse>(project, 201);
+});
+// endregion
+
+// region Edit
+/** The settings a project edit compares, without its branches' counts. */
+function settings(project: ReleaseProject & { branches: ReleaseBranch[] }) {
+    return {
+        slug: project.slug,
+        name: project.name,
+        cdnPrefix: project.cdnPrefix,
+        multiBuild: project.multiBuild,
+        versionFolders: project.versionFolders,
+        targetSoftware: project.targetSoftware,
+        repositoryUrl: project.repositoryUrl,
+        gitTagFormat: project.gitTagFormat,
+        fileNameTemplate: project.fileNameTemplate,
+        changelogPresets: project.changelogPresets,
+        branches: project.branches.map(({ key, prefix, description }) => ({
+            key,
+            prefix,
+            description,
+        })),
+    } satisfies ProjectInput;
+}
+
+/**
+ * What an edit changes that forms download URLs: the CDN folder, version folders, and the key or
+ * prefix of each branch. A branch that's added or removed changes no existing URL.
+ */
+function pathChanges(before: ProjectInput, after: ProjectInput) {
+    const changes: string[] = [];
+    if (before.cdnPrefix !== after.cdnPrefix) changes.push('cdnPrefix');
+    if (before.versionFolders !== after.versionFolders) {
+        changes.push('versionFolders');
+    }
+    for (const branch of after.branches) {
+        const old = before.branches.find((b) => b.key === branch.key);
+        if (old && old.prefix !== branch.prefix) {
+            changes.push(`branches.${branch.key}.prefix`);
+        }
+    }
+    return changes;
+}
+
+type EditOutcome =
+    | { status: 'missing' }
+    | { status: 'stale' }
+    | { status: 'locked'; fields: string[] }
+    | { status: 'unconfirmed'; fields: string[] }
+    | { status: 'saved'; project: ReleaseProjectResponse };
+
+projects.patch('/:slug', requireRole('sudoer'), async (c) => {
+    const slug = parse(projectSlug, c.req.param('slug'));
+    if (!slug.ok) return notFound(c);
+
+    const audit = await releaseAudit(c, 'release_project.update');
+    const body = parse(projectEdit, await readJson(c));
+    if (!body.ok) {
+        return badRequest(c, audit, body.message, { slug: slug.data });
+    }
+
+    const { updatedAt, ...input } = body.data;
+    const { hash } = c.get('adminSession')!;
+    const db = await useAdminDatabase(c);
+    let outcome: EditOutcome;
+    try {
+        outcome = await transaction(db, async (): Promise<EditOutcome> => {
+            const locked = await lockProject(db, slug.data, updatedAt);
+            if (!locked) return { status: 'missing' };
+            if (!locked.current) return { status: 'stale' };
+
+            const before = settings(locked.project);
+            const paths = pathChanges(before, input);
+            if (locked.project.published) {
+                const fields =
+                    before.slug === input.slug ? paths : ['slug', ...paths];
+                if (fields.length > 0) return { status: 'locked', fields };
+            }
+            if (paths.length > 0 && !(await consumeDanger(db, hash))) {
+                return { status: 'unconfirmed', fields: paths };
+            }
+
+            await updateProject(db, locked.project.id, input);
+            await audit.success({
+                id: locked.project.id,
+                slug: input.slug,
+                changed: changedFields(before, input),
+            });
+            return {
+                status: 'saved',
+                project: (await getProject(db, input.slug))!,
+            };
+        });
+    } catch (error) {
+        const message = conflictMessage(error);
+        if (!message) throw error;
+        return conflict(c, audit, 'conflict', message, { slug: slug.data });
+    }
+
+    switch (outcome.status) {
+        case 'missing':
+            return notFound(c);
+        case 'stale':
+            return staleRow(c, audit, { slug: slug.data }, 'project');
+        case 'locked':
+            return conflict(
+                c,
+                audit,
+                'locked',
+                "A release of this project has been published, so its slug, CDN folder, version folders and branch prefixes can't change.",
+                { slug: slug.data, fields: outcome.fields },
+            );
+        case 'unconfirmed':
+            return audit.fail(
+                'denied',
+                new InvalidAttempt(c, 'Confirmation required', 403),
+                {
+                    reason: 'confirmation_required',
+                    slug: slug.data,
+                    fields: outcome.fields,
+                },
+            );
+        case 'saved':
+            return c.json<ReleaseProjectResponse>(outcome.project);
+    }
+});
+// endregion

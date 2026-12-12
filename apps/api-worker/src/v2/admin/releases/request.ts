@@ -1,0 +1,123 @@
+// region Imports
+import type { Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import type { z } from 'zod';
+import type { AppEnv } from '~/env.ts';
+import { catalogReleasesTag, purgeCache } from '~/lib/cache-purge.ts';
+import { RELEASE_BODY_MAX_BYTES } from '~/v2/admin/constants.ts';
+import type { Audit } from '~/v2/admin/lib';
+import { releaseAudit } from './audit';
+import { releaseError } from './errors';
+// endregion
+
+/** What every release route uses to read its request and answer the common refusals. */
+
+// region Reading
+/** Answers 413 for a release request body over `RELEASE_BODY_MAX_BYTES`. */
+export const releaseBodyLimit = bodyLimit({
+    maxSize: RELEASE_BODY_MAX_BYTES,
+    onError: (c) =>
+        c.json({ code: 'invalid_request', message: 'Request too large' }, 413),
+});
+
+/** Reads the JSON body; one that isn't valid JSON reads as `null`, which every schema refuses. */
+export function readJson(c: Context<AppEnv>): Promise<unknown> {
+    return c.req.json().catch(() => null);
+}
+
+/** The outcome of {@link parse}. */
+export type Parsed<T> = { ok: true; data: T } | { ok: false; message: string };
+
+/**
+ * Validates a body or parameter against a schema.
+ *
+ * @return The parsed data, or the first issue as `path: message`, in the shape `createRouter()`
+ *     uses for its own validation errors.
+ */
+export function parse<S extends z.ZodType>(
+    schema: S,
+    input: unknown,
+): Parsed<z.infer<S>> {
+    const result = schema.safeParse(input);
+    if (result.success) return { ok: true, data: result.data };
+    const issue = result.error.issues[0];
+    const where = issue?.path.length ? `${issue.path.join('.')}: ` : '';
+    return {
+        ok: false,
+        message: `${where}${issue?.message ?? 'Invalid request'}`,
+    };
+}
+// endregion
+
+// region Answers
+/** Answers 400 for a request that failed {@link parse}, recorded as a `failure`. */
+export async function badRequest(
+    c: Context<AppEnv>,
+    audit: Audit,
+    message: string,
+    details: Record<string, unknown> = {},
+): Promise<Response> {
+    await audit.record('failure', {
+        reason: 'invalid_request',
+        message,
+        ...details,
+    });
+    return releaseError(c, 400, 'invalid_request', message);
+}
+
+/** Answers 404 for a project or release that doesn't exist. */
+export function notFound(c: Context<AppEnv>): Response {
+    return releaseError(c, 404, 'not_found', 'Not found');
+}
+
+/** Answers 409 `stale_row` for an edit made from an out-of-date copy, recorded as a `failure`. */
+export async function staleRow(
+    c: Context<AppEnv>,
+    audit: Audit,
+    details: Record<string, unknown>,
+    what: 'project' | 'release',
+): Promise<Response> {
+    await audit.record('failure', { reason: 'stale_row', ...details });
+    return releaseError(
+        c,
+        409,
+        'stale_row',
+        `This ${what} was changed since you opened it. Reload it to see the changes, then edit again.`,
+    );
+}
+
+/** Answers 409 `conflict`, recorded as a `failure` with `reason`. */
+export async function conflict(
+    c: Context<AppEnv>,
+    audit: Audit,
+    reason: string,
+    message: string,
+    details: Record<string, unknown>,
+): Promise<Response> {
+    await audit.record('failure', { reason, message, ...details });
+    return releaseError(c, 409, 'conflict', message);
+}
+// endregion
+
+// region Cache
+/**
+ * Purges a project's public release catalog after a change to one of its published or
+ * scheduled releases. A failed purge doesn't undo the change; it's audited as
+ * `catalog.cache.purge`, and the catalog's own expiry catches up.
+ */
+export async function purgeCatalog(
+    c: Context<AppEnv>,
+    projectSlug: string,
+    releaseId: string,
+): Promise<void> {
+    const tags = [catalogReleasesTag(projectSlug)];
+    const result = await purgeCache(c.env, { tags });
+    if (result.status !== 'failed') return;
+    const audit = await releaseAudit(c, 'catalog.cache.purge');
+    await audit.record('failure', {
+        id: releaseId,
+        tags,
+        message: result.message,
+    });
+}
+// endregion

@@ -1,16 +1,29 @@
 import { createRouter } from '~/lib/router.ts';
-import { Audit, requireSession } from '~/v2/admin/lib';
-import { AppEnv } from '~/env.ts';
-import { Context } from 'hono';
+import { requireSession } from '~/v2/admin/lib';
 import { HTTPException } from 'hono/http-exception';
 import { ApiException } from '~/lib/errors.ts';
 import { errorHandler } from '~/lib/error-handler.ts';
+import { requestAudits } from './audit';
+import { projects } from './projects';
+import { release } from './release';
+import { releaseBodyLimit } from './request';
 
+/**
+ * Release management for downloadable projects, under `/v2/admin/releases`. See
+ * .scratchbook/release-management-plan.md.
+ *
+ * - `/projects`: projects and their branches (projects.ts)
+ * - `/projects/{slug}/releases` and `/{id}`: releases, their changelog, notes and labels
+ *   (release.ts)
+ *
+ * Every route needs a session; bodies over `RELEASE_BODY_MAX_BYTES` are answered 413, and
+ * refusals take the `{ code, message }` shape. Any other throw in a route that set up its audit
+ * is audited as `internal`, with the message, before the usual 500.
+ */
 export const releases = createRouter();
 
 releases.use('*', requireSession());
-
-const requestAudits = new WeakMap<Context<AppEnv>, Audit>();
+releases.use('*', releaseBodyLimit);
 
 releases.onError(async (error, c) => {
     const audit = requestAudits.get(c);
@@ -34,3 +47,7 @@ releases.onError(async (error, c) => {
     }
     return errorHandler(error, c);
 });
+
+// Registered before release.ts's `/:id`, which would otherwise answer 404 for "projects"
+releases.route('/projects', projects);
+releases.route('/', release);

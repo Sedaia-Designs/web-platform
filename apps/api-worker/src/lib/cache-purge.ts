@@ -1,6 +1,14 @@
 /** The `Cache-Tag` on every public render catalog response, purged when a render changes. */
 export const CATALOG_RENDERS_TAG = 'catalog-renders';
 
+/**
+ * The `Cache-Tag` on a project's public release catalog (`/v2/products/{project}`), purged when
+ * one of its published or scheduled releases changes.
+ */
+export function catalogReleasesTag(projectSlug: string): string {
+    return `catalog-releases-${projectSlug}`;
+}
+
 /** Most URLs one purge request takes on plans below Enterprise. */
 const PURGE_FILES_PER_REQUEST = 30;
 

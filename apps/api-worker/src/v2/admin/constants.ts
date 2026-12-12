@@ -224,3 +224,16 @@ export const RENDER_ABANDONED_AGE = '1 day';
 
 /** Most renders one cron run removes; the rest wait for the next run. */
 export const RENDER_PURGE_BATCH = 25;
+
+/**
+ * Largest request body the release routes read, in bytes: enough for a full changelog and notes
+ * (see `RELEASE_CHANGELOG_MAX_BYTES` and `RELEASE_NOTES_MAX_BYTES`) with JSON escaping. Build
+ * files never pass through them.
+ */
+export const RELEASE_BODY_MAX_BYTES = 64 * 1024;
+
+/** Longest release changelog, in UTF-8 bytes once its ends are trimmed. */
+export const RELEASE_CHANGELOG_MAX_BYTES = 32 * 1024;
+
+/** Longest release notes, in UTF-8 bytes once their ends are trimmed. */
+export const RELEASE_NOTES_MAX_BYTES = 16 * 1024;
