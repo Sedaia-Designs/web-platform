@@ -530,7 +530,10 @@ files removed. Until the `/v1` cutover, nothing here touches `/v1`'s tags.
 ## 11. Build order
 
 Each step is tested with Vitest (and the database migration test) before the
-next starts, and committed on its own.
+next starts, and committed on its own. When a step is finished, record it here
+and end the report with a short, optimized prompt for the next step: what to
+build and where, which decisions in this plan apply, and what not to redo,
+since a fresh session starts from that prompt and this file.
 
 1. **Migration `017`**: the five tables, view, triggers, grants, and the SACR
    and Blender Development project and branch rows. Rehearse on a throwaway
