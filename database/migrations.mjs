@@ -242,6 +242,31 @@ export const catalogChecks = [
         true,
     ],
     [
+        'release projects exist',
+        'SELECT count(*) > 0 AS ok FROM release_projects',
+        true,
+    ],
+    [
+        'release view lists every project',
+        'SELECT (SELECT count(*) FROM release_catalog) = (SELECT count(*) FROM release_projects) AS ok',
+        true,
+    ],
+    [
+        'release view branches',
+        "SELECT bool_and(jsonb_typeof(data->'branches') = 'array') AS ok FROM release_catalog",
+        true,
+    ],
+    [
+        'release fields',
+        "SELECT COALESCE(bool_and(r.value ?& ARRAY['version','displayVersion','major','publishDate','gitTag','sections','notes','labels','builds']), true) AS ok FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r",
+        true,
+    ],
+    [
+        'release build fields',
+        "SELECT COALESCE(bool_and(a.value ?& ARRAY['buildKey','fileName','path','sizeBytes','sha256']), true) AS ok FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r, jsonb_array_elements(r.value->'builds') a",
+        true,
+    ],
+    [
         'duplicate SACR paths',
         'SELECT count(*)::int AS count FROM (SELECT cdn_path FROM sacr_artifacts GROUP BY cdn_path HAVING count(*) > 1) duplicates',
         0,

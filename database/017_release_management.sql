@@ -1,0 +1,326 @@
+-- Release management for downloadable projects (Sakura Character Rig, Blender Development and
+-- later apps), edited through /v2/admin/releases. These tables sit beside the legacy sacr_* and
+-- blender_development_* tables, which /v1 keeps reading until its catalogs are re-pointed here.
+-- Legacy rows are copied in separately (database/dev/releases_seed.py), not by a migration.
+-- See .scratchbook/release-management-plan.md.
+
+-- A downloadable product with its own CDN folder under downloads/.
+CREATE TABLE release_projects (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    slug TEXT NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+    name TEXT NOT NULL CHECK (length(btrim(name)) > 0),
+    -- e.g. 'blender/sakura-character-rig/'. The API locks it once a release is published.
+    cdn_prefix TEXT NOT NULL UNIQUE CHECK (cdn_prefix ~ '^([a-z0-9]+(-[a-z0-9]+)*/)+$'),
+    -- false: exactly one build per release (release_builds_single_build below).
+    multi_build BOOLEAN NOT NULL,
+    -- true: <branch>/<prefix><major>/<version>/<file>; false: <branch>/<prefix><major>/<file>.
+    version_folders BOOLEAN NOT NULL,
+    -- Labels a release's requires_version, e.g. 'Blender'.
+    target_software TEXT,
+    repository_url TEXT CHECK (repository_url ~ '^https://\S+$'),
+    -- Tokens: {version} {prefix} {branch}.
+    git_tag_format TEXT NOT NULL DEFAULT 'v{version}' CHECK (git_tag_format LIKE '%{version}%'),
+    -- A suggestion for new builds' file names only. Tokens: {version} {prefix} {branch} {build}.
+    file_name_template TEXT,
+    -- Suggested changelog section titles.
+    changelog_presets TEXT[] NOT NULL DEFAULT '{}' CHECK (array_position(changelog_presets, NULL) IS NULL),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- A release channel. Its one-letter prefix is shown before versions (R7.4.1) and names the
+-- major's CDN folder (R7). The API locks keys and prefixes once the project has a published
+-- release, because they form download URLs.
+CREATE TABLE release_branches (
+    project_id UUID NOT NULL REFERENCES release_projects (id),
+    branch_key TEXT NOT NULL CHECK (branch_key ~ '^[a-z]+$'),
+    prefix CHAR(1) NOT NULL CHECK (prefix ~ '^[A-Z]$'),
+    description TEXT NOT NULL,
+    display_order SMALLINT NOT NULL CHECK (display_order >= 0),
+    PRIMARY KEY (project_id, branch_key),
+    UNIQUE (project_id, prefix),
+    UNIQUE (project_id, display_order) DEFERRABLE INITIALLY IMMEDIATE
+);
+
+-- One version on one branch. Versions are stored without their branch prefix, so the same
+-- number can exist on two branches (B7.0.0 and R7.0.0).
+--
+-- A release is a draft while publish_date is empty, with its builds' files in R2 staging under
+-- each build's id; a future publish_date schedules it. Releases sort by version_sort, semver
+-- precedence as a sortable string that the API computes on write, rather than a hand-kept order.
+--
+-- Deleting schedules removal, as for creation_renders: delete_after is when the API Worker's
+-- cron trigger removes the release's files and then its row, and clearing it restores the
+-- release. purge_failed_at is when that last failed, so the next run tries the others first.
+CREATE TABLE releases (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id UUID NOT NULL,
+    branch_key TEXT NOT NULL,
+    version TEXT NOT NULL
+        CHECK (version ~ '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'),
+    -- substring() rather than a cast, so a malformed version fails the check above, not the cast.
+    major INTEGER GENERATED ALWAYS AS (substring(version FROM '^[0-9]+')::INTEGER) STORED,
+    version_sort TEXT NOT NULL,
+    -- Null: the project's name. Set for releases under an older name.
+    product_name TEXT,
+    publish_date DATE,
+    -- The target software's version, e.g. Blender '5.0', and whether the release stated it or it
+    -- was the version current when the release came out.
+    requires_version TEXT,
+    requires_version_basis TEXT CHECK (requires_version_basis IN ('stated', 'current at release')),
+    license_name TEXT,
+    -- The free-form notes area beside the changelog sections.
+    notes_md TEXT NOT NULL DEFAULT '',
+    hidden BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    delete_after TIMESTAMPTZ,
+    purge_failed_at TIMESTAMPTZ,
+    FOREIGN KEY (project_id, branch_key) REFERENCES release_branches (project_id, branch_key),
+    UNIQUE (project_id, branch_key, version),
+    -- The target of release_status_labels' composite foreign key.
+    UNIQUE (id, project_id, branch_key),
+    CHECK ((requires_version IS NULL) = (requires_version_basis IS NULL))
+);
+
+CREATE INDEX releases_order_idx ON releases (project_id, branch_key, version_sort DESC);
+
+CREATE INDEX releases_delete_after_idx ON releases (delete_after) WHERE delete_after IS NOT NULL;
+
+-- One downloadable file in a release. Until it is published, its file waits in R2 at
+-- staging/releases/<id>/<file_name>; publishing copies it to cdn_path (without downloads/),
+-- which is never overwritten. size_bytes, sha256, content_type and uploaded_at are set together
+-- once an upload is verified. Builds keep an explicit order: Pack, Standard, Lite is a choice,
+-- not a sort.
+CREATE TABLE release_builds (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    release_id UUID NOT NULL REFERENCES releases (id) ON DELETE CASCADE,
+    build_key TEXT NOT NULL CHECK (build_key ~ '^[A-Za-z0-9][A-Za-z0-9._-]*$'),
+    label TEXT NOT NULL CHECK (length(btrim(label)) > 0),
+    notes TEXT,
+    file_name TEXT NOT NULL CHECK (file_name ~ '^[A-Za-z0-9][A-Za-z0-9._+-]*$' AND file_name !~ '\.\.'),
+    size_bytes BIGINT CHECK (size_bytes > 0),
+    sha256 CHAR(64) CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+    content_type TEXT,
+    uploaded_at TIMESTAMPTZ,
+    cdn_path TEXT UNIQUE CHECK (cdn_path ~ '^([a-z0-9]+(-[a-z0-9]+)*/)+[A-Z][0-9]+/'),
+    published_at TIMESTAMPTZ,
+    display_order INTEGER NOT NULL CHECK (display_order >= 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    delete_after TIMESTAMPTZ,
+    purge_failed_at TIMESTAMPTZ,
+    UNIQUE (release_id, build_key),
+    UNIQUE (release_id, file_name),
+    UNIQUE (release_id, display_order) DEFERRABLE INITIALLY IMMEDIATE,
+    CONSTRAINT release_builds_upload_complete
+        CHECK ((size_bytes IS NULL) = (sha256 IS NULL) AND (sha256 IS NULL) = (uploaded_at IS NULL)),
+    CONSTRAINT release_builds_published_file
+        CHECK (published_at IS NULL OR (cdn_path IS NOT NULL AND sha256 IS NOT NULL)),
+    CONSTRAINT release_builds_path_file_name
+        CHECK (cdn_path IS NULL OR right(cdn_path, length(file_name) + 1) = '/' || file_name)
+);
+
+CREATE INDEX release_builds_delete_after_idx ON release_builds (delete_after) WHERE delete_after IS NOT NULL;
+
+-- Named changelog sections in order. Saving a release replaces the whole list in one
+-- transaction. Titles are unique per release because the legacy changelog JSON is an object
+-- keyed by title.
+CREATE TABLE release_changelog_sections (
+    release_id UUID NOT NULL REFERENCES releases (id) ON DELETE CASCADE,
+    position SMALLINT NOT NULL CHECK (position >= 0),
+    title TEXT NOT NULL CHECK (length(btrim(title)) > 0),
+    body_md TEXT NOT NULL,
+    PRIMARY KEY (release_id, position)
+);
+
+CREATE UNIQUE INDEX release_changelog_sections_title ON release_changelog_sections (release_id, lower(title));
+
+-- Badges on a release. The composite foreign key copies the release's project and branch into
+-- the row, so the partial unique indexes below can keep an exclusive label on one release at a
+-- time while the copies can't disagree with the release. It has no ON UPDATE action, so a
+-- labelled release can't move to another branch. The API refuses labels on drafts and Latest
+-- together with Deprecated.
+CREATE TABLE release_status_labels (
+    release_id UUID NOT NULL,
+    project_id UUID NOT NULL,
+    branch_key TEXT NOT NULL,
+    label TEXT NOT NULL CHECK (label IN ('latest', 'recommended', 'lts', 'deprecated')),
+    set_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    set_by UUID REFERENCES admin.users (id) ON DELETE SET NULL,
+    PRIMARY KEY (release_id, label),
+    FOREIGN KEY (release_id, project_id, branch_key)
+        REFERENCES releases (id, project_id, branch_key) ON DELETE CASCADE
+);
+
+-- Latest is exclusive within a branch, Recommended within a project.
+CREATE UNIQUE INDEX release_status_latest ON release_status_labels (project_id, branch_key, label)
+    WHERE label = 'latest';
+CREATE UNIQUE INDEX release_status_recommended ON release_status_labels (project_id, label)
+    WHERE label = 'recommended';
+
+-- Row versions for optimistic locking. A failed purge isn't an edit, so an editor that has the
+-- row open can still save.
+CREATE TRIGGER release_projects_updated_at BEFORE UPDATE ON release_projects
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER releases_updated_at BEFORE UPDATE ON releases
+    FOR EACH ROW
+    WHEN (OLD.purge_failed_at IS NOT DISTINCT FROM NEW.purge_failed_at)
+    EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER release_builds_updated_at BEFORE UPDATE ON release_builds
+    FOR EACH ROW
+    WHEN (OLD.purge_failed_at IS NOT DISTINCT FROM NEW.purge_failed_at)
+    EXECUTE FUNCTION set_updated_at();
+
+-- A single-build project holds one build per release. The API checks first, for a clear 409;
+-- this keeps two builds added at once from both getting in. Locking the release row (NO KEY
+-- UPDATE, which the foreign key checks' KEY SHARE locks don't block) makes concurrent inserts
+-- count one after the other.
+CREATE FUNCTION release_builds_single_build() RETURNS trigger
+    LANGUAGE plpgsql AS
+$$
+DECLARE
+    multi BOOLEAN;
+BEGIN
+    SELECT p.multi_build INTO multi
+    FROM releases r
+    JOIN release_projects p ON p.id = r.project_id
+    WHERE r.id = NEW.release_id
+    FOR NO KEY UPDATE OF r;
+    IF NOT multi AND (SELECT count(*) FROM release_builds WHERE release_id = NEW.release_id) > 1 THEN
+        RAISE EXCEPTION 'Release % belongs to a single-build project and already has a build', NEW.release_id
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'release_builds_single_build';
+    END IF;
+    RETURN NULL;
+END
+$$;
+
+CREATE CONSTRAINT TRIGGER release_builds_single_build AFTER INSERT OR UPDATE OF release_id ON release_builds
+    FOR EACH ROW EXECUTE FUNCTION release_builds_single_build();
+
+-- Nor can a project become single-build while a release has more than one build.
+CREATE FUNCTION release_projects_single_build() RETURNS trigger
+    LANGUAGE plpgsql AS
+$$
+BEGIN
+    IF EXISTS (
+        SELECT FROM release_builds b
+        JOIN releases r ON r.id = b.release_id
+        WHERE r.project_id = NEW.id
+        GROUP BY b.release_id
+        HAVING count(*) > 1
+    ) THEN
+        RAISE EXCEPTION 'Project % has a release with more than one build', NEW.slug
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'release_builds_single_build';
+    END IF;
+    RETURN NULL;
+END
+$$;
+
+CREATE CONSTRAINT TRIGGER release_projects_single_build AFTER UPDATE OF multi_build ON release_projects
+    FOR EACH ROW
+    WHEN (OLD.multi_build AND NOT NEW.multi_build)
+    EXECUTE FUNCTION release_projects_single_build();
+
+-- Public catalog for /v2/products: one document per project, with branches in display order and
+-- each branch's public releases, highest version first. A release is public once its
+-- publish_date has arrived (catalog_today(), as for renders), unless it is hidden or scheduled
+-- for deletion; it lists only its published builds that aren't being deleted. Paths are
+-- relative to downloads/, as in the legacy catalogs.
+CREATE VIEW release_catalog AS
+SELECT p.slug AS project_slug,
+       jsonb_build_object(
+           'slug', p.slug,
+           'name', p.name,
+           'targetSoftware', p.target_software,
+           'repositoryUrl', p.repository_url,
+           'branches', COALESCE((
+               SELECT jsonb_agg(jsonb_build_object(
+                   'key', b.branch_key,
+                   'prefix', b.prefix,
+                   'description', b.description,
+                   'releases', COALESCE((
+                       SELECT jsonb_agg(jsonb_build_object(
+                           'id', r.id,
+                           'version', r.version,
+                           'displayVersion', b.prefix || r.version,
+                           'major', b.prefix || r.major,
+                           'productName', COALESCE(r.product_name, p.name),
+                           'publishDate', r.publish_date,
+                           'requiresVersion', r.requires_version,
+                           'requiresVersionBasis', r.requires_version_basis,
+                           'license', r.license_name,
+                           'gitTag', replace(replace(replace(p.git_tag_format,
+                               '{version}', r.version), '{prefix}', b.prefix), '{branch}', b.branch_key),
+                           'sections', COALESCE((
+                               SELECT jsonb_agg(jsonb_build_object('title', s.title, 'body', s.body_md)
+                                                ORDER BY s.position)
+                               FROM release_changelog_sections s
+                               WHERE s.release_id = r.id
+                           ), '[]'::jsonb),
+                           'notes', r.notes_md,
+                           'labels', COALESCE((
+                               SELECT jsonb_agg(l.label ORDER BY l.label)
+                               FROM release_status_labels l
+                               WHERE l.release_id = r.id
+                           ), '[]'::jsonb),
+                           'builds', COALESCE((
+                               SELECT jsonb_agg(jsonb_build_object(
+                                   'buildKey', a.build_key,
+                                   'label', a.label,
+                                   'notes', a.notes,
+                                   'fileName', a.file_name,
+                                   'path', a.cdn_path,
+                                   'sizeBytes', a.size_bytes,
+                                   'sha256', a.sha256,
+                                   'contentType', a.content_type
+                               ) ORDER BY a.display_order)
+                               FROM release_builds a
+                               WHERE a.release_id = r.id
+                                 AND a.published_at IS NOT NULL
+                                 AND a.delete_after IS NULL
+                           ), '[]'::jsonb)
+                       ) ORDER BY r.version_sort DESC)
+                       FROM releases r
+                       WHERE r.project_id = b.project_id
+                         AND r.branch_key = b.branch_key
+                         AND r.publish_date <= catalog_today()
+                         AND NOT r.hidden
+                         AND r.delete_after IS NULL
+                   ), '[]'::jsonb)
+               ) ORDER BY b.display_order)
+               FROM release_branches b
+               WHERE b.project_id = p.id
+           ), '[]'::jsonb)
+       ) AS data
+FROM release_projects p;
+
+-- The two existing projects and their branches, so the first release needs no setup. Branch
+-- descriptions come from the legacy tables.
+INSERT INTO release_projects
+    (slug, name, cdn_prefix, multi_build, version_folders, target_software, file_name_template, changelog_presets)
+VALUES
+    ('sakura-character-rig', 'Sakura Character Rig', 'blender/sakura-character-rig/', TRUE, TRUE, 'Blender',
+     'SACR.{prefix}{version}_{build}.blend', ARRAY['Added', 'Changed', 'Fixed', 'Removed', 'Lite Rig', 'Known Issues']),
+    ('blender-development', 'Blender Development', 'jetbrains/blender-pycharm/', FALSE, FALSE, 'JetBrains IDEs',
+     'BlenderPythonDevelopment-{version}.zip', ARRAY['Added', 'Changed', 'Fixed', 'Removed', 'Known Issues']);
+
+INSERT INTO release_branches (project_id, branch_key, prefix, description, display_order)
+SELECT p.id, b.branch_key,
+       CASE b.branch_key WHEN 'release' THEN 'R' WHEN 'beta' THEN 'B' WHEN 'canary' THEN 'C' END,
+       b.description, b.display_order
+FROM sacr_branches b, release_projects p
+WHERE p.slug = 'sakura-character-rig';
+
+INSERT INTO release_branches (project_id, branch_key, prefix, description, display_order)
+SELECT p.id, b.branch_key,
+       CASE b.branch_key WHEN 'beta' THEN 'B' WHEN 'canary' THEN 'C' END,
+       b.description, b.display_order
+FROM blender_development_branches b, release_projects p
+WHERE p.slug = 'blender-development';
+
+-- The admin API edits the tables and reads the view. The public HYPERDRIVE binding connects as
+-- the database owner, like the legacy catalogs, and needs no grant.
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    release_projects, release_branches, releases, release_builds,
+    release_changelog_sections, release_status_labels
+    TO sedaia_admin_api;
+GRANT SELECT ON release_catalog TO sedaia_admin_api;

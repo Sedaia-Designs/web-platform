@@ -70,9 +70,11 @@ number can exist on two branches (`B7.0.0` and `R7.0.0`).
 ## 3. Schema
 
 One migration, `017_release_management.sql`, in the public schema beside the
-legacy tables, which `/v1` keeps reading until the [cutover](#public). Every
-table gets `updated_at` with the existing `set_updated_at()` trigger, for the
-same optimistic locking as renders.
+legacy tables, which `/v1` keeps reading until the [cutover](#public).
+Projects, releases and builds get `updated_at` with the existing
+`set_updated_at()` trigger, for the same optimistic locking as renders (a
+failed purge doesn't bump it). Branches are saved with their project, sections
+with their release.
 
 ### Projects and branches
 
@@ -241,10 +243,10 @@ draft.
 
 ### Grants
 
-`sedaia_admin_api` gets `SELECT, INSERT, UPDATE, DELETE` on the five tables,
+`sedaia_admin_api` gets `SELECT, INSERT, UPDATE, DELETE` on the six tables,
 and `SELECT` on the new view (below). The `set_by` foreign key to `admin.users`
-needs no extra grant. The public `HYPERDRIVE` role gets `SELECT` on the view
-only.
+needs no extra grant. The public `HYPERDRIVE` binding connects as the database
+owner, as for the legacy catalogs, so it needs no grant.
 
 <a id="files"></a>
 
@@ -524,9 +526,18 @@ files removed. Until the `/v1` cutover, nothing here touches `/v1`'s tags.
 Each step is tested with Vitest (and the database migration test) before the
 next starts, and committed on its own.
 
-1. **Migration `017`**: the five tables, view, triggers, grants, and the SACR
+1. **Migration `017`**: the six tables, view, triggers, grants, and the SACR
    and Blender Development project and branch rows. Rehearse on a throwaway
-   local database. You apply it to Neon yourself.
+   local database. You apply it to Neon yourself. **Written 2026-12-12**
+   (`database/017_release_management.sql`), rehearsed on a throwaway
+   PostgreSQL 18 database, not yet on Neon. Beyond the DDL above: prerelease
+   parts can't be empty (`1.0.0-beta..1`); `major` is taken with `substring`
+   so a malformed version fails the version check rather than a cast; a
+   project can't become single-build while a release has several builds; the
+   single-build trigger locks the release row so concurrent inserts can't both
+   get in; `cdn_path` must end in the build's file name. `release_catalog` has
+   one row per project (`project_slug`, `data`), with branches as an ordered
+   array. The runner's catalog checks cover it.
 2. **Seed script** for the legacy rows, checked by comparing the rebuilt legacy
    JSON against the current views on a production copy (`../database/dev/prod_copy.py`).
 3. **Shared pieces**: `version_sort` and git tag helpers, response types in

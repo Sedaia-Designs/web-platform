@@ -5,14 +5,14 @@ Hyperdrive. Changing rows does not require a site or API deployment.
 
 ## Layout
 
-| Path                | Purpose                                                                                      |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin panel and `/v2` renders |
-| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                        |
-| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                       |
-| `pg-client.mjs`     | Minimal `pg` wrapper used by the runner                                                      |
-| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                  |
-| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                              |
+| Path                | Purpose                                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin panel and `/v2` renders, `017_release_management.sql` the `/v2` release tables |
+| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                                                                               |
+| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                                                                              |
+| `pg-client.mjs`     | Minimal `pg` wrapper used by the runner                                                                                                             |
+| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                                                                         |
+| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                                                                     |
 
 `001`–`015` are the files production's ledger records, byte for byte, so their
 checksums match it. Number `003` is retired: `003_split_plugin_artifacts.sql`
@@ -137,11 +137,20 @@ Drive syncing. It has no external failure alert.
 
 The API reads views, not tables:
 
-| View                                   | Payload                               | CDN path prefix                 |
-| -------------------------------------- | ------------------------------------- | ------------------------------- |
-| `sacr_download_catalog`                | SACR branches → versions → builds     | `blender/sakura-character-rig/` |
-| `blender_development_download_catalog` | Blender Development branches → majors | `jetbrains/blender-pycharm/`    |
-| `render_catalog`                       | Renders, newest first                 | See `render-catalog.md`         |
+| View                                   | Payload                                                   | CDN path prefix                 |
+| -------------------------------------- | --------------------------------------------------------- | ------------------------------- |
+| `sacr_download_catalog`                | SACR branches → versions → builds                         | `blender/sakura-character-rig/` |
+| `blender_development_download_catalog` | Blender Development branches → majors                     | `jetbrains/blender-pycharm/`    |
+| `render_catalog`                       | Renders, newest first                                     | See `render-catalog.md`         |
+| `release_catalog`                      | One row per project (`/v2`): branches → releases → builds | The project's `cdn_prefix`      |
+
+`release_catalog` reads the `/v2` release tables from `017_release_management.sql`
+(`release_projects`, `release_branches`, `releases`, `release_builds`,
+`release_changelog_sections`, `release_status_labels`), which the admin panel
+edits; see `.scratchbook/release-management-plan.md`. It lists releases whose
+publish date has arrived and that aren't hidden or being deleted, highest
+version first, with only their published builds. The legacy SACR and Blender
+Development tables below stay as `/v1` reads them until its cutover.
 
 SACR artifacts (`sacr_artifacts`) and Blender Development artifacts
 (`blender_development_artifacts`) store each file's CDN path, byte size, and
