@@ -612,11 +612,11 @@ since a fresh session starts from that prompt and this file.
    streamed SHA-256), and `src/lib/r2-presign.ts` (aws4fetch; the storage
    panel's `create.ts` can reuse it). `POST /projects/{slug}/releases` takes an
    optional `builds` array. Tests in `builds.test.ts`; the SQL ran against a
-   throwaway PostgreSQL 18 with `001`–`018` applied, as `sedaia_admin_api`.
+   throwaway PostgreSQL 18 with `001`–`017` applied, as `sedaia_admin_api`.
    Decisions made while building it:
-    - **Migration `018`** adds `admin.storage_uploads.sha256` (and a
+    - **`017` now also adds** `admin.storage_uploads.sha256` (and a
       `(bucket, key)` index), so finish checks the hash declared at the start.
-      You apply it to Neon with `017`.
+      Folded in rather than a new migration, since nothing is in production.
     - `ReleaseResponse.builds` are now full `ReleaseBuild`s (notes, hash,
       content type, `cdnPath`, `publishedAt`, `updatedAt`); the list keeps
       summaries. `LockedRelease` has `multiBuild`.
