@@ -8,6 +8,13 @@ export type {
     PasskeyResponse,
     PasswordResetResponse,
 } from './login.js';
+export type {
+    ProductBranch,
+    ProductBuild,
+    ProductCatalog,
+    ProductRelease,
+    ReleaseStatusLabel,
+} from './products.js';
 export type { KeepaliveResponse, SessionResponse } from './session.js';
 export type {
     RenderFile,
