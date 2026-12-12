@@ -37,14 +37,15 @@ This plan supersedes, for SACR and Blender Development:
 
 ## 1. Decisions made
 
-| Question         | Decision (2026-12-05)                                                                                                                                                                                                                                                  |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Storage          | New generic tables, modelled on Blender Development's branch → major → version shape, with SACR-style multiple build files per version. A project is either single-build (one bundle per version, like Blender Development) or multi-build (SACR, multiplatform apps). |
-| Version tags     | These are **build labels**: each build in a version has a key and a display label (`RC1`, `Pack`, `Lite`, `Windows-x64`).                                                                                                                                              |
-| Status labels    | Added, in their own table, with unique indexes so an exclusive label (such as Latest) sits on only one release per branch at a time.                                                                                                                                   |
-| Git tags         | No column. Assembled from the project's tag format and the version, and linked to the project's repository.                                                                                                                                                            |
-| Version, channel | Existing concepts with their own columns: `branch_key` (the channel) and `version`.                                                                                                                                                                                    |
-| Changelog        | Per-section editors: named sections, each with its own Markdown body, that can be added, renamed and reordered, plus a separate free-form **notes** area for anything that doesn't fit a section.                                                                      |
+| Question         | Decision (2026-12-05)                                                                                                                                                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Storage          | New generic tables, modelled on Blender Development's branch → major → version shape, with SACR-style multiple build files per version. A project is either single-build (one bundle per version, like Blender Development) or multi-build (SACR, multiplatform apps).     |
+| Version tags     | These are **build labels**: each build in a version has a key and a display label (`RC1`, `Pack`, `Lite`, `Windows-x64`).                                                                                                                                                  |
+| Status labels    | Added, in their own table, with unique indexes so an exclusive label (such as Latest) sits on only one release per branch at a time.                                                                                                                                       |
+| Git tags         | No column. Assembled from the project's tag format and the version, and linked to the project's repository.                                                                                                                                                                |
+| Version, channel | Existing concepts with their own columns: `branch_key` (the channel) and `version`.                                                                                                                                                                                        |
+| `changelog_ref`  | Not carried over (2026-12-12): production's `sacr_releases` has no such column, only the `changelog` JSON.                                                                                                                                                                 |
+| Changelog        | One Markdown document per release (2026-12-12, replacing per-section editors), so the panel and CI workflows send the same text: a workflow passes its `CHANGELOG.md` block as-is. Its highest-level headings are the sections. A separate free-form **notes** area stays. |
 
 <a id="concepts"></a>
 
@@ -73,8 +74,7 @@ One migration, `017_release_management.sql`, in the public schema beside the
 legacy tables, which `/v1` keeps reading until the [cutover](#public).
 Projects, releases and builds get `updated_at` with the existing
 `set_updated_at()` trigger, for the same optimistic locking as renders (a
-failed purge doesn't bump it). Branches are saved with their project, sections
-with their release.
+failed purge doesn't bump it). Branches are saved with their project.
 
 ### Projects and branches
 
@@ -91,7 +91,7 @@ CREATE TABLE release_projects (
     repository_url TEXT,                   -- for git tag links
     git_tag_format TEXT NOT NULL DEFAULT 'v{version}',  -- tokens: {version} {prefix} {branch}
     file_name_template TEXT,               -- a suggestion only, e.g. 'SACR.{prefix}{version}_{build}.blend'
-    changelog_presets TEXT[] NOT NULL DEFAULT '{}',     -- suggested section titles
+    changelog_presets TEXT[] NOT NULL DEFAULT '{}',     -- suggested changelog headings
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -127,6 +127,7 @@ CREATE TABLE releases (
     requires_version TEXT,                 -- e.g. Blender '5.0'
     requires_version_basis TEXT CHECK (requires_version_basis IN ('stated', 'current at release')),
     license_name TEXT,
+    changelog_md TEXT NOT NULL DEFAULT '', -- the changelog document
     notes_md TEXT NOT NULL DEFAULT '',     -- the free-form notes area
     hidden BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -187,24 +188,16 @@ CREATE TABLE release_builds (
   a choice, not a sort. The legacy view's Pack/Standard/Lite ordering becomes
   the order the seed script writes.
 
-### Changelog sections
+### Changelog
 
-```sql
-CREATE TABLE release_changelog_sections (
-    release_id UUID NOT NULL REFERENCES releases (id) ON DELETE CASCADE,
-    position SMALLINT NOT NULL CHECK (position >= 0),
-    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
-    body_md TEXT NOT NULL,
-    PRIMARY KEY (release_id, position)
-);
-CREATE UNIQUE INDEX release_changelog_sections_title ON release_changelog_sections (release_id, lower(title));
-```
-
-Saving a release replaces its whole section list in the same transaction
-(delete, then insert in order), so renaming, adding, removing and reordering
-are one operation with no position shuffling. Titles are unique per release
-because the legacy `changelog` JSON is an object keyed by title. The legacy
-column also loses its order (`jsonb` sorts object keys); the new table keeps it.
+A release's changelog is one Markdown document, `changelog_md`, whether it was
+written in the editor or sent by a CI workflow. Its sections are its
+highest-level headings: `## Added`, or `### Added` when the text is a block cut
+from a Keep a Changelog file. Text before the first heading is an
+introduction. One function in `@sedaia/lib`, `changelogSections(source)`,
+splits it where structure is needed (the `/v1` object at cutover, the seed
+script's comparison); everything else stores and renders the text as written.
+Section titles needn't be unique, but the `/v1` object joins repeated ones.
 
 ### Status labels
 
@@ -243,7 +236,7 @@ draft.
 
 ### Grants
 
-`sedaia_admin_api` gets `SELECT, INSERT, UPDATE, DELETE` on the six tables,
+`sedaia_admin_api` gets `SELECT, INSERT, UPDATE, DELETE` on the five tables,
 and `SELECT` on the new view (below). The `set_by` foreign key to `admin.users`
 needs no extra grant. The public `HYPERDRIVE` binding connects as the database
 owner, as for the legacy catalogs, so it needs no grant.
@@ -364,9 +357,9 @@ changelogs), and the `{ code, message }` error shape.
 | `POST`   | `/projects`                            | Create a project with its branches                                       |
 | `PATCH`  | `/projects/{slug}`                     | Edit a project (`cdn_prefix` and branch prefixes locked once published)  |
 | `GET`    | `/projects/{slug}/releases`            | A project's releases with state, labels and build summaries              |
-| `POST`   | `/projects/{slug}/releases`            | Create a draft release, with sections and builds (no files)              |
-| `GET`    | `/{id}`                                | One release: fields, sections, notes, labels, builds, git tag            |
-| `PATCH`  | `/{id}`                                | Edit fields, replace sections and notes (`updatedAt` checked)            |
+| `POST`   | `/projects/{slug}/releases`            | Create a draft release, with changelog and builds (no files)             |
+| `GET`    | `/{id}`                                | One release: fields, changelog, notes, labels, builds, git tag           |
+| `PATCH`  | `/{id}`                                | Edit fields, changelog and notes (`updatedAt` checked)                   |
 | `PUT`    | `/{id}/labels`                         | Set the release's labels, moving exclusive ones                          |
 | `POST`   | `/{id}/publish`                        | Publish now or schedule `{ date, labels }`                               |
 | `POST`   | `/{id}/unschedule`                     | Back to draft                                                            |
@@ -394,12 +387,12 @@ build key, file name or CDN object), `not_publishable` (409, missing uploads),
 **New public routes** under `/v2/products`, mirroring `/v2/creations` (public
 CORS, cache headers, not in the OpenAPI document yet):
 
-| Path                                        | Answers                                                              |
-| ------------------------------------------- | -------------------------------------------------------------------- |
-| `/{project}`                                | Branches → releases (sections array, notes, labels, git tag, builds) |
-| `/{project}/{branch}/latest`                | The release labelled Latest, else the highest version                |
-| `/{project}/{branch}/{version}/{build}`     | `302` to the CDN file                                                |
-| `/{project}/{branch}/{version}/{build}/sha` | The SHA-256 as text                                                  |
+| Path                                        | Answers                                                         |
+| ------------------------------------------- | --------------------------------------------------------------- |
+| `/{project}`                                | Branches → releases (changelog, notes, labels, git tag, builds) |
+| `/{project}/{branch}/latest`                | The release labelled Latest, else the highest version           |
+| `/{project}/{branch}/{version}/{build}`     | `302` to the CDN file                                           |
+| `/{project}/{branch}/{version}/{build}/sha` | The SHA-256 as text                                             |
 
 They read a `release_catalog` view: one `jsonb` document per project, holding
 releases whose `publish_date <= catalog_today()`, not hidden, not scheduled
@@ -408,7 +401,8 @@ for deletion, and only their published builds that aren't being deleted.
 **Legacy data.** A seed script, `database/dev/releases_seed.py` (like
 `creation_renders_seed.py`), copies `sacr_*` and `blender_development_*` into
 the new tables: strips the version prefix, computes `version_sort`, turns each
-`changelog` object into sections, maps Blender Development's `notes` to
+`changelog` object into a document (each key a `##` heading over its text,
+in the order the legacy view gives), maps Blender Development's `notes` to
 `notes_md` and `license_name` to the release, keeps every `cdn_path`, size and
 hash, marks every build published, and sets Latest on each branch's
 `display_order = 0` release. You apply its output yourself.
@@ -419,8 +413,11 @@ appear only on `/v2`, the same as renders. At cutover, unlike renders,
 **`/v1` isn't retired**: its download URLs are shared outside the sites. It's
 re-pointed instead: `sacr_download_catalog` and
 `blender_development_download_catalog` are recreated over the new tables with
-the same JSON (prefix added back, sections folded into the old object,
-`size_label` and `MM/DD/YYYY` dates generated), the two artifact lookups in
+the same JSON (prefix added back, the changelog split into the old object
+by `changelogSections`, which needs the split done in the API or stored on
+write, `size_label` and `MM/DD/YYYY` dates generated, and `changelogRef`
+given as the unprefixed version when the release has a changelog, else
+`null`), the two artifact lookups in
 `src/v1/catalogs/database.ts` move to `release_builds`, and the legacy tables
 are dropped after the `/v1` tests pass against the new views. The sites then
 move to `/v2/products` on their own schedule.
@@ -436,8 +433,8 @@ move to `/v2/products` on their own schedule.
 - `micromark` with the GFM extension (tables, task lists, strikethrough,
   autolinks). micromark escapes raw HTML by default, so nothing needs a
   separate sanitizer. Links get `rel="noopener noreferrer"`.
-- Limits: 16 KB per section and for notes, 32 sections per release. Text is
-  stored as written (line breaks kept, trimmed at the ends).
+- Limits: 32 KB for the changelog, 16 KB for notes. Text is stored as written
+  (line breaks kept, trimmed at the ends).
 
 <a id="panel"></a>
 
@@ -475,10 +472,9 @@ Delete when live; Edit · Restore · Delete now when deleting.
    (multi-build projects), moved up and down, and deleted, and show their own
    state. A draft build in a live release has its own **Publish build** button.
    Single-build projects show one drop zone and no key.
-3. **Changelog.** A list of sections, each a title (suggested from the
-   project's presets, e.g. Added / Changed / Fixed / Removed / Lite Rig) and a
-   Markdown editor with **Write** and **Preview** tabs. Sections can be added,
-   removed and moved up and down.
+3. **Changelog.** One Markdown editor with **Write** and **Preview** tabs,
+   and buttons that insert a heading from the project's presets (Added /
+   Changed / Fixed / Removed / Lite Rig).
 4. **Notes.** The free-form Markdown area for extra notes, known issues,
    install steps or anything else, with the same editor.
 5. **Status labels.** Toggle chips. Turning on an exclusive label that another
@@ -510,8 +506,8 @@ reworking the routes, since the panel is built for several users.
 `release_build.create`, `release_build.update`, `release_build.upload`,
 `release_build.publish`, `release_build.delete`, `release_label.set`,
 `release_project.create`, `release_project.update`. Updates store changed
-fields with old and new values; changelog edits store the section titles that
-changed rather than whole bodies. A purge stores the whole row.
+fields with old and new values; a changelog or notes edit stores the old and
+new lengths and the headings added or removed rather than whole texts. A purge stores the whole row.
 
 **Caching.** `/v2/products/{project}` responses carry
 `Cache-Tag: catalog-releases-<project slug>`. Any change that affects a
@@ -526,7 +522,7 @@ files removed. Until the `/v1` cutover, nothing here touches `/v1`'s tags.
 Each step is tested with Vitest (and the database migration test) before the
 next starts, and committed on its own.
 
-1. **Migration `017`**: the six tables, view, triggers, grants, and the SACR
+1. **Migration `017`**: the five tables, view, triggers, grants, and the SACR
    and Blender Development project and branch rows. Rehearse on a throwaway
    local database. You apply it to Neon yourself. **Written 2026-12-12**
    (`database/017_release_management.sql`), rehearsed on a throwaway
@@ -535,15 +531,16 @@ next starts, and committed on its own.
    so a malformed version fails the version check rather than a cast; a
    project can't become single-build while a release has several builds; the
    single-build trigger locks the release row so concurrent inserts can't both
-   get in; `cdn_path` must end in the build's file name. `release_catalog` has
+   get in; `cdn_path` must end in the build's file name; the changelog is one
+   Markdown column, not a sections table. `release_catalog` has
    one row per project (`project_slug`, `data`), with branches as an ordered
    array. The runner's catalog checks cover it.
 2. **Seed script** for the legacy rows, checked by comparing the rebuilt legacy
    JSON against the current views on a production copy (`../database/dev/prod_copy.py`).
-3. **Shared pieces**: `version_sort` and git tag helpers, response types in
+3. **Shared pieces**: `version_sort`, git tag and `changelogSections` helpers, response types in
    `@sedaia/types` (only what the sites will also read), `renderMarkdown` in
    `@sedaia/lib`.
-4. **API: projects and releases** without files: CRUD, sections, notes, labels
+4. **API: projects and releases** without files: CRUD, changelog, notes, labels
    with exclusivity, `updatedAt` checks, audit. Tests for version format and
    prefix, duplicate versions, label moves and the deprecated/latest rule.
 5. **API: builds and uploads**: build CRUD and order, the single-build rule,
@@ -555,7 +552,7 @@ next starts, and committed on its own.
    shared with renders.
 8. **Public `/v2/products` routes** and their cache tags.
 9. **Panel: projects page and release list.**
-10. **Panel: release editor**, details, changelog sections, notes and labels.
+10. **Panel: release editor**, details, changelog, notes and labels.
 11. **Panel: builds**, hashing worker, upload progress, per-build publish.
 12. **Panel: project settings.**
 13. **End-to-end tests** in the style of the render editor's: create a
@@ -568,7 +565,7 @@ next starts, and committed on its own.
 
 - **CI publishing.** Project repositories publish through the same service:
   a per-repository credential (or GitHub OIDC), a manifest that creates a
-  draft release with its builds and changelog sections, presigned uploads, and
+  draft release with its builds and changelog document, presigned uploads, and
   finish/publish calls. The [release publishing plan](archive/docs/plans/release-publishing.md)'s
   workflow side still applies; its API side is replaced by this plan's routes
   under a non-session auth path.
@@ -586,8 +583,5 @@ next starts, and committed on its own.
 2. **Latest by hand or by default.** The plan sets Latest only when you choose
    it, with the publish dialog suggesting it for the highest version. Should
    publishing the highest version move it automatically instead?
-3. **SACR's `changelog_ref`.** Most values repeat the version (`7.4.1`); a few
-   point elsewhere (`SAMR…`). Drop it in the new tables, or keep it as a
-   nullable legacy reference?
-4. **License per release.** Blender Development stores a license per artifact.
+3. **License per release.** Blender Development stores a license per artifact.
    Is one license per release enough, or can builds of one version differ?

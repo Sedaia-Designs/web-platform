@@ -146,7 +146,7 @@ The API reads views, not tables:
 
 `release_catalog` reads the `/v2` release tables from `017_release_management.sql`
 (`release_projects`, `release_branches`, `releases`, `release_builds`,
-`release_changelog_sections`, `release_status_labels`), which the admin panel
+`release_status_labels`), which the admin panel
 edits; see `.scratchbook/release-management-plan.md`. It lists releases whose
 publish date has arrived and that aren't hidden or being deleted, highest
 version first, with only their published builds. The legacy SACR and Blender

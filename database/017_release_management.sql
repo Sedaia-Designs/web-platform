@@ -22,7 +22,7 @@ CREATE TABLE release_projects (
     git_tag_format TEXT NOT NULL DEFAULT 'v{version}' CHECK (git_tag_format LIKE '%{version}%'),
     -- A suggestion for new builds' file names only. Tokens: {version} {prefix} {branch} {build}.
     file_name_template TEXT,
-    -- Suggested changelog section titles.
+    -- Suggested changelog headings (Added, Fixed...).
     changelog_presets TEXT[] NOT NULL DEFAULT '{}' CHECK (array_position(changelog_presets, NULL) IS NULL),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -68,7 +68,10 @@ CREATE TABLE releases (
     requires_version TEXT,
     requires_version_basis TEXT CHECK (requires_version_basis IN ('stated', 'current at release')),
     license_name TEXT,
-    -- The free-form notes area beside the changelog sections.
+    -- The changelog as one Markdown document, as written in the editor or sent by a CI
+    -- workflow. Its highest-level headings are its sections (## Added, ## Fixed).
+    changelog_md TEXT NOT NULL DEFAULT '',
+    -- Free-form Markdown beside the changelog: a summary, install steps, known issues.
     notes_md TEXT NOT NULL DEFAULT '',
     hidden BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -120,19 +123,6 @@ CREATE TABLE release_builds (
 );
 
 CREATE INDEX release_builds_delete_after_idx ON release_builds (delete_after) WHERE delete_after IS NOT NULL;
-
--- Named changelog sections in order. Saving a release replaces the whole list in one
--- transaction. Titles are unique per release because the legacy changelog JSON is an object
--- keyed by title.
-CREATE TABLE release_changelog_sections (
-    release_id UUID NOT NULL REFERENCES releases (id) ON DELETE CASCADE,
-    position SMALLINT NOT NULL CHECK (position >= 0),
-    title TEXT NOT NULL CHECK (length(btrim(title)) > 0),
-    body_md TEXT NOT NULL,
-    PRIMARY KEY (release_id, position)
-);
-
-CREATE UNIQUE INDEX release_changelog_sections_title ON release_changelog_sections (release_id, lower(title));
 
 -- Badges on a release. The composite foreign key copies the release's project and branch into
 -- the row, so the partial unique indexes below can keep an exclusive label on one release at a
@@ -250,12 +240,7 @@ SELECT p.slug AS project_slug,
                            'license', r.license_name,
                            'gitTag', replace(replace(replace(p.git_tag_format,
                                '{version}', r.version), '{prefix}', b.prefix), '{branch}', b.branch_key),
-                           'sections', COALESCE((
-                               SELECT jsonb_agg(jsonb_build_object('title', s.title, 'body', s.body_md)
-                                                ORDER BY s.position)
-                               FROM release_changelog_sections s
-                               WHERE s.release_id = r.id
-                           ), '[]'::jsonb),
+                           'changelog', r.changelog_md,
                            'notes', r.notes_md,
                            'labels', COALESCE((
                                SELECT jsonb_agg(l.label ORDER BY l.label)
@@ -320,7 +305,6 @@ WHERE p.slug = 'blender-development';
 -- The admin API edits the tables and reads the view. The public HYPERDRIVE binding connects as
 -- the database owner, like the legacy catalogs, and needs no grant.
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-    release_projects, release_branches, releases, release_builds,
-    release_changelog_sections, release_status_labels
+    release_projects, release_branches, releases, release_builds, release_status_labels
     TO sedaia_admin_api;
 GRANT SELECT ON release_catalog TO sedaia_admin_api;

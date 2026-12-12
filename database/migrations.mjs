@@ -258,7 +258,7 @@ export const catalogChecks = [
     ],
     [
         'release fields',
-        "SELECT COALESCE(bool_and(r.value ?& ARRAY['version','displayVersion','major','publishDate','gitTag','sections','notes','labels','builds']), true) AS ok FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r",
+        "SELECT COALESCE(bool_and(r.value ?& ARRAY['version','displayVersion','major','publishDate','gitTag','changelog','notes','labels','builds']), true) AS ok FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r",
         true,
     ],
     [
