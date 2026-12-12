@@ -1,0 +1,128 @@
+import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
+
+/**
+ * What the release routes answer. These are the admin panel's view of the release tables; the
+ * public catalog's types are `ProductCatalog` and the rest in `@sedaia/types`.
+ */
+
+// region Projects
+/** One release channel of a project, as the panel edits it. */
+export interface ReleaseBranch {
+    key: string;
+    /** One capital letter put before each version, e.g. `R`. */
+    prefix: string;
+    description: string;
+}
+
+/** A branch in the project list, with what the projects page shows about it. */
+export interface ReleaseBranchSummary extends ReleaseBranch {
+    /** The release holding the Latest label, if any. */
+    latest: { id: string; version: string } | null;
+    /** Releases not yet published or scheduled, deleted ones left out. */
+    drafts: number;
+    /** Releases published for a later date, deleted ones left out. */
+    scheduled: number;
+}
+
+/** A project's settings, as `release_projects` stores them. */
+export interface ReleaseProject {
+    id: string;
+    slug: string;
+    name: string;
+    /** Folder under `downloads/` on the CDN, ending in `/`. */
+    cdnPrefix: string;
+    multiBuild: boolean;
+    versionFolders: boolean;
+    targetSoftware: string | null;
+    repositoryUrl: string | null;
+    gitTagFormat: string;
+    fileNameTemplate: string | null;
+    changelogPresets: string[];
+    updatedAt: string;
+    /**
+     * Whether a release has been published or scheduled. The slug, CDN folder, version folders
+     * and branch keys and prefixes are then locked, since they form download URLs.
+     */
+    published: boolean;
+}
+
+/** `GET /projects`, and the answer to a project write. Branches are in display order. */
+export interface ReleaseProjectResponse extends ReleaseProject {
+    branches: ReleaseBranchSummary[];
+}
+// endregion
+
+// region Releases
+/**
+ * Where a release is in its lifecycle: `draft` until it's published or scheduled, `scheduled`
+ * before its date, `published` (or `hidden`) after it, and `deleting` once scheduled for deletion.
+ */
+export type ReleaseState =
+    'draft' | 'scheduled' | 'published' | 'hidden' | 'deleting';
+
+/** One build of a release, without its notes. */
+export interface ReleaseBuildSummary {
+    id: string;
+    buildKey: string;
+    label: string;
+    fileName: string;
+    /** Null until an upload is verified. */
+    sizeBytes: number | null;
+    uploaded: boolean;
+    published: boolean;
+    deleteAfter: string | null;
+}
+
+/** A release in a project's list: `GET /projects/{slug}/releases`, highest version first per branch. */
+export interface ReleaseSummary {
+    id: string;
+    projectSlug: string;
+    branchKey: string;
+    /** Version without the branch prefix, e.g. `7.4.1`. */
+    version: string;
+    /** The branch prefix joined with the version, e.g. `R7.4.1`. */
+    displayVersion: string;
+    /** The branch prefix joined with the major version, e.g. `R7`. */
+    major: string;
+    state: ReleaseState;
+    /** `YYYY-MM-DD`; null for a draft. */
+    publishDate: string | null;
+    undated: boolean;
+    hidden: boolean;
+    /** In alphabetical order. */
+    labels: ReleaseStatusLabel[];
+    /** In display order, deleted ones included. */
+    builds: ReleaseBuildSummary[];
+    updatedAt: string;
+    deleteAfter: string | null;
+}
+
+/** One release with everything the editor shows: `GET /{id}`, and the answer to every release write. */
+export interface ReleaseResponse extends ReleaseSummary {
+    /** Null: the project's name. */
+    productName: string | null;
+    requiresVersion: string | null;
+    requiresVersionBasis: 'stated' | 'current at release' | null;
+    license: string | null;
+    /** The changelog as one Markdown document, as written. */
+    changelog: string;
+    notes: string;
+    gitTag: string;
+    createdAt: string;
+}
+// endregion
+
+/** Error kinds the release routes answer with, beside the shared ones. */
+export type ReleaseErrorCode =
+    | 'invalid_request'
+    | 'not_found'
+    | 'stale_row'
+    | 'conflict'
+    | 'internal_error';
+
+/** The body of a refused release request. */
+export interface ReleaseErrorResponse {
+    code: ReleaseErrorCode;
+    /** Human-readable explanation. Do not parse it; it can change. */
+    message: string;
+}
