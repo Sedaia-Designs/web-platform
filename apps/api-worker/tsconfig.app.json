@@ -18,6 +18,9 @@
     "exclude": ["src/**/*.test.ts", "src/**/*.spec.ts", "src/test/**"],
     "references": [
         {
+            "path": "../../packages/lib/tsconfig.lib.json"
+        },
+        {
             "path": "../../packages/types/tsconfig.lib.json"
         }
     ]
