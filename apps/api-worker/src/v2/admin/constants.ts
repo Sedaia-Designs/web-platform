@@ -257,6 +257,12 @@ export const SINGLE_BUILD_KEY = 'bundle';
 export const RELEASE_STAGING_PREFIX = 'staging/releases/';
 
 /**
+ * The R2 folder published build files live in. `release_builds.cdn_path` is stored without it,
+ * as the legacy tables do.
+ */
+export const RELEASE_DOWNLOADS_PREFIX = 'downloads/';
+
+/**
  * How long a build upload's presigned PUT URL can be used to start the upload, in seconds. A
  * PUT that has started keeps going after it expires.
  */

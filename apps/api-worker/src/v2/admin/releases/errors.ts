@@ -9,7 +9,7 @@ export function releaseError(
     status: ContentfulStatusCode,
     code: ReleaseErrorCode,
     message: string,
-    extra: Pick<ReleaseErrorResponse, 'expected' | 'actual'> = {},
+    extra: Omit<ReleaseErrorResponse, 'code' | 'message'> = {},
 ): Response {
     return c.json<ReleaseErrorResponse>({ code, message, ...extra }, status);
 }
@@ -40,6 +40,8 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
         'This release already has a build with this file name.',
     release_builds_release_id_display_order_key:
         'Each build needs its own place in the order.',
+    release_builds_cdn_path_key:
+        'Another build is already published at this path.',
     release_status_latest: 'Another release took Latest meanwhile. Try again.',
     release_status_recommended:
         'Another release took Recommended meanwhile. Try again.',

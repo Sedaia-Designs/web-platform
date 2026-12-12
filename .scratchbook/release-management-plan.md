@@ -655,6 +655,43 @@ since a fresh session starts from that prompt and this file.
       and 404 before a file is verified.
 6. **API: publishing**: publish, schedule, unschedule, per-build publish,
    partial-copy rollback, existing-object refusal, cache purge.
+   **Done 2026-12-12** in `publish.ts`: `POST /{id}/publish`,
+   `POST /{id}/unschedule`, `POST /{id}/builds/{buildId}/publish`. `files.ts`
+   gained `cdnPath`, `downloadsKey` and `copyObject` (streamed through
+   `FixedLengthStream`, as renders copy). Tests in `publish.test.ts` against an
+   in-memory bucket; the SQL ran against a throwaway PostgreSQL 18 with
+   `001`–`017` applied, as `sedaia_admin_api` (publish, schedule, labels,
+   unschedule, the `cdn_path` unique and file-name checks, `release_catalog`).
+   Decisions made while building it:
+    - Every body carries `updatedAt` (the release's, or the build's for a
+      per-build publish), checked as `PATCH` does: `{ updatedAt, date?, labels }`
+      for publish, `{ updatedAt }` for the others.
+    - `date` is compared with `catalog_today()`; a past date is 400. A later
+      date audits as `release.schedule` (the files are copied then, as §5
+      says), today as `release.publish`. Labels follow `checkLabels` for the
+      state the release goes into and are set with `setLabels` in the same
+      transaction.
+    - Builds scheduled for deletion are left out of a publish. A release with
+      no other builds, or any of them without a verified upload, gets 409
+      `not_publishable` with `builds: [keys]`; an object already at a target
+      gets 409 `object_exists` with `paths`. Neither copies anything.
+    - Locks: `pg_try_advisory_xact_lock` on `releases:id:<id>` (409 when held,
+      as renders do), then `pg_advisory_xact_lock` on each
+      `release_builds:path:<path>`, taken in sorted order.
+    - A failed copy deletes the copies already made (502 `r2_error`); so does
+      any throw before commit, including a `release_builds_cdn_path_key`
+      violation (409). Staged files are deleted after commit, and a failure
+      there is only logged.
+    - Per-build publish needs a published or hidden release; a draft or
+      scheduled release is published as a whole.
+    - Unschedule copies each published build's CDN file back to its staging
+      key before the row changes, then clears `publish_date`, the builds'
+      `cdn_path` and `published_at`, and every label (a draft takes none). The
+      CDN copies are deleted after commit, and their URLs purged along with
+      the catalog tag (`purgeCatalog` takes R2 keys now).
+    - Every successful publish, build publish and unschedule purges
+      `catalog-releases-<slug>`, even when scheduled, since labels may have
+      moved off a live release.
 7. **API: deletion**: soft delete, restore, delete now, and the purge runner
    shared with renders.
 8. **Public `/v2/products` routes** and their cache tags.

@@ -6,6 +6,7 @@ import { errorHandler } from '~/lib/error-handler.ts';
 import { requestAudits } from './audit';
 import { builds } from './builds';
 import { projects } from './projects';
+import { publish } from './publish';
 import { release } from './release';
 import { releaseBodyLimit } from './request';
 import { uploads } from './uploads';
@@ -18,6 +19,8 @@ import { uploads } from './uploads';
  * - `/projects/{slug}/releases` and `/{id}`: releases, their changelog, notes and labels
  *   (release.ts)
  * - `/{id}/builds`: a release's builds and their order (builds.ts), and their files (uploads.ts)
+ * - `/{id}/publish`, `/{id}/unschedule` and `/{id}/builds/{buildId}/publish`: publishing
+ *   (publish.ts)
  *
  * Every route needs a session; bodies over `RELEASE_BODY_MAX_BYTES` are answered 413, and
  * refusals take the `{ code, message }` shape. Any other throw in a route that set up its audit
@@ -55,4 +58,5 @@ releases.onError(async (error, c) => {
 releases.route('/projects', projects);
 releases.route('/', builds);
 releases.route('/', uploads);
+releases.route('/', publish);
 releases.route('/', release);

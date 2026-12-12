@@ -316,3 +316,20 @@ export const releaseId = z.uuid();
 export const buildId = z.uuid();
 export const projectSlug = slug;
 // endregion
+
+// region Publishing
+/**
+ * `POST /{id}/publish`: the row version the editor loaded, the date (today, or a later one to
+ * schedule; left out or `null` for today), and the labels the release takes as it goes out.
+ */
+export const releasePublish = z.object({
+    updatedAt,
+    date: z.iso.date().nullable().default(null),
+    labels: labelsBody.shape.labels.default([]),
+});
+
+export type ReleasePublishInput = z.infer<typeof releasePublish>;
+
+/** `POST /{id}/unschedule` and `POST /{id}/builds/{buildId}/publish`: the row version loaded. */
+export const rowVersion = z.object({ updatedAt });
+// endregion

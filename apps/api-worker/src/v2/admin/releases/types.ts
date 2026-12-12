@@ -153,6 +153,8 @@ export type ReleaseErrorCode =
     | 'not_found'
     | 'stale_row'
     | 'conflict'
+    | 'not_publishable'
+    | 'object_exists'
     | 'object_missing'
     | 'size_mismatch'
     | 'hash_mismatch'
@@ -164,6 +166,10 @@ export interface ReleaseErrorResponse {
     code: ReleaseErrorCode;
     /** Human-readable explanation. Do not parse it; it can change. */
     message: string;
+    /** For `not_publishable`: the keys of the builds without a verified file. */
+    builds?: string[];
+    /** For `object_exists`: the CDN paths (without `downloads/`) already taken. */
+    paths?: string[];
     /** For `size_mismatch` and `hash_mismatch`: what the upload declared and what R2 holds. */
     expected?: string | number;
     actual?: string | number;

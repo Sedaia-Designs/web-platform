@@ -240,6 +240,8 @@ function locked(
         current: true,
         branches: [{ key: 'release', prefix: 'R', description: '' }],
         multiBuild,
+        cdnPrefix: 'blender/sakura-character-rig/',
+        versionFolders: true,
     };
 }
 

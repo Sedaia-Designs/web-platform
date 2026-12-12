@@ -186,6 +186,8 @@ function locked(
             description,
         })),
         multiBuild: true,
+        cdnPrefix: 'blender/sakura-character-rig/',
+        versionFolders: true,
     };
 }
 

@@ -139,21 +139,23 @@ export async function r2Failure(
 // region Cache
 /**
  * Purges a project's public release catalog after a change to one of its published or
- * scheduled releases. A failed purge doesn't undo the change; it's audited as
+ * scheduled releases, and the CDN URLs of any R2 `keys` removed. A failed purge doesn't undo the change; it's audited as
  * `catalog.cache.purge`, and the catalog's own expiry catches up.
  */
 export async function purgeCatalog(
     c: Context<AppEnv>,
     projectSlug: string,
     releaseId: string,
+    keys: string[] = [],
 ): Promise<void> {
     const tags = [catalogReleasesTag(projectSlug)];
-    const result = await purgeCache(c.env, { tags });
+    const result = await purgeCache(c.env, { tags, keys });
     if (result.status !== 'failed') return;
     const audit = await releaseAudit(c, 'catalog.cache.purge');
     await audit.record('failure', {
         id: releaseId,
         tags,
+        ...(keys.length > 0 && { keys }),
         message: result.message,
     });
 }

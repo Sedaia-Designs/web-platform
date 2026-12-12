@@ -351,6 +351,10 @@ export interface LockedRelease {
     branches: ReleaseBranch[];
     /** Whether the project holds several builds per release. */
     multiBuild: boolean;
+    /** The project's folder under `downloads/` on the CDN, ending in `/`. */
+    cdnPrefix: string;
+    /** Whether each version has its own folder under its major's. */
+    versionFolders: boolean;
 }
 
 /**
@@ -371,10 +375,14 @@ export async function lockRelease(
         current: boolean;
         branches: ReleaseBranch[];
         multi_build: boolean;
+        cdn_prefix: string;
+        version_folders: boolean;
     }>({
         text: `SELECT ${releaseJson} AS release,
                       r.project_id,
                       p.multi_build,
+                      p.cdn_prefix,
+                      p.version_folders,
                       $2::timestamptz IS NULL OR r.updated_at = $2::timestamptz AS current,
                       (SELECT jsonb_agg(jsonb_build_object(
                                   'key', pb.branch_key, 'prefix', pb.prefix, 'description', pb.description
@@ -393,6 +401,8 @@ export async function lockRelease(
         current: row.current,
         branches: row.branches,
         multiBuild: row.multi_build,
+        cdnPrefix: row.cdn_prefix,
+        versionFolders: row.version_folders,
     };
 }
 
@@ -732,6 +742,117 @@ export async function recordUpload(
                SET size_bytes = $2, sha256 = $3, content_type = $4, uploaded_at = now()
                WHERE id = $1`,
         values: [buildId, file.size, file.sha256, file.contentType],
+    });
+}
+// endregion
+
+// region Publishing
+/**
+ * Takes the lock on one release's publishing, keyed on its id, until the transaction ends, so one
+ * publish, build publish or unschedule of it runs at a time.
+ *
+ * @return Whether it was taken; `false` while another request holds it.
+ */
+export async function lockPublishing(
+    db: Client,
+    releaseId: string,
+): Promise<boolean> {
+    const { rows } = await db.query<{ locked: boolean }>({
+        text: `SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS locked`,
+        values: [`releases:id:${releaseId}`],
+    });
+    return rows[0]?.locked ?? false;
+}
+
+/**
+ * Takes the lock on CDN paths until the transaction ends, waiting for a request that holds one,
+ * so two builds can't both claim a path before either row says so. Taken in sorted order, so two
+ * requests wanting the same paths can't wait on each other.
+ *
+ * @param paths CDN paths without `downloads/`.
+ */
+export async function lockCdnPaths(
+    db: Client,
+    paths: readonly string[],
+): Promise<void> {
+    for (const path of [...paths].sort()) {
+        await db.query({
+            text: `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
+            values: [`release_builds:path:${path}`],
+        });
+    }
+}
+
+/** Today in the catalog's fixed zone, which the public view compares publish dates with. */
+export async function catalogToday(db: Client): Promise<string> {
+    const { rows } = await db.query<{ today: string }>(
+        `SELECT catalog_today()::text AS today`,
+    );
+    return rows[0]!.today;
+}
+
+/** A build being published, with where its file now is. */
+export interface PublishedBuild {
+    id: string;
+    /** Without `downloads/`. */
+    cdnPath: string;
+}
+
+/**
+ * Marks builds published at their CDN paths. Call it after {@link lockPublishing}, once the files
+ * are copied.
+ */
+export async function publishBuilds(
+    db: Client,
+    builds: readonly PublishedBuild[],
+): Promise<void> {
+    await db.query({
+        text: `UPDATE release_builds bu
+               SET cdn_path = b.cdn_path, published_at = now()
+               FROM unnest($1::uuid[], $2::text[]) AS b (id, cdn_path)
+               WHERE bu.id = b.id`,
+        values: [builds.map((b) => b.id), builds.map((b) => b.cdnPath)],
+    });
+}
+
+/**
+ * Publishes a draft release on `date`: today makes it public, a later date schedules it, and its
+ * builds are marked published at their CDN paths. Call it after {@link lockPublishing}, once the
+ * files are copied.
+ */
+export async function publishRelease(
+    db: Client,
+    releaseId: string,
+    date: string,
+    builds: readonly PublishedBuild[],
+): Promise<void> {
+    await db.query({
+        text: `UPDATE releases SET publish_date = $2::date WHERE id = $1`,
+        values: [releaseId, date],
+    });
+    await publishBuilds(db, builds);
+}
+
+/**
+ * Makes a scheduled release a draft again: no date, its builds unpublished (their files back in
+ * staging), and no labels, which a draft can't have. Call it after {@link lockPublishing}.
+ */
+export async function unscheduleRelease(
+    db: Client,
+    releaseId: string,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE release_builds SET cdn_path = NULL, published_at = NULL
+               WHERE release_id = $1 AND published_at IS NOT NULL`,
+        values: [releaseId],
+    });
+    await db.query({
+        text: `DELETE FROM release_status_labels WHERE release_id = $1`,
+        values: [releaseId],
+    });
+    await db.query({
+        text: `UPDATE releases SET publish_date = NULL WHERE id = $1`,
+        values: [releaseId],
     });
 }
 // endregion
