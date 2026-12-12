@@ -94,6 +94,11 @@ and it is safe to rerun. To point `wrangler dev` at it, set
 `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in
 `apps/api-worker/.env` to the value in `.env.example`.
 
+`database/dev/releases_seed.sql` copies the legacy SACR and Blender Development
+rows into the release tables from `017`, inside the database it runs in, and is
+safe to rerun; apply it to production by hand. `releases_seed_check.sql` then
+lists any differences from the legacy tables (none expected).
+
 To work with a copy of production instead, run `dev/prod_copy.py`. It starts a
 separate container, `sedaia-prod-copy` on `127.0.0.1:5433`, so the dev
 container above is left alone, and restores production into it:

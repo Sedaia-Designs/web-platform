@@ -44,7 +44,7 @@ This plan supersedes, for SACR and Blender Development:
 | Status labels    | Added, in their own table, with unique indexes so an exclusive label (such as Latest) sits on only one release per branch at a time.                                                                                                                                       |
 | Git tags         | No column. Assembled from the project's tag format and the version, and linked to the project's repository.                                                                                                                                                                |
 | Version, channel | Existing concepts with their own columns: `branch_key` (the channel) and `version`.                                                                                                                                                                                        |
-| `changelog_ref`  | Not carried over (2026-12-12): production's `sacr_releases` has no such column, only the `changelog` JSON.                                                                                                                                                                 |
+| `changelog_ref`  | Not carried over (2026-12-12). Nothing reads it beyond passing it through `/v1`.                                                                                                                                                                                           |
 | Changelog        | One Markdown document per release (2026-12-12, replacing per-section editors), so the panel and CI workflows send the same text: a workflow passes its `CHANGELOG.md` block as-is. Its highest-level headings are the sections. A separate free-form **notes** area stays. |
 
 <a id="concepts"></a>
@@ -120,10 +120,11 @@ CREATE TABLE releases (
     version TEXT NOT NULL
         CHECK (version ~ '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'),
     major INTEGER GENERATED ALWAYS AS (split_part(version, '.', 1)::INTEGER) STORED,
-    -- Semver precedence as a sortable string, computed by the API on write (see below).
-    version_sort TEXT NOT NULL,
+    -- Semver precedence as a sortable string (see below).
+    version_sort TEXT COLLATE "C" GENERATED ALWAYS AS (release_version_sort(version)) STORED,
     product_name TEXT,                     -- null: the project's name (legacy 'Sakura Advanced Minecraft Rig')
     publish_date DATE,                     -- null: draft; future: scheduled
+    undated BOOLEAN NOT NULL DEFAULT FALSE, -- published, but the real date is unknown
     requires_version TEXT,                 -- e.g. Blender '5.0'
     requires_version_basis TEXT CHECK (requires_version_basis IN ('stated', 'current at release')),
     license_name TEXT,
@@ -145,12 +146,18 @@ CREATE INDEX releases_delete_after_idx ON releases (delete_after) WHERE delete_a
 
 **Ordering replaces `display_order`.** Releases sort by version precedence
 instead of a hand-maintained position, so nothing shifts when one is inserted.
-`version_sort` zero-pads each number and orders a prerelease below its release,
-comparing numeric prerelease parts as numbers (`beta.10` after `beta.9`), as
-semver specifies. It's computed in one TypeScript function, used by the API on
-write and by the seed script. The legacy SACR order already matches version
+`version_sort` prefixes each number with its length and orders a prerelease
+below its release, comparing numeric prerelease parts as numbers (`beta.10`
+after `beta.9`), as semver specifies. It's a generated column from one SQL
+function, `release_version_sort`, so nothing that writes a release can forget
+or disagree with it; the `"C"` collation keeps its punctuation significant. The legacy SACR order already matches version
 order, except that `R6.1.0` (released after `R7.0.0`) stays below it, which is
 what version order gives too.
+
+**Undated releases.** 16 legacy SACR releases (most betas and canaries, R4.1.2,
+R1.1.0) are public but have no date. `undated` keeps them public: their
+`publish_date` is a placeholder (the project's earliest known date) and the
+catalog shows no date, as `/v1` does. Setting a real date clears it.
 
 ### Builds
 
@@ -398,14 +405,17 @@ They read a `release_catalog` view: one `jsonb` document per project, holding
 releases whose `publish_date <= catalog_today()`, not hidden, not scheduled
 for deletion, and only their published builds that aren't being deleted.
 
-**Legacy data.** A seed script, `database/dev/releases_seed.py` (like
-`creation_renders_seed.py`), copies `sacr_*` and `blender_development_*` into
-the new tables: strips the version prefix, computes `version_sort`, turns each
-`changelog` object into a document (each key a `##` heading over its text,
-in the order the legacy view gives), maps Blender Development's `notes` to
+**Legacy data.** A SQL seed, `database/dev/releases_seed.sql`, copies
+`sacr_*` and `blender_development_*` into the new tables with
+`INSERT … SELECT` in the same database, skipping rows that exist: strips the
+version prefix, marks dateless releases `undated`, turns each `changelog`
+object into a document (each key a `##` heading over its text, in the
+project's preset order, then Notes, then the rest), maps Blender Development's `notes` to
 `notes_md` and `license_name` to the release, keeps every `cdn_path`, size and
-hash, marks every build published, and sets Latest on each branch's
-`display_order = 0` release. You apply its output yourself.
+hash, marks every build published, and sets Latest on each branch's highest
+version (the legacy `display_order = 0` release in every branch). You apply it
+yourself. `database/dev/releases_seed_check.sql` compares the result with the
+legacy tables.
 
 **`/v1` keeps working.** Until the admin panel is published, `/v1` and the
 sites read the legacy tables, untouched, and releases published from the panel
@@ -537,7 +547,13 @@ next starts, and committed on its own.
    array. The runner's catalog checks cover it.
 2. **Seed script** for the legacy rows, checked by comparing the rebuilt legacy
    JSON against the current views on a production copy (`../database/dev/prod_copy.py`).
-3. **Shared pieces**: `version_sort`, git tag and `changelogSections` helpers, response types in
+   **Done 2026-12-12** as `database/dev/releases_seed.sql`. On a production
+   copy (38 SACR releases, 90 builds; 12 Blender Development artifacts) the
+   check found no differences in fields, changelogs, build order, release
+   order or Latest. `version_sort` moved into the database and `undated` was
+   added to `017` for it. Production does have `sacr_releases.changelog_ref`
+   (17 of 38 empty); it isn't carried over.
+3. **Shared pieces**: git tag and `changelogSections` helpers, response types in
    `@sedaia/types` (only what the sites will also read), `renderMarkdown` in
    `@sedaia/lib`.
 4. **API: projects and releases** without files: CRUD, changelog, notes, labels

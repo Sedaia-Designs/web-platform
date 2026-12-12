@@ -41,12 +41,33 @@ CREATE TABLE release_branches (
     UNIQUE (project_id, display_order) DEFERRABLE INITIALLY IMMEDIATE
 );
 
+-- Semver precedence as a string that sorts in the "C" collation: each number is prefixed with
+-- its length, so 10 sorts after 9; a release ends in '~', above a prerelease's '!' and its
+-- identifiers, which are numbers (marked '1', compared as numbers) below words (marked '2',
+-- compared as ASCII) and separated by ' ', below every identifier character, so a shorter list
+-- sorts first (beta < beta.1 < beta.2 < beta.10 < rc).
+CREATE FUNCTION release_version_sort(version TEXT) RETURNS TEXT
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS
+$$
+SELECT (SELECT string_agg(lpad(length(n)::TEXT, 2, '0') || n, '.' ORDER BY i)
+        FROM unnest(string_to_array(v.core, '.')) WITH ORDINALITY AS c (n, i))
+    || CASE WHEN v.pre = '' THEN '~'
+            ELSE '!' || (SELECT string_agg(CASE WHEN id ~ '^[0-9]+$'
+                                                THEN '1' || lpad(length(id)::TEXT, 2, '0') || id
+                                                ELSE '2' || id END, ' ' ORDER BY i)
+                         FROM unnest(string_to_array(v.pre, '.')) WITH ORDINALITY AS p (id, i))
+       END
+FROM (SELECT split_part(version, '-', 1) AS core,
+             substr(version, length(split_part(version, '-', 1)) + 2) AS pre) v
+$$;
+
 -- One version on one branch. Versions are stored without their branch prefix, so the same
 -- number can exist on two branches (B7.0.0 and R7.0.0).
 --
 -- A release is a draft while publish_date is empty, with its builds' files in R2 staging under
--- each build's id; a future publish_date schedules it. Releases sort by version_sort, semver
--- precedence as a sortable string that the API computes on write, rather than a hand-kept order.
+-- each build's id; a future publish_date schedules it. Releases sort by version_sort rather than a hand-kept
+-- order. undated marks a published release whose real date isn't known (most legacy SACR betas
+-- and canaries): its publish_date only makes it public, and the catalog shows no date.
 --
 -- Deleting schedules removal, as for creation_renders: delete_after is when the API Worker's
 -- cron trigger removes the release's files and then its row, and clearing it restores the
@@ -59,10 +80,11 @@ CREATE TABLE releases (
         CHECK (version ~ '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'),
     -- substring() rather than a cast, so a malformed version fails the check above, not the cast.
     major INTEGER GENERATED ALWAYS AS (substring(version FROM '^[0-9]+')::INTEGER) STORED,
-    version_sort TEXT NOT NULL,
+    version_sort TEXT COLLATE "C" GENERATED ALWAYS AS (release_version_sort(version)) STORED,
     -- Null: the project's name. Set for releases under an older name.
     product_name TEXT,
     publish_date DATE,
+    undated BOOLEAN NOT NULL DEFAULT FALSE,
     -- The target software's version, e.g. Blender '5.0', and whether the release stated it or it
     -- was the version current when the release came out.
     requires_version TEXT,
@@ -82,7 +104,8 @@ CREATE TABLE releases (
     UNIQUE (project_id, branch_key, version),
     -- The target of release_status_labels' composite foreign key.
     UNIQUE (id, project_id, branch_key),
-    CHECK ((requires_version IS NULL) = (requires_version_basis IS NULL))
+    CHECK ((requires_version IS NULL) = (requires_version_basis IS NULL)),
+    CONSTRAINT releases_undated_published CHECK (NOT undated OR publish_date IS NOT NULL)
 );
 
 CREATE INDEX releases_order_idx ON releases (project_id, branch_key, version_sort DESC);
@@ -234,7 +257,7 @@ SELECT p.slug AS project_slug,
                            'displayVersion', b.prefix || r.version,
                            'major', b.prefix || r.major,
                            'productName', COALESCE(r.product_name, p.name),
-                           'publishDate', r.publish_date,
+                           'publishDate', CASE WHEN NOT r.undated THEN r.publish_date END,
                            'requiresVersion', r.requires_version,
                            'requiresVersionBasis', r.requires_version_basis,
                            'license', r.license_name,
