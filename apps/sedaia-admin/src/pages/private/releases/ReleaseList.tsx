@@ -2,6 +2,8 @@ import { Title } from '@solidjs/meta';
 import { revalidate, useParams } from '@solidjs/router';
 import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
 import { ApiError } from '@sedaia/api';
+import { IconBundle } from '@sedaia/icons/solid';
+import { Anchor } from '@sedaia/ui/solid';
 import { listReleaseProjects, listReleases } from '~/api';
 import { canManageProjects } from '~/lib/releases/settings';
 import { SessionContext } from '~/lib/session';
@@ -90,7 +92,17 @@ export default function ReleaseList() {
                 }}
             >
                 <header class={'list-header'}>
-                    <h2>{project().name}</h2>
+                    <div class={'list-title'}>
+                        <Anchor
+                            class={'back-link'}
+                            href={String(paths.dashboard.releases())}
+                            title={'Back to all projects'}
+                        >
+                            <IconBundle name={'arrow-down'} />
+                            Projects
+                        </Anchor>
+                        <h2>{project().name}</h2>
+                    </div>
                     <div class={'list-actions'}>
                         <Show when={manager()}>
                             <a

@@ -39,13 +39,17 @@ vi.mock('~/api', async (importOriginal) => {
 vi.mock('~/router', () => ({
     paths: {
         dashboard: {
-            releases: (slug: string) =>
-                Object.assign(() => `/dashboard/releases/${slug}`, {
-                    create: () => `/dashboard/releases/${slug}/create`,
-                    settings: () => `/dashboard/releases/${slug}/settings`,
-                    edit: (id: string) => () =>
-                        `/dashboard/releases/${slug}/edit/${id}`,
-                }),
+            // The projects page without a slug, as the router answers
+            releases: (slug?: string) =>
+                slug === undefined
+                    ? '/dashboard/releases'
+                    : Object.assign(() => `/dashboard/releases/${slug}`, {
+                          create: () => `/dashboard/releases/${slug}/create`,
+                          settings: () =>
+                              `/dashboard/releases/${slug}/settings`,
+                          edit: (id: string) => () =>
+                              `/dashboard/releases/${slug}/edit/${id}`,
+                      }),
         },
     },
 }));
@@ -125,6 +129,15 @@ describe('ReleaseList', () => {
             '[B beta]',
             'B7.5.0',
         ]);
+    });
+
+    it('links back to the projects page for every role', async () => {
+        setup('sakura-character-rig', 'user');
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute(
+            'href',
+            '/dashboard/releases',
+        );
     });
 
     it('links to the settings for sudoers only', async () => {

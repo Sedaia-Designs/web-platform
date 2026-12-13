@@ -123,6 +123,28 @@
     }
 }
 
+// The header's link back to the projects page, beside the project's name
+.release-list .list-title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.release-list .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+
+    // The icon set has only arrow-down; turned to point back
+    svg {
+        width: 1rem;
+        height: 1rem;
+        rotate: 90deg;
+    }
+}
+
 // A branch's heading row, above its run of releases when every branch shows
 .release-list .branch-heading {
     padding: 0.5rem 1rem;
