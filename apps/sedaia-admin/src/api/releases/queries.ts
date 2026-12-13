@@ -1,6 +1,10 @@
 import { query } from '@solidjs/router';
 import { fetchJson } from '@sedaia/api';
-import type { ReleaseProjectResponse, ReleaseSummary } from '~/types';
+import type {
+    ReleaseProjectResponse,
+    ReleaseResponse,
+    ReleaseSummary,
+} from '~/types';
 import { adminRoute } from '../routes';
 import { guardSession } from '../session';
 
@@ -38,4 +42,22 @@ export const listReleases = query(
             ),
         ),
     'listReleases',
+);
+
+/**
+ * GET /v2/admin/releases/{id} — one release with everything the editor shows, deleted ones
+ * included. Cached per id.
+ *
+ * @throws {ApiError} With status 404 when no release has that id.
+ */
+export const getRelease = query(
+    (id: string): Promise<ReleaseResponse> =>
+        guardSession(
+            fetchJson<ReleaseResponse>(
+                adminRoute(`/releases/${encodeURIComponent(id)}`),
+                'Could not load the release',
+                { cache: 'no-store' },
+            ),
+        ),
+    'getRelease',
 );

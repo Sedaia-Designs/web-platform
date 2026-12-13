@@ -127,6 +127,32 @@ export interface ReleaseResponse extends ReleaseSummary {
     createdAt: string;
 }
 
+/** What a release needs beyond its project's: what the editor's Details fieldset holds. */
+export interface ReleaseRequires {
+    version: string;
+    basis: 'stated' | 'current at release';
+}
+
+/**
+ * `POST /projects/{slug}/releases`: a new draft. The version may carry its branch's prefix
+ * (`R7.4.1`); empty texts are sent as `null`. Builds come with step 11 of the release plan.
+ */
+export interface ReleaseCreate {
+    branchKey: string;
+    version: string;
+    productName: string | null;
+    requires: ReleaseRequires | null;
+    license: string | null;
+    changelog: string;
+    notes: string;
+}
+
+/**
+ * `PATCH /{id}`'s fields: any of them, each left out keeping its value. The branch and version
+ * change only on a draft, and `hidden` only once published.
+ */
+export type ReleaseEdit = Partial<ReleaseCreate> & { hidden?: boolean };
+
 /**
  * `POST /{id}/builds/{buildId}/upload`: where the browser `PUT`s the file, and the release, whose
  * build now shows no verified file until the upload is finished.

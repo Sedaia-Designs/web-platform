@@ -1,7 +1,9 @@
 import type {
     ReleaseBranchSummary,
+    ReleaseBuild,
     ReleaseBuildSummary,
     ReleaseProjectResponse,
+    ReleaseResponse,
     ReleaseSummary,
 } from '~/types';
 
@@ -52,6 +54,42 @@ export function release(
         builds: [build()],
         updatedAt: '2026-11-01T12:00:00.000Z',
         deleteAfter: null,
+        ...overrides,
+    };
+}
+
+/** A build with everything the editor shows, overridable. */
+export function fullBuild(overrides: Partial<ReleaseBuild> = {}): ReleaseBuild {
+    return {
+        ...build(),
+        notes: null,
+        sha256: 'a'.repeat(64),
+        contentType: 'application/octet-stream',
+        uploadedAt: '2026-10-30T12:00:00.000Z',
+        cdnPath: 'blender/sakura-character-rig/R7/7.4.1/SACR.R7.4.1_Pack.blend',
+        publishedAt: '2026-11-01T00:00:00.000Z',
+        updatedAt: '2026-11-01T12:00:00.000Z',
+        ...overrides,
+    };
+}
+
+/** A published release as the editor loads it, overridable; the prefix follows the branch. */
+export function releaseDetail(
+    overrides: Partial<ReleaseResponse> = {},
+): ReleaseResponse {
+    const { builds, ...summary } = release(overrides);
+    void builds;
+    return {
+        ...summary,
+        builds: [fullBuild()],
+        productName: null,
+        requiresVersion: '5.0',
+        requiresVersionBasis: 'stated',
+        license: 'MIT',
+        changelog: '## Added\n\n- Face rig',
+        notes: '',
+        gitTag: `v${summary.version}`,
+        createdAt: '2026-10-30T12:00:00.000Z',
         ...overrides,
     };
 }
