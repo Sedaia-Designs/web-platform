@@ -1,3 +1,4 @@
+import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '~/env';
 
@@ -11,8 +12,12 @@ export interface PublicCacheOptions {
     cdnMaxAge?: number;
     /** Seconds after `cdnMaxAge` a shared cache may serve it stale while refreshing. */
     staleWhileRevalidate?: number;
-    /** A `Cache-Tag` that lets a change purge every cached URL carrying it (see `lib/cache-purge.ts`). */
-    tag?: string;
+    /**
+     * A `Cache-Tag` that lets a change purge every cached URL carrying it (see `lib/cache-purge.ts`),
+     * or a function that names it from the request (read before the route runs), e.g. from a
+     * path parameter of the middleware's own path.
+     */
+    tag?: string | ((c: Context<AppEnv>) => string | undefined);
 }
 
 /**
@@ -31,11 +36,12 @@ export function publicCacheHeaders({
     const cdn = `public, max-age=${cdnMaxAge}, stale-while-revalidate=${staleWhileRevalidate}`;
 
     return createMiddleware<AppEnv>(async (c, next) => {
+        const name = typeof tag === 'function' ? tag(c) : tag;
         await next();
         if (c.req.method !== 'GET' && c.req.method !== 'HEAD') return;
         if (c.res.status < 200 || c.res.status > 399) return;
         c.res.headers.set('Cache-Control', browser);
         c.res.headers.set(CDN_CACHE_CONTROL, cdn);
-        if (tag) c.res.headers.set('Cache-Tag', tag);
+        if (name) c.res.headers.set('Cache-Tag', name);
     });
 }

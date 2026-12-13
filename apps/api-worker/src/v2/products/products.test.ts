@@ -1,0 +1,383 @@
+import type {
+    ProductBuild,
+    ProductCatalog,
+    ProductRelease,
+} from '@sedaia/types/api/v2/responses';
+import type { Context } from 'hono';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from '~/app';
+import type { AppEnv } from '~/env';
+import { useDatabase } from '~/lib/database';
+import { databaseCatalogs } from '~/v1/catalogs/database';
+import { fakeCatalogs, testEnv } from '~/test/fixtures';
+import { ProductCatalogSchema } from './schemas.ts';
+
+vi.mock('~/lib/database', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('~/lib/database')>()),
+    useDatabase: vi.fn(),
+}));
+
+beforeEach(() => void vi.spyOn(console, 'log').mockImplementation(() => {}));
+
+const SHA = 'a'.repeat(64);
+
+function build(key: string, path: string): ProductBuild {
+    const fileName = path.slice(path.lastIndexOf('/') + 1);
+    return {
+        buildKey: key,
+        label: key,
+        notes: null,
+        fileName,
+        path,
+        sizeBytes: 1024,
+        sha256: SHA,
+        contentType: 'application/octet-stream',
+    };
+}
+
+function release(
+    prefix: string,
+    version: string,
+    fields: Partial<ProductRelease> = {},
+): ProductRelease {
+    return {
+        id: `00000000-0000-4000-8000-${version.replace(/\D/g, '').padStart(12, '0')}`,
+        version,
+        displayVersion: `${prefix}${version}`,
+        major: `${prefix}${version.split('.')[0]}`,
+        productName: 'Sakura Character Rig',
+        publishDate: '2026-01-01',
+        requiresVersion: null,
+        requiresVersionBasis: null,
+        license: null,
+        gitTag: `v${version}`,
+        changelog: '',
+        notes: '',
+        labels: [],
+        builds: [],
+        ...fields,
+    };
+}
+
+const sacrPath = (version: string, file: string) =>
+    `blender/sakura-character-rig/release/R${version.split('.')[0]}/${version}/${file}`;
+
+/** A SACR document as `release_catalog` serves it: highest version first in each branch. */
+const sacr: ProductCatalog = ProductCatalogSchema.parse({
+    slug: 'sakura-character-rig',
+    name: 'Sakura Character Rig',
+    targetSoftware: 'Blender',
+    repositoryUrl: null,
+    branches: [
+        {
+            key: 'release',
+            prefix: 'R',
+            description: 'Stable releases',
+            releases: [
+                release('R', '7.5.0', {
+                    builds: [
+                        build(
+                            'Standard',
+                            sacrPath('7.5.0', 'SACR.R7.5.0_Standard.blend'),
+                        ),
+                    ],
+                }),
+                release('R', '7.4.1', {
+                    labels: ['latest', 'recommended'],
+                    builds: [
+                        build(
+                            'Pack',
+                            sacrPath('7.4.1', 'SACR.R7.4.1_Pack.zip'),
+                        ),
+                        {
+                            ...build(
+                                'Lite',
+                                sacrPath('7.4.1', 'SACR.R7.4.1_Lite.zip'),
+                            ),
+                            sha256: 'b'.repeat(64),
+                        },
+                    ],
+                }),
+            ],
+        },
+        {
+            key: 'beta',
+            prefix: 'B',
+            description: 'Betas',
+            releases: [
+                release('B', '8.0.0-beta.2', {
+                    builds: [
+                        build(
+                            'Standard',
+                            'blender/sakura-character-rig/beta/B8/8.0.0-beta.2/SACR.B8.0.0-beta.2_Standard.blend',
+                        ),
+                    ],
+                }),
+                release('B', '8.0.0-beta.1'),
+            ],
+        },
+        { key: 'canary', prefix: 'C', description: 'Canaries', releases: [] },
+    ],
+});
+
+/** Blender Development: single-build releases without version folders. */
+const blenderDevelopment: ProductCatalog = ProductCatalogSchema.parse({
+    slug: 'blender-development',
+    name: 'Blender Development',
+    targetSoftware: 'JetBrains IDEs',
+    repositoryUrl: null,
+    branches: [
+        {
+            key: 'beta',
+            prefix: 'B',
+            description: 'Betas',
+            releases: [
+                release('B', '1.0.0-beta.3', {
+                    productName: 'Blender Development',
+                    builds: [
+                        build(
+                            'bundle',
+                            'jetbrains/blender-pycharm/beta/B1/BlenderPythonDevelopment-1.0.0-beta.3.zip',
+                        ),
+                    ],
+                }),
+            ],
+        },
+    ],
+});
+
+const catalogs = {
+    [sacr.slug]: sacr,
+    [blenderDevelopment.slug]: blenderDevelopment,
+};
+
+function get(path: string, init: RequestInit = {}) {
+    const catalog = vi.fn(async (project: string) => catalogs[project] ?? null);
+    const app = createApp({
+        catalogs: () =>
+            fakeCatalogs({
+                products: {
+                    catalog,
+                    downloadUrl: (path) =>
+                        `https://assets.sedaia-designs.org/downloads/${path}`,
+                },
+            }),
+    });
+    return app.request(path, init, testEnv);
+}
+
+const SACR = '/v2/products/sakura-character-rig';
+
+async function expectNotFound(res: Response, message: string) {
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ code: 'not_found', message });
+    expect(res.headers.get('Cache-Control')).toBeNull();
+    expect(res.headers.get('Cache-Tag')).toBeNull();
+}
+
+function expectCached(
+    res: Response,
+    tag = 'catalog-releases-sakura-character-rig',
+) {
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=60');
+    expect(res.headers.get('CDN-Cache-Control')).not.toBeNull();
+    expect(res.headers.get('Cache-Tag')).toBe(tag);
+}
+
+describe('GET /v2/products/{project}', () => {
+    it("answers the project's catalog with its cache tag", async () => {
+        const res = await get(SACR);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(sacr);
+        expectCached(res);
+    });
+
+    it('tags each project with its own slug', async () => {
+        const res = await get('/v2/products/blender-development');
+        expect(await res.json()).toEqual(blenderDevelopment);
+        expectCached(res, 'catalog-releases-blender-development');
+    });
+
+    it('answers 404 to an unknown project without caching it', async () => {
+        await expectNotFound(
+            await get('/v2/products/nope'),
+            'Project not found',
+        );
+    });
+
+    it('allows the public Sedaia origins without credentials', async () => {
+        const res = await get(SACR, {
+            headers: { Origin: 'https://sakura-sedaia.com' },
+        });
+        expect(res.headers.get('Access-Control-Allow-Origin')).toBe(
+            'https://sakura-sedaia.com',
+        );
+        expect(res.headers.get('Access-Control-Allow-Credentials')).toBeNull();
+    });
+
+    it('is left out of the public OpenAPI document', async () => {
+        const res = await get('/v1/openapi.json');
+        const doc = (await res.json()) as { paths: Record<string, unknown> };
+        expect(
+            Object.keys(doc.paths).filter((path) => path.startsWith('/v2')),
+        ).toEqual([]);
+    });
+});
+
+describe('GET /v2/products/{project}/{branch}/latest', () => {
+    it('answers the release labelled Latest over a higher version', async () => {
+        const res = await get(`${SACR}/release/latest`);
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as ProductRelease).displayVersion).toBe(
+            'R7.4.1',
+        );
+        expectCached(res);
+    });
+
+    it('falls back to the highest version without a Latest label', async () => {
+        const res = await get(`${SACR}/beta/latest`);
+        expect(((await res.json()) as ProductRelease).version).toBe(
+            '8.0.0-beta.2',
+        );
+    });
+
+    it('answers a single-build project', async () => {
+        const res = await get('/v2/products/blender-development/beta/latest');
+        expect(((await res.json()) as ProductRelease).displayVersion).toBe(
+            'B1.0.0-beta.3',
+        );
+    });
+
+    it('answers 404 for a branch without releases', async () => {
+        await expectNotFound(
+            await get(`${SACR}/canary/latest`),
+            'Release not found',
+        );
+    });
+
+    it('answers 404 for an unknown branch or project', async () => {
+        await expectNotFound(
+            await get(`${SACR}/nightly/latest`),
+            'Branch not found',
+        );
+        await expectNotFound(
+            await get('/v2/products/nope/release/latest'),
+            'Project not found',
+        );
+    });
+});
+
+describe('GET /v2/products/{project}/{branch}/{version}/{build}', () => {
+    it('redirects to the file on the asset CDN with the cache tag', async () => {
+        const res = await get(`${SACR}/release/7.4.1/Lite`);
+        expect(res.status).toBe(302);
+        expect(res.headers.get('Location')).toBe(
+            `https://assets.sedaia-designs.org/downloads/${sacrPath('7.4.1', 'SACR.R7.4.1_Lite.zip')}`,
+        );
+        expectCached(res);
+    });
+
+    it.each(['7.4.1', 'R7.4.1'])('takes the version as %s', async (version) => {
+        const res = await get(`${SACR}/release/${version}/Pack`);
+        expect(res.status).toBe(302);
+        expect(res.headers.get('Location')).toContain('SACR.R7.4.1_Pack.zip');
+    });
+
+    it('takes a prerelease with its prefix', async () => {
+        const res = await get(
+            '/v2/products/blender-development/beta/B1.0.0-beta.3/bundle',
+        );
+        expect(res.headers.get('Location')).toBe(
+            'https://assets.sedaia-designs.org/downloads/jetbrains/blender-pycharm/beta/B1/BlenderPythonDevelopment-1.0.0-beta.3.zip',
+        );
+        expectCached(res, 'catalog-releases-blender-development');
+    });
+
+    it.each(['B7.4.1', 'r7.4.1', '7.4', 'latest', '07.4.1'])(
+        'answers 404 to the version %s',
+        async (version) => {
+            await expectNotFound(
+                await get(`${SACR}/release/${version}/Pack`),
+                'Release not found',
+            );
+        },
+    );
+
+    it('answers 404 to a release that has no such build', async () => {
+        await expectNotFound(
+            await get(`${SACR}/release/7.4.1/Standard`),
+            'Build not found',
+        );
+        await expectNotFound(
+            await get(`${SACR}/beta/8.0.0-beta.1/Standard`),
+            'Build not found',
+        );
+    });
+
+    it('answers 404 to a version the branch does not have', async () => {
+        await expectNotFound(
+            await get(`${SACR}/release/7.4.2/Pack`),
+            'Release not found',
+        );
+        await expectNotFound(
+            await get(`${SACR}/beta/7.4.1/Pack`),
+            'Release not found',
+        );
+    });
+});
+
+describe('GET /v2/products/{project}/{branch}/{version}/{build}/sha', () => {
+    it('answers the SHA-256 as plain text with the cache tag', async () => {
+        const res = await get(`${SACR}/release/R7.4.1/Lite/sha`);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Content-Type')).toMatch(/^text\/plain/);
+        expect(await res.text()).toBe('b'.repeat(64));
+        expectCached(res);
+    });
+
+    it('answers 404 to an unknown build', async () => {
+        await expectNotFound(
+            await get(`${SACR}/release/7.4.1/Nope/sha`),
+            'Build not found',
+        );
+    });
+});
+
+describe('databaseCatalogs().products', () => {
+    function source(rows: { data: string }[]) {
+        const query = vi.fn(async () => ({ rows }));
+        vi.mocked(useDatabase).mockResolvedValue({ query } as never);
+        const c = { env: testEnv } as unknown as Context<AppEnv>;
+        return { products: databaseCatalogs(c).products, query };
+    }
+
+    it("reads only the project's release_catalog row", async () => {
+        const { products, query } = source([{ data: JSON.stringify(sacr) }]);
+        expect(await products.catalog('sakura-character-rig')).toEqual(sacr);
+        expect(query).toHaveBeenCalledWith({
+            text: 'SELECT data::text AS data FROM release_catalog WHERE project_slug = $1',
+            values: ['sakura-character-rig'],
+        });
+    });
+
+    it('answers null for a project the view has no row for', async () => {
+        const { products } = source([]);
+        expect(await products.catalog('nope')).toBeNull();
+    });
+
+    it('refuses a document that does not match the catalog types', async () => {
+        const { products } = source([
+            { data: JSON.stringify({ ...sacr, branches: null }) },
+        ]);
+        await expect(
+            products.catalog('sakura-character-rig'),
+        ).rejects.toThrow();
+    });
+
+    it('builds download URLs on ASSETS_ORIGIN', () => {
+        const { products } = source([]);
+        expect(products.downloadUrl('a/b.zip')).toBe(
+            'https://assets.sedaia-designs.org/downloads/a/b.zip',
+        );
+    });
+});

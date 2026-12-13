@@ -3,6 +3,7 @@ import { publicCors } from '~/lib/cors';
 import { createRouter } from '~/lib/router';
 import { admin } from '~/v2/admin';
 import { creations } from '~/v2/creations';
+import { products } from '~/v2/products';
 
 /**
  * The `/v2` route tree, mounted by `createApp`. Like the Kotlin routes, these are not part
@@ -14,4 +15,5 @@ v2.use('/health', publicCors);
 v2.get('/health', (c) => c.json<HealthResponse>({ message: 'ok' }));
 
 v2.route('/creations', creations);
+v2.route('/products', products);
 v2.route('/admin', admin);

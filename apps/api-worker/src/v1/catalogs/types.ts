@@ -4,7 +4,10 @@ import type {
     RenderCatalogEntry,
     SacrCatalog,
 } from '@sedaia/types/api/v1/responses';
-import type { RenderCatalogEntry as CreationRenderCatalogEntry } from '@sedaia/types/api/v2/responses';
+import type {
+    RenderCatalogEntry as CreationRenderCatalogEntry,
+    ProductCatalog,
+} from '@sedaia/types/api/v2/responses';
 
 /** The published download path and checksum for one SACR build. */
 export interface SacrArtifact {
@@ -37,8 +40,14 @@ export interface CreationRenderCatalogSource {
     renders(): Promise<CreationRenderCatalogEntry[]>;
 }
 
+export interface ProductCatalogSource {
+    /** The project's row of the `release_catalog` view, or null for an unknown project. */
+    catalog(project: string): Promise<ProductCatalog | null>;
+    downloadUrl(path: string): string;
+}
+
 /**
- * The public catalog sources behind /v1 and /v2/creations. Tests pass fakes through
+ * The public catalog sources behind /v1, /v2/creations and /v2/products. Tests pass fakes through
  * `createApp({ catalogs })`.
  */
 export interface Catalogs {
@@ -48,6 +57,8 @@ export interface Catalogs {
     renders: RenderCatalogSource;
     /** The `creation_renders` catalog, for `/v2/creations`. */
     creationRenders: CreationRenderCatalogSource;
+    /** The `release_catalog` view, for `/v2/products`. */
+    products: ProductCatalogSource;
 }
 
 export const DEFAULT_ASSETS_ORIGIN = 'https://assets.sedaia-designs.org';

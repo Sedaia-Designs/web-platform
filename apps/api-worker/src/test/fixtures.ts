@@ -36,6 +36,10 @@ export function fakeCatalogs(overrides: Partial<Catalogs> = {}): Catalogs {
         },
         renders: { renders: unused },
         creationRenders: { renders: unused },
+        products: {
+            catalog: unused,
+            downloadUrl: (path) => downloadUrl(path),
+        },
         ...overrides,
     };
 }

@@ -1,0 +1,68 @@
+import type {
+    ProductBuild,
+    ProductCatalog,
+    ProductRelease,
+} from '@sedaia/types/api/v2/responses';
+import type { Context } from 'hono';
+import { publicCacheHeaders } from '~/lib/cache-headers';
+import { catalogReleasesTag } from '~/lib/cache-purge';
+import { publicCors } from '~/lib/cors';
+import { ResourceNotFoundException } from '~/lib/errors';
+import { createRouter } from '~/lib/router';
+import type { AppEnv } from '~/env';
+import { findBranch, findBuild, findRelease, latestRelease } from './lookup.ts';
+
+/**
+ * The public release catalogs under `/v2/products`, read from the `release_catalog` view, one
+ * document per project. They will replace `/v1/products`, which reads the legacy tables.
+ *
+ * - `GET /{project}`: the project's {@link ProductCatalog}
+ * - `GET /{project}/{branch}/latest`: the release labelled Latest, else the highest version
+ * - `GET /{project}/{branch}/{version}/{build}`: `302` to the build's file on the asset CDN
+ * - `GET /{project}/{branch}/{version}/{build}/sha`: the build's SHA-256 as plain text
+ *
+ * The version may carry its branch's prefix (`R7.4.1`). An unknown project, branch, version or
+ * build is a 404. Responses are publicly cacheable, open to the Sedaia sites through CORS, and
+ * tagged `catalog-releases-<project>`, which the admin release routes purge after a change.
+ * Not in the OpenAPI document yet.
+ */
+export const products = createRouter();
+products.use('*', publicCors);
+products.use(
+    '/:project/*',
+    publicCacheHeaders({
+        tag: (c) => catalogReleasesTag(c.req.param('project') ?? ''),
+    }),
+);
+
+async function catalogOf(c: Context<AppEnv>): Promise<ProductCatalog> {
+    const project = c.req.param('project') ?? '';
+    const catalog = await c.var.catalogs.products.catalog(project);
+    if (!catalog) throw new ResourceNotFoundException('Project not found');
+    return catalog;
+}
+
+async function buildOf(c: Context<AppEnv>): Promise<ProductBuild> {
+    const branch = findBranch(await catalogOf(c), c.req.param('branch') ?? '');
+    const release = findRelease(branch, c.req.param('version') ?? '');
+    return findBuild(release, c.req.param('build') ?? '');
+}
+
+products.get('/:project', async (c) =>
+    c.json<ProductCatalog>(await catalogOf(c)),
+);
+
+products.get('/:project/:branch/latest', async (c) => {
+    const branch = findBranch(await catalogOf(c), c.req.param('branch') ?? '');
+    return c.json<ProductRelease>(latestRelease(branch));
+});
+
+products.get('/:project/:branch/:version/:build', async (c) => {
+    const build = await buildOf(c);
+    return c.redirect(c.var.catalogs.products.downloadUrl(build.path), 302);
+});
+
+products.get('/:project/:branch/:version/:build/sha', async (c) => {
+    const build = await buildOf(c);
+    return c.text(build.sha256, 200);
+});

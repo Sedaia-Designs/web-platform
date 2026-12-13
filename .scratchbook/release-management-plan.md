@@ -737,6 +737,31 @@ since a fresh session starts from that prompt and this file.
       points at the key. Audited as `release_build.upload` with `stage`
       `abandoned`. The storage panel's own uploads aren't touched.
 8. **Public `/v2/products` routes** and their cache tags.
+   **Done 2026-12-12** in `apps/api-worker/src/v2/products/`: `index.ts`
+   (routes), `lookup.ts` (`findBranch`, `latestRelease`, `findRelease`,
+   `findBuild`, each throwing the public 404), `schemas.ts` (Zod for
+   `ProductCatalog`). `Catalogs` gained `products`
+   (`catalog(slug)` → the project's `release_catalog` row or null, and
+   `downloadUrl`), beside `creationRenders`. Tests in `products.test.ts`; the
+   route query and lookups ran against a throwaway PostgreSQL 18 with
+   `001`–`017` and `releases_seed.sql` (SACR and Blender Development, Latest
+   moved to a lower release, a scheduled higher version, hidden, scheduled,
+   deleting and draft releases, deleting and unpublished builds). Decisions
+   made while building it:
+    - Every route reads one row of the view by `project_slug`; branch,
+      release and build are found in TypeScript. Nothing reads the tables.
+    - `latest` answers the bare `ProductRelease`: the one labelled Latest,
+      else the branch's first release (the view orders by `version_sort`
+      descending). A branch with no public release is 404.
+    - The version goes through `normalizeVersion` with the branch's prefix,
+      so `R7.4.1` and `7.4.1` both work; another prefix, a lowercase one or a
+      malformed version is 404 (`Release not found`), not 400.
+    - 404 messages: `Project not found`, `Branch not found`,
+      `Release not found`, `Build not found`, in the `{ code, message }` shape.
+    - `publicCacheHeaders` takes `tag` as a function of the request too, read
+      before the route runs; the catalog, latest, `302` and `sha` answers all
+      carry `catalog-releases-<project>`. Errors carry no cache headers.
+    - Not in the OpenAPI document, as `/v2/creations` isn't.
 9. **Panel: projects page and release list.**
 10. **Panel: release editor**, details, changelog, notes and labels.
 11. **Panel: builds**, hashing worker, upload progress, per-build publish.

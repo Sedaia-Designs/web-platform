@@ -8,6 +8,7 @@ import {
     SacrCatalogSchema,
 } from '~/v1/schemas';
 import { RenderCatalogEntrySchema as CreationRenderCatalogEntrySchema } from '~/v2/creations/schemas';
+import { ProductCatalogSchema } from '~/v2/products/schemas';
 import { type Catalogs, downloadUrl } from './types.ts';
 
 /**
@@ -63,6 +64,20 @@ export function databaseCatalogs(c: Context<AppEnv>): Catalogs {
                     'creation_render_catalog',
                     CreationRenderCatalogEntrySchema.array(),
                 ),
+        },
+        products: {
+            async catalog(project) {
+                const db = await useDatabase(c);
+                const { rows } = await db.query<{ data: string }>({
+                    text: 'SELECT data::text AS data FROM release_catalog WHERE project_slug = $1',
+                    values: [project],
+                });
+                const row = rows[0];
+                return row
+                    ? ProductCatalogSchema.parse(JSON.parse(row.data))
+                    : null;
+            },
+            downloadUrl: (path) => downloadUrl(path, origin),
         },
     };
 }
