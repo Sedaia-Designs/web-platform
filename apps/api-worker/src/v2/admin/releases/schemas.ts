@@ -315,6 +315,7 @@ export const labelsBody = z.object({
 export const releaseId = z.uuid();
 export const buildId = z.uuid();
 export const projectSlug = slug;
+export const listingId = z.uuid();
 // endregion
 
 // region Publishing
@@ -346,5 +347,40 @@ export const releaseDelete = z.object({
         .trim()
         .max(VERSION_MAX_LENGTH + 1)
         .optional(),
+});
+// endregion
+
+// region Listings
+const listingFields = z.record(z.string(), z.unknown());
+
+/** `POST /projects/{slug}/listings`: the platform's key and its fields, which the registry checks. */
+export const listingCreate = z.object({
+    platform: z.string().trim().min(1).max(64),
+    fields: listingFields,
+});
+
+/**
+ * `PATCH /projects/{slug}/listings/{id}`: the row version loaded, and the fields and/or `hidden`
+ * to change.
+ */
+export const listingEdit = z
+    .object({
+        updatedAt,
+        fields: listingFields.optional(),
+        hidden: z.boolean().optional(),
+    })
+    .refine((body) => body.fields !== undefined || body.hidden !== undefined, {
+        message: 'Send fields, hidden or both',
+    });
+
+/** `PUT /projects/{slug}/listings/order`: every listing of the project, in the order wanted. */
+export const listingOrder = z.object({
+    listingIds: z
+        .array(z.uuid())
+        .min(1)
+        .max(100)
+        .refine((ids) => new Set(ids).size === ids.length, {
+            message: 'Each listing can appear once',
+        }),
 });
 // endregion

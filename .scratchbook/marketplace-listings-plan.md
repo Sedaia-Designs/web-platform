@@ -675,6 +675,40 @@ own, as in the release plan.
       For 4b-2: the listing routes don't re-check mapped branches; they
       refuse unknown branches with `jetBrainsUnknownBranches`, under
       `lockProject` so a project edit can't race them.
+      **4b-2 done 2026-12-13** (routes), so **step 4 is done**: in
+      `listings/routes.ts` (`listingRoutes`, mounted in `releases/index.ts`
+      before release.ts's `/:id`), with helpers in `listings/save.ts`
+      (`pageUrlFromFields`, moved from cron.ts; `checkListingFields`;
+      `listingSaveFor`, which fills `xmlId` and builds the `error` save).
+      Schemas `listingId`, `listingCreate`, `listingEdit` (fields and/or
+      hidden; a `platform` sent is ignored) and `listingOrder`. Answers are
+      `ReleaseListingDetail` (`ReleaseListingResponse` + registry `name` and
+      `domain`, null for a platform no longer in the registry), always the
+      project's whole list. `unprocessable()` answers the 422s;
+      `purgeListingsCatalog` shares `purgeCatalog`'s helper; `staleRow`
+      takes `'listing'`. Beyond the plan:
+        - PATCH checks `updatedAt` early to the millisecond, before any
+          fetch, and decides under `lockListing`; fields are compared with
+          the stored ones after the registry parses both, and only new ones
+          sync. A PATCH that changes nothing writes and purges nothing but
+          is still audited.
+        - Check now is audited with `superseded: true` when the listing was
+          edited during the sync (nothing written).
+        - Field refusals are 400 `invalid_request`, audited with reason
+          `unknown_platform`, `invalid_fields` or `unknown_branches`.
+      Tested in `listings/routes.test.ts` (55 specs, SQL and `syncListings`
+      mocked). Not in OpenAPI: the admin release routes aren't.
+      For step 5: the admin app is SolidJS (`apps/sedaia-admin`, see its
+      `AGENTS.md`), with its own copies of the API types in
+      `src/types/releases.ts`. `ReleaseProjectResponse` there needs
+      `listings` (badges: id, platform, state, hidden), and the listing
+      types and calls go beside `src/api/releases/projects.ts`. The project
+      settings form is `src/lib/releases/settings/form.ts` with
+      `pages/private/releases/ProjectSettings.tsx`; the projects page is
+      `ReleaseProjects.tsx`. Field inputs come from `GET /platforms`'s
+      `fieldSpecs` (`kind` `text` or `branch-map`). Every listing write
+      answers the whole list, so the fieldset can replace its state from
+      each answer.
 5. **Panel**: the Marketplaces fieldset and badges.
 6. **Site controls** in `@sedaia/ui` (the JetBrains widget wrapper and the
    Blender drag link) and the CSP origins from the registry, built now and

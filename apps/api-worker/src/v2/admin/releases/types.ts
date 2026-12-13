@@ -93,6 +93,12 @@ export interface ReleaseListingResponse {
     /** The row version a listing edit sends back. */
     updatedAt: string;
 }
+
+/** A listing with its platform's name and domain, as the listing routes answer; null once the platform has left the registry. */
+export interface ReleaseListingDetail extends ReleaseListingResponse {
+    name: string | null;
+    domain: string | null;
+}
 // endregion
 
 // region Releases
@@ -199,6 +205,9 @@ export type ReleaseErrorCode =
     | 'not_publishable'
     | 'object_exists'
     | 'object_missing'
+    | 'listing_not_found'
+    | 'unknown_channels'
+    | 'xml_id_mismatch'
     | 'size_mismatch'
     | 'hash_mismatch'
     | 'r2_error'

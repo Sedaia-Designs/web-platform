@@ -78,3 +78,30 @@ Review: diff read; reflowed two doc comments (listings/sql.ts header,
 projects.ts). Ran api-worker typecheck, lint and tests (36 files pass), and
 all migrations, `verify-catalog` and the DB specs (26 passed) on a throwaway
 PostgreSQL 18 in the scratchpad, stopped afterwards.
+
+## Step 4b-2: listing routes (2026-12-13)
+
+Model: sonnet (`plan-step-executor`).
+
+Goal: the admin API serves and edits a project's marketplace listings under
+/v2/admin/releases, syncing with the platform on save and on Check now.
+
+Agent report (summary as given): `listings/routes.ts` with the seven routes
+and `listings/save.ts`; `pageUrlFromFields` moved to `save.ts` (not
+`sync.ts`, which cron.test.ts mocks whole); `SYNC_ERROR_MAX_LENGTH`
+exported; `unprocessable()`, `purgeListingsCatalog`, `staleRow('listing')`;
+schemas; `ReleaseListingDetail`; three new `ReleaseErrorCode`s. 981 tests
+passed (55 in routes.test.ts). Deviations it reported: `lockProject` called
+with the read project's `updatedAt` and its `current` ignored (only its
+branches are used); the early PATCH stale check compares milliseconds, with
+the locked check deciding; field equality after registry parsing; field
+refusals audited with their own reasons; `superseded: true` on a Check now
+that lost to an edit; a `platform` in a PATCH body is stripped, not refused;
+a no-op PATCH is audited but writes and purges nothing. No questions.
+
+Review: read routes.ts, save.ts and the shared-file diffs. Checked the
+sudoer guard on every write, no fetch inside a transaction, the stale and
+re-check paths, purge conditions and audits; the specs cover the 403s, the
+three 422s, the save-while-down path, xmlId fill and Check now's three
+outcomes. Accepted the deviations. No changes needed. Ran Prettier and
+api-worker typecheck, lint and tests (37 files pass).

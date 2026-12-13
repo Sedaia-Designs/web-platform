@@ -9,7 +9,7 @@ import type { ReleaseListingResponse } from '../types';
  */
 
 /** Longest `sync_error` stored; a platform's message past it is cut. */
-const SYNC_ERROR_MAX_LENGTH = 500;
+export const SYNC_ERROR_MAX_LENGTH = 500;
 
 /** A listing as the cron trigger syncs it. */
 export interface DueListing {

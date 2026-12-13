@@ -6,6 +6,7 @@ import { errorHandler } from '~/lib/error-handler.ts';
 import { requestAudits } from './audit';
 import { builds } from './builds';
 import { deletion } from './delete';
+import { listingRoutes } from './listings/routes';
 import { projects } from './projects';
 import { publish } from './publish';
 import { release } from './release';
@@ -19,6 +20,7 @@ import { uploads } from './uploads';
  * - `/projects`: projects and their branches (projects.ts)
  * - `/projects/{slug}/releases` and `/{id}`: releases, their changelog, notes and labels
  *   (release.ts)
+ * - `/platforms` and `/projects/{slug}/listings`: marketplace listings (listings/routes.ts)
  * - `/{id}/builds`: a release's builds and their order (builds.ts), and their files (uploads.ts)
  * - `/{id}/publish`, `/{id}/unschedule` and `/{id}/builds/{buildId}/publish`: publishing
  *   (publish.ts)
@@ -63,4 +65,6 @@ releases.route('/', builds);
 releases.route('/', uploads);
 releases.route('/', publish);
 releases.route('/', deletion);
+// Before release.ts's `/:id`, which would answer 404 for "platforms"
+releases.route('/', listingRoutes);
 releases.route('/', release);

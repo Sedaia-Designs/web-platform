@@ -1,6 +1,4 @@
 // region Imports
-import { listingPageUrl, parseListingFields } from '@sedaia/lib';
-import type { MarketplaceListingData } from '@sedaia/types/api/v2/responses';
 import type { Client } from 'pg';
 import { catalogReleasesTag, type PurgeEnv } from '~/lib/cache-purge.ts';
 import {
@@ -8,27 +6,10 @@ import {
     LISTING_SYNC_INTERVAL,
 } from '~/v2/admin/constants.ts';
 import { cronAudit, purgeAfterRun } from '~/v2/admin/lib/purge.ts';
-import {
-    listDueListings,
-    writeSyncFailure,
-    writeSyncSuccess,
-    type DueListing,
-} from './sql';
+import { listDueListings, writeSyncFailure, writeSyncSuccess } from './sql';
+import { pageUrlFromFields } from './save';
 import { syncListings } from './sync';
 // endregion
-
-/**
- * The page URL the registry gives from a listing's stored fields alone, for one that failed
- * before any snapshot. Null when the platform or the fields don't pass the registry.
- */
-function pageUrlFromFields(listing: DueListing): string | null {
-    const parsed = parseListingFields(listing.platform, listing.fields);
-    if (!parsed.success) return null;
-    return listingPageUrl({
-        ...parsed.listing,
-        snapshot: null,
-    } as MarketplaceListingData);
-}
 
 /**
  * The cron trigger's listing sync, run by `cleanUp` (`v2/admin/cleanup.ts`) after the purges:
@@ -79,7 +60,7 @@ export async function syncDueListings(
         const write = await writeSyncFailure(db, listing, {
             message: result.message,
             state: result.reason === 'not_found' ? 'missing' : 'error',
-            pageUrl: pageUrlFromFields(listing),
+            pageUrl: pageUrlFromFields(listing.platform, listing.fields),
         });
         if (!write) continue;
         if (write.catalogChanged) projects.add(listing.projectSlug);

@@ -8,6 +8,7 @@ import { RELEASE_BODY_MAX_BYTES } from '~/v2/admin/constants.ts';
 import type { Audit } from '~/v2/admin/lib';
 import { releaseAudit } from './audit';
 import { releaseError } from './errors';
+import type { ReleaseErrorCode } from './types';
 // endregion
 
 /** What every release route uses to read its request and answer the common refusals. */
@@ -75,7 +76,7 @@ export async function staleRow(
     c: Context<AppEnv>,
     audit: Audit,
     details: Record<string, unknown>,
-    what: 'project' | 'release' | 'build',
+    what: 'project' | 'release' | 'build' | 'listing',
 ): Promise<Response> {
     await audit.record('failure', { reason: 'stale_row', ...details });
     return releaseError(
@@ -96,6 +97,21 @@ export async function conflict(
 ): Promise<Response> {
     await audit.record('failure', { reason, message, ...details });
     return releaseError(c, 409, 'conflict', message);
+}
+
+/**
+ * Answers 422 for a listing whose platform refused it on save (`code` is the sync's failure,
+ * such as `listing_not_found`), recorded as a `failure` with its reason.
+ */
+export async function unprocessable(
+    c: Context<AppEnv>,
+    audit: Audit,
+    code: ReleaseErrorCode,
+    message: string,
+    details: Record<string, unknown>,
+): Promise<Response> {
+    await audit.record('failure', { reason: code, message, ...details });
+    return releaseError(c, 422, code, message);
 }
 
 /** A request the route refuses once it has looked at the release. */
@@ -148,12 +164,33 @@ export async function purgeCatalog(
     releaseId: string,
     keys: string[] = [],
 ): Promise<void> {
+    await purgeProjectCatalog(c, projectSlug, { id: releaseId }, keys);
+}
+
+/**
+ * {@link purgeCatalog} for a change to a project's marketplace listings, which has no release;
+ * `details` (such as `{ listingId }`) go in the failure's audit entry.
+ */
+export async function purgeListingsCatalog(
+    c: Context<AppEnv>,
+    projectSlug: string,
+    details: Record<string, unknown>,
+): Promise<void> {
+    await purgeProjectCatalog(c, projectSlug, details);
+}
+
+async function purgeProjectCatalog(
+    c: Context<AppEnv>,
+    projectSlug: string,
+    details: Record<string, unknown>,
+    keys: string[] = [],
+): Promise<void> {
     const tags = [catalogReleasesTag(projectSlug)];
     const result = await purgeCache(c.env, { tags, keys });
     if (result.status !== 'failed') return;
     const audit = await releaseAudit(c, 'catalog.cache.purge');
     await audit.record('failure', {
-        id: releaseId,
+        ...details,
         tags,
         ...(keys.length > 0 && { keys }),
         message: result.message,
