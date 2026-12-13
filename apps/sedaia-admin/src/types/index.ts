@@ -11,6 +11,8 @@ export type {
     ReleaseBranch,
     ReleaseBranchSummary,
     ReleaseBuild,
+    ReleaseBuildCreate,
+    ReleaseBuildEdit,
     ReleaseBuildSummary,
     ReleaseCreate,
     ReleaseEdit,

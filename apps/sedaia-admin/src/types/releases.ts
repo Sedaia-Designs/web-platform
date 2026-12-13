@@ -154,6 +154,23 @@ export interface ReleaseCreate {
 export type ReleaseEdit = Partial<ReleaseCreate> & { hidden?: boolean };
 
 /**
+ * `POST /{id}/builds`: a new build, without its file. A single-build project's build leaves the
+ * key out and gets `bundle`; a multi-build project's needs one. Empty notes are sent as `null`.
+ */
+export interface ReleaseBuildCreate {
+    buildKey?: string;
+    label: string;
+    notes: string | null;
+    fileName: string;
+}
+
+/**
+ * `PATCH /{id}/builds/{buildId}`'s fields: any of them, each left out keeping its value. The key
+ * and file name change only before the build is published or its release is scheduled.
+ */
+export type ReleaseBuildEdit = Partial<ReleaseBuildCreate>;
+
+/**
  * `POST /{id}/builds/{buildId}/upload`: where the browser `PUT`s the file, and the release, whose
  * build now shows no verified file until the upload is finished.
  */

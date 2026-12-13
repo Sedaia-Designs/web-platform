@@ -10,7 +10,19 @@ export {
     unscheduleRelease,
 } from './mutations';
 export {
+    createBuild,
+    deleteBuild,
+    finishBuildUpload,
+    orderBuilds,
+    patchBuild,
+    publishBuild,
+    putBuildFile,
+    restoreBuild,
+    startBuildUpload,
+} from './builds';
+export {
     releaseErrorCode,
+    releaseErrorDetails,
     releaseErrorMessage,
     withReleaseMessage,
 } from './error';

@@ -2,6 +2,7 @@ import { ApiError } from '@sedaia/api';
 import { describe, expect, it } from 'vitest';
 import {
     releaseErrorCode,
+    releaseErrorDetails,
     releaseErrorMessage,
     withReleaseMessage,
 } from './error';
@@ -56,5 +57,49 @@ describe('releaseErrorCode', () => {
             'not_publishable',
         );
         expect(releaseErrorCode(new Error('offline'))).toBeUndefined();
+    });
+});
+
+describe('releaseErrorDetails', () => {
+    it('lists the builds without a verified file', () => {
+        expect(releaseErrorDetails(refusal)).toEqual([
+            'No verified file: Lite',
+        ]);
+        expect(releaseErrorDetails(withReleaseMessage(refusal))).toEqual([
+            'No verified file: Lite',
+        ]);
+    });
+
+    it('lists the CDN paths already taken', () => {
+        const taken = new ApiError('Could not publish the build', 409, {
+            code: 'object_exists',
+            message: 'A file is already there',
+            paths: ['blender/sacr/beta/B7/7.5.0/SACR.B7.5.0_RC4.blend'],
+        });
+        expect(releaseErrorDetails(taken)).toEqual([
+            'Already on the CDN: blender/sacr/beta/B7/7.5.0/SACR.B7.5.0_RC4.blend',
+        ]);
+    });
+
+    it('shows both hashes of a mismatch', () => {
+        const mismatch = new ApiError('Could not verify the upload', 422, {
+            code: 'hash_mismatch',
+            message: 'The hash differs',
+            expected: 'a'.repeat(64),
+            actual: 'b'.repeat(64),
+        });
+        expect(releaseErrorDetails(mismatch)).toEqual([
+            `Declared: ${'a'.repeat(64)}`,
+            `Stored: ${'b'.repeat(64)}`,
+        ]);
+    });
+
+    it('has nothing for other errors', () => {
+        expect(releaseErrorDetails(new Error('offline'))).toEqual([]);
+        expect(
+            releaseErrorDetails(
+                new ApiError('x', 409, { code: 'stale_row', message: 'm' }),
+            ),
+        ).toEqual([]);
     });
 });

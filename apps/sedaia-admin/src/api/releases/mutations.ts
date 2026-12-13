@@ -1,34 +1,9 @@
-import { fetchJson, request } from '@sedaia/api';
+import { request } from '@sedaia/api';
 import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
 import type { ReleaseCreate, ReleaseEdit, ReleaseResponse } from '~/types';
 import { adminRoute } from '../routes';
 import { guardSession } from '../session';
-import { withReleaseMessage } from './error';
-
-function releaseRoute(id: string, rest = ''): string {
-    return adminRoute(`/releases/${encodeURIComponent(id)}${rest}`);
-}
-
-/** Sends `body` as JSON and answers the release, rethrowing with the API's own message. */
-async function sendRelease(
-    url: string,
-    method: string,
-    body: unknown,
-    failure: string,
-): Promise<ReleaseResponse> {
-    try {
-        return await guardSession(
-            fetchJson<ReleaseResponse>(url, failure, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body),
-                cache: 'no-store',
-            }),
-        );
-    } catch (error) {
-        throw withReleaseMessage(error);
-    }
-}
+import { releaseRoute, sendRelease } from './send';
 
 /**
  * POST /v2/admin/releases/projects/{slug}/releases — creates a draft release in a project.

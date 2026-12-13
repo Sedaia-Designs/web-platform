@@ -24,6 +24,31 @@ export function releaseErrorCode(
     return typeof body?.code === 'string' ? body.code : undefined;
 }
 
+/**
+ * The details a refusal carries beyond its message, one line each, to show under it: the builds
+ * without a verified file (`not_publishable`), the CDN paths already taken (`object_exists`), or
+ * what an upload declared against what was stored (`size_mismatch`, `hash_mismatch`).
+ */
+export function releaseErrorDetails(error: unknown): string[] {
+    const cause = error instanceof ApiError ? error : apiCause(error);
+    const body = cause?.body as Partial<ReleaseErrorResponse> | undefined;
+    switch (body?.code) {
+        case 'not_publishable':
+            return (body.builds ?? []).map((key) => `No verified file: ${key}`);
+        case 'object_exists':
+            return (body.paths ?? []).map(
+                (path) => `Already on the CDN: ${path}`,
+            );
+        case 'size_mismatch':
+        case 'hash_mismatch':
+            return body.expected === undefined || body.actual === undefined
+                ? []
+                : [`Declared: ${body.expected}`, `Stored: ${body.actual}`];
+        default:
+            return [];
+    }
+}
+
 function apiCause(error: unknown): ApiError | undefined {
     return error instanceof Error && error.cause instanceof ApiError
         ? error.cause
