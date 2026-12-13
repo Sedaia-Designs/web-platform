@@ -8,6 +8,7 @@
         minmax(3rem, 6rem) 4.5rem;
 
     .version {
+        --stripe-thickness: 0rem;
         // Clear of the state stripe on the left edge
         padding-left: calc(1rem + var(--stripe-thickness));
         text-align: left;
