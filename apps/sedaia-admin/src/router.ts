@@ -2,6 +2,7 @@ import { createRouter, intentPreload } from '@solidjs/router';
 import { httpStatus } from '@solidjs/web';
 import { lazy } from 'solid-js';
 import {
+    getRelease,
     getRender,
     listReleaseProjects,
     listReleases,
@@ -91,15 +92,47 @@ export const Router = createRouter({
                         },
                         {
                             path: '/:project',
-                            component: lazy(
-                                () =>
-                                    import('./pages/private/releases/ReleaseList'),
-                            ),
-                            preload: ({ params }) => {
-                                // The list reads the project's branches and name beside its releases
-                                void listReleaseProjects();
-                                return listReleases(params.project!);
-                            },
+                            children: [
+                                {
+                                    path: '/',
+                                    component: lazy(
+                                        () =>
+                                            import('./pages/private/releases/ReleaseList'),
+                                    ),
+                                    preload: ({ params }) => {
+                                        // The list reads the project's branches and name beside its releases
+                                        void listReleaseProjects();
+                                        return listReleases(params.project!);
+                                    },
+                                },
+                                {
+                                    path: '/edit/:id',
+                                    component: lazy(
+                                        () =>
+                                            import('./pages/private/releases/ReleaseEditor'),
+                                    ),
+                                    preload: ({ params }) => {
+                                        // The project, and its releases for the version and
+                                        // label checks, load beside the release
+                                        void listReleaseProjects();
+                                        void listReleases(params.project!);
+                                        return getRelease(params.id!);
+                                    },
+                                    info: { breadcrumb: 'Edit' },
+                                },
+                                {
+                                    path: '/create',
+                                    component: lazy(
+                                        () =>
+                                            import('./pages/private/releases/ReleaseEditor'),
+                                    ),
+                                    preload: ({ params }) => {
+                                        void listReleaseProjects();
+                                        return listReleases(params.project!);
+                                    },
+                                    info: { breadcrumb: 'Create' },
+                                },
+                            ],
                             info: {
                                 breadcrumb: (params) =>
                                     projectCrumb(params.project),

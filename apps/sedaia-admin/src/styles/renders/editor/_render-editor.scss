@@ -54,8 +54,10 @@ $panel-padding: 1rem;
 
 // The render editor (pages/private/renders/RenderEditor.tsx): a header with the metadata toggle,
 // the render preview, then the Details and Publishing panels side by side above the actions. The
-// tag field has its own stylesheet.
-#render-editor {
+// tag field has its own stylesheet. The release editor (styles/releases/_release-editor.scss)
+// shares its frame, buttons and form.
+#render-editor,
+#release-editor {
     max-width: 60rem;
     margin: 0 auto;
     display: flex;

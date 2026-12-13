@@ -61,9 +61,10 @@ export default function ReleaseListItem(props: ReleaseListItemProps) {
     let openDelete = () => {};
 
     function edit() {
-        // The editor's routes come with step 10 of the release plan
         navigate(
-            `${String(paths.dashboard.releases(props.release.projectSlug)())}/edit/${props.release.id}`,
+            paths.dashboard
+                .releases(props.release.projectSlug)
+                .edit(props.release.id)(),
         );
     }
 

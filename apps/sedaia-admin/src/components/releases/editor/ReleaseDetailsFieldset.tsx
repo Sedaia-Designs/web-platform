@@ -119,7 +119,7 @@ export default function ReleaseDetailsFieldset(props: {
                         type={'text'}
                         autocomplete={'off'}
                         data-protonpass-ignore={'true'}
-                        spellcheck={false}
+                        spellcheck={'false'}
                         required
                         maxlength={VERSION_MAX_LENGTH}
                         placeholder={'7.4.1'}

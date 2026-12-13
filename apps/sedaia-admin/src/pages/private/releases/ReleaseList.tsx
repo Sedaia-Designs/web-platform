@@ -3,6 +3,7 @@ import { revalidate, useParams } from '@solidjs/router';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { ApiError } from '@sedaia/api';
 import { listReleaseProjects, listReleases } from '~/api';
+import { paths } from '~/router';
 import SortHeader from '~/components/renders/list/SortHeader';
 import ReleaseFilters from '~/components/releases/list/ReleaseFilters';
 import ReleaseListItem from '~/components/releases/list/ReleaseListItem';
@@ -86,6 +87,18 @@ export default function ReleaseList() {
                 <header class={'list-header'}>
                     <h2>{project().name}</h2>
                     <div class={'list-actions'}>
+                        <a
+                            class={'create-release-button'}
+                            href={String(
+                                paths.dashboard
+                                    .releases(params.project)
+                                    .create(),
+                            )}
+                            aria-label={'Create release'}
+                            title={'Create release'}
+                        >
+                            +
+                        </a>
                         <button
                             type={'button'}
                             aria-expanded={hideFilters() ? 'false' : 'true'}

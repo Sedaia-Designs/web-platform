@@ -798,6 +798,52 @@ since a fresh session starts from that prompt and this file.
       Edit and View navigate to `/dashboard/releases/:project/edit/:id`, built as a string until
       step 10 adds the route. The Downloads group uses the `git` icon; there's no download icon.
 10. **Panel: release editor**, details, changelog, notes and labels.
+    **Done 2026-12-12** in `apps/sedaia-admin`: `pages/private/releases/ReleaseEditor.tsx`,
+    `components/releases/editor/` (`ReleaseDetailsFieldset`, `MarkdownEditor`,
+    `StatusLabelsFieldset`, `BuildsFieldset`, `UnscheduleReleaseDialog`), `lib/releases/editor/`
+    (`form.ts`: `parseVersion`, `displayMajor`, `releaseGitTag`, `gitTagUrl`, `releaseForm`,
+    `releaseCreateBody`, `releaseChanges`, `versionEditable`, the size limits; `labels.ts`:
+    `labelHolder`, `conflictingLabel`, `toggleLabel`, `sameLabels`; `markdown.ts`:
+    `insertHeading`, `sectionLevel`; `save.ts`: `createReleaseSave`), `api/releases`
+    (`getRelease`, `createRelease`, `patchRelease`, `setReleaseLabels`), the `ReleaseCreate` and
+    `ReleaseEdit` types, and `styles/releases/_release-editor.scss`. Routes
+    `/dashboard/releases/:project/create` and `/:project/edit/:id` (crumbs Create and Edit) are
+    children of `/:project`, so `paths.dashboard.releases(slug).edit(id)` and `.create()` are
+    typed; the list's rows navigate with them and its header has a **+** create link. Vitest
+    specs for every helper, each fieldset and the page. Decisions made while building it:
+    - The editor reuses the render editor's frame, header, form panels and buttons (its
+      stylesheet's `#render-editor` rules now cover `#release-editor`; the form carries
+      `.render-form`), and `createEditable`, `ResetButton` and `UnsavedWarningDialog` as they are.
+      `PublishButtons` and `PublishConfirmDialog` are written around a render's schedule field and
+      gallery text, so the editor uses the list's `PublishReleaseDialog` (date and **Mark as
+      Latest**, checked by `isHighestOnBranch`) for a draft, and its own
+      `UnscheduleReleaseDialog` for a scheduled release. Neither shows while the form is unsaved.
+    - Save sends only the fields that changed (`releaseChanges` compares as the API stores them:
+      trimmed, empty as `null`, the version without its prefix), then `PUT /labels` when the
+      labels changed on a release that isn't a draft. A save that fails at the labels carries on
+      from the patched release, as the render save does. A new release's Save creates the draft
+      and moves to its edit page; Save & Exit returns to the list.
+    - The version field shows the branch prefix in front of it and takes the version with or
+      without it; another letter, a malformed version or one the branch already has (from the
+      project's list) sets the field's custom validity, so the browser holds the submit. The
+      major and git tag follow it as it's typed; the tag links to `<repositoryUrl>/tree/<tag>`.
+      Branch and version are disabled once the release isn't a draft.
+    - Requires is a version and a basis select (`stated`, `current at release`), labelled with
+      the project's `targetSoftware`; the basis is only sent with a version.
+    - Changelog and notes are one `MarkdownEditor` each: Write and Preview tabs (the preview is
+      `renderMarkdown`'s output), a size counter against 32 KB / 16 KB that turns red and
+      disables Save past the limit, and, for the changelog, a button per `changelogPresets`
+      title. `insertHeading` puts the heading on its own line at the caret, at the lowest ATX
+      level the document already uses (outside fenced code), else `##`.
+    - Status label chips are disabled for a draft. Turning on an exclusive label another release
+      holds lists `Moves Latest from R7.4.0` (the holder is found in the project's list: Latest
+      on the same branch, Recommended anywhere). Latest and Deprecated each disable the other.
+    - A release scheduled for deletion opens read-only: Details disabled, the Markdown editors
+      `readonly` (their preview still works), chips and Save disabled, and a note pointing to the
+      list's Restore. A release of another project, or an unknown project, is a 404.
+    - Builds are a read-only table (label, key for multi-build projects, file name, size, state)
+      with a note that the editor can't add or upload them yet. A draft made in the editor can't
+      be published until step 11, since publishing needs a build with a verified file.
 11. **Panel: builds**, hashing worker, upload progress, per-build publish.
 12. **Panel: project settings.**
 13. **End-to-end tests** in the style of the render editor's: create a

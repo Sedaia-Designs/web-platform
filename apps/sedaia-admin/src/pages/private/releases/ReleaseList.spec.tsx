@@ -37,7 +37,12 @@ vi.mock('~/api', async (importOriginal) => {
 vi.mock('~/router', () => ({
     paths: {
         dashboard: {
-            releases: (slug: string) => () => `/dashboard/releases/${slug}`,
+            releases: (slug: string) =>
+                Object.assign(() => `/dashboard/releases/${slug}`, {
+                    create: () => `/dashboard/releases/${slug}/create`,
+                    edit: (id: string) => () =>
+                        `/dashboard/releases/${slug}/edit/${id}`,
+                }),
         },
     },
 }));

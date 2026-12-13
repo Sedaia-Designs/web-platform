@@ -149,7 +149,11 @@ export default function MarkdownEditor(props: {
                     }
                 >
                     {(html) => (
-                        <div class={'markdown-body'} innerHTML={html()} />
+                        <div
+                            class={'markdown-body'}
+                            // oxlint-disable-next-line solid/no-innerhtml -- renderMarkdown escapes raw HTML and drops javascript: links, so its output is safe to insert
+                            innerHTML={html()}
+                        />
                     )}
                 </Show>
             </div>
