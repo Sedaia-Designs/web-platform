@@ -127,7 +127,11 @@ export default function ReleaseListItem(props: ReleaseListItemProps) {
             role={'row'}
             data-state={props.release.state}
         >
-            <div class={'version'} role={'cell'}>
+            <div
+                class={'version'}
+                role={'cell'}
+                title={props.release.displayVersion}
+            >
                 {props.release.displayVersion}
             </div>
             <div class={'status'} role={'cell'}>
