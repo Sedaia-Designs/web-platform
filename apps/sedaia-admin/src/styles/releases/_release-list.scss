@@ -1,0 +1,143 @@
+// A project's release list (pages/private/releases/ReleaseList.tsx). It carries the render list's
+// classes too (styles/renders/list), so the frame, header, filter pane, flags and options button
+// are the render list's; this sets the columns, the branch groups and the state colours.
+.release-list-item {
+    // Version, status and labels, builds, size, published and updated dates, flags, options
+    grid-template-columns:
+        minmax(6rem, 1fr) minmax(8rem, 2fr) 6rem 5.5rem 6.5rem 6.5rem
+        minmax(3rem, 6rem) 4.5rem;
+
+    .version {
+        // Clear of the state stripe on the left edge
+        padding-left: calc(1rem + var(--stripe-thickness));
+        text-align: left;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .status {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        overflow: hidden;
+        text-align: left;
+        mask-image: linear-gradient(
+            to right,
+            black calc(100% - 2rem),
+            transparent
+        );
+    }
+
+    .builds,
+    .size {
+        text-align: left;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .builds .missing {
+        color: var(--color-orange-300);
+    }
+
+    // The render list's state colours, by the lifecycle state
+    &[data-state='draft'] {
+        --state-color: hsl(from var(--color-orange-900) h s l / 60%);
+        --stripe-color: var(--color-orange-400);
+        --stripe-thickness: 0.25rem;
+
+        .actions button {
+            --color: var(--color-orange-300);
+        }
+    }
+
+    &[data-state='scheduled'] {
+        --state-color: var(--color-sky-900);
+        --stripe-color: var(--color-sky-400);
+        --stripe-thickness: 0.25rem;
+
+        .actions button {
+            --color: var(--color-sky-300);
+        }
+    }
+
+    &[data-state='hidden'] .state {
+        color: var(--color-mauve-400);
+        font-style: italic;
+    }
+
+    &[data-state='deleting'] {
+        --state-color: var(--color-rose-900);
+        --stripe-color: var(--color-red-400);
+        --stripe-thickness: 0.25rem;
+
+        .flags .tooltip-container .icon {
+            color: var(--color-rose-200);
+        }
+
+        .actions button {
+            --color: var(--color-rose-100);
+        }
+    }
+
+    &[data-header] .version {
+        padding-left: 1rem;
+    }
+}
+
+.release-labels {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+// A status label badge. Latest is the branch's current release, Recommended the project's pick,
+// LTS long-term support, and Deprecated discouraged
+.release-label {
+    --badge-color: var(--color-mauve-300);
+    padding: 0.0625rem 0.5rem;
+    border-radius: var(--radius-capsule);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--badge-color);
+    background-color: hsl(from var(--badge-color) h s l / 15%);
+    box-shadow: inset 0 0 0 1px hsl(from var(--badge-color) h s l / 40%);
+
+    &[data-label='latest'] {
+        --badge-color: var(--color-lime-300);
+    }
+
+    &[data-label='recommended'] {
+        --badge-color: var(--color-sky-300);
+    }
+
+    &[data-label='lts'] {
+        --badge-color: var(--color-violet-300);
+    }
+
+    &[data-label='deprecated'] {
+        --badge-color: var(--color-red-300);
+    }
+}
+
+// A branch's heading row, above its run of releases when every branch shows
+.release-list .branch-heading {
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid dimgrey;
+    background-color: var(--surface-color-1);
+    text-align: left;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+// The list's delete confirmation, like the render list's
+dialog.delete-release-dialog code {
+    user-select: all;
+}
+
+dialog.publish-release-dialog .checkbox {
+    margin-block: 0.75rem 0;
+}

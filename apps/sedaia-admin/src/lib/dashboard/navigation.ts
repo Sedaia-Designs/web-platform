@@ -29,6 +29,16 @@ export function sections(): NavSection[] {
                         },
                     ],
                 },
+                {
+                    name: 'Downloads',
+                    icon: 'git',
+                    routes: [
+                        {
+                            name: 'Releases',
+                            path: String(paths.dashboard.releases()),
+                        },
+                    ],
+                },
             ],
         },
     ];

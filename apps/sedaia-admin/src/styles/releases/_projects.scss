@@ -1,0 +1,107 @@
+// The Releases page's project cards (components/releases/projects/ProjectCard.tsx).
+article#releaseDashboard {
+    margin-top: 3rem;
+}
+
+.release-projects-header {
+    max-width: 80%;
+    margin: 0 auto 1rem;
+}
+
+.release-projects {
+    max-width: 80%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+    gap: 1.5rem;
+
+    .empty {
+        color: var(--color-mauve-400);
+        font-style: italic;
+    }
+}
+
+.release-project-card {
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-surface);
+    background-color: var(--surface-color-2);
+    box-shadow: 1px 2px 10px black;
+    text-align: left;
+
+    header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin-bottom: 0.75rem;
+
+        h3 {
+            margin: 0;
+        }
+
+        a {
+            color: inherit;
+
+            &:focus-visible {
+                outline: 0.125rem solid currentColor;
+                outline-offset: 0.125rem;
+            }
+        }
+    }
+
+    .target-software {
+        color: var(--color-mauve-400);
+        font-size: 0.875rem;
+    }
+
+    .project-branches {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+
+        th,
+        td {
+            padding: 0.375rem 0.5rem;
+            border-bottom: 1px solid dimgrey;
+            text-align: left;
+        }
+
+        thead th {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        tbody th {
+            font-weight: normal;
+        }
+
+        .none {
+            color: var(--color-mauve-400);
+            font-style: italic;
+        }
+
+        // A non-zero count takes its state's colour from the release list
+        .count[data-state='draft']:not([data-zero]) {
+            color: var(--color-orange-300);
+        }
+
+        .count[data-state='scheduled']:not([data-zero]) {
+            color: var(--color-sky-300);
+        }
+
+        .count[data-zero] {
+            opacity: 0.5;
+        }
+    }
+}
+
+// The one-letter branch prefix, as a small capsule, on the cards and the list's branch headings
+.branch-prefix {
+    display: inline-block;
+    min-width: 1.5rem;
+    padding-inline: 0.375rem;
+    border-radius: var(--radius-capsule);
+    background-color: hsl(220 100% 90% / 12%);
+    text-align: center;
+    font-weight: 600;
+}

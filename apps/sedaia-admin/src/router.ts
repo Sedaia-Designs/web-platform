@@ -1,7 +1,15 @@
 import { createRouter, intentPreload } from '@solidjs/router';
 import { httpStatus } from '@solidjs/web';
 import { lazy } from 'solid-js';
-import { getRender, listRenders, listRenderTags, requireUser } from '~/api';
+import {
+    getRender,
+    listReleaseProjects,
+    listReleases,
+    listRenders,
+    listRenderTags,
+    requireUser,
+} from '~/api';
+import { projectCrumb } from '~/lib/releases/crumbs';
 import { returnPath } from '~/lib/redirect';
 
 // The whole route tree. Pages and layouts load on demand through lazy(); preload and info stay
@@ -68,6 +76,37 @@ export const Router = createRouter({
                         },
                     ],
                     info: { breadcrumb: 'Renders' },
+                },
+                {
+                    path: '/releases',
+                    children: [
+                        {
+                            path: '/',
+                            component: lazy(
+                                () =>
+                                    import('./pages/private/releases/ReleaseProjects'),
+                            ),
+                            preload: () => listReleaseProjects(),
+                            info: { breadcrumb: 'Releases' },
+                        },
+                        {
+                            path: '/:project',
+                            component: lazy(
+                                () =>
+                                    import('./pages/private/releases/ReleaseList'),
+                            ),
+                            preload: ({ params }) => {
+                                // The list reads the project's branches and name beside its releases
+                                void listReleaseProjects();
+                                return listReleases(params.project!);
+                            },
+                            info: {
+                                breadcrumb: (params) =>
+                                    projectCrumb(params.project),
+                            },
+                        },
+                    ],
+                    info: { breadcrumb: 'Releases' },
                 },
                 {
                     path: '*404',
