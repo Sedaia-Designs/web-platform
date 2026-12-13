@@ -390,15 +390,18 @@ the default channel only. A branch mapped to another channel (Blender
 Development's beta → `dev`) gets no widget; it shows the channel's repository
 URL (`https://plugins.jetbrains.com/plugins/list?channel={channel}`) with a
 Copy button and the steps to add it (Settings → Plugins → ⚙ → Manage Plugin
-Repositories), beside the link to the version's Marketplace page.
+Repositories), beside the link to the version's Marketplace page. The URL
+is read-only with a Copy button; the steps sit in a collapsed "How to add
+this repository" section (decided 2026-12-13).
 
 **CSP.** The business site's CSP (`apps/business-svelte/vite.config.ts`) is
 `script-src 'self'` with no `frame-src`, so it blocks the widget. Product
 pages need `script-src` and `frame-src` for `https://plugins.jetbrains.com`.
 The registry gives each platform an optional `embedOrigins` list, and the
 site's CSP adds every platform's origins from it, so a new platform's embed
-doesn't need a hand edit to the CSP. The widget can't be tested on `localhost`
-without the same directives in dev.
+doesn't need a hand edit to the CSP. The origins go in for every route, in
+dev and production alike (decided 2026-12-13), so the widget can be tried on
+`localhost`; only the component loads the script.
 
 **Install from the IDE.** The widget's iframe calls the running IDE's server
 (`localhost:63342/api/installPlugin`) itself, so nothing on our side talks to
@@ -759,6 +762,38 @@ own, as in the release plan.
 6. **Site controls** in `@sedaia/ui` (the JetBrains widget wrapper and the
    Blender drag link) and the CSP origins from the registry, built now and
    used by the business site when it moves to `/v2/products`.
+   **Done 2026-12-13** in `packages/ui/src/svelte/components/marketplaces/`:
+   `MarketplaceListing.svelte` (the dispatcher, `listing: ProductListing`,
+   picking from a `Record<MarketplacePlatformKey, Component>` map; `pending`
+   reads "Coming to <name>, pending approval"; `unavailable`, `missing` and
+   `error` show the name with the status as text), `JetBrainsListing.svelte`,
+   `BlenderListing.svelte`, `CopyField.svelte` and `embed-script.ts`
+   (`loadScriptOnce`, a module-level promise per URL appended to `body`;
+   `loadJetBrainsWidget`). The three listing components are exported from
+   `@sedaia/ui/svelte`, which now depends on `@sedaia/lib` and
+   `@sedaia/types`. The business CSP spreads `marketplaceEmbedOrigins()` into
+   `script-src` and a new `frame-src`; `@sedaia/lib` is in its
+   `ssr.noExternal`. Tested in headless Chromium
+   (`MarketplaceListing.svelte.spec.ts`, 15 specs with `./embed-script`
+   mocked; `embed-script.svelte.spec.ts` with `data:` scripts), and the
+   prerendered pages' CSP checked in a build. Beyond the plan:
+    - The widget script is `https://plugins.jetbrains.com/assets/scripts/mp-widget.js`
+      (checked live 2026-12-13; `/static/js/` answers 403). The widget is
+      mounted only when the snapshot has a default-channel update; if the
+      script fails, a note points to the Marketplace page.
+    - Each mapped named channel shows its newest update, labelled with the
+      branch key and version.
+    - Blender: one drag link per archive, labelled with its OS builds when
+      there are several; an empty `blenderVersionMin` falls back to the
+      plain archive URL. Picking an archive by the visitor's OS is left for
+      the site move.
+    - `vite.config.ts` imports the registry by relative path
+      (`../../packages/lib/src/lib/marketplaces/index`), since Node can't load
+      `@sedaia/lib`'s `.js` specifiers when it loads the config; the origins
+      are cast to SvelteKit's `https://` source type.
+   For the site move (not a step here): an "Also available on" section
+   wrapping `MarketplaceListing` per listing, beside the downloads table.
+   For step 7: nothing in the controls depends on the seed.
 7. **Seed** the two listings in `017`, as the projects are: Blender
    Development on JetBrains Marketplace (`pluginId` 33424,
    `channels: { "beta": "dev" }`) and Sakura
@@ -798,17 +833,15 @@ own, as in the release plan.
 | Panel state chips        | Live, Pending approval, Unavailable, Missing, Error, Not synced. Missing and Error show the sync message on the settings row; Unavailable gives no platform reason. |
 | Channel map input        | One row per saved branch: Publish checkbox and channel text box (blank = default channel). |
 | Hidden listings on cards | Shown dimmed with a Hidden mark. |
+| Unavailable on the site  | Shown with an "Unavailable" status and no install control, as step 4a does; confirmed 2026-12-13. |
+| CSP for embeds           | `marketplaceEmbedOrigins()` added to `script-src` and `frame-src` for every route, in dev and production alike, so the widget can be tried on `localhost`. |
+| Non-default channel box  | The repository URL read-only with a Copy button and a link to the version's Marketplace page; the steps in a collapsed "How to add this repository" section. |
 
 <a id="open"></a>
 
 ## 13. Open questions
 
-- **Unavailable on the site** (affects step 6; confirm before it). From the
-  user's answer on 2026-12-13 ("products configured with a marketplace
-  listing will show on both"), step 4a shows `unavailable` listings (hidden
-  or blocked on the platform) on the site with their status, as it does
-  `missing` and `error`. Not yet confirmed by the user; leaving them out
-  again is one condition in the `release_catalog` view and the runner check.
+None.
 
 The JetBrains version and channel fields were read from the live API on
 2026-12-13 (§2).

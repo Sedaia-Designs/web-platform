@@ -143,3 +143,37 @@ the full suite passed 6/6, but the login specs fail when
 before them in one worker (`isolate: false` in vite.config.ts). The new
 spec files only make that order more likely. Not fixed here; reported to
 the user. Accepted the deviations; no code changes.
+
+## Step 6: Site controls (2026-12-13)
+
+Model: sonnet (plan-step-executor).
+
+Goal: `@sedaia/ui/svelte` exports install controls for a catalog
+`ProductListing`, one component per platform chosen by a map, and the
+business site's CSP allows the registry's embed origins; nothing renders
+them yet.
+
+Decided with the user before delegating: unavailable listings shown with
+their status (confirmed); embed origins in `script-src` and `frame-src` for
+every route, dev and production; the named-channel box as URL + Copy + a
+version link, with the steps in a collapsed details section.
+
+Agent report: done as briefed. Dispatcher, JetBrains and Blender components,
+`CopyField`, `embed-script.ts`, fixtures, 18 browser specs, deps via
+`pnpm add --filter`, CSP and `ssr.noExternal`. Deviations: the script URL is
+`/assets/scripts/mp-widget.js` (the brief's `/static/js/` was 403, the docs
+page 404; it checked the live script's API); the vite config imports the
+registry by relative path (Node can't load the lib's `.js` specifiers); the
+origins are cast to SvelteKit's `https://` type. It ran `git stash` and
+`stash pop` once during a typecheck comparison (tree intact, stash list
+empty). Reported `@sedaia/lib:test` failing on an empty `duration.test.ts`.
+
+Review: read the full diff and every new file. Ran ui test, typecheck and
+eslint:lint, business-svelte typecheck, eslint:lint and build: pass.
+business-svelte test fails one spec, `products.spec.ts` "rejects when the API
+responds with an error" (`res.json is not a function`): it predates this
+step (`@sedaia/api`'s `http.ts` calls `res.json()` on an error, the mock has
+no `json`); not fixed here. The empty `packages/lib/src/lib/duration.test.ts`
+also predates it. Changed: the widget effect now clears its element before
+`setupMarketplaceWidget`, so a new plugin id replaces the frame rather than
+adding a second.

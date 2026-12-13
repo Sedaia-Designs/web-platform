@@ -40,7 +40,9 @@
     },
     "dependencies": {
         "@sedaia/icons": "workspace:*",
-        "@sedaia/seoHelpers": "workspace:*"
+        "@sedaia/lib": "workspace:*",
+        "@sedaia/seoHelpers": "workspace:*",
+        "@sedaia/types": "workspace:*"
     },
     "peerDependencies": {
         "@solidjs/web": "^2.0.0",

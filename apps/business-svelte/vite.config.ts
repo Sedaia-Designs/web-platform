@@ -4,12 +4,19 @@ import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+// A relative path: Vite loads this file with Node, which can't resolve the `.js` specifiers of
+// @sedaia/lib's TypeScript source, while the bundler it loads the config with can
+import { marketplaceEmbedOrigins } from '../../packages/lib/src/lib/marketplaces/index';
 import { CDN_ORIGIN, deploymentFor } from '@sedaia/ui/config';
 
 // The shared global styles and mixins, so components can `@use 'mixins'`
 const sharedStyles = fileURLToPath(
     new URL('.', import.meta.resolve('@sedaia/ui/styles/app.scss')),
 );
+
+// The registry's origins are all https:// URLs
+const embedOrigins =
+    marketplaceEmbedOrigins() as `https://${string}.${string}`[];
 
 export default defineConfig({
     plugins: [
@@ -31,12 +38,15 @@ export default defineConfig({
                 mode: 'auto',
                 directives: {
                     'default-src': ['self'],
-                    'script-src': ['self'],
+                    // The marketplaces' official embeds (@sedaia/lib's registry) load their script and
+                    // frame from their own origins, on every route, in dev and production alike
+                    'script-src': ['self', ...embedOrigins],
                     // Svelte's `style:` directives and transitions write inline styles
                     'style-src': ['self', 'unsafe-inline'],
                     // `data:` covers assets Vite inlines, such as the SVG favicon
                     'img-src': ['self', 'data:', CDN_ORIGIN],
                     'font-src': ['self'],
+                    'frame-src': embedOrigins,
                     // The API (/v1) and Vercel Web Analytics are same-origin
                     'connect-src': ['self'],
                     'object-src': ['none'],
@@ -56,7 +66,7 @@ export default defineConfig({
     ssr: {
         // TypeScript source packages: Vite has to transform them, as Node can't resolve their `.js`
         // import specifiers to the `.ts` files in development
-        noExternal: ['@sedaia/api', '@sedaia/seoHelpers'],
+        noExternal: ['@sedaia/api', '@sedaia/lib', '@sedaia/seoHelpers'],
     },
     css: {
         preprocessorOptions: {

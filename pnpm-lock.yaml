@@ -315,6 +315,9 @@ importers:
       '@sedaia/icons':
         specifier: workspace:*
         version: link:../../packages/icons
+      '@sedaia/lib':
+        specifier: workspace:*
+        version: link:../../packages/lib
       '@sedaia/seoHelpers':
         specifier: workspace:*
         version: link:../../packages/seoHelpers
@@ -608,9 +611,15 @@ importers:
       '@sedaia/icons':
         specifier: workspace:*
         version: link:../icons
+      '@sedaia/lib':
+        specifier: workspace:*
+        version: link:../lib
       '@sedaia/seoHelpers':
         specifier: workspace:*
         version: link:../seoHelpers
+      '@sedaia/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@solidjs/vite-plugin':
         specifier: 3.0.1
