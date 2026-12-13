@@ -50,29 +50,70 @@ APIs that day.
 ### JetBrains Marketplace
 
 Read from `https://plugins.jetbrains.com/api/plugins/33424` (Blender
-Development) and the Marketplace docs.
+Development), the Marketplace docs, the vendor pages (checked in a signed-in
+browser) and the anonymous routes below, all on 2026-12-13.
 
-| Identifier | Example                               | Used for                                                                                 |
-| ---------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Numeric id | `33424`                               | `/api/plugins/{id}`, the embeddable widgets, the IDE's `installPlugin`                   |
-| XML id     | `com.sakurasedaia.BlenderDevelopment` | Version downloads: `/plugin/download?pluginId={xmlId}&version={v}`                       |
-| Link       | `/plugin/33424-blender-development`   | The listing page. Returned by the API as `link`, so it can be synced instead of entered. |
+| Identifier | Example                               | Used for                                                                                  |
+| ---------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Numeric id | `33424`                               | `/api/plugins/{id}`, the embeddable widgets, the IDE's `installPlugin`                    |
+| XML id     | `com.sakurasedaia.BlenderDevelopment` | Version downloads by version, and the `plugins/list` XML feeds                            |
+| Update id  | `1140410`                             | One uploaded version: `/api/updates/{updateId}` and `/plugin/download?rel=true&updateId=` |
+| Link       | `/plugin/33424-blender-development`   | The listing page. Returned by the API as `link`, so it can be synced instead of entered.  |
 
 - **Details** (`/api/plugins/{id}`): `name`, `link`, `xmlId`, `approve`,
   `hasUnapprovedUpdate`, `isHidden`, `isBlocked`, `downloads`, `urls`
   (`sourceCodeUrl`, `bugtrackerUrl`, …), `vendor`, `tags`. It has no version
   field.
-- **Versions** (`/api/plugins/{id}/updates`): returns `[]` for 33424 today,
-  because the plugin isn't approved yet (`approve: false`). Its field names
-  (version, channel, since/until build) are **unverified** until the plugin
-  has a public version.
+- **Channels** (`/api/plugins/{id}/channels`): `["dev"]` for 33424. The
+  default (stable) channel is the empty string and isn't in that list. Blender
+  Development has published only to `dev`, which is why
+  `/api/plugins/{id}/updates` with no channel answers `[]`.
+- **Versions per channel** (`/api/plugins/{id}/updates?channel=dev`, name
+  case-insensitive): an array of the channel's **approved, listed** updates,
+  newest first. Today that's `1.0.0-beta.3` only; `1.0.0-beta.4` (under
+  review) is left out. Fields of each update, as returned:
+
+    | Field                                                  | Example                                                            |
+    | ------------------------------------------------------ | ------------------------------------------------------------------ |
+    | `id`                                                   | `1140410` (the update id)                                          |
+    | `pluginId`                                             | `33424`                                                            |
+    | `version`                                              | `1.0.0-beta.3`                                                     |
+    | `channel`                                              | `dev`                                                              |
+    | `approve`                                              | `true` (`false` while under review)                                |
+    | `listed`, `hidden`                                     | `true`, `false`                                                    |
+    | `cdate`                                                | `"1786868735000"` (milliseconds, **as a string**)                  |
+    | `since`, `until`                                       | `"261.0"`, `""` (empty: no upper bound)                            |
+    | `sinceUntil`                                           | `"261.0+"`                                                         |
+    | `compatibleVersions`                                   | `{ "PYCHARM": "2026.1+", "PYCHARM_COMMUNITY": "build 261.0+", … }` |
+    | `size`                                                 | `3671925` (bytes)                                                  |
+    | `downloads`                                            | `11`                                                               |
+    | `file`                                                 | `33424/1140410/BlenderPythonDevelopment-1.0.0-beta.3.zip`          |
+    | `link`                                                 | `/plugin/33424-blender-development/versions/dev/1140410`           |
+    | `notes`                                                | The change notes, as HTML                                          |
+    | `author`, `modules`, `recalculateCompatibilityAllowed` | Not needed                                                         |
+
+    There's no hash field.
+
+- **One update** (`/api/updates/{updateId}`): the same object, answered
+  anonymously even while the update is under review (`1236160`, `1.0.0-beta.4`,
+  `approve: false`, `listed: false`).
+- **Downloads** (all anonymous; each answers `301` to
+  `/files/{file}?updateId=…&pluginId=…&family=INTELLIJ`):
+    - `/plugin/download?rel=true&updateId={updateId}`: works for any update,
+      including one under review. The form to store.
+    - `/plugin/download?pluginId={xmlId}&version={v}&channel={channel}`: needs
+      the channel for a non-default channel; without it, it's 404.
+- **Channel repository for the IDE**:
+  `https://plugins.jetbrains.com/plugins/list?channel=dev` (the short
+  `/plugins/dev/list` redirects there) is the XML feed a user adds under
+  Settings → Plugins → Manage Plugin Repositories to get `dev` updates. The
+  IDE's Marketplace tab, and so the install widget, only see the default
+  channel.
 - **Install widget**: `mp-widget.js` mounts an iframe from
   `/embeddable/install/{id}` (245 × 48) or `/embeddable/card/{id}` (384 × 319).
   The install path calls the running IDE's built-in server:
   `http://localhost:63342/api/installPlugin?pluginId={id}&action=install`
   (`action=checkCompatibility` answers `{ compatible }`), probing ports from 63342.
-- **Channels**: neither the docs read nor the API answer mention them. They
-  are unverified until there's a public update to look at.
 - No CORS or rate-limit terms are documented.
 
 ### Blender Extensions
@@ -191,10 +232,46 @@ platform is one change and a row can't disagree with it.
 | ---------- | -------- | ------------------------------------- | ----------------------------------------------- |
 | `pluginId` | yes      | `33424`                               | Numeric id, `^[1-9][0-9]*$`                     |
 | `xmlId`    | no       | `com.sakurasedaia.BlenderDevelopment` | Filled by the first sync and checked against it |
+| `channels` | no       | `{ "beta": "dev" }`                   | Project branch key → Marketplace channel        |
 
-Snapshot: `link`, `xmlId`, `name`, `approved`, `hidden`, `blocked`,
-`downloads`, and, once the updates endpoint has data, `latestVersion` and
-`versions` (field names to confirm then).
+`channels` maps the project's branches to Marketplace channels, `""` being
+the default channel. A branch left out isn't published to the Marketplace.
+Left empty, it's `{ <first branch>: "" }`. The API refuses a branch the
+project doesn't have, and the sync reports a channel that
+`/api/plugins/{id}/channels` doesn't list.
+
+Snapshot, from `/api/plugins/{id}`, `/channels` and `/updates?channel=` for
+each mapped channel:
+
+```ts
+interface JetBrainsSnapshot {
+    pageUrl: string; // 'https://plugins.jetbrains.com' + link
+    xmlId: string;
+    name: string;
+    approved: boolean; // the plugin's own `approve`
+    hidden: boolean; // isHidden
+    blocked: boolean; // isBlocked
+    downloads: number;
+    channels: string[]; // what /channels answered, plus '' when the default has updates
+    updates: {
+        // approved, listed updates of mapped channels, newest first
+        updateId: number;
+        version: string;
+        channel: string;
+        branchKey: string; // from the mapping
+        date: string; // from cdate, YYYY-MM-DD
+        since: string;
+        until: string | null; // '' becomes null
+        sizeBytes: number;
+        downloads: number;
+        pageUrl: string; // from link
+        downloadUrl: string; // /plugin/download?rel=true&updateId=
+    }[];
+}
+```
+
+Updates under review aren't in the lists, so they never reach the site.
+Change notes (`notes`) aren't kept: our changelog is the source.
 
 The `slug` and `type` from the example in the request aren't fields: `link`
 from the API replaces the slug, and every Marketplace page is under
@@ -265,7 +342,8 @@ was: Neon has had no migration since this branch started (checked
   that takes the listings of that platform and returns a snapshot or an error
   for each. Blender fetches the whole listing **once per run** and matches
   every Blender listing in it (about 800 KB, well inside the 128 MB limit).
-  JetBrains fetches `/api/plugins/{id}` and `/api/plugins/{id}/updates` per
+  JetBrains fetches `/api/plugins/{id}`, `/api/plugins/{id}/channels` and
+  `/api/plugins/{id}/updates?channel={channel}` for each mapped channel, per
   listing.
 - **When**: from the existing hourly cron, for listings whose `synced_at` is
   older than 6 hours (`LISTING_SYNC_INTERVAL`), isolated from the purge runs as
@@ -297,10 +375,17 @@ is loaded from the platform rather than rebuilt. The exception covers only a
 platform's official embed script and frames, not images or fonts taken from
 it.
 
-| Platform  | Control                                                                                                                                                                                                                                                                                                                      |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| JetBrains | The official **Install** widget: `mp-widget.js` from `plugins.jetbrains.com`, then `MarketplaceWidget.setupMarketplaceWidget('install', pluginId, element)` on the component's own element, plus **View on JetBrains Marketplace**. The script is loaded once, on first mount, never in the page's `<head>` for every route. |
-| Blender   | Blender Extensions offers no embed script. Its "Drag and Drop into Blender" control is a plain link, so it's rebuilt as ours: a `draggable` link to `archiveUrl` + `?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min={min}`, plus **View on Blender Extensions**.                                                 |
+| Platform  | Control                                                                                                                                                                                                                                                                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JetBrains | For a default-channel listing, the official **Install** widget: `mp-widget.js` from `plugins.jetbrains.com`, then `MarketplaceWidget.setupMarketplaceWidget('install', pluginId, element)` on the component's own element, plus **View on JetBrains Marketplace**. The script is loaded once, on first mount, never in the page's `<head>` for every route. |
+| Blender   | Blender Extensions offers no embed script. Its "Drag and Drop into Blender" control is a plain link, so it's rebuilt as ours: a `draggable` link to `archiveUrl` + `?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min={min}`, plus **View on Blender Extensions**.                                                                                |
+
+**JetBrains channels.** The widget and the IDE's Marketplace tab install from
+the default channel only. A branch mapped to another channel (Blender
+Development's beta → `dev`) gets no widget; it shows the channel's repository
+URL (`https://plugins.jetbrains.com/plugins/list?channel={channel}`) with a
+Copy button and the steps to add it (Settings → Plugins → ⚙ → Manage Plugin
+Repositories), beside the link to the version's Marketplace page.
 
 **CSP.** The business site's CSP (`apps/business-svelte/vite.config.ts`) is
 `script-src 'self'` with no `frame-src`, so it blocks the widget. Product
@@ -368,11 +453,11 @@ platform rules. `ProductCatalog` in `@sedaia/types` gets the matching
 whether or not a platform has approved the listing, and a pending listing is
 still shown):
 
-| State         | When                                                                    | Site shows                                                                                                    |
-| ------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `live`        | Approved and listed (JetBrains `approve`; Blender: present in the API)  | The install control and the platform link                                                                     |
-| `pending`     | Known to the platform but not approved yet (JetBrains `approve: false`) | "Coming to JetBrains Marketplace, pending approval": no widget, no link, since the page may not be public yet |
-| `unavailable` | Hidden or blocked on the platform, or gone from it                      | Nothing; the panel shows why                                                                                  |
+| State         | When                                                                                                                                   | Site shows                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `live`        | Blender: present in the API. JetBrains: the plugin is approved and a mapped channel has a listed update                                | The install control and the platform link                                                                     |
+| `pending`     | Known to the platform, with nothing approved to show yet (JetBrains: plugin `approve: false`, or no listed update in a mapped channel) | "Coming to JetBrains Marketplace, pending approval": no widget, no link, since the page may not be public yet |
+| `unavailable` | Hidden or blocked on the platform, or gone from it                                                                                     | Nothing; the panel shows why                                                                                  |
 
 A pending listing turns live on the first sync after approval, with no admin
 step. Blender Development is the case today: its downloads are on our CDN,
@@ -394,7 +479,8 @@ own, as in the release plan.
 1. **Registry** in `@sedaia/lib` and types in `@sedaia/types`: the two
    platforms' field and snapshot schemas, `pageUrl`, `state`, `identity`,
    `embedOrigins`, the Blender drag URL builder. Tests against saved copies
-   of the real responses (the Sakura entries above and `/api/plugins/33424`).
+   of the real responses (the Sakura entries above, `/api/plugins/33424`, its
+   `/channels`, `/updates?channel=dev` and `/api/updates/1236160`).
 2. **Migration**: `release_listings` and the `listings` part of
    `release_catalog`, folded into `017`, with grants. Rehearsed on a
    throwaway database.
@@ -406,20 +492,20 @@ own, as in the release plan.
    Blender drag link) and the CSP origins from the registry, built now and
    used by the business site when it moves to `/v2/products`.
 7. **Seed** the two listings in `017`, as the projects are: Blender
-   Development on JetBrains Marketplace (`pluginId` 33424) and Sakura
+   Development on JetBrains Marketplace (`pluginId` 33424,
+   `channels: { "beta": "dev" }`) and Sakura
    Character Rig on Blender Extensions (`extensionId` `Sakura_Rig_GUI`).
 
 <a id="later"></a>
 
 ## 11. Later
 
-- **Per-release links.** Link a hosted release to the same version on a
-  platform where one exists (JetBrains has
-  `/plugin/download?pluginId={xmlId}&version={v}`; Blender has no versions
-  API). Worth doing once the Marketplace versions endpoint has data to design
-  against.
-- **Branch to channel mapping** (Blender Development's `beta` to a Marketplace
-  channel), once channels are confirmed in the API.
+- **Per-release links.** Show "also on JetBrains Marketplace" on a hosted
+  release whose branch is mapped and whose version is in the snapshot's
+  `updates` (matched on `branchKey` and `version`), with the update's page and
+  download URLs. The snapshot already holds what it needs; it's left out of
+  the first pass to keep the catalog view unchanged per release. Blender has
+  no versions API, so it would match the current version only.
 - **Publishing to the platforms** from the CI publishing phase: Blender's
   authenticated upload route and the JetBrains Plugin Upload API, with tokens
   as Worker secrets.
@@ -441,5 +527,5 @@ own, as in the release plan.
 
 ## 13. Open questions
 
-None yet. The JetBrains version and channel fields get settled once plugin
-33424 has a public update to read.
+None. The JetBrains version and channel fields were read from the live API
+on 2026-12-13 (§2).
