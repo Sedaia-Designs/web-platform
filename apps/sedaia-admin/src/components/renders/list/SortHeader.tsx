@@ -1,19 +1,21 @@
 import { IconBundle } from '@sedaia/icons/solid';
-import type { RenderSort, SortColumn } from '~/lib/renders';
 
-interface SortHeaderProps {
-    column: SortColumn;
+interface SortHeaderProps<C extends string> {
+    column: C;
     label: string;
-    sort: RenderSort;
-    onSort: (column: SortColumn) => void;
+    /** The list's sort, or `null` while it keeps the API's order. */
+    sort: { column: C; direction: 'asc' | 'desc' } | null;
+    onSort: (column: C) => void;
 }
 
 /**
- * A render list column header that sorts by its column when clicked. Its up and down arrows always
- * show, dimmed until the column is sorted, so sortable columns stand out from the plain ones. The
- * header cell around it carries aria-sort.
+ * A list column header, in the render and release lists, that sorts by its column when clicked.
+ * Its up and down arrows always show, dimmed until the column is sorted, so sortable columns stand
+ * out from the plain ones. The header cell around it carries aria-sort.
  */
-export default function SortHeader(props: SortHeaderProps) {
+export default function SortHeader<C extends string>(
+    props: SortHeaderProps<C>,
+) {
     const direction = () =>
         props.sort?.column === props.column ? props.sort.direction : null;
 
