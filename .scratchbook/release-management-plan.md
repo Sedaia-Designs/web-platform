@@ -886,6 +886,38 @@ since a fresh session starts from that prompt and this file.
       a size or hash mismatch. The list's publish dialog still shows only the message.
     - Leaving the page during an upload doesn't warn; the upload is dropped and left to the cron.
 12. **Panel: project settings.**
+    **Done 2026-12-12** in `apps/sedaia-admin`: `pages/private/releases/ProjectSettings.tsx`,
+    `components/releases/settings/` (`ProjectFieldset`, `BranchesFieldset`), `api/releases/projects.ts`
+    (`createProject`, `patchProject`), `lib/releases/settings/` (`projectForm`, `projectBody`,
+    `projectChanged`, `pathChanges`, `branchRow`, `branchProblem`, `moveRow`, `freePrefix`,
+    `parsePresets`, `slugify`, `settingsPreview`, `canManageProjects`, the mirrored patterns),
+    `lib/leave-guard.ts` (`createLeaveGuard`), the `ReleaseProjectInput` type, `sessionState` in the
+    test fixtures and `styles/releases/_project-settings.scss`. Routes `/dashboard/releases/create`
+    (crumb New Project; static, so it's matched before a slug) and `/:project/settings` (crumb
+    Settings). Vitest specs for the helpers, the calls and the page; the list's spec now checks the
+    Settings link. Decisions made while building it:
+    - One page for both: no `:project` creates, with Create and Create & Exit. Root and sudoers
+      only (`canManageProjects` on the session's role): anyone else gets a note in the form's place,
+      and the projects page's **New project** and the list's **Settings** links show only for them.
+    - The whole form is one `createEditable<ProjectForm>`, compared through `projectBody` (as the
+      API stores it), so "unsaved" ignores whitespace and blank preset lines. Presets are a textarea,
+      one per line, trimmed and deduplicated.
+    - A new project's slug follows its name (`slugify`) until the slug is typed. Slugs and CDN
+      folders other projects use set the field's custom validity, as a repeated branch key or prefix
+      does on its row.
+    - Every `PATCH` goes through `withConfirmation`, which only asks when the API answers 403
+      `Confirmation required`. While the project is unpublished, a note under the form names what
+      will ask (`pathChanges` mirrors the API: CDN folder, version folders, the prefix of a branch
+      whose key is kept). Cancelling the password dialog leaves the form with no error.
+    - Once `published`, the slug, CDN folder, version folders and saved branches' keys and prefixes
+      are disabled; new branches stay editable. Removing a branch with releases is left to the API's
+      409, shown as its message. A new branch gets the first free prefix letter.
+    - The git tag format and file name template preview for the first branch with version `1.2.0`
+      (and build `Pack` for multi-build). The git tag field's pattern requires `{version}`.
+    - Save stays on the page and moves to `/:slug/settings` when the slug is new or changed;
+      Save & Exit goes to the project's release list. Both refresh the projects query.
+    - The leave guard is now `createLeaveGuard`; the release editor still has its own inline copy,
+      which can move to it.
 13. **End-to-end tests** in the style of the render editor's: create a
     multi-build release, upload, publish, add an RC build to it, publish that,
     move Latest, delete and restore.

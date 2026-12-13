@@ -1,8 +1,10 @@
 import { Title } from '@solidjs/meta';
 import { revalidate, useParams } from '@solidjs/router';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
 import { ApiError } from '@sedaia/api';
 import { listReleaseProjects, listReleases } from '~/api';
+import { canManageProjects } from '~/lib/releases/settings';
+import { SessionContext } from '~/lib/session';
 import { paths } from '~/router';
 import SortHeader from '~/components/renders/list/SortHeader';
 import ReleaseFilters from '~/components/releases/list/ReleaseFilters';
@@ -27,6 +29,9 @@ const COLUMNS = 8;
 export default function ReleaseList() {
     const params = useParams<{ project: string }>();
     const projects = createMemo(() => listReleaseProjects());
+    // Project settings are for sudoers and root, as the API allows
+    const session = useContext(SessionContext);
+    const manager = () => canManageProjects(session?.session().role);
     const project = createMemo(() => {
         const found = projects().find((p) => p.slug === params.project);
         // Answered as the API answers an unknown project, so the page reads as not found
@@ -87,6 +92,18 @@ export default function ReleaseList() {
                 <header class={'list-header'}>
                     <h2>{project().name}</h2>
                     <div class={'list-actions'}>
+                        <Show when={manager()}>
+                            <a
+                                class={'button'}
+                                href={String(
+                                    paths.dashboard
+                                        .releases(params.project)
+                                        .settings(),
+                                )}
+                            >
+                                Settings
+                            </a>
+                        </Show>
                         <a
                             class={'create-release-button'}
                             href={String(

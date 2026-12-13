@@ -1,0 +1,97 @@
+// The project settings page (pages/private/releases/ProjectSettings.tsx). Its frame, header,
+// buttons and form come from the render editor (styles/renders/editor/_render-editor.scss) and the
+// release editor's .release-form rules; this adds the CDN folder field, the previews and the
+// branch rows.
+#project-settings {
+    max-width: 56rem;
+}
+
+.project-form {
+    .project-details {
+        text-align: left;
+
+        .field-note.span {
+            grid-column: 1 / -1;
+        }
+    }
+
+    // The CDN folder with downloads/ in front of it, as the version shows its prefix
+    .project-cdn-field {
+        display: grid;
+        grid-template-columns: auto 1fr;
+
+        input {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+    }
+
+    .previewed-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    .project-switches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+    }
+
+    .project-presets,
+    .project-branches-field {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.6rem;
+        text-align: left;
+
+        > .button {
+            align-self: flex-start;
+        }
+    }
+
+    .project-presets textarea {
+        resize: vertical;
+    }
+
+    .branch-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    // Key, prefix, description, then the row's buttons
+    .branch-row {
+        display: grid;
+        grid-template-columns: 10rem 3rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.5rem;
+
+        .branch-prefix-input {
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .field-error {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .branch-row-actions {
+        display: flex;
+        gap: 0.25rem;
+
+        .button.icon {
+            min-width: 2rem;
+            padding-inline: 0.4rem;
+        }
+
+        button.danger:enabled {
+            color: hsl(0 85% 72%);
+        }
+    }
+}

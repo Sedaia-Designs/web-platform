@@ -8,7 +8,9 @@ import {
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { Errored, flush, Loading } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { project, release } from '~/lib/releases/fixtures';
+import type { AccountRole } from '@sedaia/types/database';
+import { project, release, sessionState } from '~/lib/releases/fixtures';
+import { SessionContext } from '~/lib/session';
 import { StepUpContext, type StepUpState } from '~/lib/step-up';
 import ReleaseList from './ReleaseList';
 
@@ -40,6 +42,7 @@ vi.mock('~/router', () => ({
             releases: (slug: string) =>
                 Object.assign(() => `/dashboard/releases/${slug}`, {
                     create: () => `/dashboard/releases/${slug}/create`,
+                    settings: () => `/dashboard/releases/${slug}/settings`,
                     edit: (id: string) => () =>
                         `/dashboard/releases/${slug}/edit/${id}`,
                 }),
@@ -58,7 +61,7 @@ const stepUp: StepUpState = {
     withStepUp: (action) => action(),
 };
 
-function setup(slug = 'sakura-character-rig') {
+function setup(slug = 'sakura-character-rig', role: AccountRole = 'root') {
     data.projects = [project()];
     data.releases = [
         release({ version: '7.4.1', publishDate: '2026-10-01' }),
@@ -75,21 +78,23 @@ function setup(slug = 'sakura-character-rig') {
         routes: [{ path: '/:project', component: ReleaseList }],
     });
     render(() => (
-        <StepUpContext value={stepUp}>
-            <Router>
-                {(props) => (
-                    <Loading fallback={<p>Loading…</p>}>
-                        <Errored
-                            fallback={(error) => (
-                                <p role={'alert'}>{String(error())}</p>
-                            )}
-                        >
-                            {props.children}
-                        </Errored>
-                    </Loading>
-                )}
-            </Router>
-        </StepUpContext>
+        <SessionContext value={sessionState(role)}>
+            <StepUpContext value={stepUp}>
+                <Router>
+                    {(props) => (
+                        <Loading fallback={<p>Loading…</p>}>
+                            <Errored
+                                fallback={(error) => (
+                                    <p role={'alert'}>{String(error())}</p>
+                                )}
+                            >
+                                {props.children}
+                            </Errored>
+                        </Loading>
+                    )}
+                </Router>
+            </StepUpContext>
+        </SessionContext>
     ));
 }
 
@@ -120,6 +125,19 @@ describe('ReleaseList', () => {
             '[B beta]',
             'B7.5.0',
         ]);
+    });
+
+    it('links to the settings for sudoers only', async () => {
+        setup();
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+            'href',
+            '/dashboard/releases/sakura-character-rig/settings',
+        );
+        cleanup();
+        setup('sakura-character-rig', 'user');
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
     });
 
     it('narrows to one branch and sorts by date', async () => {

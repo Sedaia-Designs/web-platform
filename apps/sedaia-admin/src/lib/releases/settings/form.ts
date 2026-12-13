@@ -20,8 +20,8 @@ export const BRANCH_KEY_PATTERN = '[a-z]+';
 export const BRANCH_PREFIX_PATTERN = '[A-Z]';
 /** An https:// URL. */
 export const REPOSITORY_URL_PATTERN = 'https://\\S+';
-/** No spaces. */
-export const GIT_TAG_PATTERN = '\\S+';
+/** No spaces, and `{version}` somewhere in it. */
+export const GIT_TAG_PATTERN = '\\S*\\{version\\}\\S*';
 
 /** Most branches a project can have: one per prefix letter. */
 export const BRANCHES_MAX = 26;

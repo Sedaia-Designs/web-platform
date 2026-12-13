@@ -1,3 +1,5 @@
+import type { AccountRole } from '@sedaia/types/database';
+import { toDeadlines, type SessionState } from '~/lib/session/context';
 import type {
     ReleaseBranchSummary,
     ReleaseBuild,
@@ -130,5 +132,26 @@ export function project(
         published: true,
         branches: [branch('release'), branch('beta'), branch('canary')],
         ...overrides,
+    };
+}
+
+/** A signed-in session with `role`, for pages that read the session context. */
+export function sessionState(role: AccountRole = 'root'): SessionState {
+    const session = {
+        username: 'sakura',
+        displayName: 'Sakura',
+        role,
+        idleExpiresAt: '2999-01-01T00:00:00.000Z',
+        absoluteExpiresAt: '2999-01-01T00:00:00.000Z',
+        elevatedUntil: null,
+    };
+    return {
+        session: () => session,
+        deadlines: () => toDeadlines(session),
+        extendIdle: () => {},
+        setElevatedUntil: () => {},
+        applySession: () => {},
+        now: () => 0,
+        tick: () => {},
     };
 }

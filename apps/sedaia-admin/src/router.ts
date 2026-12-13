@@ -91,6 +91,16 @@ export const Router = createRouter({
                             info: { breadcrumb: 'Releases' },
                         },
                         {
+                            // Static, so it's matched before a project slug
+                            path: '/create',
+                            component: lazy(
+                                () =>
+                                    import('./pages/private/releases/ProjectSettings'),
+                            ),
+                            preload: () => listReleaseProjects(),
+                            info: { breadcrumb: 'New Project' },
+                        },
+                        {
                             path: '/:project',
                             children: [
                                 {
@@ -131,6 +141,15 @@ export const Router = createRouter({
                                         return listReleases(params.project!);
                                     },
                                     info: { breadcrumb: 'Create' },
+                                },
+                                {
+                                    path: '/settings',
+                                    component: lazy(
+                                        () =>
+                                            import('./pages/private/releases/ProjectSettings'),
+                                    ),
+                                    preload: () => listReleaseProjects(),
+                                    info: { breadcrumb: 'Settings' },
                                 },
                             ],
                             info: {
