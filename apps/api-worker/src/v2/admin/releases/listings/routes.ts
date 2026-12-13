@@ -55,9 +55,9 @@ import { syncListings } from './sync';
 
 /**
  * A project's marketplace listings, under `/v2/admin/releases`. See
- * .scratchbook/marketplace-listings-plan.md. Reads need a session; every write needs a sudoer.
- * Each answers the project's listings in display order as {@link ReleaseListingDetail}s; 404
- * for an unknown project or listing.
+ * .scratchbook/archive/marketplace-listings-plan.md. Reads need a session; every write needs a
+ * sudoer. Each answers the project's listings in display order as
+ * {@link ReleaseListingDetail}s; 404 for an unknown project or listing.
  *
  * - `GET /platforms`: the registry's platforms, with the field specs that drive the panel form
  * - `GET /projects/{slug}/listings`

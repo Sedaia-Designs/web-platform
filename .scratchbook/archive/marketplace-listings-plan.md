@@ -3,7 +3,7 @@
 This plan adds listings on outside marketplaces, starting with the
 [JetBrains Marketplace](https://plugins.jetbrains.com/) and
 [Blender Extensions](https://extensions.blender.org/), to the
-[release management](release-management-plan.md) system. A project can then
+[release management](../release-management-plan.md) system. A project can then
 show where else it can be installed from, with install controls that suit each
 platform, beside or instead of the downloads we host on our CDN.
 

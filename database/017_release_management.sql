@@ -179,7 +179,7 @@ CREATE UNIQUE INDEX release_status_recommended ON release_status_labels (project
 -- the last snapshot, records sync_error and sets state to missing (the platform doesn't know the
 -- listing) or error (anything else), so a listing may have no snapshot but still have a state and,
 -- when it can be worked out from fields, a page_url. hidden is the admin's own switch, apart from
--- the platform's state. See .scratchbook/marketplace-listings-plan.md.
+-- the platform's state. See .scratchbook/archive/marketplace-listings-plan.md.
 CREATE TABLE release_listings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID NOT NULL REFERENCES release_projects (id) ON DELETE CASCADE,
