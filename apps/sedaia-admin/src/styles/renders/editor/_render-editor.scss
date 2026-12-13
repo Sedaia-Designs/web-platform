@@ -550,9 +550,9 @@ $panel-padding: 1rem;
             border: 1px solid var(--color-orange-500);
             border-radius: var(--radius-control);
             background-color: color-mix(
-                    in oklch,
-                    var(--color-orange-800) 45%,
-                    transparent
+                in oklch,
+                var(--color-orange-800) 45%,
+                transparent
             );
             color: var(--color-orange-100);
         }

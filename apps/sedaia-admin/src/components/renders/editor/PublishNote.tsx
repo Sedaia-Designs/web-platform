@@ -39,9 +39,7 @@ export default function PublishNote(props: {
                 : 'Publishes it today instead.';
         }
         if (props.unsaved) return 'Save your changes first, then publish.';
-        return later()
-            ? 'Publishes on the chosen date.'
-            : 'Publishes today.';
+        return later() ? 'Publishes on the chosen date.' : 'Publishes today.';
     }
 
     return (

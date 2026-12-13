@@ -19,10 +19,13 @@ function start() {
     if (started || typeof window === 'undefined') return;
     started = true;
     // Line the ticks up with the minute, so a date change is seen within a second of midnight
-    setTimeout(() => {
-        bump();
-        setInterval(bump, MINUTE);
-    }, MINUTE - (Date.now() % MINUTE));
+    setTimeout(
+        () => {
+            bump();
+            setInterval(bump, MINUTE);
+        },
+        MINUTE - (Date.now() % MINUTE),
+    );
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') bump();
     });

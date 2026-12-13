@@ -187,7 +187,9 @@ export default function ImagePreview(props: {
                     </Show>
                     {/* Until it's published, the regenerate button shares this row */}
                     <Show
-                        when={props.picker.image() === undefined && props.render}
+                        when={
+                            props.picker.image() === undefined && props.render
+                        }
                     >
                         {(render) => variantStatus(render())}
                     </Show>

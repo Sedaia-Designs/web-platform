@@ -22,9 +22,5 @@ export {
     downloadRenderImage,
 } from './files';
 export type { UploadProgress } from './files';
-export {
-    publishedVariantUrl,
-    renderImageUrl,
-    stagedVariantUrl,
-} from './urls';
+export { publishedVariantUrl, renderImageUrl, stagedVariantUrl } from './urls';
 export { renderErrorMessage } from './error';

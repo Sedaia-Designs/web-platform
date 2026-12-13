@@ -7,105 +7,111 @@
 //   --checkbox-hover-border-color, --checkbox-checked-hover-background
 //   --checkbox-focus-color, --checkbox-invalid-color
 .checkbox {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--checkbox-gap, 0.5rem);
-  cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--checkbox-gap, 0.5rem);
+    cursor: pointer;
 
-  &:has(.checkbox-input:disabled) {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  .checkbox-control {
-    display: inline-grid;
-    place-items: center;
-    position: relative;
-    flex-shrink: 0;
-    box-sizing: border-box;
-    width: var(--checkbox-size, 1.125rem);
-    height: var(--checkbox-size, 1.125rem);
-    border: var(--checkbox-border-width, 0.125rem) solid
-      var(--checkbox-border-color, var(--color-accent-1));
-    border-radius: var(--checkbox-radius, 0.25rem);
-    background-color: var(--checkbox-background, transparent);
-    color: var(--checkbox-mark-color, var(--color-surface-0));
-
-    &:has(> .checkbox-input:checked),
-    &:has(> .checkbox-input:indeterminate) {
-      border-color: var(
-        --checkbox-checked-border-color,
-        var(--checkbox-checked-background, var(--color-accent-1))
-      );
-      background-color: var(--checkbox-checked-background, var(--color-accent-1));
+    &:has(.checkbox-input:disabled) {
+        cursor: not-allowed;
+        opacity: 0.5;
     }
 
-    &:has(> .checkbox-input:focus-visible) {
-      outline: 0.125rem solid var(--checkbox-focus-color, currentColor);
-      outline-offset: 0.125rem;
+    .checkbox-control {
+        display: inline-grid;
+        place-items: center;
+        position: relative;
+        flex-shrink: 0;
+        box-sizing: border-box;
+        width: var(--checkbox-size, 1.125rem);
+        height: var(--checkbox-size, 1.125rem);
+        border: var(--checkbox-border-width, 0.125rem) solid
+            var(--checkbox-border-color, var(--color-accent-1));
+        border-radius: var(--checkbox-radius, 0.25rem);
+        background-color: var(--checkbox-background, transparent);
+        color: var(--checkbox-mark-color, var(--color-surface-0));
+
+        &:has(> .checkbox-input:checked),
+        &:has(> .checkbox-input:indeterminate) {
+            border-color: var(
+                --checkbox-checked-border-color,
+                var(--checkbox-checked-background, var(--color-accent-1))
+            );
+            background-color: var(
+                --checkbox-checked-background,
+                var(--color-accent-1)
+            );
+        }
+
+        &:has(> .checkbox-input:focus-visible) {
+            outline: 0.125rem solid var(--checkbox-focus-color, currentColor);
+            outline-offset: 0.125rem;
+        }
+
+        &:has(> .checkbox-input:user-invalid) {
+            border-color: var(--checkbox-invalid-color, var(--color-accent-0));
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            transition:
+                background-color 0.15s,
+                border-color 0.15s;
+        }
     }
 
-    &:has(> .checkbox-input:user-invalid) {
-      border-color: var(--checkbox-invalid-color, var(--color-accent-0));
+    &:hover .checkbox-control:has(> .checkbox-input:not(:disabled)) {
+        border-color: var(
+            --checkbox-hover-border-color,
+            var(--checkbox-border-color, var(--color-accent-1))
+        );
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-      transition:
-        background-color 0.15s,
-        border-color 0.15s;
+    &:hover .checkbox-control:has(> .checkbox-input:not(:disabled):checked),
+    &:hover
+        .checkbox-control:has(> .checkbox-input:not(:disabled):indeterminate) {
+        $hover-background: var(
+            --checkbox-checked-hover-background,
+            var(--checkbox-checked-background, var(--color-accent-1))
+        );
+        border-color: $hover-background;
+        background-color: $hover-background;
     }
-  }
 
-  &:hover .checkbox-control:has(> .checkbox-input:not(:disabled)) {
-    border-color: var(
-      --checkbox-hover-border-color,
-      var(--checkbox-border-color, var(--color-accent-1))
-    );
-  }
+    // Covers the box so clicks, focus and the validation bubble all land on the real input. The
+    // extra specificity beats app-wide input[type='checkbox'] rules.
+    .checkbox-control > .checkbox-input[type='checkbox'] {
+        appearance: none;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border: 0;
+        padding: 0;
+        opacity: 0;
+        cursor: inherit;
+    }
 
-  &:hover .checkbox-control:has(> .checkbox-input:not(:disabled):checked),
-  &:hover .checkbox-control:has(> .checkbox-input:not(:disabled):indeterminate) {
-    $hover-background: var(
-      --checkbox-checked-hover-background,
-      var(--checkbox-checked-background, var(--color-accent-1))
-    );
-    border-color: $hover-background;
-    background-color: $hover-background;
-  }
+    .checkbox-mark {
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        pointer-events: none;
+    }
 
-  // Covers the box so clicks, focus and the validation bubble all land on the real input. The
-  // extra specificity beats app-wide input[type='checkbox'] rules.
-  .checkbox-control > .checkbox-input[type='checkbox'] {
-    appearance: none;
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    border: 0;
-    padding: 0;
-    opacity: 0;
-    cursor: inherit;
-  }
+    .checkbox-check,
+    .checkbox-dash {
+        display: none;
+    }
 
-  .checkbox-mark {
-    width: 100%;
-    height: 100%;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    pointer-events: none;
-  }
-
-  .checkbox-check,
-  .checkbox-dash {
-    display: none;
-  }
-
-  .checkbox-input:checked:not(:indeterminate) + .checkbox-mark .checkbox-check,
-  .checkbox-input:indeterminate + .checkbox-mark .checkbox-dash {
-    display: inline;
-  }
+    .checkbox-input:checked:not(:indeterminate)
+        + .checkbox-mark
+        .checkbox-check,
+    .checkbox-input:indeterminate + .checkbox-mark .checkbox-dash {
+        display: inline;
+    }
 }

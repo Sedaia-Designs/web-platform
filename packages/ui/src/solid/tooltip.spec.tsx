@@ -17,7 +17,9 @@ describe('Solid Tooltip', () => {
 
         const wrapper = container.querySelector('.tooltip-container');
         expect(wrapper?.getAttribute('tabindex')).toBe('0');
-        expect(wrapper?.querySelector('.tooltip')?.textContent).toBe('Scheduled');
+        expect(wrapper?.querySelector('.tooltip')?.textContent).toBe(
+            'Scheduled',
+        );
         expect(wrapper?.querySelector('.icon')).not.toBeNull();
 
         dispose();
