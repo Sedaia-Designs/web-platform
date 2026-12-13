@@ -30,6 +30,7 @@ import { paths } from '~/router';
 import type { ReleaseProjectInput, ReleaseProjectResponse } from '~/types';
 import UnsavedWarningDialog from '~/components/renders/editor/UnsavedWarningDialog';
 import BranchesFieldset from '~/components/releases/settings/BranchesFieldset';
+import MarketplacesFieldset from '~/components/releases/settings/MarketplacesFieldset';
 import ProjectFieldset from '~/components/releases/settings/ProjectFieldset';
 
 /** Whether two forms would save the same project. */
@@ -234,6 +235,10 @@ function ProjectSettings(props: {
                     onChange={(branches) => change({ branches })}
                     locked={locked()}
                 />
+
+                <Show when={props.project}>
+                    {(project) => <MarketplacesFieldset project={project()} />}
+                </Show>
 
                 <Show when={saveError()}>
                     {(message) => (

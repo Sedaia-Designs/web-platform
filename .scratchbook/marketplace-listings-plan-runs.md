@@ -105,3 +105,41 @@ re-check paths, purge conditions and audits; the specs cover the 403s, the
 three 422s, the save-while-down path, xmlId fill and Check now's three
 outcomes. Accepted the deviations. No changes needed. Ran Prettier and
 api-worker typecheck, lint and tests (37 files pass).
+
+## Step 5: Panel: the Marketplaces fieldset and badges (2026-12-13)
+
+Model: sonnet (plan-step-executor).
+
+Goal: on an existing project's settings page, a sudoer can add, edit, hide,
+reorder, Check now and remove marketplace listings in a Marketplaces
+fieldset, each row saving on its own against the step-4 API; and the
+projects page cards show a badge per listing.
+
+Decided with the user before delegating: chips Live, Pending approval,
+Unavailable, Missing, Error, Not synced (sync message under Missing and
+Error); channel map as one row per saved branch with Publish and a channel
+box; Unavailable gives no platform reason; hidden listings' badges are
+dimmed with a Hidden mark.
+
+Agent report: done as briefed. Types, API calls and queries, pure helpers
+with specs, `MarketplacesFieldset`, `ListingRow`, `NewListingRow`,
+`ListingFields`, `ListingStateChip`, card badges, styles; 11 component specs,
+two card specs, one settings-page spec. Deviations it reported: fieldset
+inside the project form with detached `form=` ids; in-row Remove confirm (as
+BuildRow) rather than a dialog; `localDateTime` for last synced; Hidden saves
+on toggle; `stale_row` shows the message and revalidates the list; card
+names via `listPlatforms` under `<Loading>`; `listPlatforms`/`listListings`
+mocks added to ProjectSettings.spec. It noted `syncedSummary` trusts the
+validated snapshot's shape. `eslint:lint` doesn't exist for this project;
+`lint` is its ESLint run.
+
+Review: read the full diff (types, calls, helpers, fieldset, row, card,
+page). Ran test, typecheck, lint and build myself: typecheck, lint (one new
+`solid(reactivity)` warning on `ListingRow` `save`, as `BuildRow` has) and
+build pass. Tests failed intermittently in `src/api/login/passkey.spec.ts`
+and `enroll.spec.ts`. That predates this step: on a clean HEAD worktree
+the full suite passed 6/6, but the login specs fail when
+`ProjectSettings.spec.tsx`, `projects.spec.ts` or `builds.spec.tsx` run
+before them in one worker (`isolate: false` in vite.config.ts). The new
+spec files only make that order more likely. Not fixed here; reported to
+the user. Accepted the deviations; no code changes.

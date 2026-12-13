@@ -8,6 +8,8 @@ export type {
 export type { ToolRecord } from './tool-history';
 export type { PickedImage, RenderFields } from './renders';
 export type {
+    ListingFieldSpec,
+    ListingPlatform,
     ReleaseBranch,
     ReleaseBranchSummary,
     ReleaseBuild,
@@ -18,6 +20,9 @@ export type {
     ReleaseEdit,
     ReleaseErrorCode,
     ReleaseErrorResponse,
+    ReleaseListingBadge,
+    ReleaseListingDetail,
+    ReleaseListingResponse,
     ReleaseProject,
     ReleaseProjectInput,
     ReleaseProjectResponse,

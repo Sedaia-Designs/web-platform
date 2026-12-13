@@ -105,3 +105,33 @@ article#releaseDashboard {
     text-align: center;
     font-weight: 600;
 }
+
+// A badge per marketplace listing: the platform's name and its state chip. The chip's colours are
+// in styles/releases/settings/_project-settings.scss
+.release-project-card .project-listings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+
+    .project-listing {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.15rem 0.6rem;
+        border-radius: var(--radius-capsule);
+        background-color: hsl(220 100% 90% / 12%);
+        font-size: 0.85rem;
+
+        &[data-hidden] {
+            opacity: 0.55;
+        }
+    }
+
+    .listing-hidden-mark {
+        color: var(--color-mauve-400);
+        font-style: italic;
+    }
+}

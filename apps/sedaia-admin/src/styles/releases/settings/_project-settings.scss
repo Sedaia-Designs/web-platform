@@ -95,3 +95,168 @@
         }
     }
 }
+
+// The state chip of a marketplace listing, on the settings rows and the projects page's cards
+.listing-state {
+    display: inline-block;
+    padding: 0.05rem 0.55rem;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-capsule);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-mauve-300);
+
+    &[data-state='live'] {
+        color: var(--color-lime-300);
+    }
+
+    &[data-state='pending'] {
+        color: var(--color-sky-300);
+    }
+
+    &[data-state='unavailable'] {
+        color: var(--color-orange-300);
+    }
+
+    &[data-state='missing'],
+    &[data-state='error'] {
+        color: var(--color-rose-300);
+    }
+}
+
+// The Marketplaces fieldset (components/releases/settings/MarketplacesFieldset.tsx, ListingRow.tsx,
+// NewListingRow.tsx and ListingFields.tsx): one row per listing, saved on its own
+.project-form .project-marketplaces {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    text-align: left;
+
+    .add-listing {
+        align-self: flex-start;
+    }
+
+    .listing-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .listing-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        padding: 0.75rem;
+        border: 1px solid
+            color-mix(in oklch, var(--color-mauve-400) 30%, transparent);
+        border-radius: var(--radius-nested);
+        background-color: var(--surface-color-1);
+
+        &.new-listing {
+            border-style: dashed;
+        }
+
+        &[data-hidden] {
+            opacity: 0.75;
+        }
+    }
+
+    .listing-row-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+
+        h3 {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .listing-hidden {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.85rem;
+        }
+
+        .listing-order {
+            display: flex;
+            gap: 0.25rem;
+            margin-left: auto;
+
+            .button {
+                min-width: 2rem;
+                padding-inline: 0.4rem;
+            }
+        }
+    }
+
+    .listing-synced,
+    .listing-sync-error {
+        margin: 0;
+    }
+
+    .listing-synced-name {
+        font-weight: 600;
+    }
+
+    .listing-sync-error {
+        color: var(--color-rose-300);
+        font-size: 0.9rem;
+    }
+
+    .listing-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    .listing-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+
+        > label,
+        .channel-map-label {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--color-mauve-200);
+        }
+    }
+
+    .channel-row {
+        display: grid;
+        grid-template-columns: 12rem minmax(0, 1fr);
+        align-items: center;
+        gap: 0.5rem;
+
+        .channel-publish {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+    }
+
+    .listing-actions,
+    .listing-confirm {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .listing-confirm p {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 0.9rem;
+    }
+
+    button.danger:enabled {
+        color: hsl(0 85% 72%);
+    }
+}

@@ -436,12 +436,21 @@ projects page's badges.
 
 - **Project settings** gains a **Marketplaces** fieldset: one row per
   listing with the platform name, its fields (inputs generated from
-  `fieldSpecs`), the synced name and version, a state chip (Live, Pending
-  approval, Hidden on platform, Sync failed with the message), last synced,
+  `fieldSpecs`), the synced name and version, a state chip, last synced,
   **Check now**, Hidden, Up/Down and Remove. **Add listing** picks a platform,
   then shows its fields. Rows save on their own, as build rows do.
-- **Projects page**: cards show a badge per listing, with its state (live or
-  pending).
+- **State chips** (decided 2026-12-13): Live, Pending approval, Unavailable,
+  Missing, Error, and Not synced for a listing with no state yet. Missing and
+  Error show the sync error message under the chip on the settings row.
+  Unavailable is the chip alone: the panel doesn't say whether the platform
+  hid or blocked it.
+- **JetBrains channel map** (decided 2026-12-13): one row per saved project
+  branch, with a Publish checkbox and a channel text box (blank is the
+  default channel). With nothing checked, a note says the first branch
+  publishes to the default channel.
+- **Projects page**: cards show a badge per listing with its platform name and
+  state chip; a listing the admin hid is shown dimmed with a Hidden mark
+  (decided 2026-12-13).
 
 <a id="public"></a>
 
@@ -710,6 +719,43 @@ own, as in the release plan.
       answers the whole list, so the fieldset can replace its state from
       each answer.
 5. **Panel**: the Marketplaces fieldset and badges.
+   **Done 2026-12-13** in `apps/sedaia-admin/src`: listing types copied into
+   `types/releases.ts` (`ReleaseListingBadge`, `ReleaseListingResponse`,
+   `ReleaseListingDetail`, `ListingPlatform`, `ListingFieldSpec`;
+   `ReleaseProjectResponse.listings`; the three 422 codes in
+   `ReleaseErrorCode`); calls in `api/releases/listings.ts` (`createListing`,
+   `patchListing`, `orderListings`, `syncListing`, `deleteListing`, through
+   `sendRelease`) and the `listPlatforms` and `listListings(slug)` queries;
+   pure helpers in `lib/releases/settings/listings.ts` (`listingStateName`,
+   `platformName`, `moveListing`, `channelRows`/`channelMap`, `listingForm`,
+   `listingFields`, `listingChanged`, `syncedSummary`). Components in
+   `components/releases/settings/`: `MarketplacesFieldset` (shown on an
+   existing project only, after Branches), `ListingRow`, `NewListingRow`,
+   `ListingFields` (text inputs and the per-branch channel rows) and
+   `ListingStateChip`, which `ProjectCard` reuses for its badges. Tested with
+   Vitest in jsdom (`api/releases/listings.spec.ts`,
+   `lib/releases/settings/listings.spec.ts`, `listings.spec.tsx`, new
+   `ProjectCard` and `ProjectSettings` specs), API mocked; not tried in a
+   browser yet. Beyond the plan:
+    - The fieldset sits inside the project `<form>`, but its inputs carry a
+      `form=` id of their own and its buttons are `type=button`, so the
+      project's Save, validation and "Not saved" ignore it. Unsaved listing
+      edits aren't covered by the leave guard.
+    - Fields save with **Save listing** (with Reset); Hidden saves when
+      toggled, sending only `{ updatedAt, hidden }`. Remove confirms in the
+      row, as `BuildRow` does. A `stale_row` refusal shows its message and
+      revalidates `listListings`.
+    - An optional text left blank is left out of `fields`, and so is a channel
+      map with nothing checked (the API then uses the first branch).
+    - After each write the list is replaced from the answer and
+      `listReleaseProjects` is revalidated, for the cards' badges. The cards
+      read platform names from `listPlatforms` (keys as the fallback) and
+      fetch it only for a project with listings.
+   For step 6: `@sedaia/ui` has `svelte` and `solid` entries; the business
+   site is SvelteKit and Solid is frozen, so the controls go in
+   `packages/ui/src/svelte` only. The CSP is in
+   `apps/business-svelte/vite.config.ts` (`script-src 'self'`, no
+   `frame-src`); add `marketplaceEmbedOrigins()` there.
 6. **Site controls** in `@sedaia/ui` (the JetBrains widget wrapper and the
    Blender drag link) and the CSP origins from the registry, built now and
    used by the business site when it moves to `/v2/products`.
@@ -749,10 +795,20 @@ own, as in the release plan.
 | Unreachable platform     | A sync failure other than `not_found` sets `error`, keeping the snapshot. `error`, `missing` and `unavailable` listings show their status on the panel and the site; only the admin's `hidden` removes one. |
 | Saving while unreachable | Saved with `state` `error`; the cron retries. `not_found`, `unknown_channels` and `xml_id_mismatch` on save are refused 422. |
 | Removing a mapped branch | A project edit that removes a branch a JetBrains listing maps is refused 409.                                                                                                     |
+| Panel state chips        | Live, Pending approval, Unavailable, Missing, Error, Not synced. Missing and Error show the sync message on the settings row; Unavailable gives no platform reason. |
+| Channel map input        | One row per saved branch: Publish checkbox and channel text box (blank = default channel). |
+| Hidden listings on cards | Shown dimmed with a Hidden mark. |
 
 <a id="open"></a>
 
 ## 13. Open questions
 
-None. The JetBrains version and channel fields were read from the live API
-on 2026-12-13 (§2).
+- **Unavailable on the site** (affects step 6; confirm before it). From the
+  user's answer on 2026-12-13 ("products configured with a marketplace
+  listing will show on both"), step 4a shows `unavailable` listings (hidden
+  or blocked on the platform) on the site with their status, as it does
+  `missing` and `error`. Not yet confirmed by the user; leaving them out
+  again is one condition in the `release_catalog` view and the runner check.
+
+The JetBrains version and channel fields were read from the live API on
+2026-12-13 (§2).

@@ -1,6 +1,8 @@
 import { query } from '@solidjs/router';
 import { fetchJson } from '@sedaia/api';
 import type {
+    ListingPlatform,
+    ReleaseListingDetail,
     ReleaseProjectResponse,
     ReleaseResponse,
     ReleaseSummary,
@@ -60,4 +62,40 @@ export const getRelease = query(
             ),
         ),
     'getRelease',
+);
+
+/**
+ * GET /v2/admin/releases/platforms — the marketplace platforms a listing can be on, with the
+ * field specs that drive the listing form.
+ */
+export const listPlatforms = query(
+    (): Promise<ListingPlatform[]> =>
+        guardSession(
+            fetchJson<ListingPlatform[]>(
+                adminRoute('/releases/platforms'),
+                'Could not load the marketplaces',
+                { cache: 'no-store' },
+            ),
+        ),
+    'listPlatforms',
+);
+
+/**
+ * GET /v2/admin/releases/projects/{slug}/listings — a project's marketplace listings in display
+ * order. Cached per project.
+ *
+ * @throws {ApiError} With status 404 when no project has that slug.
+ */
+export const listListings = query(
+    (slug: string): Promise<ReleaseListingDetail[]> =>
+        guardSession(
+            fetchJson<ReleaseListingDetail[]>(
+                adminRoute(
+                    `/releases/projects/${encodeURIComponent(slug)}/listings`,
+                ),
+                'Could not load the listings',
+                { cache: 'no-store' },
+            ),
+        ),
+    'listListings',
 );

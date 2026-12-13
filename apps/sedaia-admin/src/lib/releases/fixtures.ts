@@ -131,6 +131,7 @@ export function project(
         updatedAt: '2026-11-01T12:00:00.000Z',
         published: true,
         branches: [branch('release'), branch('beta'), branch('canary')],
+        listings: [],
         ...overrides,
     };
 }

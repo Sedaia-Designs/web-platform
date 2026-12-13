@@ -28,6 +28,11 @@ vi.mock('~/api', async (importOriginal) => ({
     listReleaseProjects: Object.assign(() => Promise.resolve(data.projects), {
         key: 'listReleaseProjects',
     }),
+    listPlatforms: () => Promise.resolve([]),
+    listListings: Object.assign(() => Promise.resolve([]), {
+        key: 'listListings',
+        keyFor: (slug: string) => `listListings[${slug}]`,
+    }),
     listReleases: Object.assign(() => Promise.resolve([]), {
         key: 'listReleases',
         keyFor: (slug: string) => `listReleases[${slug}]`,
@@ -163,6 +168,25 @@ describe('ProjectSettings', () => {
             }),
         );
         expect(await screen.findByText('Settings page')).toBeInTheDocument();
+    });
+
+    it("shows the Marketplaces fieldset for an existing project only, outside the form's Save", async () => {
+        setup(`/${SLUG}/settings`);
+        await screen.findByRole('heading', {
+            name: 'Sakura Character Rig Settings',
+        });
+        expect(
+            await screen.findByRole('group', { name: 'Marketplaces' }),
+        ).toBeInTheDocument();
+        expect(screen.getByText('This project has no listings.')).toBeTruthy();
+        expect(screen.queryByText('Not saved')).toBeNull();
+        cleanup();
+
+        setup('/create');
+        await screen.findByRole('heading', { name: 'New Project' });
+        expect(
+            screen.queryByRole('group', { name: 'Marketplaces' }),
+        ).toBeNull();
     });
 
     it('locks the download paths of a published project', async () => {

@@ -1,4 +1,7 @@
-import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
+import type {
+    ListingState,
+    ReleaseStatusLabel,
+} from '@sedaia/types/api/v2/responses';
 
 // What the /v2/admin/releases routes answer, mirrored from
 // apps/api-worker/src/v2/admin/releases/types.ts. Only the panel reads these, so they stay here
@@ -63,9 +66,72 @@ export interface ReleaseProjectInput {
     branches: ReleaseBranch[];
 }
 
-/** `GET /projects`, and the answer to a project write. Branches are in display order. */
+/** A marketplace listing as the projects page badges it. */
+export interface ReleaseListingBadge {
+    id: string;
+    /** A registry key, e.g. `jetbrains-marketplace`. */
+    platform: string;
+    /** Null until the listing's first sync. */
+    state: ListingState | null;
+    hidden: boolean;
+}
+
+/** `GET /projects`, and the answer to a project write. Branches and listings are in display order. */
 export interface ReleaseProjectResponse extends ReleaseProject {
     branches: ReleaseBranchSummary[];
+    listings: ReleaseListingBadge[];
+}
+// endregion
+
+// region Listings
+/** How the panel shows one field of a platform's listing form. */
+export interface ListingFieldSpec {
+    label: string;
+    help?: string;
+    placeholder?: string;
+    /** `text` is one input; `branch-map` maps each of the project's branches to a value. */
+    kind: 'text' | 'branch-map';
+    required: boolean;
+}
+
+/** A platform as `GET /platforms` lists it. */
+export interface ListingPlatform {
+    /** A registry key, e.g. `jetbrains-marketplace`. */
+    key: string;
+    name: string;
+    domain: string;
+    /** By field name, in the order the form shows them. */
+    fieldSpecs: Record<string, ListingFieldSpec>;
+}
+
+/** One marketplace listing of a project, as the panel edits it. */
+export interface ReleaseListingResponse {
+    id: string;
+    /** A registry key, e.g. `jetbrains-marketplace`. */
+    platform: string;
+    /** As stored; the platform's field schema describes it. */
+    fields: Record<string, unknown>;
+    /** The registry's identity of the fields, unique per platform. */
+    identity: string;
+    /** Null until a sync has succeeded. */
+    snapshot: Record<string, unknown> | null;
+    pageUrl: string | null;
+    /** Null before the first sync. */
+    state: ListingState | null;
+    /** When a sync last ran, successful or not. */
+    syncedAt: string | null;
+    /** The last sync's failure; null after a success. */
+    syncError: string | null;
+    hidden: boolean;
+    displayOrder: number;
+    /** The row version a listing edit sends back. */
+    updatedAt: string;
+}
+
+/** A listing with its platform's name and domain, as the listing routes answer; null once the platform has left the registry. */
+export interface ReleaseListingDetail extends ReleaseListingResponse {
+    name: string | null;
+    domain: string | null;
 }
 // endregion
 
@@ -216,6 +282,9 @@ export type ReleaseErrorCode =
     | 'not_publishable'
     | 'object_exists'
     | 'object_missing'
+    | 'listing_not_found'
+    | 'unknown_channels'
+    | 'xml_id_mismatch'
     | 'size_mismatch'
     | 'hash_mismatch'
     | 'r2_error'

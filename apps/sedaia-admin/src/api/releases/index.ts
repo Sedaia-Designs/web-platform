@@ -1,4 +1,10 @@
-export { getRelease, listReleaseProjects, listReleases } from './queries';
+export {
+    getRelease,
+    listListings,
+    listPlatforms,
+    listReleaseProjects,
+    listReleases,
+} from './queries';
 export {
     createRelease,
     deleteRelease,
@@ -27,3 +33,10 @@ export {
     releaseErrorMessage,
     withReleaseMessage,
 } from './error';
+export {
+    createListing,
+    deleteListing,
+    orderListings,
+    patchListing,
+    syncListing,
+} from './listings';

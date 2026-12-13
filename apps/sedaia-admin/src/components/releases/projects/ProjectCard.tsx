@@ -1,6 +1,13 @@
-import { For, Show } from 'solid-js';
-import type { ReleaseProjectResponse } from '~/types';
+import { createMemo, For, Loading, Show } from 'solid-js';
+import { listPlatforms } from '~/api';
+import { platformName } from '~/lib/releases/settings';
+import type {
+    ListingPlatform,
+    ReleaseListingBadge,
+    ReleaseProjectResponse,
+} from '~/types';
 import { paths } from '~/router';
+import ListingStateChip from '../settings/ListingStateChip';
 
 /**
  * One project on the Releases page: its name, linking to its release list, and for each branch
@@ -29,6 +36,18 @@ export default function ProjectCard(props: {
                     )}
                 </Show>
             </header>
+            <Show when={props.project.listings.length > 0}>
+                <Loading
+                    fallback={
+                        <ListingBadges
+                            listings={props.project.listings}
+                            platforms={[]}
+                        />
+                    }
+                >
+                    <NamedListingBadges listings={props.project.listings} />
+                </Loading>
+            </Show>
             <table class={'project-branches'}>
                 <thead>
                     <tr>
@@ -80,5 +99,38 @@ export default function ProjectCard(props: {
                 </tbody>
             </table>
         </section>
+    );
+}
+
+/** The badges, named from the platforms the API lists. */
+function NamedListingBadges(props: { listings: ReleaseListingBadge[] }) {
+    const platforms = createMemo(() => listPlatforms());
+    return <ListingBadges listings={props.listings} platforms={platforms()} />;
+}
+
+/** One badge per listing: its platform's name (its key if the registry doesn't name it) and state chip, dimmed with a Hidden mark when the admin hid it. */
+function ListingBadges(props: {
+    listings: ReleaseListingBadge[];
+    platforms: readonly Pick<ListingPlatform, 'key' | 'name'>[];
+}) {
+    return (
+        <ul class={'project-listings'} aria-label={'Marketplaces'}>
+            <For each={props.listings}>
+                {(listing) => (
+                    <li
+                        class={'project-listing'}
+                        data-hidden={listing.hidden ? '' : undefined}
+                    >
+                        <span class={'listing-platform'}>
+                            {platformName(props.platforms, listing.platform)}
+                        </span>
+                        <ListingStateChip state={listing.state} />
+                        <Show when={listing.hidden}>
+                            <span class={'listing-hidden-mark'}>Hidden</span>
+                        </Show>
+                    </li>
+                )}
+            </For>
+        </ul>
     );
 }
