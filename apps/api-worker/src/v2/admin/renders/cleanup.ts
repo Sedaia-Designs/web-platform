@@ -1,9 +1,5 @@
 import type { Client } from 'pg';
-import {
-    CATALOG_RENDERS_TAG,
-    purgeCache,
-    type PurgeEnv,
-} from '~/lib/cache-purge.ts';
+import { CATALOG_RENDERS_TAG, type PurgeEnv } from '~/lib/cache-purge.ts';
 import { connect } from '~/lib/database/client.ts';
 import {
     CREATIONS_PREFIX,
@@ -12,7 +8,7 @@ import {
     RENDER_PURGE_BATCH,
     RENDER_STAGING_PREFIX,
 } from '~/v2/admin/constants.ts';
-import { Audit } from '~/v2/admin/lib/audit.ts';
+import { cronAudit, purgeAfterRun, runPurge } from '~/v2/admin/lib/purge.ts';
 import { stagingFolder, stagingKey } from './paths.ts';
 import {
     type DueRender,
@@ -79,44 +75,29 @@ export async function purgeDueRenders(
     env: PurgeEnv = {},
 ): Promise<void> {
     const due = await listDueRenders(db, RENDER_PURGE_BATCH);
-    const removed: string[] = [];
-    for (const render of due) {
-        const audit = cronAudit(db, 'render.purge');
-        try {
+    const removed = await runPurge(db, due, {
+        action: 'render.purge',
+        id: (render) => render.id,
+        purge: async (render, removed) => {
             const objects = await removeRenderFiles(bucket, render, removed);
             const purged = await purgeRender(db, render.id);
-            await audit.record('success', {
+            return {
                 id: render.id,
                 slug: render.slug,
                 basePath: render.basePath,
                 objects,
                 purged,
-            });
-        } catch (error) {
-            console.error(`Could not remove render ${render.id}`, error);
-            await markPurgeFailed(db, render.id);
-            await audit.record('failure', {
-                id: render.id,
-                reason: 'r2_error',
-                message: error instanceof Error ? error.message : String(error),
-            });
-        }
-    }
+            };
+        },
+        markFailed: (render) => markPurgeFailed(db, render.id),
+    });
 
     // Staging keys are skipped, since the CDN doesn't serve them
     const keys = removed.filter((key) =>
         key.startsWith(`${CREATIONS_PREFIX}/`),
     );
     if (keys.length === 0) return;
-    const tags = [CATALOG_RENDERS_TAG];
-    const result = await purgeCache(env, { tags, keys });
-    if (result.status === 'failed') {
-        await cronAudit(db, 'catalog.cache.purge').record('failure', {
-            tags,
-            keys,
-            message: result.message,
-        });
-    }
+    await purgeAfterRun(db, env, [CATALOG_RENDERS_TAG], keys);
 }
 
 /**
@@ -175,9 +156,4 @@ export async function deleteFolder(
         cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
     return deleted;
-}
-
-/** An audit entry for the cron trigger, which acts without a user. */
-function cronAudit(db: Client, action: string): Audit {
-    return new Audit({ db, username: 'cron', action });
 }
