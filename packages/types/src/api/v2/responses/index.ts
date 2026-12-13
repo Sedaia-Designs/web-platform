@@ -3,6 +3,17 @@ export type { RenderCatalogEntry } from './creations.js';
 export type { ErrorResponse } from './error.js';
 export type { HealthResponse } from './health.js';
 export type {
+    BlenderArchive,
+    BlenderFields,
+    BlenderSnapshot,
+    JetBrainsFields,
+    JetBrainsSnapshot,
+    JetBrainsUpdate,
+    ListingState,
+    MarketplaceListingData,
+    MarketplacePlatformKey,
+} from './listings.js';
+export type {
     LoginNext,
     LoginResponse,
     PasskeyResponse,

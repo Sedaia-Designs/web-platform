@@ -1,0 +1,12 @@
+{
+    "id": 33424,
+    "name": "Blender Development",
+    "link": "/plugin/33424-blender-development",
+    "approve": false,
+    "xmlId": "com.sakurasedaia.BlenderDevelopment",
+    "downloads": 13,
+    "hasUnapprovedUpdate": true,
+    "isHidden": false,
+    "isBlocked": false,
+    "family": "intellij"
+}

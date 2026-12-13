@@ -25,6 +25,10 @@ Cookies set from JavaScript can't be `HttpOnly`, so any script on the page can r
 
 To use it in an app, add `"@sedaia/lib": "workspace:*"` to the app's dependencies, run `pnpm install`, and import from `@sedaia/lib`.
 
+## Marketplace listings
+
+`marketplacePlatforms` is the registry of outside marketplaces a project can be listed on (JetBrains Marketplace and Blender Extensions). Each platform has Zod schemas for the fields the admin enters and the snapshot a sync stores, the pure functions that build a snapshot from the platform's responses, and its page URL, state and identity rules. `parseListingFields(platform, fields)` checks a listing before it's written, and `marketplaceEmbedOrigins()` lists the origins the sites' CSP must allow. The types are in `@sedaia/types/api/v2/responses`.
+
 ## Tests
 
 Run `npx nx run @sedaia/lib:test`.

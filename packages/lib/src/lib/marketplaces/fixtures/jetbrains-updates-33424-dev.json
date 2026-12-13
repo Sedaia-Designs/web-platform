@@ -1,0 +1,26 @@
+[
+    {
+        "id": 1140410,
+        "link": "/plugin/33424-blender-development/versions/dev/1140410",
+        "version": "1.0.0-beta.3",
+        "approve": true,
+        "listed": true,
+        "hidden": false,
+        "recalculateCompatibilityAllowed": true,
+        "cdate": "1786868735000",
+        "file": "33424/1140410/BlenderPythonDevelopment-1.0.0-beta.3.zip",
+        "since": "261.0",
+        "until": "",
+        "sinceUntil": "261.0+",
+        "channel": "dev",
+        "size": 3671925,
+        "downloads": 11,
+        "pluginId": 33424,
+        "compatibleVersions": {
+            "DATASPELL": "2026.1+",
+            "PYCHARM": "2026.1+",
+            "PYCHARM_COMMUNITY": "build 261.0+"
+        },
+        "modules": []
+    }
+]

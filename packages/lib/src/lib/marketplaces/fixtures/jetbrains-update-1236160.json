@@ -1,0 +1,24 @@
+{
+    "id": 1236160,
+    "link": "/plugin/33424-blender-development/versions/dev/1236160",
+    "version": "1.0.0-beta.4",
+    "approve": false,
+    "listed": false,
+    "hidden": false,
+    "recalculateCompatibilityAllowed": true,
+    "cdate": "1797106484000",
+    "file": "33424/1236160/BlenderPythonDevelopment-1.0.0-beta.4-signed.zip",
+    "since": "262.0",
+    "until": "",
+    "sinceUntil": "262.0+",
+    "channel": "dev",
+    "size": 3834992,
+    "downloads": 0,
+    "pluginId": 33424,
+    "compatibleVersions": {
+        "PYCHARM_COMMUNITY": "build 262.0+",
+        "PYCHARM": "2026.2+",
+        "DATASPELL": "build 262.0+"
+    },
+    "modules": []
+}

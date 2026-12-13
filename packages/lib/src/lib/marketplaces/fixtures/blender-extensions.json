@@ -1,0 +1,97 @@
+{
+    "blocklist": [],
+    "data": [
+        {
+            "id": "FDMfier",
+            "schema_version": "1.0.0",
+            "name": "FDMfier",
+            "version": "1.1.2",
+            "tagline": "Turn solid meshes into layered FDM print previews",
+            "archive_hash": "sha256:b9c3a45cb8cfc2b434fa752658c6b889bf9d1b555f52b331710da4a34e80ad61",
+            "archive_size": 156044,
+            "archive_url": "https://extensions.blender.org/download/sha256:b9c3a45cb8cfc2b434fa752658c6b889bf9d1b555f52b331710da4a34e80ad61/add-on-fdmfier-v1.1.2-windows-x64.zip",
+            "type": "add-on",
+            "blender_version_min": "5.2.0",
+            "website": "https://extensions.blender.org/add-ons/fdmfier/",
+            "maintainer": "nik.grv",
+            "license": ["SPDX:GPL-3.0-or-later"],
+            "platforms": ["windows-x64"],
+            "tags": ["Modeling"]
+        },
+        {
+            "id": "FDMfier",
+            "schema_version": "1.0.0",
+            "name": "FDMfier",
+            "version": "1.1.2",
+            "tagline": "Turn solid meshes into layered FDM print previews",
+            "archive_hash": "sha256:59eb8ca9e65a5012ec3ac6922266af77c2d78e8013175c38ec233d0e296231dc",
+            "archive_size": 316406,
+            "archive_url": "https://extensions.blender.org/download/sha256:59eb8ca9e65a5012ec3ac6922266af77c2d78e8013175c38ec233d0e296231dc/add-on-fdmfier-v1.1.2-macos-arm64.zip",
+            "type": "add-on",
+            "blender_version_min": "5.2.0",
+            "website": "https://extensions.blender.org/add-ons/fdmfier/",
+            "maintainer": "nik.grv",
+            "license": ["SPDX:GPL-3.0-or-later"],
+            "platforms": ["macos-arm64"],
+            "tags": ["Modeling"]
+        },
+        {
+            "id": "FDMfier",
+            "schema_version": "1.0.0",
+            "name": "FDMfier",
+            "version": "1.1.2",
+            "tagline": "Turn solid meshes into layered FDM print previews",
+            "archive_hash": "sha256:720e6ba18d276864bbf638ad2bc753a0e22c39124868abb3176f6c6566db9270",
+            "archive_size": 1992704,
+            "archive_url": "https://extensions.blender.org/download/sha256:720e6ba18d276864bbf638ad2bc753a0e22c39124868abb3176f6c6566db9270/add-on-fdmfier-v1.1.2-linux-x64.zip",
+            "type": "add-on",
+            "blender_version_min": "5.2.0",
+            "website": "https://extensions.blender.org/add-ons/fdmfier/",
+            "maintainer": "nik.grv",
+            "license": ["SPDX:GPL-3.0-or-later"],
+            "platforms": ["linux-x64"],
+            "tags": ["Modeling"]
+        },
+        {
+            "id": "Sakura_Rig_GUI",
+            "schema_version": "1.0.0",
+            "name": "Sakura's Rig Interfaces",
+            "version": "3.1.0",
+            "tagline": "A control script for use with Sakura's Rigs",
+            "archive_hash": "sha256:98421bd610dd89103aa63177dd25a3bb04e8a71899ad0c93dcba026908e07bf0",
+            "archive_size": 23119,
+            "archive_url": "https://extensions.blender.org/download/sha256:98421bd610dd89103aa63177dd25a3bb04e8a71899ad0c93dcba026908e07bf0/add-on-sakura-rig-gui-v3.1.0.zip",
+            "type": "add-on",
+            "blender_version_min": "4.2.0",
+            "website": "https://extensions.blender.org/add-ons/sakura-rig-gui/",
+            "maintainer": "SakuraSedaia",
+            "license": ["SPDX:GPL-3.0-or-later"],
+            "permissions": {
+                "files": "Save and Store Player Skin Information and Downloaded Rigs",
+                "network": "Download Minecraft Skin Information from minecraft.net"
+            },
+            "tags": ["Rigging", "User Interface"]
+        },
+        {
+            "id": "quick_favorites_manager",
+            "schema_version": "1.0.0",
+            "name": "Quick Favorites Manager",
+            "version": "1.3.1",
+            "tagline": "Organize Quick Favorites per mode and editor, import and export",
+            "archive_hash": "sha256:98094c145698d853e68b7ff1aca769fb694577c8dff868cedcc48e997d811258",
+            "archive_size": 44052,
+            "archive_url": "https://extensions.blender.org/download/sha256:98094c145698d853e68b7ff1aca769fb694577c8dff868cedcc48e997d811258/add-on-quick-favorites-manager-v1.3.1.zip",
+            "type": "add-on",
+            "blender_version_min": "4.2.0",
+            "blender_version_max": "5.4.0",
+            "website": "https://extensions.blender.org/add-ons/quick-favorites-manager/",
+            "maintainer": "Munib-uddin",
+            "license": ["SPDX:GPL-3.0-or-later"],
+            "permissions": {
+                "files": "Read Quick Favorites from preferences, import/export JSON"
+            },
+            "tags": ["User Interface"]
+        }
+    ],
+    "version": "v1"
+}

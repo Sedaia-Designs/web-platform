@@ -481,6 +481,41 @@ own, as in the release plan.
    `embedOrigins`, the Blender drag URL builder. Tests against saved copies
    of the real responses (the Sakura entries above, `/api/plugins/33424`, its
    `/channels`, `/updates?channel=dev` and `/api/updates/1236160`).
+   **Done 2026-12-13** in `packages/lib/src/lib/marketplaces/`
+   (`platform.ts`, `jetbrains.ts`, `blender.ts`, `index.ts`), exported from
+   `@sedaia/lib`, which now depends on `zod` and `@sedaia/types`. Types are in
+   `@sedaia/types` `api/v2/responses/listings.ts` (`JetBrainsFields`,
+   `JetBrainsSnapshot`, `JetBrainsUpdate`, `BlenderFields`, `BlenderSnapshot`,
+   `BlenderArchive`, `ListingState`, `MarketplacePlatformKey`,
+   `MarketplaceListingData`); each Zod schema `satisfies` its type. Beyond the
+   plan:
+    - The platforms' **response schemas and snapshot builders are pure and in
+      the lib** (`jetBrainsSnapshot(channelMap, { plugin, channels, updates })`,
+      `blenderSnapshot(fields, response)`), with the API URL builders, so the
+      Worker's sync only fetches and parses. `blenderSnapshot` parses only the
+      matching rows, so another extension's odd row can't fail a run; it
+      returns null when the id (case-sensitive) or the chosen OS build isn't
+      listed.
+    - `BlenderSnapshot` has `pageUrl` (from `website`), `archives[]` (one per
+      OS row, `platforms: []` meaning every OS) and `blocked`, from the
+      listing's `blocklist`, which makes it `unavailable`.
+    - JetBrains helpers: `jetBrainsChannelMap(fields, branchKeys)` (empty →
+      `{ first: '' }`), `jetBrainsUnknownBranches`, `jetBrainsUnknownChannels`
+      (the default channel is always known), `jetBrainsDownloadUrl`,
+      `jetBrainsChannelRepositoryUrl`.
+    - Registry helpers: `marketplacePlatforms`, `isMarketplacePlatform`,
+      `parseListingFields(platform, fields)` → `{ success, listing }` or
+      `{ error: 'unknown_platform' | 'invalid_fields', issues }`,
+      `listingIdentity`, `listingPageUrl`, `listingState` (null before the
+      first sync), `marketplacePlatformSummaries()` for `GET /platforms`, and
+      `marketplaceEmbedOrigins()` for the CSP. `FieldSpec` gained `kind`
+      (`text` | `branch-map`) and `required`.
+    - Fields are strict objects: unknown keys such as `slug` are refused.
+    - Fixtures are trimmed copies (no email, author or change notes) in
+      `fixtures/`, read with `fs` in the tests.
+    - Not done yet: `ProductCatalog.listings` waits for step 2, when the view
+      produces it. How a listing that has **gone** from its platform becomes
+      `unavailable` (the snapshot is kept on a sync error) is left to step 3.
 2. **Migration**: `release_listings` and the `listings` part of
    `release_catalog`, folded into `017`, with grants. Rehearsed on a
    throwaway database.
