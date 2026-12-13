@@ -45,6 +45,24 @@ export interface ReleaseProject {
     published: boolean;
 }
 
+/**
+ * `POST /projects` and `PATCH /projects/{slug}`: every setting and the branches, in display order.
+ * A `PATCH` removes the branches left out. Empty optional texts are sent as `null`.
+ */
+export interface ReleaseProjectInput {
+    slug: string;
+    name: string;
+    cdnPrefix: string;
+    multiBuild: boolean;
+    versionFolders: boolean;
+    targetSoftware: string | null;
+    repositoryUrl: string | null;
+    gitTagFormat: string;
+    fileNameTemplate: string | null;
+    changelogPresets: string[];
+    branches: ReleaseBranch[];
+}
+
 /** `GET /projects`, and the answer to a project write. Branches are in display order. */
 export interface ReleaseProjectResponse extends ReleaseProject {
     branches: ReleaseBranchSummary[];

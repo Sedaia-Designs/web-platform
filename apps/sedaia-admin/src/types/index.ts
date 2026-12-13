@@ -19,6 +19,7 @@ export type {
     ReleaseErrorCode,
     ReleaseErrorResponse,
     ReleaseProject,
+    ReleaseProjectInput,
     ReleaseProjectResponse,
     ReleaseRequires,
     ReleaseResponse,

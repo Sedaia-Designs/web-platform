@@ -20,6 +20,7 @@ export {
     restoreBuild,
     startBuildUpload,
 } from './builds';
+export { createProject, patchProject } from './projects';
 export {
     releaseErrorCode,
     releaseErrorDetails,
