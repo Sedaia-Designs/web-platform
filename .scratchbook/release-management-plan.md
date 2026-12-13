@@ -763,6 +763,40 @@ since a fresh session starts from that prompt and this file.
       carry `catalog-releases-<project>`. Errors carry no cache headers.
     - Not in the OpenAPI document, as `/v2/creations` isn't.
 9. **Panel: projects page and release list.**
+   **Done 2026-12-12** in `apps/sedaia-admin`: `pages/private/releases/`
+   (`ReleaseProjects.tsx`, `ReleaseList.tsx`), `components/releases/projects/ProjectCard.tsx`,
+   `components/releases/list/` (`ReleaseListItem`, `ReleaseFilters`, `ReleaseLabelBadges`,
+   `PublishReleaseDialog`, `DeleteReleaseDialog`), `api/releases/` (`listReleaseProjects`,
+   `listReleases`, `publishRelease`, `unscheduleRelease`, `setReleaseHidden`, `deleteRelease`,
+   `restoreRelease`, `releaseErrorMessage`), `lib/releases/` (`compareVersions`, sort, filters,
+   `groupByBranch`, `buildTotals`, `formatBytes`, `releaseActions`, `isHighestOnBranch`,
+   `projectCrumb`; `fixtures.ts` is test data), `types/releases.ts` (the admin types, mirrored)
+   and `styles/releases/`. Routes `/dashboard/releases` and `/dashboard/releases/:project`; the
+   **Downloads** group sits beside Media in the Asset Management section. Vitest specs for every
+   helper, the row, both dialogs, the card and the list page. Decisions made while building it:
+    - The list reuses the render list's frame, header, filter pane, flags, options menu
+      (`RenderActionsMenu`) and `SortHeader`, which is now generic over its column type. Rows
+      carry both `render-list-item` and `release-list-item`; `data-state` sets the colours
+      (orange draft, blue scheduled, red deleting; hidden reads as italic).
+    - Branch filter: empty shows every branch grouped under a heading row, in the project's
+      branch order; a chosen branch is one group. State and version-text filters too. Sorting is
+      always on: version (default, highest first) or publish date, drafts counted as newest,
+      ties by version. `compareVersions` follows `release_version_sort`.
+    - Options by state (`releaseActions`): a hidden release offers **Unhide** in place of Hide,
+      and a release scheduled for deletion opens as **View** (as renders do), with Restore only
+      until `deleteAfter`. Unschedule, Hide, Unhide and Restore run at once; a refusal shows in
+      the row's date cell. First delete is a plain confirmation (no typed version, no step-up);
+      delete now needs the typed `displayVersion` and goes through `withConfirmation`.
+    - The list's quick publish takes a date and **Mark as Latest**, checked when no published,
+      hidden or scheduled release on the branch is higher (`isHighestOnBranch`).
+    - Each row shows the builds not scheduled for deletion, with `(n missing)` for unverified
+      ones, and their total verified size.
+    - Crumbs come from the slug (`projectCrumb`: `Sakura Character Rig`), since they're built
+      before the project loads. An unknown slug throws a 404 the page error shows as not found.
+      `PageError` now uses `releaseErrorMessage`, which reads `{ code, message }` and `{ error }`.
+    - **Not yet built:** the New project button (step 12) and the list's create link (step 10).
+      Edit and View navigate to `/dashboard/releases/:project/edit/:id`, built as a string until
+      step 10 adds the route. The Downloads group uses the `git` icon; there's no download icon.
 10. **Panel: release editor**, details, changelog, notes and labels.
 11. **Panel: builds**, hashing worker, upload progress, per-build publish.
 12. **Panel: project settings.**
