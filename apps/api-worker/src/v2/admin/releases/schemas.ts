@@ -333,3 +333,18 @@ export type ReleasePublishInput = z.infer<typeof releasePublish>;
 /** `POST /{id}/unschedule` and `POST /{id}/builds/{buildId}/publish`: the row version loaded. */
 export const rowVersion = z.object({ updatedAt });
 // endregion
+
+// region Deletion
+/**
+ * `DELETE /{id}`: the row version loaded, and, to delete a release already scheduled for
+ * deletion now, its version as displayed (`R7.4.1`), typed as confirmation.
+ */
+export const releaseDelete = z.object({
+    updatedAt,
+    confirmVersion: z
+        .string()
+        .trim()
+        .max(VERSION_MAX_LENGTH + 1)
+        .optional(),
+});
+// endregion

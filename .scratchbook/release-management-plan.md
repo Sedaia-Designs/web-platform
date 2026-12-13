@@ -694,6 +694,48 @@ since a fresh session starts from that prompt and this file.
       moved off a live release.
 7. **API: deletion**: soft delete, restore, delete now, and the purge runner
    shared with renders.
+   **Done 2026-12-12**: `delete.ts` (`DELETE /{id}`, `POST /{id}/restore`,
+   `DELETE /{id}/builds/{buildId}`, `POST /{id}/builds/{buildId}/restore`),
+   `cleanup.ts` (the release purge, build purge and abandoned uploads),
+   `src/v2/admin/lib/purge.ts` (the shared `runPurge`, `cronAudit` and
+   `purgeAfterRun`, which the render purge now uses too) and
+   `src/v2/admin/cleanup.ts` (the cron entry: renders, then releases, each
+   isolated so one throwing doesn't stop the other). Tests in `delete.test.ts`
+   and `cleanup.test.ts`; the render cleanup's tests pass unchanged. The SQL
+   ran against a throwaway PostgreSQL 18 with `001`–`017` applied, as
+   `sedaia_admin_api`. Decisions made while building it:
+    - `RELEASE_DELETE_GRACE` is `1 day` for a draft and `7 days` for a
+      published, hidden or scheduled release (a scheduled one's files are on
+      the CDN). A deleted release keeps its labels, so restoring brings them
+      back; it's out of the catalog meanwhile.
+    - Every body carries `updatedAt` (the release's, or the build's on build
+      routes). Delete now is a `DELETE` on a release already scheduled for
+      deletion with `confirmVersion` (its displayed version, `R7.4.1`): the
+      typed version is checked before the danger confirmation is used up, so
+      a typo costs nothing. It makes the row due inside the transaction, then
+      removes the files and row and answers 204; on an R2 failure the row
+      stays due for the cron trigger (502).
+    - Restore is refused (409) once `delete_after` has passed, since the cron
+      trigger may be removing it. Build restore audits as
+      `release_build.restore`, which §10 didn't list.
+    - A draft build's row goes at once with any pending upload rows of its
+      key, then its whole staging folder (a failure there is only logged). A
+      published build gets 7 days, refused (409 `last_published`) when no
+      other published build of the release is left that isn't itself being
+      deleted.
+    - The purge runner deletes each build's whole staging folder (renamed and
+      abandoned uploads included) and its CDN file, then the row; releases
+      and builds are separate batches of `RELEASE_PURGE_BATCH`. A due build
+      in a due release goes with the release. Both audit `release.purge` with
+      the whole row (a build's has `buildId`). One cache purge per run covers
+      the catalog tags of projects that lost a published file and the removed
+      `downloads/` URLs.
+    - Abandoned uploads: expired `admin.storage_uploads` rows under
+      `staging/releases/`, up to `RELEASE_UPLOAD_CLEANUP_BATCH`. The row is
+      claimed first with `DELETE … RETURNING`, so a newer upload of the key
+      keeps its object, and the object is deleted unless a verified build
+      points at the key. Audited as `release_build.upload` with `stage`
+      `abandoned`. The storage panel's own uploads aren't touched.
 8. **Public `/v2/products` routes** and their cache tags.
 9. **Panel: projects page and release list.**
 10. **Panel: release editor**, details, changelog, notes and labels.

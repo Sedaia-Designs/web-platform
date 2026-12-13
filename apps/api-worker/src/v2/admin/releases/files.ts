@@ -70,3 +70,41 @@ export async function copyObject(
         },
     );
 }
+
+/**
+ * Deletes a build's files: everything in its staging folder (a renamed or abandoned upload
+ * included) and, once published, its CDN file.
+ *
+ * @param removed Collects each deleted key, those deleted before a failure included.
+ * @return How many objects were deleted.
+ */
+export async function deleteBuildFiles(
+    bucket: R2Bucket,
+    build: { id: string; cdnPath: string | null },
+    removed?: string[],
+): Promise<number> {
+    if (!/^[0-9a-f-]{36}$/.test(build.id)) {
+        throw new Error(`Refusing to delete the files of build ${build.id}`);
+    }
+    const folder = `${RELEASE_STAGING_PREFIX}${build.id}/`;
+    let deleted = 0;
+    let cursor: string | undefined;
+    do {
+        const page = await bucket.list({ prefix: folder, cursor });
+        const keys = page.objects.map((object) => object.key);
+        if (keys.length > 0) {
+            await bucket.delete(keys);
+            removed?.push(...keys);
+            deleted += keys.length;
+        }
+        cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+
+    if (build.cdnPath !== null) {
+        const key = downloadsKey(build.cdnPath);
+        await bucket.delete(key);
+        removed?.push(key);
+        deleted += 1;
+    }
+    return deleted;
+}

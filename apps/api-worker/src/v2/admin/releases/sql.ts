@@ -3,7 +3,10 @@ import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
 import { gitTag } from '@sedaia/lib';
 import type { Client } from 'pg';
 import { EXCLUSIVE_LABELS, isExclusive } from './labels';
-import { STORAGE_BUCKET } from '~/v2/admin/constants.ts';
+import {
+    RELEASE_STAGING_PREFIX,
+    STORAGE_BUCKET,
+} from '~/v2/admin/constants.ts';
 import type { ProjectInput } from './schemas';
 import type {
     ReleaseBuild,
@@ -854,5 +857,244 @@ export async function unscheduleRelease(
         text: `UPDATE releases SET publish_date = NULL WHERE id = $1`,
         values: [releaseId],
     });
+}
+// endregion
+
+// region Deletion
+/**
+ * Schedules a release for deletion `grace` (a Postgres interval) from now, or now with
+ * `'0 seconds'`, which makes it due at once. Call it after {@link lockRelease}.
+ */
+export async function scheduleReleaseDeletion(
+    db: Client,
+    releaseId: string,
+    grace: string,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE releases SET delete_after = now() + $2::interval WHERE id = $1`,
+        values: [releaseId, grace],
+    });
+}
+
+/**
+ * Restores a release scheduled for deletion, while its time hasn't come. Call it after
+ * {@link lockRelease}.
+ *
+ * @return Whether it was restored; `false` once it's due, when the cron trigger may be removing it.
+ */
+export async function restoreRelease(
+    db: Client,
+    releaseId: string,
+): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `UPDATE releases SET delete_after = NULL WHERE id = $1 AND delete_after > now()`,
+        values: [releaseId],
+    });
+    return (rowCount ?? 0) > 0;
+}
+
+/** Schedules a published build for deletion `grace` (a Postgres interval) from now. */
+export async function scheduleBuildDeletion(
+    db: Client,
+    buildId: string,
+    grace: string,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE release_builds SET delete_after = now() + $2::interval WHERE id = $1`,
+        values: [buildId, grace],
+    });
+}
+
+/** Restores a build scheduled for deletion, while its time hasn't come. @return Whether it was. */
+export async function restoreBuild(
+    db: Client,
+    buildId: string,
+): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `UPDATE release_builds SET delete_after = NULL WHERE id = $1 AND delete_after > now()`,
+        values: [buildId],
+    });
+    return (rowCount ?? 0) > 0;
+}
+
+/**
+ * Removes a draft build's row at once, with any upload of it still pending. Call it after
+ * {@link lockRelease}.
+ *
+ * @return Whether it was removed; `false` for a published build.
+ */
+export async function deleteDraftBuild(
+    db: Client,
+    buildId: string,
+): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `DELETE FROM release_builds WHERE id = $1 AND published_at IS NULL`,
+        values: [buildId],
+    });
+    await db.query({
+        text: `DELETE FROM admin.storage_uploads WHERE bucket = $1 AND starts_with(key, $2)`,
+        values: [STORAGE_BUCKET, `${RELEASE_STAGING_PREFIX}${buildId}/`],
+    });
+    return (rowCount ?? 0) > 0;
+}
+// endregion
+
+// region Purge
+/** A build as the purge runner removes it: its whole row, for the audit. */
+export interface DueBuildRow {
+    id: string;
+    release_id: string;
+    file_name: string;
+    cdn_path: string | null;
+    published_at: string | null;
+    [column: string]: unknown;
+}
+
+/** A release whose time has passed, with what removing it needs. */
+export interface DueRelease {
+    id: string;
+    projectSlug: string;
+    /** The whole `releases` row, for the audit. */
+    row: Record<string, unknown>;
+    builds: DueBuildRow[];
+}
+
+/**
+ * Lists releases whose `delete_after` has passed, never-failed first, then by when they came due.
+ */
+export async function listDueReleases(
+    db: Client,
+    limit: number,
+): Promise<DueRelease[]> {
+    const { rows } = await db.query<DueRelease>({
+        text: `SELECT r.id, p.slug AS "projectSlug", to_jsonb(r) AS row,
+                      COALESCE((SELECT jsonb_agg(to_jsonb(bu) ORDER BY bu.display_order)
+                                FROM release_builds bu WHERE bu.release_id = r.id), '[]'::jsonb) AS builds
+               FROM releases r
+               JOIN release_projects p ON p.id = r.project_id
+               WHERE r.delete_after <= now()
+               ORDER BY r.purge_failed_at NULLS FIRST, r.delete_after
+               LIMIT $1`,
+        values: [limit],
+    });
+    return rows;
+}
+
+/**
+ * Removes a release's row, and with it its builds and labels, once its files are gone, but only
+ * while its `delete_after` has still passed, so one restored meanwhile stays.
+ *
+ * @return Whether it was removed.
+ */
+export async function purgeReleaseRow(
+    db: Client,
+    releaseId: string,
+): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `DELETE FROM releases WHERE id = $1 AND delete_after <= now()`,
+        values: [releaseId],
+    });
+    return (rowCount ?? 0) > 0;
+}
+
+/** Records that removing a due release failed, which moves it behind the others next run. */
+export async function markReleasePurgeFailed(
+    db: Client,
+    releaseId: string,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE releases SET purge_failed_at = now() WHERE id = $1`,
+        values: [releaseId],
+    });
+}
+
+/** A build whose time has passed on its own, in a release that stays. */
+export interface DueBuild {
+    id: string;
+    projectSlug: string;
+    row: DueBuildRow;
+}
+
+/**
+ * Lists builds whose `delete_after` has passed while their release's hasn't (a due release takes
+ * its builds with it), never-failed first, then by when they came due.
+ */
+export async function listDueBuilds(
+    db: Client,
+    limit: number,
+): Promise<DueBuild[]> {
+    const { rows } = await db.query<DueBuild>({
+        text: `SELECT bu.id, p.slug AS "projectSlug", to_jsonb(bu) AS row
+               FROM release_builds bu
+               JOIN releases r ON r.id = bu.release_id
+               JOIN release_projects p ON p.id = r.project_id
+               WHERE bu.delete_after <= now()
+                 AND (r.delete_after IS NULL OR r.delete_after > now())
+               ORDER BY bu.purge_failed_at NULLS FIRST, bu.delete_after
+               LIMIT $1`,
+        values: [limit],
+    });
+    return rows;
+}
+
+/** Removes a due build's row once its files are gone, unless it was restored meanwhile. */
+export async function purgeBuildRow(
+    db: Client,
+    buildId: string,
+): Promise<boolean> {
+    const { rowCount } = await db.query({
+        text: `DELETE FROM release_builds WHERE id = $1 AND delete_after <= now()`,
+        values: [buildId],
+    });
+    return (rowCount ?? 0) > 0;
+}
+
+/** Records that removing a due build failed, which moves it behind the others next run. */
+export async function markBuildPurgeFailed(
+    db: Client,
+    buildId: string,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE release_builds SET purge_failed_at = now() WHERE id = $1`,
+        values: [buildId],
+    });
+}
+
+/** Lists build uploads that were started and never finished in time, oldest first. */
+export async function listExpiredUploads(
+    db: Client,
+    limit: number,
+): Promise<{ id: string; key: string }[]> {
+    const { rows } = await db.query<{ id: string; key: string }>({
+        text: `SELECT id, key FROM admin.storage_uploads
+               WHERE bucket = $1 AND starts_with(key, $2) AND expires_at <= now()
+               ORDER BY expires_at
+               LIMIT $3`,
+        values: [STORAGE_BUCKET, RELEASE_STAGING_PREFIX, limit],
+    });
+    return rows;
+}
+
+/**
+ * Removes an expired upload's row, so a newer upload of its key can't lose its object to the
+ * cleanup: one started meanwhile has already replaced the row.
+ *
+ * @return Whether a verified build still points at the upload's key, whose object then stays;
+ *     `null` when the row was gone or no longer expired.
+ */
+export async function claimExpiredUpload(
+    db: Client,
+    uploadId: string,
+): Promise<{ verified: boolean } | null> {
+    const { rows } = await db.query<{ verified: boolean }>({
+        text: `DELETE FROM admin.storage_uploads u
+               WHERE u.id = $1 AND u.expires_at <= now()
+               RETURNING EXISTS (
+                   SELECT FROM release_builds b
+                   WHERE b.uploaded_at IS NOT NULL AND $2 || b.id || '/' || b.file_name = u.key
+               ) AS verified`,
+        values: [uploadId, RELEASE_STAGING_PREFIX],
+    });
+    return rows[0] ?? null;
 }
 // endregion

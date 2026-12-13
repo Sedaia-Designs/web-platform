@@ -1,12 +1,15 @@
 import { createApp } from './app.ts';
-import { cleanUpRenders } from './v2/admin/renders/cleanup.ts';
+import { cleanUp } from './v2/admin/cleanup.ts';
 
 const app = createApp();
 
 export default {
     fetch: app.fetch,
-    /** The cron trigger in `wrangler.jsonc`: removes deleted renders once their time passes. */
+    /**
+     * The cron trigger in `wrangler.jsonc`: removes deleted renders, releases and builds once
+     * their time passes, and abandoned build uploads.
+     */
     scheduled(_controller, env, ctx) {
-        ctx.waitUntil(cleanUpRenders(env));
+        ctx.waitUntil(cleanUp(env));
     },
 } satisfies ExportedHandler<Env>;

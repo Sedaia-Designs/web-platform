@@ -5,6 +5,7 @@ import { ApiException } from '~/lib/errors.ts';
 import { errorHandler } from '~/lib/error-handler.ts';
 import { requestAudits } from './audit';
 import { builds } from './builds';
+import { deletion } from './delete';
 import { projects } from './projects';
 import { publish } from './publish';
 import { release } from './release';
@@ -21,6 +22,8 @@ import { uploads } from './uploads';
  * - `/{id}/builds`: a release's builds and their order (builds.ts), and their files (uploads.ts)
  * - `/{id}/publish`, `/{id}/unschedule` and `/{id}/builds/{buildId}/publish`: publishing
  *   (publish.ts)
+ * - `DELETE /{id}`, `/{id}/restore` and the same under `/{id}/builds/{buildId}`: deletion
+ *   (delete.ts); the cron trigger removes what's due (cleanup.ts)
  *
  * Every route needs a session; bodies over `RELEASE_BODY_MAX_BYTES` are answered 413, and
  * refusals take the `{ code, message }` shape. Any other throw in a route that set up its audit
@@ -59,4 +62,5 @@ releases.route('/projects', projects);
 releases.route('/', builds);
 releases.route('/', uploads);
 releases.route('/', publish);
+releases.route('/', deletion);
 releases.route('/', release);

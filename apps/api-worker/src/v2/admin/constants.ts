@@ -238,6 +238,22 @@ export const RELEASE_CHANGELOG_MAX_BYTES = 32 * 1024;
 /** Longest release notes, in UTF-8 bytes once their ends are trimmed. */
 export const RELEASE_NOTES_MAX_BYTES = 16 * 1024;
 
+/**
+ * How long a deleted release or build waits before the cron trigger removes its files and row,
+ * as Postgres intervals: a day while it's a draft, a week once it's published or scheduled.
+ * Until then it can be restored.
+ */
+export const RELEASE_DELETE_GRACE = {
+    unpublishedGrace: '1 day',
+    publishedGrace: '7 days',
+} as const;
+
+/** Most releases, and separately builds, one cron run removes; the rest wait for the next run. */
+export const RELEASE_PURGE_BATCH = 25;
+
+/** Most abandoned build uploads one cron run clears. */
+export const RELEASE_UPLOAD_CLEANUP_BATCH = 100;
+
 /** Longest build notes, in characters once their ends are trimmed. */
 export const RELEASE_BUILD_NOTES_MAX_LENGTH = 2000;
 

@@ -1,6 +1,5 @@
 import type { Client } from 'pg';
 import { CATALOG_RENDERS_TAG, type PurgeEnv } from '~/lib/cache-purge.ts';
-import { connect } from '~/lib/database/client.ts';
 import {
     CREATIONS_PREFIX,
     RENDER_ABANDONED_AGE,
@@ -19,18 +18,13 @@ import {
     scheduleAbandoned,
 } from './sql.ts';
 
-/**
- * The cron trigger's render cleanup. It opens its own admin database client, since a scheduled
- * run has no request.
- */
-export async function cleanUpRenders(env: Env & PurgeEnv): Promise<void> {
-    const db = await connect(env.HYPERDRIVE_ADMIN.connectionString);
-    try {
-        await scheduleAbandonedCreates(db, env.ASSETS_BUCKET);
-        await purgeDueRenders(db, env.ASSETS_BUCKET, env);
-    } finally {
-        await db.end();
-    }
+/** The cron trigger's render cleanup, run by `cleanUp` (`v2/admin/cleanup.ts`). */
+export async function cleanUpRenders(
+    db: Client,
+    env: Env & PurgeEnv,
+): Promise<void> {
+    await scheduleAbandonedCreates(db, env.ASSETS_BUCKET);
+    await purgeDueRenders(db, env.ASSETS_BUCKET, env);
 }
 
 /**
