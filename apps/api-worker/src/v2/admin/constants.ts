@@ -251,6 +251,21 @@ export const RELEASE_DELETE_GRACE = {
 /** Most releases, and separately builds, one cron run removes; the rest wait for the next run. */
 export const RELEASE_PURGE_BATCH = 25;
 
+/**
+ * How long a marketplace listing's snapshot is kept before the cron trigger syncs it again, as a
+ * Postgres interval. A failed sync waits the same time, since `synced_at` is the last attempt.
+ */
+export const LISTING_SYNC_INTERVAL = '6 hours';
+
+/** Most marketplace listings one cron run syncs; the rest wait for the next run. */
+export const LISTING_SYNC_BATCH = 50;
+
+/** How long one request to a marketplace may take before its listing's sync fails. */
+export const LISTING_SYNC_TIMEOUT_MS = 15_000;
+
+/** The `User-Agent` of every request to a marketplace: generic, with nothing about the site. */
+export const LISTING_SYNC_USER_AGENT = 'sedaia-catalog-sync';
+
 /** Most abandoned build uploads one cron run clears. */
 export const RELEASE_UPLOAD_CLEANUP_BATCH = 100;
 

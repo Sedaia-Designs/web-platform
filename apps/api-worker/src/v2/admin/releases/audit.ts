@@ -26,6 +26,7 @@ export type ReleaseAction =
     | 'release_build.create'
     | 'release_build.update'
     | 'release_build.upload'
+    | 'release_listing.sync'
     | 'catalog.cache.purge';
 
 /** Each request's release audit, so the router's error handler can record a throw. */

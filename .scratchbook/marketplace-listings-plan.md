@@ -354,7 +354,8 @@ was: Neon has had no migration since this branch started (checked
 - **Validation**: every response is parsed with the platform's Zod schema.
   A failure, a 404 or an id that isn't in the Blender listing keeps the old
   snapshot and records `sync_error`, so a platform outage doesn't empty the
-  catalog.
+  catalog. A 404 or a missing id also sets `state` to `unavailable` (see
+  step 3 in [§10](#order)).
 - **Checks on save**: the API syncs before committing a new listing and
   refuses it (422 `listing_not_found`) when the platform doesn't know the id.
   A JetBrains plugin that exists but isn't approved is accepted; its snapshot
@@ -553,6 +554,57 @@ own, as in the release plan.
       writes to the sync columns.
 3. **Sync** functions and the cron step, with fetch mocked; one `*.db.test.ts`
    for the write and the trigger.
+   **Done 2026-12-13** in `apps/api-worker/src/v2/admin/releases/listings/`:
+   `fetch.ts` (`fetchPlatformJson`, `ListingSyncError`, `ListingSyncResult`),
+   `jetbrains.ts` (`syncJetBrainsListings`), `blender.ts`
+   (`syncBlenderListings`), `sync.ts` (`syncListings`, which checks stored
+   fields with `parseListingFields` and hands each platform its listings),
+   `sql.ts` (`listDueListings`, `writeSyncSuccess`, `writeSyncFailure`) and
+   `cron.ts` (`syncDueListings`), run by `cleanUp` after the render and
+   release purges, in the same try/catch isolation. Constants
+   `LISTING_SYNC_INTERVAL` (`'6 hours'`), `LISTING_SYNC_BATCH` (50),
+   `LISTING_SYNC_TIMEOUT_MS` (15 s) and `LISTING_SYNC_USER_AGENT`. Specs with
+   `fetch` stubbed on the lib's fixtures (`src/test/marketplaces.ts` reads
+   them), and `sql.db.test.ts`, run on a throwaway PostgreSQL 18 container
+   with every migration. Decided, and beyond the plan:
+    - **Gone from the platform** (decided 2026-12-13): a 404 from
+      `/api/plugins/{id}`, or a Blender id (or OS build) missing from the
+      listing, is failure reason `not_found`. It keeps the snapshot, records
+      `sync_error`, and sets `state` to `unavailable`, so the view drops it at
+      once; the next successful sync sets the state from the snapshot again
+      and clears the error. A listing never synced has no state to set (the
+      `release_listings_synced` check) and only records the error. One miss is
+      enough: both platforms answer from their own database, and a wrong
+      `unavailable` lasts at most one interval. An **empty** Blender listing
+      fails every Blender listing as `invalid_response` instead, since it
+      means an outage, not every extension removed.
+    - **Failure reasons**, recorded in the audit: `not_found`, `http_error`,
+      `network_error` (including the timeout), `invalid_response`,
+      `unknown_channels` (a mapped channel `/channels` doesn't list: a failure
+      before any `/updates` fetch, not a warning beside a new snapshot),
+      `xml_id_mismatch` (a stored `xmlId` that disagrees with the plugin's),
+      `unknown_platform` and `invalid_fields` (stored data the registry
+      refuses, failed without a fetch). `sync_error` is cut to 500
+      characters.
+    - **A listing edited meanwhile is left alone**: both writes lock the row
+      only while `updated_at` is still the version read (as text, to keep its
+      microseconds), so a sync of old fields never overwrites a save's.
+      Neither write touches `fields`, `hidden` or `display_order`, so neither
+      bumps `updated_at` (checked in the DB spec).
+    - **Change detection is in SQL**: each write returns whether the snapshot
+      changed (`jsonb` equality, so key order doesn't count), the old and new
+      state and page URL, and `catalogChanged`: the snapshot, page URL or
+      state changed and the listing was or is shown in the catalog (not
+      hidden, synced, not `unavailable`). The cron purges
+      `catalog-releases-<slug>` for those, once per run, through
+      `purgeAfterRun`.
+    - **Audit** `release_listing.sync` under `cron` (added to
+      `ReleaseAction`): `success` only when the snapshot changed, with the
+      state (and page URL when it changed); `failure` for every failure, with
+      the reason, message and any state change. A failing listing is audited
+      every interval (four a day) until fixed.
+    - JetBrains listings sync one after another; the Blender listing is
+      fetched once per run, beside them. The cron also logs each failure.
 4. **Listing routes**.
 5. **Panel**: the Marketplaces fieldset and badges.
 6. **Site controls** in `@sedaia/ui` (the JetBrains widget wrapper and the
@@ -583,13 +635,14 @@ own, as in the release plan.
 
 ## 12. Decisions made
 
-| Question                 | Decision (2026-12-13)                                                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| JetBrains widget         | Use the official `mp-widget.js` embed. Marketplace embeds are an exception to the external-asset rule, since they show the platform's own data. Recorded in `CLAUDE.md`. |
-| Sakura's Rig Interfaces  | Not its own project. The full SACR builds bundle it as `Sakura_Rig_GUI`, and its Blender Extensions page is kept as a listing on Sakura Character Rig.                   |
-| Pending listings         | Shown with a pending note. Our own downloads are published whatever a platform's approval state.                                                                         |
-| Migration                | Folded into `017`: Neon has had no migration since this branch started.                                                                                                  |
-| Platform name and domain | Added by the API from the registry, not stored or emitted by the view. Unavailable listings are left out of the public catalog.                                          |
+| Question                 | Decision (2026-12-13)                                                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JetBrains widget         | Use the official `mp-widget.js` embed. Marketplace embeds are an exception to the external-asset rule, since they show the platform's own data. Recorded in `CLAUDE.md`.         |
+| Sakura's Rig Interfaces  | Not its own project. The full SACR builds bundle it as `Sakura_Rig_GUI`, and its Blender Extensions page is kept as a listing on Sakura Character Rig.                           |
+| Pending listings         | Shown with a pending note. Our own downloads are published whatever a platform's approval state.                                                                                 |
+| Migration                | Folded into `017`: Neon has had no migration since this branch started.                                                                                                          |
+| Platform name and domain | Added by the API from the registry, not stored or emitted by the view. Unavailable listings are left out of the public catalog.                                                  |
+| Gone from a platform     | A 404 or missing Blender id keeps the snapshot, records `sync_error` and sets `unavailable`; the next successful sync restores the state. An empty Blender listing is an outage. |
 
 <a id="open"></a>
 
