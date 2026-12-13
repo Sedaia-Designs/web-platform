@@ -845,6 +845,46 @@ since a fresh session starts from that prompt and this file.
       with a note that the editor can't add or upload them yet. A draft made in the editor can't
       be published until step 11, since publishing needs a build with a verified file.
 11. **Panel: builds**, hashing worker, upload progress, per-build publish.
+    **Done 2026-12-12** in `apps/sedaia-admin`: `components/releases/editor/` (`BuildsFieldset`,
+    `BuildRow`, `NewBuildRow`, `BuildFields`, `BuildFile` with `RefusalMessage`), `api/releases/`
+    (`builds.ts`: `createBuild`, `patchBuild`, `orderBuilds`, `startBuildUpload`, `putBuildFile`,
+    `finishBuildUpload`, `publishBuild`, `deleteBuild`, `restoreBuild`; `send.ts`, the shared
+    `sendRelease` and routes; `releaseErrorDetails`), `lib/releases/editor/` (`builds.ts`: the lock
+    rules, `buildFileName`, `buildChanges`, `buildCreateBody`, `moveBuild`, `uploadContentType`, the
+    mirrored limits and content types; `sha256.ts`; `hash-worker.ts` and `hash-file.ts`;
+    `upload.ts`: `uploadBuildFile`), the `ReleaseBuildCreate` and `ReleaseBuildEdit` types and the
+    build row styles. Vitest specs for the helpers, the hash (against `node:crypto`), the upload
+    flow, the error details and the fieldset. Decisions made while building it:
+    - Each row saves on its own (**Save build**, `PATCH` with the build's `updatedAt`), not with the
+      release's Save. Its inputs carry a `form` attribute naming no element, so they stay out of
+      the release form: Enter and their validation don't submit or hold it; Enter saves the row.
+    - Build writes don't change the release's `updatedAt`, so the page takes only `builds` from
+      their answers and revalidates the list; it refetches the release too unless the form has
+      unsaved changes, which the next save's refetch then catches up. Rows are keyed by build id
+      and reset only when their own saved fields change, so an upload or edit in one row survives
+      another row's write.
+    - SHA-256 is our own incremental implementation (`Sha256`), since Web Crypto only hashes a
+      whole buffer and no hashing package is installed. The worker reads 4 MB parts. Files are
+      refused before hashing when empty or over 5 GB; a type the API doesn't allow, or none (a
+      `.blend`), goes as `application/octet-stream`.
+    - The presigned `PUT` goes through `sendFiles` and `putBuildFile` (`XMLHttpRequest`, no
+      cookies; the bucket's refusal keeps only its status). **Stop** aborts the hash or the `PUT`;
+      an upload left unfinished is the cron's abandoned upload.
+    - The drop zone is replaced by a note while the file is locked (published build, scheduled
+      release, being deleted) or the key or file name have unsaved changes, since the staged file
+      sits under the file name.
+    - A new build's file name follows the template as the key is typed (`{build}` is the key;
+      empty until one is typed) until the file name is edited by hand. A single-build release with
+      no build shows its row to add one by itself, with no key and no Cancel; multi-build projects
+      get **Add build**, hidden while the release is scheduled or being deleted.
+    - Up and down send every id (deleted builds included) to `PUT /builds/order`.
+    - **Publish build** (a draft build in a published or hidden release, needing a verified file)
+      and **Delete** are confirmed inside the row; the text says whether the delete is immediate
+      (draft) or in 7 days. A build being deleted shows its date and **Restore** until then.
+    - Refusals show their message plus `releaseErrorDetails`: the builds without a file
+      (`not_publishable`), the paths taken (`object_exists`), or the declared and stored values of
+      a size or hash mismatch. The list's publish dialog still shows only the message.
+    - Leaving the page during an upload doesn't warn; the upload is dropped and left to the cron.
 12. **Panel: project settings.**
 13. **End-to-end tests** in the style of the render editor's: create a
     multi-build release, upload, publish, add an RC build to it, publish that,

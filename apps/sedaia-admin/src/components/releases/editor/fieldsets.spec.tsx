@@ -8,15 +8,9 @@ import {
 import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
 import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-    fullBuild,
-    project,
-    release,
-    releaseDetail,
-} from '~/lib/releases/fixtures';
+import { project, release, releaseDetail } from '~/lib/releases/fixtures';
 import { createEditable, type Editable } from '~/lib/renders/editor';
 import type { ReleaseRequires, ReleaseSummary } from '~/types';
-import BuildsFieldset from './BuildsFieldset';
 import MarkdownEditor from './MarkdownEditor';
 import ReleaseDetailsFieldset from './ReleaseDetailsFieldset';
 import StatusLabelsFieldset from './StatusLabelsFieldset';
@@ -346,54 +340,5 @@ describe('StatusLabelsFieldset', () => {
         cleanup();
         const readOnly = setup({ state: 'deleting', readOnly: true });
         expect(readOnly.chip('LTS')).toBeDisabled();
-    });
-});
-
-describe('BuildsFieldset', () => {
-    it('lists builds with their key, file, size and state', () => {
-        render(() => (
-            <BuildsFieldset
-                builds={[
-                    fullBuild({ label: 'Pack', sizeBytes: 2048 }),
-                    fullBuild({
-                        label: 'Lite',
-                        buildKey: 'Lite',
-                        fileName: 'SACR.R7.4.1_Lite.blend',
-                        sizeBytes: null,
-                        sha256: null,
-                        uploaded: false,
-                        published: false,
-                    }),
-                ]}
-                multiBuild={true}
-                saved={true}
-            />
-        ));
-        const rows = screen.getAllByRole('row');
-        expect(rows).toHaveLength(3);
-        expect(rows[1]).toHaveTextContent(
-            'PackPackSACR.R7.4.1_Pack.blend2 KBPublished',
-        );
-        expect(rows[2]).toHaveTextContent('Lite');
-        expect(rows[2]).toHaveTextContent('No file');
-        expect(
-            screen.getByRole('columnheader', { name: 'Key' }),
-        ).toBeInTheDocument();
-    });
-
-    it('leaves the key out for a single-build project', () => {
-        render(() => (
-            <BuildsFieldset builds={[fullBuild()]} multiBuild={false} saved />
-        ));
-        expect(screen.queryByRole('columnheader', { name: 'Key' })).toBeNull();
-    });
-
-    it('says when there are no builds', () => {
-        render(() => (
-            <BuildsFieldset builds={[]} multiBuild={true} saved={false} />
-        ));
-        expect(
-            screen.getByText('Builds can be added once the release is saved.'),
-        ).toBeInTheDocument();
     });
 });

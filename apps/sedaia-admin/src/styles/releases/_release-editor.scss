@@ -1,7 +1,7 @@
 // The release editor (pages/private/releases/ReleaseEditor.tsx). Its frame, header, buttons,
 // panels and form come from the render editor (styles/renders/editor/_render-editor.scss), whose
 // .render-form class the form carries; this adds the version field, the status label chips, the
-// builds table and the Markdown editors.
+// build rows and the Markdown editors.
 #release-editor {
     max-width: 64rem;
 }
@@ -216,41 +216,199 @@
         }
     }
 
-    // The builds, read-only until the builds step
+    // The builds: one row each, saved, uploaded and published on its own
     .release-builds {
         display: flex;
         flex-direction: column;
         align-items: stretch;
+        gap: 0.75rem;
         text-align: left;
+
+        .add-build {
+            align-self: flex-start;
+        }
     }
 
-    .build-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.9rem;
+    .build-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
 
-        th,
-        td {
-            padding: 0.35rem 0.5rem;
-            border-bottom: 1px solid
-                color-mix(in oklch, var(--color-mauve-400) 30%, transparent);
-            text-align: left;
+    .build-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        padding: 0.75rem;
+        border: 1px solid
+            color-mix(in oklch, var(--color-mauve-400) 30%, transparent);
+        border-radius: var(--radius-nested);
+        background-color: var(--surface-color-1);
+
+        &[data-state='deleting'] {
+            border-color: color-mix(
+                in oklch,
+                var(--color-rose-300) 50%,
+                transparent
+            );
         }
 
-        thead th {
-            font-size: 0.75rem;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: var(--color-mauve-300);
+        &.new-build {
+            border-style: dashed;
+        }
+    }
+
+    .build-row-header {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+
+        h3 {
+            margin: 0;
+            font-size: 1rem;
         }
 
-        tr[data-state='No file'] td:last-child {
+        .build-order {
+            display: flex;
+            gap: 0.25rem;
+            margin-left: auto;
+        }
+    }
+
+    .build-state {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--color-lime-300);
+
+        &[data-state='uploaded'] {
+            color: var(--color-sky-300);
+        }
+
+        &[data-state='missing'] {
             color: var(--color-orange-300);
         }
 
-        tr[data-state='Deleting'] {
+        &[data-state='deleting'] {
             color: var(--color-rose-300);
         }
+    }
+
+    .build-fields {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        align-items: center;
+        gap: 0.4rem 0.75rem;
+
+        label {
+            font-size: 0.85rem;
+            color: var(--color-mauve-200);
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        .build-file-name,
+        input:invalid {
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .build-file {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+
+        .drop-zone {
+            padding: 1rem;
+            border: 2px dashed
+                color-mix(in oklch, var(--color-mauve-400) 60%, transparent);
+            border-radius: var(--radius-nested);
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--color-mauve-100);
+            cursor: pointer;
+            transition-property: border-color, background-color;
+
+            &:hover,
+            &.dragging {
+                border-color: var(--color-mauve-300);
+                background-color: color-mix(
+                    in oklch,
+                    var(--color-mauve-400) 12%,
+                    var(--surface-color-1)
+                );
+            }
+        }
+    }
+
+    .build-verified {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.15rem 0.75rem;
+        margin: 0;
+        font-size: 0.85rem;
+
+        dt {
+            color: var(--color-mauve-300);
+        }
+
+        dd {
+            margin: 0;
+            min-width: 0;
+        }
+
+        .bytes {
+            color: var(--color-mauve-300);
+        }
+
+        .sha256 {
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .build-progress {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.75rem;
+
+        .progress-bar {
+            flex: 1;
+        }
+    }
+
+    .build-actions,
+    .build-confirm {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    // Destructive buttons in red, as the confirm dialogs show them
+    .build-row button.danger:enabled {
+        color: hsl(0 85% 72%);
+    }
+
+    .build-order .button {
+        min-width: 2rem;
+        padding-inline: 0.4rem;
+    }
+
+    .build-confirm p {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 0.9rem;
+    }
+
+    .form-error ul {
+        margin: 0.25rem 0 0;
+        padding-left: 1.2rem;
+        font-size: 0.85rem;
+        overflow-wrap: anywhere;
     }
 
     // The changelog and notes: Write and Preview tabs, preset headings, the text or its preview,

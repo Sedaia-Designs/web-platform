@@ -9,7 +9,13 @@ import {
 import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
 import { ApiError } from '@sedaia/api';
 import { createRequest } from '@sedaia/api/solid';
-import { createEffect, createMemo, Show, untrack } from 'solid-js';
+import {
+    createEffect,
+    createMemo,
+    createSignal,
+    Show,
+    untrack,
+} from 'solid-js';
 import {
     getRelease,
     listReleaseProjects,
@@ -35,6 +41,7 @@ import { createEditable } from '~/lib/renders/editor';
 import { requestError } from '~/lib/request';
 import { paths } from '~/router';
 import type {
+    ReleaseBuild,
     ReleaseProjectResponse,
     ReleaseRequires,
     ReleaseResponse,
@@ -61,7 +68,8 @@ function notFound(what: string): ApiError {
  * starts a new draft with the same layout. Details, changelog, notes and status labels are saved
  * with Save, which never publishes: a draft is published from the publish dialog, which takes the
  * date and Latest. The branch and version lock once it's published or scheduled, and a release
- * scheduled for deletion opens read-only. Builds show read-only for now.
+ * scheduled for deletion opens read-only. Builds are saved, uploaded and published row by row,
+ * apart from Save.
  */
 export default function ReleaseEditorPage(props: RouteSectionProps) {
     const slug = () => props.params.project!;
@@ -249,6 +257,22 @@ function ReleaseEditor(props: {
         ]);
     }
 
+    // The builds as the last build write answered them. Build writes don't change the release's
+    // `updatedAt`, so only the builds are taken from their answer, and the release is refetched
+    // only when that wouldn't reset unsaved fields; the next save's refetch catches it up
+    const [builds, setBuilds] = createSignal<readonly ReleaseBuild[]>(
+        () => props.release?.builds ?? [],
+    );
+    function buildsAnswered(release: ReleaseResponse) {
+        setBuilds(release.builds);
+        const keys = [
+            listReleases.keyFor(props.project.slug),
+            listReleaseProjects.key,
+        ];
+        if (!unsaved()) keys.push(getRelease.keyFor(release.id));
+        revalidate(keys);
+    }
+
     /**
      * Saves the form and refreshes what it changed. A refused save (such as someone else's
      * change since this one loaded) answers `undefined`, leaving its message in `saveError`.
@@ -417,9 +441,10 @@ function ReleaseEditor(props: {
                 </div>
 
                 <BuildsFieldset
-                    builds={props.release?.builds ?? []}
-                    multiBuild={props.project.multiBuild}
-                    saved={!creating()}
+                    project={props.project}
+                    release={props.release}
+                    builds={builds()}
+                    onRelease={buildsAnswered}
                 />
 
                 <MarkdownEditor

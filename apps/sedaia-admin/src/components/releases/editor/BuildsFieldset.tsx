@@ -1,85 +1,153 @@
-import { For, Show } from 'solid-js';
-import { formatBytes } from '~/lib/releases';
-import type { ReleaseBuild } from '~/types';
-
-/** How a build's file stands, for its row. */
-function buildState(build: ReleaseBuild): string {
-    if (build.deleteAfter !== null) return 'Deleting';
-    if (build.published) return 'Published';
-    if (build.uploaded) return 'Uploaded';
-    return 'No file';
-}
+import { createRequest } from '@sedaia/api/solid';
+import { createSignal, For, Show } from 'solid-js';
+import { orderBuilds } from '~/api';
+import { canAddBuild, moveBuild } from '~/lib/releases/editor';
+import type {
+    ReleaseBuild,
+    ReleaseProjectResponse,
+    ReleaseResponse,
+} from '~/types';
+import { RefusalMessage } from './BuildFile';
+import BuildRow from './BuildRow';
+import NewBuildRow from './NewBuildRow';
 
 /**
- * The release editor's builds, read-only for now: each build's label, key (for a multi-build
- * project), file name, size and state, in display order. Adding, uploading and publishing builds
- * comes with the builds step of the release plan.
+ * The release editor's builds, each saved on its own rather than with the release's Save: one row
+ * per build with its fields, file and actions, in display order. A multi-build project's rows can
+ * be added and moved up and down; a single-build project's one build has no key, and its row to
+ * add it shows by itself while the release has none.
  */
 export default function BuildsFieldset(props: {
+    project: ReleaseProjectResponse;
+    /** The saved release, or none for a new one, which has no builds yet. */
+    release: ReleaseResponse | undefined;
+    /** The builds as last answered, in display order, deleted ones included. */
     builds: readonly ReleaseBuild[];
-    multiBuild: boolean;
-    /** Whether the release is saved; a new one has no builds yet. */
-    saved: boolean;
+    /** Called with the release each build write answers. */
+    onRelease: (release: ReleaseResponse) => void;
 }) {
+    const [adding, setAdding] = createSignal(false);
+    const reorder = createRequest((id: string, ids: string[]) =>
+        orderBuilds(id, ids),
+    );
+
+    const state = () => props.release?.state ?? 'draft';
+    const canAdd = () => props.release !== undefined && canAddBuild(state());
+    // A single-build release with no build shows the row to add it without being asked
+    const showNew = () =>
+        canAdd() &&
+        (adding() || (!props.project.multiBuild && props.builds.length === 0));
+    const prefix = () =>
+        props.project.branches.find((b) => b.key === props.release?.branchKey)
+            ?.prefix ?? '';
+
+    function answered(release: ReleaseResponse) {
+        props.onRelease(release);
+    }
+
+    async function move(index: number, delta: -1 | 1) {
+        const release = props.release;
+        if (release === undefined || reorder.pending()) return;
+        const ids = moveBuild(
+            props.builds.map((b) => b.id),
+            index,
+            delta,
+        );
+        if (ids === undefined) return;
+        const result = await reorder.run(release.id, ids);
+        if (result) answered(result);
+    }
+
     return (
         <fieldset class={'release-builds'}>
             <legend>Builds</legend>
             <Show
-                when={props.builds.length > 0}
+                when={props.release}
                 fallback={
                     <p class={'field-note'}>
-                        {props.saved
-                            ? 'This release has no builds yet.'
-                            : 'Builds can be added once the release is saved.'}
+                        Builds can be added once the release is saved.
                     </p>
                 }
             >
-                <table class={'build-table'}>
-                    <thead>
-                        <tr>
-                            <th scope={'col'}>Build</th>
-                            <Show when={props.multiBuild}>
-                                <th scope={'col'}>Key</th>
+                {(release) => (
+                    <>
+                        <Show when={reorder.error()}>
+                            {(cause) => <RefusalMessage error={cause()} />}
+                        </Show>
+                        <ol class={'build-rows'}>
+                            <For
+                                each={props.builds}
+                                keyed={(build) => build.id}
+                            >
+                                {(build, index) => (
+                                    <BuildRow
+                                        releaseId={release().id}
+                                        releaseState={state()}
+                                        build={build()}
+                                        multiBuild={props.project.multiBuild}
+                                        first={index() === 0}
+                                        last={
+                                            index() === props.builds.length - 1
+                                        }
+                                        ordering={reorder.pending()}
+                                        onMove={(delta) =>
+                                            void move(index(), delta)
+                                        }
+                                        onRelease={answered}
+                                    />
+                                )}
+                            </For>
+                            <Show when={showNew()}>
+                                <NewBuildRow
+                                    releaseId={release().id}
+                                    multiBuild={props.project.multiBuild}
+                                    fileNameTemplate={
+                                        props.project.fileNameTemplate
+                                    }
+                                    prefix={prefix()}
+                                    version={release().version}
+                                    onRelease={(result) => {
+                                        setAdding(false);
+                                        answered(result);
+                                    }}
+                                    onCancel={
+                                        props.project.multiBuild ||
+                                        props.builds.length > 0
+                                            ? () => setAdding(false)
+                                            : undefined
+                                    }
+                                />
                             </Show>
-                            <th scope={'col'}>File</th>
-                            <th scope={'col'}>Size</th>
-                            <th scope={'col'}>State</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <For each={props.builds}>
-                            {(build) => (
-                                <tr data-state={buildState(build)}>
-                                    <th
-                                        scope={'row'}
-                                        title={build.notes ?? undefined}
-                                    >
-                                        {build.label}
-                                    </th>
-                                    <Show when={props.multiBuild}>
-                                        <td>
-                                            <code>{build.buildKey}</code>
-                                        </td>
-                                    </Show>
-                                    <td>
-                                        <code>{build.fileName}</code>
-                                    </td>
-                                    <td>
-                                        {build.sizeBytes === null
-                                            ? '–'
-                                            : formatBytes(build.sizeBytes)}
-                                    </td>
-                                    <td>{buildState(build)}</td>
-                                </tr>
-                            )}
-                        </For>
-                    </tbody>
-                </table>
+                        </ol>
+                        <Show when={props.builds.length === 0 && !showNew()}>
+                            <p class={'field-note'}>
+                                This release has no builds.
+                            </p>
+                        </Show>
+                        <Show
+                            when={
+                                props.project.multiBuild &&
+                                canAdd() &&
+                                !adding()
+                            }
+                        >
+                            <button
+                                type={'button'}
+                                class={'button add-build'}
+                                onClick={() => setAdding(true)}
+                            >
+                                Add build
+                            </button>
+                        </Show>
+                        <Show when={state() === 'scheduled'}>
+                            <p class={'field-note'}>
+                                Unschedule the release to add builds or replace
+                                their files.
+                            </p>
+                        </Show>
+                    </>
+                )}
             </Show>
-            <p class={'field-note'}>
-                Adding, uploading and publishing builds isn't available in the
-                editor yet.
-            </p>
         </fieldset>
     );
 }
