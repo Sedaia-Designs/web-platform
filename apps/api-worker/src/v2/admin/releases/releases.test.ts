@@ -13,7 +13,8 @@ import {
     type SessionRow,
 } from '../lib/sql.ts';
 import { newSessionToken } from '../lib/tokens.ts';
-import { conflictMessage } from './errors.ts';
+import { conflictMessage, listingConflictMessage } from './errors.ts';
+import { mappedBranchKeys } from './listings/sql.ts';
 import {
     createProject,
     createRelease,
@@ -41,6 +42,7 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     transaction: vi.fn(),
     writeAudit: vi.fn(),
 }));
+vi.mock('./listings/sql.ts', () => ({ mappedBranchKeys: vi.fn() }));
 vi.mock('./sql.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('./sql.ts')>()),
     createProject: vi.fn(),
@@ -140,6 +142,7 @@ function project(
                 scheduled: 0,
             },
         ],
+        listings: [],
         ...overrides,
     };
 }
@@ -832,9 +835,11 @@ describe('POST /projects', () => {
 
 describe('PATCH /projects/{slug}', () => {
     function edit(overrides: Record<string, unknown> = {}) {
-        const { id, updatedAt, published, branches, ...settings } = project();
+        const { id, updatedAt, published, branches, listings, ...settings } =
+            project();
         void id;
         void published;
+        void listings;
         return {
             ...settings,
             updatedAt,
@@ -849,6 +854,7 @@ describe('PATCH /projects/{slug}', () => {
 
     beforeEach(() => {
         role = 'sudoer';
+        vi.mocked(mappedBranchKeys).mockResolvedValue([]);
     });
 
     it('saves the settings and audits what changed', async () => {
@@ -957,6 +963,88 @@ describe('PATCH /projects/{slug}', () => {
     });
 });
 
+describe('PATCH /projects/{slug} with listings', () => {
+    function removingBeta() {
+        const { id, updatedAt, published, branches, listings, ...settings } =
+            project();
+        void id;
+        void published;
+        void listings;
+        return {
+            ...settings,
+            updatedAt,
+            branches: [
+                {
+                    key: 'release',
+                    prefix: 'R',
+                    description: branches[0]!.description,
+                },
+            ],
+        };
+    }
+
+    beforeEach(() => {
+        role = 'sudoer';
+        vi.mocked(lockProject).mockResolvedValue({
+            project: project(),
+            current: true,
+        });
+    });
+
+    it('answers 409 when a removed branch is mapped by a listing', async () => {
+        vi.mocked(mappedBranchKeys).mockResolvedValue(['beta']);
+
+        const res = await send(
+            'PATCH',
+            '/projects/sakura-character-rig',
+            removingBeta(),
+        );
+
+        expect(res.status).toBe(409);
+        const body = (await res.json()) as { code: string; message: string };
+        expect(body.code).toBe('conflict');
+        expect(body.message).toContain('"beta"');
+        expect(body.message).toContain('channel mapping');
+        expect(mappedBranchKeys).toHaveBeenCalledWith(db, PROJECT_ID, ['beta']);
+        expect(updateProject).not.toHaveBeenCalled();
+        expect(consumeDanger).not.toHaveBeenCalled();
+    });
+
+    it('saves a branch removal no listing maps', async () => {
+        vi.mocked(mappedBranchKeys).mockResolvedValue([]);
+        vi.mocked(getProject).mockResolvedValue(project());
+
+        const res = await send(
+            'PATCH',
+            '/projects/sakura-character-rig',
+            removingBeta(),
+        );
+
+        expect(res.status).toBe(200);
+        expect(updateProject).toHaveBeenCalledOnce();
+    });
+
+    it("doesn't look for mappings when no branch is removed", async () => {
+        vi.mocked(getProject).mockResolvedValue(project());
+        const { id, published, listings, branches, ...settings } = project();
+        void id;
+        void published;
+        void listings;
+
+        const res = await send('PATCH', '/projects/sakura-character-rig', {
+            ...settings,
+            branches: branches.map(({ key, prefix, description }) => ({
+                key,
+                prefix,
+                description,
+            })),
+        });
+
+        expect(res.status).toBe(200);
+        expect(mappedBranchKeys).not.toHaveBeenCalled();
+    });
+});
+
 describe('GET /projects/{slug}/releases', () => {
     it("lists the project's releases", async () => {
         vi.mocked(getProject).mockResolvedValue(project());
@@ -982,5 +1070,26 @@ describe('conflictMessage', () => {
         expect(conflictMessage(pgError('23505', 'some_other_key'))).toBeNull();
         expect(conflictMessage(pgError('42P01', 'releases_pkey'))).toBeNull();
         expect(conflictMessage(new Error('boom'))).toBeNull();
+    });
+});
+
+describe('listingConflictMessage', () => {
+    it('names the platform and identity constraint only', () => {
+        expect(
+            listingConflictMessage(
+                pgError('23505', 'release_listings_platform_identity_key'),
+            ),
+        ).toBe('This listing is already on a project.');
+        expect(
+            listingConflictMessage(
+                pgError('23505', 'release_projects_slug_key'),
+            ),
+        ).toBeNull();
+        expect(
+            listingConflictMessage(
+                pgError('23503', 'release_listings_platform_identity_key'),
+            ),
+        ).toBeNull();
+        expect(listingConflictMessage(new Error('boom'))).toBeNull();
     });
 });

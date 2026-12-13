@@ -26,6 +26,9 @@ export type ReleaseAction =
     | 'release_build.create'
     | 'release_build.update'
     | 'release_build.upload'
+    | 'release_listing.create'
+    | 'release_listing.update'
+    | 'release_listing.delete'
     | 'release_listing.sync'
     | 'catalog.cache.purge';
 

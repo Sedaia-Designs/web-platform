@@ -1,4 +1,7 @@
-import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
+import type {
+    ListingState,
+    ReleaseStatusLabel,
+} from '@sedaia/types/api/v2/responses';
 
 /**
  * What the release routes answer. These are the admin panel's view of the release tables; the
@@ -46,9 +49,49 @@ export interface ReleaseProject {
     published: boolean;
 }
 
-/** `GET /projects`, and the answer to a project write. Branches are in display order. */
+/** A marketplace listing as the projects page badges it. */
+export interface ReleaseListingBadge {
+    id: string;
+    /** A registry key, e.g. `jetbrains-marketplace`. */
+    platform: string;
+    /** Null until the listing's first sync. */
+    state: ListingState | null;
+    hidden: boolean;
+}
+
+/** `GET /projects`, and the answer to a project write. Branches and listings are in display order. */
 export interface ReleaseProjectResponse extends ReleaseProject {
     branches: ReleaseBranchSummary[];
+    listings: ReleaseListingBadge[];
+}
+// endregion
+
+// region Listings
+/**
+ * One marketplace listing of a project, as the panel edits it. The routes add the platform's name
+ * and domain from the registry.
+ */
+export interface ReleaseListingResponse {
+    id: string;
+    /** A registry key, e.g. `jetbrains-marketplace`. */
+    platform: string;
+    /** As stored; the platform's field schema describes it. */
+    fields: Record<string, unknown>;
+    /** The registry's identity of the fields, unique per platform. */
+    identity: string;
+    /** Null until a sync has succeeded. */
+    snapshot: Record<string, unknown> | null;
+    pageUrl: string | null;
+    /** Null before the first sync. */
+    state: ListingState | null;
+    /** When a sync last ran, successful or not. */
+    syncedAt: string | null;
+    /** The last sync's failure; null after a success. */
+    syncError: string | null;
+    hidden: boolean;
+    displayOrder: number;
+    /** The row version a listing edit sends back. */
+    updatedAt: string;
 }
 // endregion
 

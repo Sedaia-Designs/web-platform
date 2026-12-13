@@ -75,3 +75,22 @@ export function buildConflictMessage(error: unknown): string | null {
         ? SINGLE_BUILD_MESSAGE
         : message;
 }
+
+/** The 409 message when a listing's platform and identity are already on a project. */
+const LISTING_CONFLICT_MESSAGE = 'This listing is already on a project.';
+
+/**
+ * The 409 message for a listing write that tripped the `(platform, identity)` unique constraint,
+ * or `null` for any other error.
+ */
+export function listingConflictMessage(error: unknown): string | null {
+    if (typeof error !== 'object' || error === null) return null;
+    const { code, constraint } = error as {
+        code?: unknown;
+        constraint?: unknown;
+    };
+    return code === '23505' &&
+        constraint === 'release_listings_platform_identity_key'
+        ? LISTING_CONFLICT_MESSAGE
+        : null;
+}

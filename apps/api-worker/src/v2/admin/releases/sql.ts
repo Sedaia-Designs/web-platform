@@ -63,6 +63,16 @@ const projectJson = `jsonb_build_object(
         ) ORDER BY b.display_order)
         FROM release_branches b
         WHERE b.project_id = p.id
+    ), '[]'::jsonb),
+    'listings', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+            'id', li.id,
+            'platform', li.platform,
+            'state', li.state,
+            'hidden', li.hidden
+        ) ORDER BY li.display_order)
+        FROM release_listings li
+        WHERE li.project_id = p.id
     ), '[]'::jsonb)
 )`;
 

@@ -9,6 +9,7 @@ import {
 } from '~/v2/admin/lib';
 import { changedFields, releaseAudit } from './audit';
 import { conflictMessage } from './errors';
+import { mappedBranchKeys } from './listings/sql';
 import {
     badRequest,
     conflict,
@@ -50,9 +51,9 @@ import type {
  *   are removed) and answers the project. Sudoers only. 409 `stale_row` when it changed since the
  *   `updatedAt` sent; 409 `conflict` when a release has been published and the slug, CDN folder,
  *   version folders or a branch's key or prefix would change, since they form download URLs, or
- *   when a removed branch has releases. A change to the CDN folder, version folders or a branch
- *   prefix needs a password confirmation (403 `Confirmation required`, as
- *   `requireDangerConfirmed`). Audited as `release_project.update`, with the changed fields.
+ *   when a removed branch has releases or is mapped to a channel by a JetBrains Marketplace
+ *   listing. A change to the CDN folder, version folders or a branch prefix needs a password
+ *   confirmation (403 `Confirmation required`, as `requireDangerConfirmed`). Audited as `release_project.update`, with the changed fields.
  * - `GET /{slug}/releases`: the project's releases as {@link ReleaseSummary}s
  */
 export const projects = createRouter();
@@ -145,6 +146,7 @@ type EditOutcome =
     | { status: 'missing' }
     | { status: 'stale' }
     | { status: 'locked'; fields: string[] }
+    | { status: 'mapped'; branch: string }
     | { status: 'unconfirmed'; fields: string[] }
     | { status: 'saved'; project: ReleaseProjectResponse };
 
@@ -174,6 +176,17 @@ projects.patch('/:slug', requireRole('sudoer'), async (c) => {
                 const fields =
                     before.slug === input.slug ? paths : ['slug', ...paths];
                 if (fields.length > 0) return { status: 'locked', fields };
+            }
+            const removed = before.branches
+                .map((branch) => branch.key)
+                .filter((key) => !input.branches.some((b) => b.key === key));
+            if (removed.length > 0) {
+                const [branch] = await mappedBranchKeys(
+                    db,
+                    locked.project.id,
+                    removed,
+                );
+                if (branch !== undefined) return { status: 'mapped', branch };
             }
             if (paths.length > 0 && !(await consumeDanger(db, hash))) {
                 return { status: 'unconfirmed', fields: paths };
@@ -208,6 +221,14 @@ projects.patch('/:slug', requireRole('sudoer'), async (c) => {
                 'locked',
                 "A release of this project has been published, so its slug, CDN folder, version folders and branch prefixes can't change.",
                 { slug: slug.data, fields: outcome.fields },
+            );
+        case 'mapped':
+            return conflict(
+                c,
+                audit,
+                'conflict',
+                `The branch "${outcome.branch}" is mapped to a JetBrains Marketplace channel by a listing. Change the listing's channel mapping first.`,
+                { slug: slug.data },
             );
         case 'unconfirmed':
             return audit.fail(

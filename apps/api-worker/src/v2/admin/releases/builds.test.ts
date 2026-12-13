@@ -270,6 +270,7 @@ function project(multiBuild: boolean): ReleaseProjectResponse {
                 scheduled: 0,
             },
         ],
+        listings: [],
     };
 }
 

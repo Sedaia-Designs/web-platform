@@ -7,11 +7,22 @@
 import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { listingConflictMessage } from '../errors';
+import { getProject } from '../sql';
 import {
+    deleteListing,
+    getListing,
+    insertListing,
     listDueListings,
+    listListings,
+    lockListing,
+    mappedBranchKeys,
+    orderListings,
+    updateListing,
     writeSyncFailure,
     writeSyncSuccess,
     type DueListing,
+    type ListingSave,
 } from './sql';
 
 // region Setup
@@ -104,15 +115,17 @@ beforeAll(async () => {
 
 afterAll(async () => {
     if (!owner) return;
-    await owner.query('DELETE FROM release_listings WHERE project_id = $1', [
-        projectId,
-    ]);
-    await owner.query('DELETE FROM release_branches WHERE project_id = $1', [
-        projectId,
-    ]);
-    await owner.query('DELETE FROM release_projects WHERE id = $1', [
-        projectId,
-    ]);
+    const projects = `(SELECT id FROM release_projects WHERE slug LIKE $1)`;
+    const like = [`e2e-listings-${suffix}%`];
+    await owner.query(
+        `DELETE FROM release_listings WHERE project_id IN ${projects}`,
+        like,
+    );
+    await owner.query(
+        `DELETE FROM release_branches WHERE project_id IN ${projects}`,
+        like,
+    );
+    await owner.query('DELETE FROM release_projects WHERE slug LIKE $1', like);
     await admin.end();
     await owner.end();
 });
@@ -410,5 +423,285 @@ describe.skipIf(!DATABASE_URL)('listing sync writes', () => {
             synced_at: null,
             sync_error: null,
         });
+    });
+});
+
+describe.skipIf(!DATABASE_URL)('listing panel queries', () => {
+    const PANEL_SLUG = `${SLUG}-panel`;
+    let panelId: string;
+
+    function save(identity: string, overrides: Partial<ListingSave> = {}) {
+        return {
+            fields: { pluginId: identity },
+            identity,
+            snapshot: null,
+            pageUrl: null,
+            state: null,
+            syncError: null,
+            ...overrides,
+        } satisfies ListingSave;
+    }
+
+    function add(
+        identity: string,
+        overrides: Partial<ListingSave> & { platform?: string } = {},
+    ) {
+        const { platform = 'jetbrains-marketplace', ...rest } = overrides;
+        return insertListing(admin, panelId, {
+            platform,
+            ...save(identity, rest),
+        });
+    }
+
+    beforeAll(async () => {
+        const { rows } = await owner.query<{ id: string }>(
+            `INSERT INTO release_projects (slug, name, cdn_prefix, multi_build, version_folders)
+             VALUES ($1, 'E2E Panel', $2, FALSE, FALSE)
+             RETURNING id`,
+            [PANEL_SLUG, `e2e/listings-panel-${suffix}/`],
+        );
+        panelId = rows[0].id;
+        await owner.query(
+            `INSERT INTO release_branches (project_id, branch_key, prefix, description, display_order)
+             VALUES ($1, 'beta', 'B', '', 0), ($1, 'canary', 'C', '', 1),
+                    ($1, 'stable', 'S', '', 2)`,
+            [panelId],
+        );
+    });
+
+    it('adds listings at the end of the order, the first at 0, marked synced now', async () => {
+        const first = await add(`${suffix}p1`);
+        const second = await add(`${suffix}p2`, {
+            snapshot: { name: 'Two' },
+            pageUrl: PAGE_URL,
+            state: 'live',
+        });
+
+        const listings = await listListings(admin, panelId);
+        expect(listings.map((l) => [l.id, l.displayOrder])).toEqual([
+            [first, 0],
+            [second, 1],
+        ]);
+        expect(listings[0]).toMatchObject({
+            platform: 'jetbrains-marketplace',
+            fields: { pluginId: `${suffix}p1` },
+            identity: `${suffix}p1`,
+            snapshot: null,
+            pageUrl: null,
+            state: null,
+            syncError: null,
+            hidden: false,
+        });
+        expect(listings[0].syncedAt).toEqual(expect.any(String));
+        expect(listings[1]).toMatchObject({
+            snapshot: { name: 'Two' },
+            pageUrl: PAGE_URL,
+            state: 'live',
+        });
+        // Timestamps keep their microseconds, as the other rows' do
+        expect(listings[0].updatedAt).toMatch(
+            /^\d{4}-\d\d-\d\dT[\d:]+\.\d+(\+|-)\d\d:\d\d$/,
+        );
+    });
+
+    it('refuses a second listing of the same platform and identity', async () => {
+        const error = await add(`${suffix}p1`).catch((e: unknown) => e);
+
+        expect(listingConflictMessage(error)).toBe(
+            'This listing is already on a project.',
+        );
+        // The same identity on another platform is another listing
+        const other = await add(`${suffix}p1`, {
+            platform: 'blender-extensions',
+        });
+        expect(other).toEqual(expect.any(String));
+        await deleteListing(admin, panelId, other);
+    });
+
+    it('gets and locks a listing of its own project only', async () => {
+        const [listing] = await listListings(admin, panelId);
+        const found = await getListing(admin, panelId, listing.id);
+        const { rows } = await owner.query<{ updated_at: string }>(
+            'SELECT updated_at::text FROM release_listings WHERE id = $1',
+            [listing.id],
+        );
+
+        expect(found).toEqual({
+            listing,
+            updatedAt: rows[0].updated_at,
+        });
+        expect(await getListing(admin, projectId, listing.id)).toBeNull();
+
+        await admin.query('BEGIN');
+        try {
+            const locked = await lockListing(
+                admin,
+                panelId,
+                listing.id,
+                listing.updatedAt,
+            );
+            expect(locked).toEqual({ listing, current: true });
+            expect(
+                (
+                    await lockListing(
+                        admin,
+                        panelId,
+                        listing.id,
+                        '2020-01-01T00:00:00+00:00',
+                    )
+                )?.current,
+            ).toBe(false);
+            expect(
+                await lockListing(
+                    admin,
+                    projectId,
+                    listing.id,
+                    listing.updatedAt,
+                ),
+            ).toBeNull();
+        } finally {
+            await admin.query('ROLLBACK');
+        }
+    });
+
+    it('saves fields with the sync results together, bumping updated_at, and hidden alone', async () => {
+        const [listing] = await listListings(admin, panelId);
+
+        await updateListing(admin, listing.id, {
+            save: save(`${suffix}p1x`, {
+                fields: { pluginId: `${suffix}p1x`, channels: { beta: 'dev' } },
+                snapshot: { name: 'One' },
+                pageUrl: PAGE_URL,
+                state: 'pending',
+            }),
+        });
+        const saved = (await getListing(admin, panelId, listing.id))!.listing;
+        expect(saved).toMatchObject({
+            fields: { pluginId: `${suffix}p1x`, channels: { beta: 'dev' } },
+            identity: `${suffix}p1x`,
+            snapshot: { name: 'One' },
+            pageUrl: PAGE_URL,
+            state: 'pending',
+            syncError: null,
+            hidden: false,
+        });
+        expect(saved.updatedAt).not.toBe(listing.updatedAt);
+        expect(Date.parse(saved.syncedAt!)).toBeGreaterThan(
+            Date.parse(listing.syncedAt!) - 1,
+        );
+
+        await updateListing(admin, listing.id, { hidden: true });
+        const hidden = (await getListing(admin, panelId, listing.id))!.listing;
+        expect(hidden).toMatchObject({
+            hidden: true,
+            fields: saved.fields,
+            snapshot: { name: 'One' },
+            state: 'pending',
+        });
+        expect(hidden.updatedAt).not.toBe(saved.updatedAt);
+        expect(hidden.syncedAt).toBe(saved.syncedAt);
+
+        // Nothing to change writes nothing
+        await updateListing(admin, listing.id, {});
+        expect(
+            (await getListing(admin, panelId, listing.id))!.listing.updatedAt,
+        ).toBe(hidden.updatedAt);
+    });
+
+    it('finds the removed branches a JetBrains listing maps', async () => {
+        // The first listing maps beta; the second has no channels
+        expect(
+            await mappedBranchKeys(admin, panelId, [
+                'beta',
+                'canary',
+                'stable',
+            ]),
+        ).toEqual(['beta']);
+        expect(await mappedBranchKeys(admin, panelId, ['canary'])).toEqual([]);
+        expect(await mappedBranchKeys(admin, panelId, [])).toEqual([]);
+        expect(await mappedBranchKeys(admin, projectId, ['beta'])).toEqual([]);
+
+        // A Blender listing's fields don't map channels, whatever they hold
+        await add(`${suffix}p3`, {
+            platform: 'blender-extensions',
+            fields: { extensionId: `${suffix}p3`, channels: { canary: 'x' } },
+        });
+        // A listing whose channels aren't an object is no mapping, and doesn't fail the query
+        await add(`${suffix}p4`, {
+            fields: { pluginId: `${suffix}p4`, channels: 'beta' },
+        });
+        expect(
+            await mappedBranchKeys(admin, panelId, ['beta', 'canary']),
+        ).toEqual(['beta']);
+    });
+
+    it('lists listings on the project response in display order, as badges', async () => {
+        const project = (await getProject(admin, PANEL_SLUG))!;
+        const listings = await listListings(admin, panelId);
+
+        expect(project.listings).toEqual(
+            listings.map(({ id, platform, state, hidden }) => ({
+                id,
+                platform,
+                state,
+                hidden,
+            })),
+        );
+        expect(project.listings[0]).toMatchObject({
+            state: 'pending',
+            hidden: true,
+        });
+        // A project without listings has an empty array
+        await owner.query(
+            `INSERT INTO release_projects (slug, name, cdn_prefix, multi_build, version_folders)
+             VALUES ($1, 'E2E Empty', $2, FALSE, FALSE)`,
+            [`${SLUG}-empty`, `e2e/listings-empty-${suffix}/`],
+        );
+        expect((await getProject(admin, `${SLUG}-empty`))!.listings).toEqual(
+            [],
+        );
+    });
+
+    it('reorders listings, swapping places, and reports whether any moved', async () => {
+        const before = (await listListings(admin, panelId)).map((l) => l.id);
+        const reversed = [...before].reverse();
+
+        await admin.query('BEGIN');
+        let moved: boolean;
+        try {
+            moved = await orderListings(admin, panelId, reversed);
+            await admin.query('COMMIT');
+        } catch (error) {
+            await admin.query('ROLLBACK');
+            throw error;
+        }
+        expect(moved).toBe(true);
+        expect((await listListings(admin, panelId)).map((l) => l.id)).toEqual(
+            reversed,
+        );
+
+        expect(await orderListings(admin, panelId, reversed)).toBe(false);
+    });
+
+    it('deletes a listing and says whether the catalog showed it', async () => {
+        const shown = await add(`${suffix}p5`, {
+            snapshot: { name: 'Shown' },
+            pageUrl: PAGE_URL,
+            state: 'live',
+        });
+        const unsynced = await add(`${suffix}p6`);
+        const hidden = await add(`${suffix}p7`, {
+            snapshot: { name: 'Hidden' },
+            pageUrl: PAGE_URL,
+            state: 'live',
+        });
+        await updateListing(admin, hidden, { hidden: true });
+
+        expect(await deleteListing(admin, projectId, shown)).toBeNull();
+        expect(await deleteListing(admin, panelId, shown)).toBe(true);
+        expect(await deleteListing(admin, panelId, unsynced)).toBe(false);
+        expect(await deleteListing(admin, panelId, hidden)).toBe(false);
+        expect(await deleteListing(admin, panelId, shown)).toBeNull();
+        expect(await getListing(admin, panelId, shown)).toBeNull();
     });
 });

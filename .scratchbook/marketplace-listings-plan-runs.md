@@ -45,3 +45,36 @@ typecheck, lint and tests for api-worker, `@sedaia/lib`, `@sedaia/types` and
 database (only the two pre-existing failures), then all migrations,
 `verify-catalog` and the DB specs (18 passed) on a throwaway PostgreSQL 18
 in the scratchpad, stopped afterwards.
+
+## Step 4b, first attempt (2026-12-13)
+
+Model: sonnet. One brief for all of 4b. The user stopped it: it seemed
+frozen. It left no changes. Relaunched as two briefs (4b-1 SQL, 4b-2
+routes), with rules against watch mode, the `test-db`/`dev-*` targets and a
+foreground `postgres`.
+
+## Step 4b-1: listing SQL and project changes (2026-12-13)
+
+Model: sonnet (`plan-step-executor`).
+
+Goal: every query the listing routes need exists in `listings/sql.ts` with
+DB specs; project responses carry listing badges; a project edit can't
+remove a branch a JetBrains listing maps.
+
+Agent report (summary as given): the queries listed in the plan's 4b-1 note;
+`ReleaseListingResponse`, `ReleaseListingBadge`; `projectJson` listings;
+`listingConflictMessage`; audit actions; project PATCH 409 via
+`mappedBranchKeys` (branch removal with releases is refused by the FK
+`releases_project_id_branch_key_fkey`, but a mapping has no constraint, so
+it's checked in code after the stale and locked checks, before
+`consumeDanger`). `listings: []` added to the project fixtures in
+`releases.test.ts` and `builds.test.ts`. The DB spec's `afterAll` now
+cleans every `e2e-listings-<suffix>%` project. 926 tests passed, 26 DB
+specs passed on a throwaway PostgreSQL 18. Asked: do the listing routes
+need the mapped-branch check? (No: they check unknown branches under
+`lockProject`.)
+
+Review: diff read; reflowed two doc comments (listings/sql.ts header,
+projects.ts). Ran api-worker typecheck, lint and tests (36 files pass), and
+all migrations, `verify-catalog` and the DB specs (26 passed) on a throwaway
+PostgreSQL 18 in the scratchpad, stopped afterwards.

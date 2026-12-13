@@ -658,6 +658,23 @@ own, as in the release plan.
       is refused 409, as for a branch with releases. Every write answers the
       project's listings; **Check now** answers 200 with the failure recorded
       on the listing.
+      **4b-1 done 2026-12-13** (SQL and project changes): in
+      `listings/sql.ts`, `listListings`, `getListing` (with `updatedAt` as
+      text for the sync writes), `lockListing`, `insertListing` (end of the
+      order; call after `lockProject`), `updateListing(db, id, { save?,
+      hidden? })` with `ListingSave`, `orderListings` (defers
+      `release_listings_project_id_display_order_key`), `deleteListing`
+      (answers whether the catalog showed it) and `mappedBranchKeys`.
+      `ReleaseListingResponse` and `ReleaseListingBadge` in `types.ts`;
+      `projectJson` gains `listings` badges. `listingConflictMessage` in
+      `errors.ts` maps `release_listings_platform_identity_key`. Project PATCH
+      refuses 409 a removed branch a JetBrains listing maps, checked in code
+      (no constraint) before the password confirmation is consumed. Audit
+      actions `release_listing.create`, `.update`, `.delete` added. DB specs
+      in `listings/sql.db.test.ts` ("listing panel queries").
+      For 4b-2: the listing routes don't re-check mapped branches; they
+      refuse unknown branches with `jetBrainsUnknownBranches`, under
+      `lockProject` so a project edit can't race them.
 5. **Panel**: the Marketplaces fieldset and badges.
 6. **Site controls** in `@sedaia/ui` (the JetBrains widget wrapper and the
    Blender drag link) and the CSP origins from the registry, built now and
