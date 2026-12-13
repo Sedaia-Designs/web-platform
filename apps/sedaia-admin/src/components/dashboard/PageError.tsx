@@ -3,7 +3,7 @@ import { useLocation } from '@solidjs/router';
 import { ApiError } from '@sedaia/api';
 import { createEffect, Show, untrack } from 'solid-js';
 import { Anchor } from '@sedaia/ui/solid';
-import { renderErrorMessage } from '~/api';
+import { releaseErrorMessage } from '~/api';
 import { paths } from '~/router';
 
 /**
@@ -36,7 +36,8 @@ export default function PageError(props: {
                 <p class={'page-error-code'}>404</p>
             </Show>
             <h1>{notFound() ? 'Not found' : "This page couldn't load"}</h1>
-            <p>{renderErrorMessage(props.error)}</p>
+            {/* Reads both the render routes' { error } and the release routes' { code, message } */}
+            <p>{releaseErrorMessage(props.error)}</p>
             <div class={'page-error-actions'}>
                 <Show when={!notFound()}>
                     <button

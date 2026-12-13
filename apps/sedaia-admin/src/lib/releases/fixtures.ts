@@ -1,0 +1,96 @@
+import type {
+    ReleaseBranchSummary,
+    ReleaseBuildSummary,
+    ReleaseProjectResponse,
+    ReleaseSummary,
+} from '~/types';
+
+// Test data for the release specs. Not exported from the index, so it stays out of the app bundle.
+
+const PREFIXES: Record<string, string> = {
+    release: 'R',
+    beta: 'B',
+    canary: 'C',
+};
+
+/** A build with a verified file, overridable. */
+export function build(
+    overrides: Partial<ReleaseBuildSummary> = {},
+): ReleaseBuildSummary {
+    return {
+        id: crypto.randomUUID(),
+        buildKey: 'Pack',
+        label: 'Pack',
+        fileName: 'SACR.R7.4.1_Pack.blend',
+        sizeBytes: 1024,
+        uploaded: true,
+        published: true,
+        deleteAfter: null,
+        ...overrides,
+    };
+}
+
+/** A published release on `release`, overridable; the prefix follows the branch. */
+export function release(
+    overrides: Partial<ReleaseSummary> = {},
+): ReleaseSummary {
+    const branchKey = overrides.branchKey ?? 'release';
+    const version = overrides.version ?? '7.4.1';
+    const prefix = PREFIXES[branchKey] ?? 'X';
+    return {
+        id: crypto.randomUUID(),
+        projectSlug: 'sakura-character-rig',
+        branchKey,
+        version,
+        displayVersion: `${prefix}${version}`,
+        major: `${prefix}${version.split('.')[0]}`,
+        state: 'published',
+        publishDate: '2026-11-01',
+        undated: false,
+        hidden: false,
+        labels: [],
+        builds: [build()],
+        updatedAt: '2026-11-01T12:00:00.000Z',
+        deleteAfter: null,
+        ...overrides,
+    };
+}
+
+/** A branch summary, overridable. */
+export function branch(
+    key: string,
+    overrides: Partial<ReleaseBranchSummary> = {},
+): ReleaseBranchSummary {
+    return {
+        key,
+        prefix: PREFIXES[key] ?? 'X',
+        description: `${key} channel`,
+        latest: null,
+        drafts: 0,
+        scheduled: 0,
+        ...overrides,
+    };
+}
+
+/** The Sakura Character Rig project with its three branches, overridable. */
+export function project(
+    overrides: Partial<ReleaseProjectResponse> = {},
+): ReleaseProjectResponse {
+    return {
+        id: crypto.randomUUID(),
+        slug: 'sakura-character-rig',
+        name: 'Sakura Character Rig',
+        cdnPrefix: 'blender/sakura-character-rig/',
+        multiBuild: true,
+        versionFolders: true,
+        targetSoftware: 'Blender',
+        repositoryUrl: null,
+        gitTagFormat: 'v{version}',
+        fileNameTemplate: 'SACR.{prefix}{version}_{build}.blend',
+        changelogPresets: ['Added', 'Changed', 'Fixed', 'Removed'],
+        updatedAt: '2026-11-01T12:00:00.000Z',
+        published: true,
+        branches: [branch('release'), branch('beta'), branch('canary')],
+        ...overrides,
+    };
+}
