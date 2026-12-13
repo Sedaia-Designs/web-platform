@@ -1,0 +1,428 @@
+# External Marketplace Listings Plan
+
+This plan adds listings on outside marketplaces, starting with the
+[JetBrains Marketplace](https://plugins.jetbrains.com/) and
+[Blender Extensions](https://extensions.blender.org/), to the
+[release management](release-management-plan.md) system. A project can then
+show where else it can be installed from, with install controls that suit each
+platform, beside or instead of the downloads we host on our CDN.
+
+Written 2026-12-13. The platform facts below were checked against the live
+APIs that day.
+
+## Contents
+
+1. [Goals](#goals)
+2. [What the platforms offer](#platforms)
+3. [Design: a platform registry](#registry)
+4. [Schema](#schema)
+5. [Syncing](#sync)
+6. [Install controls and the external-asset rule](#install)
+7. [API](#api)
+8. [Admin panel](#panel)
+9. [Public catalog and sites](#public)
+10. [Build order](#order)
+11. [Later](#later)
+12. [Open questions](#open)
+
+<a id="goals"></a>
+
+## 1. Goals
+
+- **Modular.** Each platform is one module in a registry, with its own typed
+  field set. Adding a platform means adding a module, with no migration and no
+  change to the routes or panel.
+- **Typed fields.** A listing stores `{ platform, fields }`. The platform's
+  schema validates the fields in the API, generates the form in the panel and
+  types them for the sites, so the three can't drift apart.
+- **Facts come from the platform.** Version, size, hash and approval are
+  fetched from the platform on a schedule, not typed by hand. The admin enters
+  only the identifiers.
+- **No runtime calls from the sites to other domains.** The Worker fetches
+  platform data, and the catalog carries it. The sites render their own
+  markup (see [§6](#install)).
+
+<a id="platforms"></a>
+
+## 2. What the platforms offer
+
+### JetBrains Marketplace
+
+Read from `https://plugins.jetbrains.com/api/plugins/33424` (Blender
+Development) and the Marketplace docs.
+
+| Identifier | Example                               | Used for                                                                                 |
+| ---------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Numeric id | `33424`                               | `/api/plugins/{id}`, the embeddable widgets, the IDE's `installPlugin`                   |
+| XML id     | `com.sakurasedaia.BlenderDevelopment` | Version downloads: `/plugin/download?pluginId={xmlId}&version={v}`                       |
+| Link       | `/plugin/33424-blender-development`   | The listing page. Returned by the API as `link`, so it can be synced instead of entered. |
+
+- **Details** (`/api/plugins/{id}`): `name`, `link`, `xmlId`, `approve`,
+  `hasUnapprovedUpdate`, `isHidden`, `isBlocked`, `downloads`, `urls`
+  (`sourceCodeUrl`, `bugtrackerUrl`, …), `vendor`, `tags`. It has no version
+  field.
+- **Versions** (`/api/plugins/{id}/updates`): returns `[]` for 33424 today,
+  because the plugin isn't approved yet (`approve: false`). Its field names
+  (version, channel, since/until build) are **unverified** until the plugin
+  has a public version.
+- **Install widget**: `mp-widget.js` mounts an iframe from
+  `/embeddable/install/{id}` (245 × 48) or `/embeddable/card/{id}` (384 × 319).
+  The install path calls the running IDE's built-in server:
+  `http://localhost:63342/api/installPlugin?pluginId={id}&action=install`
+  (`action=checkCompatibility` answers `{ compatible }`), probing ports from 63342.
+- **Channels**: neither the docs read nor the API answer mention them. They
+  are unverified until there's a public update to look at.
+- No CORS or rate-limit terms are documented.
+
+### Blender Extensions
+
+Read from `https://extensions.blender.org/api/v1/extensions/` (the whole
+public listing: 1,749 rows, about 800 KB, no CORS headers) and the
+`sakura-rig-gui` pages.
+
+The entry for **Sakura's Rig Interfaces**, verbatim:
+
+```json
+{
+    "id": "Sakura_Rig_GUI",
+    "schema_version": "1.0.0",
+    "name": "Sakura's Rig Interfaces",
+    "version": "3.1.0",
+    "tagline": "A control script for use with Sakura's Rigs",
+    "archive_hash": "sha256:98421bd6…07bf0",
+    "archive_size": 23119,
+    "archive_url": "https://extensions.blender.org/download/sha256:98421bd6…/add-on-sakura-rig-gui-v3.1.0.zip",
+    "type": "add-on",
+    "blender_version_min": "4.2.0",
+    "website": "https://extensions.blender.org/add-ons/sakura-rig-gui/",
+    "maintainer": "SakuraSedaia",
+    "license": ["SPDX:GPL-3.0-or-later"],
+    "permissions": { "files": "…", "network": "…" },
+    "tags": ["Rigging", "User Interface"]
+}
+```
+
+- **Identifiers**: `id` is the manifest id (`Sakura_Rig_GUI`, case
+  significant). The page slug (`sakura-rig-gui`) and type path (`add-ons`)
+  aren't derivable from it reliably, but `website` carries both, so only `id`
+  must be entered.
+- **Fields across the listing**: `id`, `schema_version`, `name`, `version`,
+  `tagline`, `archive_hash`, `archive_size`, `archive_url`, `type`
+  (`add-on`, `theme`, `asset-library`), `blender_version_min`,
+  `blender_version_max`, `website`, `maintainer`, `license`, `permissions`,
+  `platforms`, `tags`.
+- **One row per platform build.** 61 ids appear more than once, one row per
+  `platforms` value (`windows-x64`, `macos-arm64`, `linux-x64`), each with its
+  own archive.
+- **Latest version only.** The API lists the current version. Older ones are
+  only on the HTML page `/add-ons/{slug}/versions/` (3.0.0 is there).
+- **Install**: the site's "Drag and Drop into Blender" control is a
+  `draggable` link to the archive URL with
+  `?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min=4.2.0`
+  appended. Blender recognizes a dropped link of that shape and installs from
+  that repository. This needs no script, so we can render it ourselves.
+- The only other API route is the authenticated version upload
+  (`POST /api/v1/extensions/{id}/versions/upload/`), relevant to
+  [CI publishing](#later).
+
+<a id="registry"></a>
+
+## 3. Design: a platform registry
+
+Platforms are **code, not rows**: each needs its own URL builders, sync logic
+and install control, so a database table of platforms would only duplicate
+the registry. Listings, which are data, go in the database.
+
+**Where it lives.** A new `marketplaces` module in `@sedaia/lib` (the field
+schemas and pure helpers the API, panel and sites all use), with the response
+types in `@sedaia/types` beside `ProductCatalog`. Sync code that calls
+`fetch` stays in `apps/api-worker`, since only the Worker runs it.
+
+```ts
+// @sedaia/lib — one module per platform, collected in one registry
+interface FieldSpec {
+    label: string;
+    help?: string;
+    placeholder?: string;
+}
+
+interface PlatformDefinition<
+    Key extends string,
+    Fields extends z.ZodObject,
+    Snapshot extends z.ZodObject,
+> {
+    key: Key; // 'jetbrains-marketplace'
+    name: string; // 'JetBrains Marketplace'
+    domain: string; // 'https://plugins.jetbrains.com/'
+    fields: Fields; // what the admin enters
+    fieldSpecs: Record<keyof z.infer<Fields>, FieldSpec>; // drives the panel form
+    snapshot: Snapshot; // what a sync stores
+    pageUrl(fields: z.infer<Fields>, snapshot?: z.infer<Snapshot>): string;
+    visible(snapshot: z.infer<Snapshot>): boolean; // false while unapproved, hidden or blocked
+}
+```
+
+The stored listing is a discriminated union, so code that switches on
+`platform` gets the right `fields` type:
+
+```ts
+type MarketplaceListing =
+    | {
+          platform: 'jetbrains-marketplace';
+          fields: JetBrainsFields;
+          snapshot: JetBrainsSnapshot | null;
+      }
+    | {
+          platform: 'blender-extensions';
+          fields: BlenderFields;
+          snapshot: BlenderSnapshot | null;
+      };
+```
+
+Name and domain come from the registry, not from each row, so renaming a
+platform is one change and a row can't disagree with it.
+
+### Field sets
+
+**JetBrains Marketplace** (`jetbrains-marketplace`)
+
+| Field      | Required | Example                               | Note                                            |
+| ---------- | -------- | ------------------------------------- | ----------------------------------------------- |
+| `pluginId` | yes      | `33424`                               | Numeric id, `^[1-9][0-9]*$`                     |
+| `xmlId`    | no       | `com.sakurasedaia.BlenderDevelopment` | Filled by the first sync and checked against it |
+
+Snapshot: `link`, `xmlId`, `name`, `approved`, `hidden`, `blocked`,
+`downloads`, and, once the updates endpoint has data, `latestVersion` and
+`versions` (field names to confirm then).
+
+The `slug` and `type` from the example in the request aren't fields: `link`
+from the API replaces the slug, and every Marketplace page is under
+`/plugin/`, so `type` has nothing to select. Either can come back as a field
+if a use appears.
+
+**Blender Extensions** (`blender-extensions`)
+
+| Field         | Required | Example          | Note                                                                                   |
+| ------------- | -------- | ---------------- | -------------------------------------------------------------------------------------- |
+| `extensionId` | yes      | `Sakura_Rig_GUI` | The manifest id, case kept                                                             |
+| `platform`    | no       | `windows-x64`    | Only for an extension published per OS; empty keeps every row and the site picks by OS |
+
+Snapshot: per matching row `version`, `archiveUrl`, `archiveSize`,
+`archiveHash`, `platforms`; and once `name`, `tagline`, `type`, `website`,
+`blenderVersionMin`, `blenderVersionMax`, `license`, `permissions`, `tags`.
+
+<a id="schema"></a>
+
+## 4. Schema
+
+```sql
+CREATE TABLE release_listings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id UUID NOT NULL REFERENCES release_projects (id) ON DELETE CASCADE,
+    platform TEXT NOT NULL CHECK (platform ~ '^[a-z0-9]+(-[a-z0-9]+)*$'), -- a registry key; the API checks it exists
+    fields JSONB NOT NULL CHECK (jsonb_typeof(fields) = 'object'),
+    identity TEXT NOT NULL,               -- the registry's identity(fields), e.g. '33424' or 'Sakura_Rig_GUI'
+    snapshot JSONB,                       -- null until the first successful sync
+    synced_at TIMESTAMPTZ,
+    sync_error TEXT,                      -- last failure, cleared on success
+    hidden BOOLEAN NOT NULL DEFAULT FALSE, -- the admin's own switch, apart from the platform's state
+    display_order SMALLINT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (platform, identity),
+    UNIQUE (project_id, display_order) DEFERRABLE INITIALLY IMMEDIATE
+);
+```
+
+- **Field validation is in TypeScript**, against the registry, before any
+  write; the database only checks that `fields` is an object. A JSON Schema
+  in SQL would duplicate the registry.
+- **One identity per platform**: the API stores the registry's
+  `identity(fields)` in `identity`, and `UNIQUE (platform, identity)` stops two
+  projects (or one twice) claiming the same plugin. A new platform needs no
+  index change, unlike an index over each platform's key field.
+- **External-only projects.** Sakura's Rig Interfaces is only on Blender
+  Extensions. `release_projects.cdn_prefix` becomes nullable: null means the
+  project hosts no files, and creating a release in it is refused (409
+  `no_hosting`). Its `multi_build` and `version_folders` are ignored then.
+- `updated_at` is bumped by `set_updated_at()` for the same `updatedAt`
+  checks as the other tables, but its trigger is declared
+  `BEFORE UPDATE OF fields, hidden, display_order`, so sync writes (`snapshot`,
+  `synced_at`, `sync_error`) don't bump it and never make the admin's form
+  stale.
+- `sedaia_admin_api` gets `SELECT, INSERT, UPDATE, DELETE`.
+
+**Migration.** If `017` still isn't applied to Neon, fold this into it, as was
+done for the upload hash; otherwise `018_release_listings.sql`.
+
+<a id="sync"></a>
+
+## 5. Syncing
+
+- Each platform has a `sync` function in `apps/api-worker/src/v2/admin/releases/listings/`
+  that takes the listings of that platform and returns a snapshot or an error
+  for each. Blender fetches the whole listing **once per run** and matches
+  every Blender listing in it (about 800 KB, well inside the 128 MB limit).
+  JetBrains fetches `/api/plugins/{id}` and `/api/plugins/{id}/updates` per
+  listing.
+- **When**: from the existing hourly cron, for listings whose `synced_at` is
+  older than 6 hours (`LISTING_SYNC_INTERVAL`), isolated from the purge runs as
+  renders and releases are from each other. Also on save, and from a
+  **Check now** action in the panel.
+- **Validation**: every response is parsed with the platform's Zod schema.
+  A failure, a 404 or an id that isn't in the Blender listing keeps the old
+  snapshot and records `sync_error`, so a platform outage doesn't empty the
+  catalog.
+- **Checks on save**: the API syncs before committing a new listing and
+  refuses it (422 `listing_not_found`) when the platform doesn't know the id.
+  A JetBrains plugin that exists but isn't approved is accepted; its snapshot
+  says so.
+- **Cache**: when a sync changes a snapshot that the catalog shows, purge
+  `catalog-releases-<slug>`.
+- **Audit**: `release_listing.create`, `release_listing.update`,
+  `release_listing.delete`, and `release_listing.sync` for failures and for
+  successes that changed the snapshot (not for every unchanged run).
+- Outbound requests send a generic `User-Agent` (`sedaia-catalog-sync`).
+
+<a id="install"></a>
+
+## 6. Install controls and the external-asset rule
+
+`CLAUDE.md` forbids loading public assets at runtime from other domains. The
+JetBrains snippet loads `mp-widget.js` and an iframe from
+`plugins.jetbrains.com`, so it can't be embedded as given. Links to another
+domain are navigation, not loaded assets, so they're fine.
+
+| Platform  | Control                                                                                                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blender   | Our own **Drag into Blender** link: `archiveUrl` + `?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min={min}`, `draggable`, styled like our buttons, plus **View on Blender Extensions**. Same behaviour as the official control, no script. |
+| JetBrains | **View on JetBrains Marketplace** (link) and our own **Install in IDE** button that calls `http://localhost:63342/api/installPlugin?pluginId={id}&action=install`, with the same port probing, only after a prototype shows it works (below).         |
+
+**The JetBrains install button needs a prototype first.** Whether a page on
+our domain can call the IDE's local server is unverified: the IDE may reject
+the origin, and Chrome's Private Network Access rules restrict public pages
+calling `localhost`. The prototype is a plain page served from a dev domain
+that runs `checkCompatibility` and `install` against a running IDE in current
+Chrome, Firefox and Safari. If it fails, the site shows the link only. The
+other way out is an exception to the rule for `plugins.jetbrains.com`, which
+is your call (see [Open questions](#open)).
+
+The controls are one component per platform in `@sedaia/ui`, chosen by a map
+keyed on the platform key, so a new platform's site control is one more
+entry. The business site gets them when it moves to `/v2/products`.
+
+<a id="api"></a>
+
+## 7. API
+
+Under `/v2/admin/releases`, with the same guards as project settings
+(`requireSession()`, `requireRole('sudoer')`), Zod bodies and
+`{ code, message }` errors.
+
+| Method   | Path                                  | Does                                                                  |
+| -------- | ------------------------------------- | --------------------------------------------------------------------- |
+| `GET`    | `/platforms`                          | The registry: key, name, domain, field specs (drives the panel form)  |
+| `GET`    | `/projects/{slug}/listings`           | The project's listings with fields, snapshot, sync state              |
+| `POST`   | `/projects/{slug}/listings`           | Add one (`{ platform, fields }`); syncs first                         |
+| `PATCH`  | `/projects/{slug}/listings/{id}`      | Edit fields or `hidden` (`updatedAt` checked); re-syncs on new fields |
+| `PUT`    | `/projects/{slug}/listings/order`     | Reorder (`{ listingIds }`, as builds do)                              |
+| `POST`   | `/projects/{slug}/listings/{id}/sync` | Check now                                                             |
+| `DELETE` | `/projects/{slug}/listings/{id}`      | Remove (no grace period: nothing is hosted)                           |
+
+`GET /projects` gains a listing count per project, and `POST`/`PATCH
+/projects` accept a null `cdnPrefix`.
+
+<a id="panel"></a>
+
+## 8. Admin panel
+
+- **Project settings** gains a **Marketplaces** fieldset: one row per
+  listing with the platform name, its fields (inputs generated from
+  `fieldSpecs`), the synced name and version, a state chip (Live, Pending
+  approval, Hidden on platform, Sync failed with the message), last synced,
+  **Check now**, Hidden, Up/Down and Remove. **Add listing** picks a platform,
+  then shows its fields. Rows save on their own, as build rows do.
+- **Hosting**: a "Hosts files on the CDN" switch beside the CDN folder; off
+  leaves `cdnPrefix` null and hides the single/multi-build and version-folder
+  settings. It locks on once a release is published.
+- **Projects page**: cards show the platform badges and, for an
+  external-only project, the synced version in place of the per-branch latest.
+  The release list for an external-only project shows a note instead of the
+  create link.
+
+<a id="public"></a>
+
+## 9. Public catalog and sites
+
+`release_catalog` gains a `listings` array per project: platform key, name,
+domain, page URL, fields and snapshot, for listings that aren't `hidden`, have
+a snapshot and that the platform reports as visible. The page URL is computed
+by the registry and stored in the snapshot on sync, so the view needn't know
+platform rules. `ProductCatalog` in `@sedaia/types` gets the matching
+`listings: MarketplaceListing[]`.
+
+The sites stay on `/v1` until the admin panel is published, so nothing on the
+business site changes now. When it moves to `/v2/products`, the product pages
+render an **Also available on** section from `listings`, and an external-only
+product renders it in place of the downloads table. `DownloadSource` in
+`apps/business-svelte` becomes the project slug at that point.
+
+<a id="order"></a>
+
+## 10. Build order
+
+Each step is tested with Vitest before the next starts and committed on its
+own, as in the release plan.
+
+1. **Registry** in `@sedaia/lib` and types in `@sedaia/types`: the two
+   platforms' field and snapshot schemas, `pageUrl`, `visible`, `identity`,
+   the Blender drag URL builder. Tests against saved copies of the real
+   responses (the Sakura entries above and `/api/plugins/33424`).
+2. **Migration**: `release_listings`, nullable `cdn_prefix`, the release
+   refusal for external-only projects, the `listings` part of
+   `release_catalog`, grants. Rehearsed on a throwaway database.
+3. **Sync** functions and the cron step, with fetch mocked; one `*.db.test.ts`
+   for the write and the trigger.
+4. **Listing routes** and the project routes' nullable `cdnPrefix`.
+5. **JetBrains install prototype** (can run in parallel with 1–4): decides
+   whether step 7 gets an install button.
+6. **Panel**: the Marketplaces fieldset, hosting switch, badges.
+7. **Site controls** in `@sedaia/ui`, built now and used by the business site
+   when it moves to `/v2/products`.
+8. **Seed** the two listings: Blender Development on JetBrains
+   (`pluginId` 33424) and a new external-only project, Sakura's Rig
+   Interfaces, on Blender Extensions (`extensionId` `Sakura_Rig_GUI`). As SQL
+   you apply yourself, or through the panel.
+
+<a id="later"></a>
+
+## 11. Later
+
+- **Per-release links.** Link a hosted release to the same version on a
+  platform where one exists (JetBrains has
+  `/plugin/download?pluginId={xmlId}&version={v}`; Blender has no versions
+  API). Worth doing once the Marketplace versions endpoint has data to design
+  against.
+- **Branch to channel mapping** (Blender Development's `beta` to a Marketplace
+  channel), once channels are confirmed in the API.
+- **Publishing to the platforms** from the CI publishing phase: Blender's
+  authenticated upload route and the JetBrains Plugin Upload API, with tokens
+  as Worker secrets.
+- **More platforms**: Modrinth, GitHub Releases, Gumroad and the like are each
+  a registry module.
+
+<a id="open"></a>
+
+## 12. Open questions
+
+1. **The JetBrains widget.** Use our own install button (if the prototype
+   works) and otherwise a link, or allow an exception to the external-asset
+   rule for `mp-widget.js`? The plan assumes no exception.
+2. **External-only projects.** Should Sakura's Rig Interfaces be its own
+   project (as planned), or a listing on the Sakura Character Rig project,
+   since it's the rig's control add-on? Both work; it changes only where it
+   shows.
+3. **Pending listings.** Hide a listing until the platform approves it (as
+   planned: Blender Development's Marketplace listing stays hidden until
+   approval), or show it with a "Pending approval" note?
+4. **`017` on Neon.** Has it been applied? That decides between folding the
+   schema into it and writing `018`.
