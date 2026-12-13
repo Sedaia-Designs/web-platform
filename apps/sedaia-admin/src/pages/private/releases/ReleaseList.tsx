@@ -97,6 +97,7 @@ export default function ReleaseList() {
                             class={'back-link'}
                             href={String(paths.dashboard.releases())}
                             title={'Back to all projects'}
+                            emboss={true}
                         >
                             <IconBundle name={'arrow-down'} />
                             Projects
