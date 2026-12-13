@@ -1,0 +1,38 @@
+// A release's status labels as badges (components/releases/list/ReleaseLabelBadges.tsx).
+.release-labels {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+// A status label badge. Latest is the branch's current release, Recommended the project's pick,
+// LTS long-term support, and Deprecated discouraged
+.release-label {
+    --badge-color: var(--color-mauve-300);
+    padding: 0.0625rem 0.5rem;
+    border-radius: var(--radius-capsule);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--badge-color);
+    background-color: hsl(from var(--badge-color) h s l / 15%);
+    box-shadow: inset 0 0 0 1px hsl(from var(--badge-color) h s l / 40%);
+
+    &[data-label='latest'] {
+        --badge-color: var(--color-lime-300);
+    }
+
+    &[data-label='recommended'] {
+        --badge-color: var(--color-sky-300);
+    }
+
+    &[data-label='lts'] {
+        --badge-color: var(--color-violet-300);
+    }
+
+    &[data-label='deprecated'] {
+        --badge-color: var(--color-red-300);
+    }
+}

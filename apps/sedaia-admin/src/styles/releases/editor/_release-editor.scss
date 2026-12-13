@@ -1,0 +1,148 @@
+// The release editor (pages/private/releases/ReleaseEditor.tsx). Its frame, header, buttons,
+// panels and form come from the render editor (styles/renders/editor/_render-editor.scss), whose
+// .render-form class the form carries; this adds the release's state, its details and the version
+// field. The status labels, builds and Markdown editors have their own partials beside it.
+#release-editor {
+    max-width: 64rem;
+}
+
+// The release's lifecycle state beside its version, in the release list's state colours
+.release-state {
+    --badge-color: var(--color-lime-300);
+    flex-shrink: 0;
+    padding: 0.15rem 0.7rem;
+    border-radius: var(--radius-capsule);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--badge-color);
+    background-color: hsl(from var(--badge-color) h s l / 15%);
+    box-shadow: inset 0 0 0 1px hsl(from var(--badge-color) h s l / 40%);
+
+    &[data-state='draft'] {
+        --badge-color: var(--color-orange-300);
+    }
+
+    &[data-state='scheduled'] {
+        --badge-color: var(--color-sky-300);
+    }
+
+    &[data-state='hidden'] {
+        --badge-color: var(--color-mauve-300);
+        font-style: italic;
+    }
+
+    &[data-state='deleting'] {
+        --badge-color: var(--color-rose-300);
+    }
+}
+
+.release-form {
+    // Details beside the status labels; the rest run the full width
+    .form-panels {
+        grid-template-columns: 3fr 2fr;
+    }
+
+    select {
+        padding: 0.3rem 0.5rem;
+        border: 1px solid var(--color-mauve-500);
+        border-radius: var(--radius-control);
+        background-color: var(--surface-color-2);
+        font: inherit;
+        color: var(--text-color-0);
+
+        &:disabled {
+            opacity: 0.5;
+        }
+    }
+
+    .release-details {
+        text-align: left;
+
+        // The product name's note sits under its field, not in the label column
+        .field-note.span {
+            grid-column: 2;
+            margin-top: -0.3rem;
+        }
+    }
+
+    .field-note {
+        margin: 0;
+        font-size: 0.8rem;
+        color: var(--color-mauve-200);
+    }
+
+    .field-error {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--accent-color-0);
+    }
+
+    // The version with its branch prefix in front, then what it derives
+    .version-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+
+        .field {
+            grid-template-columns: auto 1fr;
+            align-items: center;
+        }
+
+        input {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            font-variant-numeric: tabular-nums;
+
+            &[aria-invalid='true'] {
+                border-color: var(--accent-color-0);
+            }
+        }
+    }
+
+    .version-prefix {
+        align-self: stretch;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 0.6rem;
+        border: 1px solid var(--color-mauve-500);
+        border-right: 0;
+        border-radius: var(--radius-control) 0 0 var(--radius-control);
+        background-color: var(--surface-color-1);
+        font-weight: 600;
+        color: var(--color-mauve-200);
+    }
+
+    .version-derived {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.15rem 0.75rem;
+        margin: 0;
+        font-size: 0.85rem;
+
+        dt {
+            color: var(--color-mauve-300);
+        }
+
+        dd {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        a {
+            color: var(--color-sky-300);
+        }
+    }
+
+    .requires-field {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.5rem;
+    }
+
+    .form-error ul {
+        margin: 0.25rem 0 0;
+        padding-left: 1.2rem;
+        font-size: 0.85rem;
+        overflow-wrap: anywhere;
+    }
+}

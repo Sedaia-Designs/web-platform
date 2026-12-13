@@ -1,6 +1,6 @@
 // A project's release list (pages/private/releases/ReleaseList.tsx). It carries the render list's
 // classes too (styles/renders/list), so the frame, header, filter pane, flags and options button
-// are the render list's; this sets the columns, the branch groups and the state colours.
+// are the render list's; this sets the columns, the back link, the branch groups and the state colours.
 .release-list-item {
     // Version, status and labels, builds, size, published and updated dates, flags, options
     grid-template-columns:
@@ -85,44 +85,6 @@
     }
 }
 
-.release-labels {
-    display: flex;
-    gap: 0.25rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-// A status label badge. Latest is the branch's current release, Recommended the project's pick,
-// LTS long-term support, and Deprecated discouraged
-.release-label {
-    --badge-color: var(--color-mauve-300);
-    padding: 0.0625rem 0.5rem;
-    border-radius: var(--radius-capsule);
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-    color: var(--badge-color);
-    background-color: hsl(from var(--badge-color) h s l / 15%);
-    box-shadow: inset 0 0 0 1px hsl(from var(--badge-color) h s l / 40%);
-
-    &[data-label='latest'] {
-        --badge-color: var(--color-lime-300);
-    }
-
-    &[data-label='recommended'] {
-        --badge-color: var(--color-sky-300);
-    }
-
-    &[data-label='lts'] {
-        --badge-color: var(--color-violet-300);
-    }
-
-    &[data-label='deprecated'] {
-        --badge-color: var(--color-red-300);
-    }
-}
-
 // The header's link back to the projects page, beside the project's name
 .release-list .list-title {
     display: flex;
@@ -153,13 +115,4 @@
     text-align: left;
     font-weight: 600;
     text-transform: capitalize;
-}
-
-// The list's delete confirmation, like the render list's
-dialog.delete-release-dialog code {
-    user-select: all;
-}
-
-dialog.publish-release-dialog .checkbox {
-    margin-block: 0.75rem 0;
 }

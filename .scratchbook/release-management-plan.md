@@ -806,7 +806,7 @@ since a fresh session starts from that prompt and this file.
     `labelHolder`, `conflictingLabel`, `toggleLabel`, `sameLabels`; `markdown.ts`:
     `insertHeading`, `sectionLevel`; `save.ts`: `createReleaseSave`), `api/releases`
     (`getRelease`, `createRelease`, `patchRelease`, `setReleaseLabels`), the `ReleaseCreate` and
-    `ReleaseEdit` types, and `styles/releases/_release-editor.scss`. Routes
+    `ReleaseEdit` types, and `styles/releases/editor/_release-editor.scss`. Routes
     `/dashboard/releases/:project/create` and `/:project/edit/:id` (crumbs Create and Edit) are
     children of `/:project`, so `paths.dashboard.releases(slug).edit(id)` and `.create()` are
     typed; the list's rows navigate with them and its header has a **+** create link. Vitest
@@ -892,7 +892,7 @@ since a fresh session starts from that prompt and this file.
     `projectChanged`, `pathChanges`, `branchRow`, `branchProblem`, `moveRow`, `freePrefix`,
     `parsePresets`, `slugify`, `settingsPreview`, `canManageProjects`, the mirrored patterns),
     `lib/leave-guard.ts` (`createLeaveGuard`), the `ReleaseProjectInput` type, `sessionState` in the
-    test fixtures and `styles/releases/_project-settings.scss`. Routes `/dashboard/releases/create`
+    test fixtures and `styles/releases/settings/_project-settings.scss`. Routes `/dashboard/releases/create`
     (crumb New Project; static, so it's matched before a slug) and `/:project/settings` (crumb
     Settings). Vitest specs for the helpers, the calls and the page; the list's spec now checks the
     Settings link. Decisions made while building it:
