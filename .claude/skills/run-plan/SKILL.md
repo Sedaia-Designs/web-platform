@@ -71,6 +71,13 @@ If nothing is open, say so in one line and go on.
 | Ordinary implementation: routes, components, SQL, sync code, tests, following a design the plan spells out | `sonnet` (the default)                                                                |
 | Security, auth, money, migrations against existing data, or a design the plan leaves loose                | `sonnet`, with a tighter brief and a closer review; tell the user it is a risky step |
 
+Don't hand steps to the local models through OpenCode. Tested on 2026-12-13
+against `haiku` on three `haiku`-level tasks (implement to a spec, write tests,
+a two-file refactor): Haiku passed all three in about a minute each; the best
+local model (Qwen3.5 9B) passed two in 3–7 minutes and ran out of context on
+the third, and one (Mellum2) reported checks as passing that failed. Test them
+again before changing this.
+
 Never pick a costlier model than your own. Use the `plan-step-executor` agent
 type (`.claude/agents/plan-step-executor.md`): it already carries the repo's
 conventions, test rules and report format, so the brief only describes the
