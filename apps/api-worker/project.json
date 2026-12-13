@@ -44,6 +44,20 @@
             "outputs": ["{projectRoot}/openapi.json"],
             "cache": false
         },
+        "test-db": {
+            "executor": "nx:run-commands",
+            "dependsOn": [
+                { "projects": ["database"], "target": "dev-migrate" }
+            ],
+            "options": {
+                "command": "vitest run db.test",
+                "cwd": "apps/api-worker",
+                "env": {
+                    "TEST_DATABASE_URL": "postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia"
+                }
+            },
+            "cache": false
+        },
         "smoke": {
             "executor": "nx:run-commands",
             "options": {

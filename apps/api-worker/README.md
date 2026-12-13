@@ -26,6 +26,7 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 | `src/lib/openapi.ts`        | `ApiTags` and the document served at `/v1/openapi.json`                                                               |
 | `src/lib/responses.ts`      | OpenAPI response helpers: JSON, `ErrorResponse`, plain text and redirects                                             |
 | `src/test/fixtures.ts`      | Test-only fake catalogs and sample data, mirroring the Kotlin tests                                                   |
+| `src/test/workers.ts`       | Test-only in-memory R2 bucket and `FixedLengthStream` / `crypto.DigestStream` stand-ins                               |
 | `scripts/smoke.py`          | Post-deployment contract check against a live URL                                                                     |
 | `openapi.json`              | Committed OpenAPI snapshot the docs app renders; regenerate with `nx run api-worker:openapi`                          |
 | `wrangler.jsonc`            | Worker configuration and bindings                                                                                     |
@@ -67,10 +68,13 @@ Hyperdrive caches read queries for 60 seconds by default. Change `max_age` on th
 ```sh
 npx nx run api-worker:typecheck
 npx nx run api-worker:test        # Vitest in Node through app.request()
+npx nx run api-worker:test-db     # *.db.test.ts against the local dev database (needs Docker)
 npx nx run api-worker:eslint:lint
 npx nx run api-worker:build       # wrangler deploy --dry-run, bundles to dist/
 npx nx run api-worker:openapi     # regenerate openapi.json after changing a route
 ```
+
+`*.db.test.ts` files run against a real PostgreSQL and are skipped unless `TEST_DATABASE_URL` points at a local one. `test-db` starts the dev container and applies the migrations first (`database:dev-migrate`). `src/v2/admin/releases/flow.db.test.ts` takes a release through its whole life, from create, upload and publish to the RC build, Latest, deletion and restore, connecting as `sedaia_admin_api` so the grants are checked too. It creates its own project, account and session and removes them afterwards.
 
 The tests do not use `@cloudflare/vitest-pool-workers`, because it supports only Vitest 4 and the workspace is on Vitest 5. Switch once it supports Vitest 5.
 

@@ -921,6 +921,37 @@ since a fresh session starts from that prompt and this file.
 13. **End-to-end tests** in the style of the render editor's: create a
     multi-build release, upload, publish, add an RC build to it, publish that,
     move Latest, delete and restore.
+    **Done 2026-12-12** as a Vitest integration test, not a browser one: the render editor
+    has no end-to-end tests and the repo has no Playwright. The route tests mock each SQL
+    function, so the flow runs against a real PostgreSQL instead:
+    `apps/api-worker/src/v2/admin/releases/flow.db.test.ts`, with `src/test/workers.ts` (an
+    in-memory R2 bucket, `FixedLengthStream` and `crypto.DigestStream` for Node, `sha256`).
+    `npx nx run api-worker:test-db` runs `*.db.test.ts` against the dev container
+    (`database:dev-migrate` first); `test` skips them unless `TEST_DATABASE_URL` is set, and
+    the URL must be local. Passed against a throwaway PostgreSQL 18 with `001`–`017`, and found
+    no bugs. Decisions made while building it:
+    - The app is called through `app.request()` with both Hyperdrive bindings pointed at the
+      test database. The admin connection adds `options=-c role=sedaia_admin_api`, so the grants
+      production uses are checked. The run makes its own sudoer, an `authenticated` session row
+      and a project `e2e-flow-<hex>` (CDN prefix `e2e/flow-<hex>/`, branches `release` R and
+      `beta` B), then deletes their rows and the account's audit entries.
+    - Presigning runs for real with dummy R2 credentials. The test checks that the URL is signed
+      for `<STORAGE_BUCKET>/staging/releases/<build id>/<file name>`, then "PUTs" by writing that
+      key into the bucket.
+    - Steps, in order and sharing state: create the project and `B1.0.0` with Pack and Lite, then
+      add RC1; publish refused 409 `not_publishable` with all three keys; finish refused 422
+      `object_missing` (no PUT), `size_mismatch` (short) and `hash_mismatch` (same length, other
+      bytes), each leaving no staging object and no `storage_uploads` row; three verified uploads
+      and `GET …/file`; publish as Latest (CDN paths and bytes, staging emptied, public catalog and
+      `latest`); RC2 added to the live release, uploaded and published on its own, with the other
+      builds' `publishedAt` unchanged; `B1.1.0` published as Latest takes the label, and
+      `PUT /labels` moves it back; a draft build deleted at once (staging folder gone), a
+      published one given 7 days (out of the catalog, CDN file kept) and restored; the release
+      deleted (labels kept, out of the catalog, `latest` falls to `B1.1.0`) and restored; the
+      audit trail has each action.
+    - Not covered: delete now (needs a danger confirmation), the purge runner, unscheduling and
+      the panel itself. `cleanup.test.ts`, `publish.test.ts` and the panel's Vitest specs cover
+      those with mocks.
 
 <a id="later"></a>
 
