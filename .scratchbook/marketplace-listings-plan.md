@@ -798,6 +798,19 @@ own, as in the release plan.
    Development on JetBrains Marketplace (`pluginId` 33424,
    `channels: { "beta": "dev" }`) and Sakura
    Character Rig on Blender Extensions (`extensionId` `Sakura_Rig_GUI`).
+   **Done 2026-12-13** in `database/017_release_management.sql`: one
+   `INSERT INTO release_listings … SELECT` after the branch seed, joining a
+   `VALUES` list to `release_projects` by slug. Identities `'33424'` and
+   `'Sakura_Rig_GUI'`, `display_order` 0 each, no `xmlId`. Snapshot,
+   `page_url`, `state`, `synced_at` and `sync_error` stay null, so the
+   catalog shows neither row until the first cron run syncs them
+   (`listDueListings` takes `synced_at IS NULL` first). Blender Development
+   gets its `beta` branch from `blender_development_branches`. The fields
+   were checked with `parseListingFields` and `listingIdentity`. Rehearsed on
+   a throwaway PostgreSQL 18: every migration from empty, the runner's
+   catalog checks, both rows present with empty catalog `listings`, and
+   `api-worker`'s DB specs (26 passed). Not yet on Neon. **Every step is
+   done.**
 
 <a id="later"></a>
 

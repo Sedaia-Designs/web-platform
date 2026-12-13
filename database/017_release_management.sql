@@ -383,6 +383,16 @@ SELECT p.id, b.branch_key,
 FROM blender_development_branches b, release_projects p
 WHERE p.slug = 'blender-development';
 
+-- The two marketplace listings, unsynced: the hourly sync fills in their snapshots on its first
+-- run. The identity is the listing's key on its platform, as listingIdentity computes it.
+INSERT INTO release_listings (project_id, platform, fields, identity, display_order)
+SELECT p.id, l.platform, l.fields::jsonb, l.identity, l.display_order
+FROM (VALUES
+    ('blender-development', 'jetbrains-marketplace', '{"pluginId": "33424", "channels": {"beta": "dev"}}', '33424', 0),
+    ('sakura-character-rig', 'blender-extensions', '{"extensionId": "Sakura_Rig_GUI"}', 'Sakura_Rig_GUI', 0)
+) AS l (slug, platform, fields, identity, display_order)
+JOIN release_projects p ON p.slug = l.slug;
+
 -- A build's presigned upload declares its file's SHA-256 when it starts; finishing it compares the
 -- uploaded object against that. The storage panel's uploads leave it empty.
 ALTER TABLE admin.storage_uploads

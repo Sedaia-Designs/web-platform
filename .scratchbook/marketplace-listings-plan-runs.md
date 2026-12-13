@@ -177,3 +177,27 @@ no `json`); not fixed here. The empty `packages/lib/src/lib/duration.test.ts`
 also predates it. Changed: the widget effect now clears its element before
 `setupMarketplaceWidget`, so a new plugin id replaces the frame rather than
 adding a second.
+
+## Step 7: Seed (2026-12-13)
+
+Model: haiku (plan-step-executor).
+
+Goal: `017` seeds two unsynced `release_listings` rows: Blender Development
+on JetBrains Marketplace (`33424`, channels `{ "beta": "dev" }`) and Sakura
+Character Rig on Blender Extensions (`Sakura_Rig_GUI`); the cron syncs them.
+
+Nothing was open before delegating.
+
+Agent report: done as briefed. There's one INSERT with a `VALUES` list joined
+to `release_projects`. It checked the identities and schemas by reading the
+code. It ran every migration on a throwaway Homebrew PostgreSQL 18 (port
+55432, scratchpad). The runner's checks all passed, and both rows were
+present with null sync columns. The DB specs passed (26) and
+`database:test` passed. One of its own follow-up queries used a slug column
+that the view doesn't have; this didn't affect the result.
+
+Review: read the diff. Then ran `parseListingFields` and `listingIdentity`
+on both field sets with tsx: both parse, and the identities match. Restarted
+the throwaway database: `release_catalog` shows 0 listings for both projects
+and both rows have no state. The DB specs ran again and 26 passed;
+`database:test` passed. Stopped the server. No changes.
