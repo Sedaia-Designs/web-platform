@@ -12,6 +12,8 @@ export type {
     ListingState,
     MarketplaceListingData,
     MarketplacePlatformKey,
+    ProductListing,
+    ProductListingCommon,
 } from './listings.js';
 export type {
     LoginNext,

@@ -62,6 +62,36 @@ function release(
 const sacrPath = (version: string, file: string) =>
     `blender/sakura-character-rig/release/R${version.split('.')[0]}/${version}/${file}`;
 
+/** Sakura's Rig Interfaces on Blender Extensions, as a sync stores it. */
+const rigInterfaces = {
+    platform: 'blender-extensions',
+    pageUrl: 'https://extensions.blender.org/add-ons/sakura-rig-gui/',
+    state: 'live',
+    fields: { extensionId: 'Sakura_Rig_GUI' },
+    snapshot: {
+        pageUrl: 'https://extensions.blender.org/add-ons/sakura-rig-gui/',
+        name: "Sakura's Rig Interfaces",
+        tagline: "A control script for use with Sakura's Rigs",
+        type: 'add-on',
+        blenderVersionMin: '4.2.0',
+        blenderVersionMax: null,
+        license: ['SPDX:GPL-3.0-or-later'],
+        permissions: null,
+        tags: ['Rigging', 'User Interface'],
+        blocked: false,
+        archives: [
+            {
+                version: '3.1.0',
+                archiveUrl:
+                    'https://extensions.blender.org/download/sha256:98421bd6/add-on-sakura-rig-gui-v3.1.0.zip',
+                archiveSize: 23119,
+                archiveHash: 'sha256:98421bd6',
+                platforms: [],
+            },
+        ],
+    },
+} as const;
+
 /** A SACR document as `release_catalog` serves it: highest version first in each branch. */
 const sacr: ProductCatalog = ProductCatalogSchema.parse({
     slug: 'sakura-character-rig',
@@ -118,6 +148,7 @@ const sacr: ProductCatalog = ProductCatalogSchema.parse({
         },
         { key: 'canary', prefix: 'C', description: 'Canaries', releases: [] },
     ],
+    listings: [rigInterfaces],
 });
 
 /** Blender Development: single-build releases without version folders. */
@@ -144,6 +175,7 @@ const blenderDevelopment: ProductCatalog = ProductCatalogSchema.parse({
             ],
         },
     ],
+    listings: [],
 });
 
 const catalogs = {
@@ -358,6 +390,59 @@ describe('databaseCatalogs().products', () => {
             text: 'SELECT data::text AS data FROM release_catalog WHERE project_slug = $1',
             values: ['sakura-character-rig'],
         });
+    });
+
+    it("adds each listing's platform name and domain from the registry", async () => {
+        const { products } = source([{ data: JSON.stringify(sacr) }]);
+        const catalog = await products.catalog('sakura-character-rig');
+        expect(catalog?.listings).toEqual([
+            {
+                ...rigInterfaces,
+                name: 'Blender Extensions',
+                domain: 'https://extensions.blender.org/',
+            },
+        ]);
+    });
+
+    it('leaves out listings the registry no longer accepts', async () => {
+        const { products } = source([
+            {
+                data: JSON.stringify({
+                    ...sacr,
+                    listings: [
+                        { ...rigInterfaces, platform: 'retired-store' },
+                        {
+                            ...rigInterfaces,
+                            snapshot: {
+                                ...rigInterfaces.snapshot,
+                                archives: [],
+                            },
+                        },
+                        {
+                            ...rigInterfaces,
+                            fields: { slug: 'sakura-rig-gui' },
+                        },
+                        rigInterfaces,
+                    ],
+                }),
+            },
+        ]);
+        const catalog = await products.catalog('sakura-character-rig');
+        expect(catalog?.listings).toEqual(sacr.listings);
+    });
+
+    it('refuses an unavailable listing, which the view never serves', async () => {
+        const { products } = source([
+            {
+                data: JSON.stringify({
+                    ...sacr,
+                    listings: [{ ...rigInterfaces, state: 'unavailable' }],
+                }),
+            },
+        ]);
+        await expect(
+            products.catalog('sakura-character-rig'),
+        ).rejects.toThrow();
     });
 
     it('answers null for a project the view has no row for', async () => {

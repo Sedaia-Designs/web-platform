@@ -170,6 +170,37 @@ CREATE UNIQUE INDEX release_status_latest ON release_status_labels (project_id, 
 CREATE UNIQUE INDEX release_status_recommended ON release_status_labels (project_id, label)
     WHERE label = 'recommended';
 
+-- A project's listing on an outside marketplace (JetBrains Marketplace, Blender Extensions).
+-- Platforms are code, in the @sedaia/lib registry, so platform is a registry key and fields are
+-- checked against the platform's schema by the API before any write; here they only have to be
+-- an object. identity is the registry's identity(fields), e.g. the plugin id, so no plugin can be
+-- listed twice. A sync stores the platform's data in snapshot, with the page_url and state the
+-- registry computes from it, so the catalog view needs no platform rules; a failed sync keeps
+-- the last snapshot and records sync_error. hidden is the admin's own switch, apart from the
+-- platform's state. See .scratchbook/marketplace-listings-plan.md.
+CREATE TABLE release_listings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id UUID NOT NULL REFERENCES release_projects (id) ON DELETE CASCADE,
+    platform TEXT NOT NULL CHECK (platform ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+    fields JSONB NOT NULL CHECK (jsonb_typeof(fields) = 'object'),
+    identity TEXT NOT NULL CHECK (length(btrim(identity)) > 0),
+    -- Null until the first successful sync.
+    snapshot JSONB CHECK (jsonb_typeof(snapshot) = 'object'),
+    page_url TEXT CHECK (page_url ~ '^https://\S+$'),
+    state TEXT CHECK (state IN ('live', 'pending', 'unavailable')),
+    -- The last sync attempt, successful or not.
+    synced_at TIMESTAMPTZ,
+    -- The last failure, cleared on success.
+    sync_error TEXT,
+    hidden BOOLEAN NOT NULL DEFAULT FALSE,
+    display_order SMALLINT NOT NULL CHECK (display_order >= 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (platform, identity),
+    UNIQUE (project_id, display_order) DEFERRABLE INITIALLY IMMEDIATE,
+    CONSTRAINT release_listings_synced
+        CHECK ((snapshot IS NULL) = (page_url IS NULL) AND (snapshot IS NULL) = (state IS NULL))
+);
+
 -- Row versions for optimistic locking. A failed purge isn't an edit, so an editor that has the
 -- row open can still save.
 CREATE TRIGGER release_projects_updated_at BEFORE UPDATE ON release_projects
@@ -182,6 +213,10 @@ CREATE TRIGGER release_builds_updated_at BEFORE UPDATE ON release_builds
     FOR EACH ROW
     WHEN (OLD.purge_failed_at IS NOT DISTINCT FROM NEW.purge_failed_at)
     EXECUTE FUNCTION set_updated_at();
+-- Only the admin's columns: a sync writes snapshot, page_url, state, synced_at and sync_error,
+-- which must not make an open form stale.
+CREATE TRIGGER release_listings_updated_at BEFORE UPDATE OF fields, hidden, display_order ON release_listings
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- A single-build project holds one build per release. The API checks first, for a clear 409;
 -- this keeps two builds added at once from both getting in. Locking the release row (NO KEY
@@ -237,7 +272,9 @@ CREATE CONSTRAINT TRIGGER release_projects_single_build AFTER UPDATE OF multi_bu
 -- each branch's public releases, highest version first. A release is public once its
 -- publish_date has arrived (catalog_today(), as for renders), unless it is hidden or scheduled
 -- for deletion; it lists only its published builds that aren't being deleted. Paths are
--- relative to downloads/, as in the legacy catalogs.
+-- relative to downloads/, as in the legacy catalogs. listings are the project's marketplace
+-- listings in display order, once synced, unless hidden by the admin or unavailable on their
+-- platform; the API adds each platform's name and domain from the registry.
 CREATE VIEW release_catalog AS
 SELECT p.slug AS project_slug,
        jsonb_build_object(
@@ -297,6 +334,20 @@ SELECT p.slug AS project_slug,
                ) ORDER BY b.display_order)
                FROM release_branches b
                WHERE b.project_id = p.id
+           ), '[]'::jsonb),
+           'listings', COALESCE((
+               SELECT jsonb_agg(jsonb_build_object(
+                   'platform', m.platform,
+                   'pageUrl', m.page_url,
+                   'state', m.state,
+                   'fields', m.fields,
+                   'snapshot', m.snapshot
+               ) ORDER BY m.display_order)
+               FROM release_listings m
+               WHERE m.project_id = p.id
+                 AND m.snapshot IS NOT NULL
+                 AND NOT m.hidden
+                 AND m.state <> 'unavailable'
            ), '[]'::jsonb)
        ) AS data
 FROM release_projects p;
@@ -336,6 +387,6 @@ CREATE INDEX storage_uploads_object ON admin.storage_uploads (bucket, key);
 -- The admin API edits the tables and reads the view. The public HYPERDRIVE binding connects as
 -- the database owner, like the legacy catalogs, and needs no grant.
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-    release_projects, release_branches, releases, release_builds, release_status_labels
+    release_projects, release_branches, releases, release_builds, release_status_labels, release_listings
     TO sedaia_admin_api;
 GRANT SELECT ON release_catalog TO sedaia_admin_api;

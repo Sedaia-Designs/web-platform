@@ -120,3 +120,31 @@ export type MarketplaceListingData =
           fields: BlenderFields;
           snapshot: BlenderSnapshot | null;
       };
+
+/** What every listing in a {@link ProductListing} carries beside its platform's data. */
+export interface ProductListingCommon {
+    /** The platform's name, e.g. `JetBrains Marketplace`, from the registry. */
+    name: string;
+    /** The platform's home page, e.g. `https://plugins.jetbrains.com/`, from the registry. */
+    domain: string;
+    /** The listing's page on the platform. */
+    pageUrl: string;
+    /** Unavailable listings are left out of the catalog. */
+    state: Exclude<ListingState, 'unavailable'>;
+}
+
+/**
+ * A listing in a project's public catalog: synced, not hidden by the admin and not unavailable
+ * on its platform. A `pending` listing has no install control or link yet.
+ */
+export type ProductListing =
+    | (ProductListingCommon & {
+          platform: 'jetbrains-marketplace';
+          fields: JetBrainsFields;
+          snapshot: JetBrainsSnapshot;
+      })
+    | (ProductListingCommon & {
+          platform: 'blender-extensions';
+          fields: BlenderFields;
+          snapshot: BlenderSnapshot;
+      });

@@ -142,12 +142,12 @@ Drive syncing. It has no external failure alert.
 
 The API reads views, not tables:
 
-| View                                   | Payload                                                   | CDN path prefix                 |
-| -------------------------------------- | --------------------------------------------------------- | ------------------------------- |
-| `sacr_download_catalog`                | SACR branches → versions → builds                         | `blender/sakura-character-rig/` |
-| `blender_development_download_catalog` | Blender Development branches → majors                     | `jetbrains/blender-pycharm/`    |
-| `render_catalog`                       | Renders, newest first                                     | See `render-catalog.md`         |
-| `release_catalog`                      | One row per project (`/v2`): branches → releases → builds | The project's `cdn_prefix`      |
+| View                                   | Payload                                                                             | CDN path prefix                 |
+| -------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------- |
+| `sacr_download_catalog`                | SACR branches → versions → builds                                                   | `blender/sakura-character-rig/` |
+| `blender_development_download_catalog` | Blender Development branches → majors                                               | `jetbrains/blender-pycharm/`    |
+| `render_catalog`                       | Renders, newest first                                                               | See `render-catalog.md`         |
+| `release_catalog`                      | One row per project (`/v2`): branches → releases → builds, and marketplace listings | The project's `cdn_prefix`      |
 
 `release_catalog` reads the `/v2` release tables from `017_release_management.sql`
 (`release_projects`, `release_branches`, `releases`, `release_builds`,

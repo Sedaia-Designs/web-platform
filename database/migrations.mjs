@@ -267,6 +267,21 @@ export const catalogChecks = [
         true,
     ],
     [
+        'release view listings',
+        "SELECT bool_and(jsonb_typeof(data->'listings') = 'array') AS ok FROM release_catalog",
+        true,
+    ],
+    [
+        'release view lists every public listing',
+        "SELECT (SELECT COALESCE(sum(jsonb_array_length(data->'listings')), 0) FROM release_catalog) = (SELECT count(*) FROM release_listings WHERE snapshot IS NOT NULL AND NOT hidden AND state <> 'unavailable') AS ok",
+        true,
+    ],
+    [
+        'release listing fields',
+        "SELECT COALESCE(bool_and(m.value ?& ARRAY['platform','pageUrl','state','fields','snapshot'] AND m.value->>'state' IN ('live','pending') AND jsonb_typeof(m.value->'snapshot') = 'object'), true) AS ok FROM release_catalog, jsonb_array_elements(data->'listings') m",
+        true,
+    ],
+    [
         'duplicate SACR paths',
         'SELECT count(*)::int AS count FROM (SELECT cdn_path FROM sacr_artifacts GROUP BY cdn_path HAVING count(*) > 1) duplicates',
         0,

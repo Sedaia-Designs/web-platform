@@ -1,3 +1,5 @@
+import type { ProductListing } from './listings.js';
+
 /**
  * A status label on a release. Latest sits on one release per branch, and Recommended on one per
  * project; LTS and Deprecated may be on any number.
@@ -82,4 +84,6 @@ export interface ProductCatalog {
     repositoryUrl: string | null;
     /** In display order. */
     branches: ProductBranch[];
+    /** Where else the project can be installed from, in display order. */
+    listings: ProductListing[];
 }

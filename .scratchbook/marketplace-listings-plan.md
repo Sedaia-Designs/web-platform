@@ -301,6 +301,8 @@ CREATE TABLE release_listings (
     fields JSONB NOT NULL CHECK (jsonb_typeof(fields) = 'object'),
     identity TEXT NOT NULL,               -- the registry's identity(fields), e.g. '33424' or 'Sakura_Rig_GUI'
     snapshot JSONB,                       -- null until the first successful sync
+    page_url TEXT,                        -- the registry's pageUrl, stored with the snapshot
+    state TEXT CHECK (state IN ('live', 'pending', 'unavailable')), -- the registry's state, likewise
     synced_at TIMESTAMPTZ,
     sync_error TEXT,                      -- last failure, cleared on success
     hidden BOOLEAN NOT NULL DEFAULT FALSE, -- the admin's own switch, apart from the platform's state
@@ -442,12 +444,14 @@ projects page's badges.
 
 ## 9. Public catalog and sites
 
-`release_catalog` gains a `listings` array per project: platform key, name,
-domain, page URL, state, fields and snapshot, for listings that aren't
-`hidden` and have a snapshot. The page URL and state are computed by the
-registry and stored with the snapshot on sync, so the view needn't know
-platform rules. `ProductCatalog` in `@sedaia/types` gets the matching
-`listings: MarketplaceListing[]`.
+`release_catalog` gains a `listings` array per project: platform key, page
+URL, state, fields and snapshot, for listings that aren't `hidden`, have a
+snapshot and aren't `unavailable`. The page URL and state are computed by the
+registry and stored on sync in `page_url` and `state`, so the view needn't
+know platform rules. The view can't know platform names, so the **API adds
+`name` and `domain`** from the registry when it parses the row.
+`ProductCatalog` in `@sedaia/types` gets the matching
+`listings: ProductListing[]`.
 
 **Listing states** (decided 2026-12-13: our own downloads are published
 whether or not a platform has approved the listing, and a pending listing is
@@ -519,6 +523,34 @@ own, as in the release plan.
 2. **Migration**: `release_listings` and the `listings` part of
    `release_catalog`, folded into `017`, with grants. Rehearsed on a
    throwaway database.
+   **Done 2026-12-13** in `database/017_release_management.sql`, rehearsed on
+   a throwaway PostgreSQL 18 container (all migrations from empty, the
+   runner's catalog checks, then inserts, updates and refusals by hand, the
+   admin API role's four grants, and `api-worker`'s `flow.db.test.ts`), not
+   yet on Neon. The runner checks that every project's `listings` is an
+   array, that it holds exactly the public listings, and their keys and
+   state. `ProductListing` (in `listings.ts`) is the catalog's type, and
+   `ProductCatalogSchema` in `apps/api-worker/src/v2/products/schemas.ts`
+   checks each listing against the registry. Beyond the plan:
+    - **`page_url` and `state` columns** (state `CHECK` live, pending,
+      unavailable; `page_url` `https://`), and a `release_listings_synced`
+      check that the snapshot, page URL and state are null together.
+      `snapshot` must be an object, `identity` not blank, `display_order`
+      not negative.
+    - **The view leaves out `unavailable` listings** as well as hidden and
+      unsynced ones, since the site shows nothing for them; the panel reads
+      the table. A catalog listing's state is `live` or `pending`.
+    - **The API adds `name` and `domain`** from the registry, rather than the
+      view, and parses `fields` and `snapshot` with the platform's schemas. A
+      listing whose platform has left the registry, or whose stored data no
+      longer parses, is dropped from the catalog rather than failing it; the
+      next sync rewrites it.
+    - `synced_at` is the last attempt, successful or not, so a failing
+      listing waits the interval like the others.
+    - For step 3: the trigger fires on `UPDATE OF fields`, so a sync that
+      writes `fields` (filling `xmlId`) bumps `updated_at`. Fill `xmlId` on
+      save, where the API syncs before committing, and keep the cron's
+      writes to the sync columns.
 3. **Sync** functions and the cron step, with fetch mocked; one `*.db.test.ts`
    for the write and the trigger.
 4. **Listing routes**.
@@ -551,12 +583,13 @@ own, as in the release plan.
 
 ## 12. Decisions made
 
-| Question                | Decision (2026-12-13)                                                                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| JetBrains widget        | Use the official `mp-widget.js` embed. Marketplace embeds are an exception to the external-asset rule, since they show the platform's own data. Recorded in `CLAUDE.md`. |
-| Sakura's Rig Interfaces | Not its own project. The full SACR builds bundle it as `Sakura_Rig_GUI`, and its Blender Extensions page is kept as a listing on Sakura Character Rig.                   |
-| Pending listings        | Shown with a pending note. Our own downloads are published whatever a platform's approval state.                                                                         |
-| Migration               | Folded into `017`: Neon has had no migration since this branch started.                                                                                                  |
+| Question                 | Decision (2026-12-13)                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| JetBrains widget         | Use the official `mp-widget.js` embed. Marketplace embeds are an exception to the external-asset rule, since they show the platform's own data. Recorded in `CLAUDE.md`. |
+| Sakura's Rig Interfaces  | Not its own project. The full SACR builds bundle it as `Sakura_Rig_GUI`, and its Blender Extensions page is kept as a listing on Sakura Character Rig.                   |
+| Pending listings         | Shown with a pending note. Our own downloads are published whatever a platform's approval state.                                                                         |
+| Migration                | Folded into `017`: Neon has had no migration since this branch started.                                                                                                  |
+| Platform name and domain | Added by the API from the registry, not stored or emitted by the view. Unavailable listings are left out of the public catalog.                                          |
 
 <a id="open"></a>
 
