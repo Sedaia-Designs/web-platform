@@ -84,7 +84,6 @@ export default function RenderActionsMenu(props: {
                 role={'menu'}
                 aria-label={`Options for ${props.displayName}`}
                 class={'render-actions-menu'}
-                // eslint-disable-next-line solid/style-prop -- position-anchor is valid CSS (anchor positioning); the rule's property list predates it
                 style={{ 'position-anchor': anchorName }}
                 onToggle={onToggle}
                 onKeyDown={onKeyDown}

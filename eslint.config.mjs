@@ -40,6 +40,9 @@ export default [
         rules: {
             ...js.configs.recommended.rules,
             'no-undef': 'off',
+            // The core rule reads a TypeScript function's overload signatures as redeclarations;
+            // tsc reports real ones
+            'no-redeclare': 'off',
             // The core rule counts parameter names in TypeScript function types, e.g. the
             // `path` in `downloadUrl(path: string): string`, as unused
             'no-unused-vars': [
