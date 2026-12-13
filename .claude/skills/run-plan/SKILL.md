@@ -181,7 +181,16 @@ Treat the report as a claim to check, not a result.
    message), per the repository's git rules: explicit paths, review
    `git diff --staged`, message `[Add: <module>]: <what the step built>` under
    150 characters, with the AI co-author trailer. Don't push.
-4. If every step is now done, say so and offer to move the plan to
+4. If every step is now done and the plan's commits touched `database/`
+   (`git log --oneline <first step's commit>^.. -- database/`), finish with
+   the `reset-dev-db` skill: rebuild the local dev database and reseed it, so
+   the app runs against the plan's final schema and seeds. Run it without
+   asking, even when its check finds the database current (this step is the
+   user's standing request), but stop and ask if its
+   step 2 shows data the seeds won't restore beyond the `test` account's
+   passkeys. Report the result with the step. A failed reset doesn't undo
+   the step's commit: report it, with the runner's error.
+5. If every step is now done, say so and offer to move the plan to
    `.scratchbook/archive/`, carrying any still-open questions into an active
    document first.
 
@@ -208,5 +217,5 @@ Anything the next step needs that is not in that prompt must be in the plan,
 not only in this conversation.
 
 End your reply with: the step done and its commit, the checks you ran and
-their result, what you fixed in review, any questions recorded for later, and
+their result, the dev database reset on a final step, what you fixed in review, any questions recorded for later, and
 the next-step prompt.

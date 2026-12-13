@@ -98,6 +98,13 @@ and it is safe to rerun. To point `wrangler dev` at it, set
 rows into the release tables from `017`, inside the database it runs in, and is
 safe to rerun; apply it to production by hand. `releases_seed_check.sql` then
 lists any differences from the legacy tables (none expected).
+`npx nx run database:dev-seed-releases` runs both against the dev container.
+
+A migration that changes after the dev container applied it leaves the
+container stale: `dev-migrate` refuses it ("Changed checksum"), and API routes
+that read the new tables or columns fail. Rebuild it with `dev-reset`, then
+`dev-seed`, `dev-seed-renders` and `dev-seed-releases`. The `reset-dev-db`
+Claude Code skill does this and checks the result.
 
 To work with a copy of production instead, run `dev/prod_copy.py`. It starts a
 separate container, `sedaia-prod-copy` on `127.0.0.1:5433`, so the dev

@@ -57,6 +57,18 @@
             },
             "cache": false
         },
+        "dev-seed-releases": {
+            "executor": "nx:run-commands",
+            "dependsOn": ["dev-migrate"],
+            "options": {
+                "commands": [
+                    "docker compose -f database/dev/compose.yaml exec -T postgres psql -U sedaia -d sedaia -v ON_ERROR_STOP=1 -q -f - < database/dev/releases_seed.sql",
+                    "docker compose -f database/dev/compose.yaml exec -T postgres psql -U sedaia -d sedaia -v ON_ERROR_STOP=1 -f - < database/dev/releases_seed_check.sql"
+                ],
+                "parallel": false
+            },
+            "cache": false
+        },
         "dev-down": {
             "executor": "nx:run-commands",
             "options": {
