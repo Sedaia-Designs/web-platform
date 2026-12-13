@@ -23,7 +23,8 @@ APIs that day.
 9. [Public catalog and sites](#public)
 10. [Build order](#order)
 11. [Later](#later)
-12. [Open questions](#open)
+12. [Decisions made](#decisions)
+13. [Open questions](#open)
 
 <a id="goals"></a>
 
@@ -38,9 +39,9 @@ APIs that day.
 - **Facts come from the platform.** Version, size, hash and approval are
   fetched from the platform on a schedule, not typed by hand. The admin enters
   only the identifiers.
-- **No runtime calls from the sites to other domains.** The Worker fetches
-  platform data, and the catalog carries it. The sites render their own
-  markup (see [§6](#install)).
+- **The sites don't call platform APIs.** The Worker fetches platform data,
+  and the catalog carries it. The one outside load is a platform's official
+  embed, such as the JetBrains install widget (see [§6](#install)).
 
 <a id="platforms"></a>
 
@@ -158,7 +159,7 @@ interface PlatformDefinition<
     fieldSpecs: Record<keyof z.infer<Fields>, FieldSpec>; // drives the panel form
     snapshot: Snapshot; // what a sync stores
     pageUrl(fields: z.infer<Fields>, snapshot?: z.infer<Snapshot>): string;
-    visible(snapshot: z.infer<Snapshot>): boolean; // false while unapproved, hidden or blocked
+    state(snapshot: z.infer<Snapshot>): 'live' | 'pending' | 'unavailable'; // see §9
 }
 ```
 
@@ -240,10 +241,11 @@ CREATE TABLE release_listings (
   `identity(fields)` in `identity`, and `UNIQUE (platform, identity)` stops two
   projects (or one twice) claiming the same plugin. A new platform needs no
   index change, unlike an index over each platform's key field.
-- **External-only projects.** Sakura's Rig Interfaces is only on Blender
-  Extensions. `release_projects.cdn_prefix` becomes nullable: null means the
-  project hosts no files, and creating a release in it is refused (409
-  `no_hosting`). Its `multi_build` and `version_folders` are ignored then.
+- **No external-only projects for now** (decided 2026-12-13). Every listing
+  belongs to a project that also hosts its files: Sakura's Rig Interfaces
+  (`Sakura_Rig_GUI`) is the add-on the full SACR builds bundle (as RC4 is
+  packaged), so its Blender Extensions page is a listing on Sakura Character
+  Rig. `cdn_prefix` stays required.
 - `updated_at` is bumped by `set_updated_at()` for the same `updatedAt`
   checks as the other tables, but its trigger is declared
   `BEFORE UPDATE OF fields, hidden, display_order`, so sync writes (`snapshot`,
@@ -251,8 +253,9 @@ CREATE TABLE release_listings (
   stale.
 - `sedaia_admin_api` gets `SELECT, INSERT, UPDATE, DELETE`.
 
-**Migration.** If `017` still isn't applied to Neon, fold this into it, as was
-done for the upload hash; otherwise `018_release_listings.sql`.
+**Migration.** Folded into `017_release_management.sql`, as the upload hash
+was: Neon has had no migration since this branch started (checked
+2026-12-13).
 
 <a id="sync"></a>
 
@@ -287,24 +290,30 @@ done for the upload hash; otherwise `018_release_listings.sql`.
 
 ## 6. Install controls and the external-asset rule
 
-`CLAUDE.md` forbids loading public assets at runtime from other domains. The
-JetBrains snippet loads `mp-widget.js` and an iframe from
-`plugins.jetbrains.com`, so it can't be embedded as given. Links to another
-domain are navigation, not loaded assets, so they're fine.
+**Marketplace widgets are an exception to the external-asset rule**
+(decided 2026-12-13, recorded in `CLAUDE.md`). A platform's own embed is
+populated with the platform's own data and installs from the platform, so it
+is loaded from the platform rather than rebuilt. The exception covers only a
+platform's official embed script and frames, not images or fonts taken from
+it.
 
-| Platform  | Control                                                                                                                                                                                                                                               |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blender   | Our own **Drag into Blender** link: `archiveUrl` + `?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min={min}`, `draggable`, styled like our buttons, plus **View on Blender Extensions**. Same behaviour as the official control, no script. |
-| JetBrains | **View on JetBrains Marketplace** (link) and our own **Install in IDE** button that calls `http://localhost:63342/api/installPlugin?pluginId={id}&action=install`, with the same port probing, only after a prototype shows it works (below).         |
+| Platform  | Control                                                                                                                                                                                                                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JetBrains | The official **Install** widget: `mp-widget.js` from `plugins.jetbrains.com`, then `MarketplaceWidget.setupMarketplaceWidget('install', pluginId, element)` on the component's own element, plus **View on JetBrains Marketplace**. The script is loaded once, on first mount, never in the page's `<head>` for every route. |
+| Blender   | Blender Extensions offers no embed script. Its "Drag and Drop into Blender" control is a plain link, so it's rebuilt as ours: a `draggable` link to `archiveUrl` + `?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min={min}`, plus **View on Blender Extensions**.                                                 |
 
-**The JetBrains install button needs a prototype first.** Whether a page on
-our domain can call the IDE's local server is unverified: the IDE may reject
-the origin, and Chrome's Private Network Access rules restrict public pages
-calling `localhost`. The prototype is a plain page served from a dev domain
-that runs `checkCompatibility` and `install` against a running IDE in current
-Chrome, Firefox and Safari. If it fails, the site shows the link only. The
-other way out is an exception to the rule for `plugins.jetbrains.com`, which
-is your call (see [Open questions](#open)).
+**CSP.** The business site's CSP (`apps/business-svelte/vite.config.ts`) is
+`script-src 'self'` with no `frame-src`, so it blocks the widget. Product
+pages need `script-src` and `frame-src` for `https://plugins.jetbrains.com`.
+The registry gives each platform an optional `embedOrigins` list, and the
+site's CSP adds every platform's origins from it, so a new platform's embed
+doesn't need a hand edit to the CSP. The widget can't be tested on `localhost`
+without the same directives in dev.
+
+**Install from the IDE.** The widget's iframe calls the running IDE's server
+(`localhost:63342/api/installPlugin`) itself, so nothing on our side talks to
+`localhost`. Whether the widget works for a plugin that isn't approved yet is
+unknown, which is why a pending listing shows no widget (see [§9](#public)).
 
 The controls are one component per platform in `@sedaia/ui`, chosen by a map
 keyed on the platform key, so a new platform's site control is one more
@@ -328,8 +337,8 @@ Under `/v2/admin/releases`, with the same guards as project settings
 | `POST`   | `/projects/{slug}/listings/{id}/sync` | Check now                                                             |
 | `DELETE` | `/projects/{slug}/listings/{id}`      | Remove (no grace period: nothing is hosted)                           |
 
-`GET /projects` gains a listing count per project, and `POST`/`PATCH
-/projects` accept a null `cdnPrefix`.
+`GET /projects` gains each project's listings (platform and state), for the
+projects page's badges.
 
 <a id="panel"></a>
 
@@ -341,30 +350,39 @@ Under `/v2/admin/releases`, with the same guards as project settings
   approval, Hidden on platform, Sync failed with the message), last synced,
   **Check now**, Hidden, Up/Down and Remove. **Add listing** picks a platform,
   then shows its fields. Rows save on their own, as build rows do.
-- **Hosting**: a "Hosts files on the CDN" switch beside the CDN folder; off
-  leaves `cdnPrefix` null and hides the single/multi-build and version-folder
-  settings. It locks on once a release is published.
-- **Projects page**: cards show the platform badges and, for an
-  external-only project, the synced version in place of the per-branch latest.
-  The release list for an external-only project shows a note instead of the
-  create link.
+- **Projects page**: cards show a badge per listing, with its state (live or
+  pending).
 
 <a id="public"></a>
 
 ## 9. Public catalog and sites
 
 `release_catalog` gains a `listings` array per project: platform key, name,
-domain, page URL, fields and snapshot, for listings that aren't `hidden`, have
-a snapshot and that the platform reports as visible. The page URL is computed
-by the registry and stored in the snapshot on sync, so the view needn't know
+domain, page URL, state, fields and snapshot, for listings that aren't
+`hidden` and have a snapshot. The page URL and state are computed by the
+registry and stored with the snapshot on sync, so the view needn't know
 platform rules. `ProductCatalog` in `@sedaia/types` gets the matching
 `listings: MarketplaceListing[]`.
 
+**Listing states** (decided 2026-12-13: our own downloads are published
+whether or not a platform has approved the listing, and a pending listing is
+still shown):
+
+| State         | When                                                                    | Site shows                                                                                                    |
+| ------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `live`        | Approved and listed (JetBrains `approve`; Blender: present in the API)  | The install control and the platform link                                                                     |
+| `pending`     | Known to the platform but not approved yet (JetBrains `approve: false`) | "Coming to JetBrains Marketplace, pending approval": no widget, no link, since the page may not be public yet |
+| `unavailable` | Hidden or blocked on the platform, or gone from it                      | Nothing; the panel shows why                                                                                  |
+
+A pending listing turns live on the first sync after approval, with no admin
+step. Blender Development is the case today: its downloads are on our CDN,
+and its Marketplace listing (33424) is pending.
+
 The sites stay on `/v1` until the admin panel is published, so nothing on the
 business site changes now. When it moves to `/v2/products`, the product pages
-render an **Also available on** section from `listings`, and an external-only
-product renders it in place of the downloads table. `DownloadSource` in
-`apps/business-svelte` becomes the project slug at that point.
+render an **Also available on** section from `listings` beside the downloads
+table. `DownloadSource` in `apps/business-svelte` becomes the project slug at
+that point.
 
 <a id="order"></a>
 
@@ -374,24 +392,22 @@ Each step is tested with Vitest before the next starts and committed on its
 own, as in the release plan.
 
 1. **Registry** in `@sedaia/lib` and types in `@sedaia/types`: the two
-   platforms' field and snapshot schemas, `pageUrl`, `visible`, `identity`,
-   the Blender drag URL builder. Tests against saved copies of the real
-   responses (the Sakura entries above and `/api/plugins/33424`).
-2. **Migration**: `release_listings`, nullable `cdn_prefix`, the release
-   refusal for external-only projects, the `listings` part of
-   `release_catalog`, grants. Rehearsed on a throwaway database.
+   platforms' field and snapshot schemas, `pageUrl`, `state`, `identity`,
+   `embedOrigins`, the Blender drag URL builder. Tests against saved copies
+   of the real responses (the Sakura entries above and `/api/plugins/33424`).
+2. **Migration**: `release_listings` and the `listings` part of
+   `release_catalog`, folded into `017`, with grants. Rehearsed on a
+   throwaway database.
 3. **Sync** functions and the cron step, with fetch mocked; one `*.db.test.ts`
    for the write and the trigger.
-4. **Listing routes** and the project routes' nullable `cdnPrefix`.
-5. **JetBrains install prototype** (can run in parallel with 1–4): decides
-   whether step 7 gets an install button.
-6. **Panel**: the Marketplaces fieldset, hosting switch, badges.
-7. **Site controls** in `@sedaia/ui`, built now and used by the business site
-   when it moves to `/v2/products`.
-8. **Seed** the two listings: Blender Development on JetBrains
-   (`pluginId` 33424) and a new external-only project, Sakura's Rig
-   Interfaces, on Blender Extensions (`extensionId` `Sakura_Rig_GUI`). As SQL
-   you apply yourself, or through the panel.
+4. **Listing routes**.
+5. **Panel**: the Marketplaces fieldset and badges.
+6. **Site controls** in `@sedaia/ui` (the JetBrains widget wrapper and the
+   Blender drag link) and the CSP origins from the registry, built now and
+   used by the business site when it moves to `/v2/products`.
+7. **Seed** the two listings in `017`, as the projects are: Blender
+   Development on JetBrains Marketplace (`pluginId` 33424) and Sakura
+   Character Rig on Blender Extensions (`extensionId` `Sakura_Rig_GUI`).
 
 <a id="later"></a>
 
@@ -410,19 +426,20 @@ own, as in the release plan.
 - **More platforms**: Modrinth, GitHub Releases, Gumroad and the like are each
   a registry module.
 
+<a id="decisions"></a>
+
+## 12. Decisions made
+
+| Question                | Decision (2026-12-13)                                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| JetBrains widget        | Use the official `mp-widget.js` embed. Marketplace embeds are an exception to the external-asset rule, since they show the platform's own data. Recorded in `CLAUDE.md`. |
+| Sakura's Rig Interfaces | Not its own project. The full SACR builds bundle it as `Sakura_Rig_GUI`, and its Blender Extensions page is kept as a listing on Sakura Character Rig.                   |
+| Pending listings        | Shown with a pending note. Our own downloads are published whatever a platform's approval state.                                                                         |
+| Migration               | Folded into `017`: Neon has had no migration since this branch started.                                                                                                  |
+
 <a id="open"></a>
 
-## 12. Open questions
+## 13. Open questions
 
-1. **The JetBrains widget.** Use our own install button (if the prototype
-   works) and otherwise a link, or allow an exception to the external-asset
-   rule for `mp-widget.js`? The plan assumes no exception.
-2. **External-only projects.** Should Sakura's Rig Interfaces be its own
-   project (as planned), or a listing on the Sakura Character Rig project,
-   since it's the rig's control add-on? Both work; it changes only where it
-   shows.
-3. **Pending listings.** Hide a listing until the platform approves it (as
-   planned: Blender Development's Marketplace listing stays hidden until
-   approval), or show it with a "Pending approval" note?
-4. **`017` on Neon.** Has it been applied? That decides between folding the
-   schema into it and writing `018`.
+None yet. The JetBrains version and channel fields get settled once plugin
+33424 has a public update to read.

@@ -36,6 +36,7 @@
 
 - All fonts, images, and other public assets must be stored locally in the project that uses them or served from a CDN on `sedaia-designs.org`, `sakura-sedaia.com`, or their subdomains.
 - Do not load public assets at runtime from any other external domain, including Google Fonts stylesheets and font CDNs. Upstream sources may be used to download assets into the project; preserve their required licenses and attribution locally.
+- Exception: a marketplace's official embed (such as the JetBrains Marketplace `mp-widget.js` install widget) may be loaded from that marketplace, because it shows the marketplace's own data. The exception covers only the embed's script and frames, loaded by the component that shows it; allow its origins in the site's CSP, and don't take images, fonts or styles from the marketplace.
 - When adding or updating fonts, use the `add-project-font` skill and follow the project's existing font storage and stylesheet conventions.
 
 ## Claude Code Configuration
