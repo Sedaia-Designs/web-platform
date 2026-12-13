@@ -1,3 +1,8 @@
+---
+name: svelte-docs
+description: Look up official Svelte 5 and SvelteKit documentation. Use when writing, reviewing, or debugging code in apps/business-svelte or any Svelte/SvelteKit code, or when answering questions about runes, routing, load functions, form actions, hooks, adapters, or the @sveltejs/kit API.
+---
+
 # svelte-docs
 
 ## Description

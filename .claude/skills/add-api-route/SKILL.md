@@ -1,3 +1,8 @@
+---
+name: add-api-route
+description: Add a v1 route to the Cloudflare Workers API (apps/api-worker) and its typed Business or Portfolio frontend handler. Use when creating an endpoint that a frontend app will fetch.
+---
+
 # add-api-route
 
 ## Description

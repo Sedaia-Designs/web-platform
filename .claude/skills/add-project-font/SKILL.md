@@ -1,3 +1,8 @@
+---
+name: add-project-font
+description: Add or update fonts, including Google Fonts, as project-local assets with licenses and font-face declarations. Use when installing a font, changing font files, or replacing an external font CDN.
+---
+
 # add-project-font
 
 ## Description

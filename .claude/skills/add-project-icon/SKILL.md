@@ -1,3 +1,8 @@
+---
+name: add-project-icon
+description: Add SVG icons or brand logos to the @sedaia/icons package used by the Svelte and Solid IconBundle components. Use when adding, downloading, registering, or normalizing icons in packages/icons/src/assets/<category>/ or packages/icons/src/registry.ts.
+---
+
 # add-project-icon
 
 ## Description
