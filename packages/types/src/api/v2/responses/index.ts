@@ -14,6 +14,7 @@ export type {
     MarketplacePlatformKey,
     ProductListing,
     ProductListingCommon,
+    SnapshotListingState,
 } from './listings.js';
 export type {
     LoginNext,

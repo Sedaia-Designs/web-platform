@@ -9,10 +9,18 @@ export type MarketplacePlatformKey =
     'jetbrains-marketplace' | 'blender-extensions';
 
 /**
- * How a listing stands on its platform. `live` shows the install control, `pending` a note that
- * it's waiting for the platform's approval, and `unavailable` nothing.
+ * What a snapshot says about a listing, which is all the registry's `state(snapshot)` can
+ * answer: `live`, `pending` or `unavailable`.
  */
-export type ListingState = 'live' | 'pending' | 'unavailable';
+export type SnapshotListingState = 'live' | 'pending' | 'unavailable';
+
+/**
+ * How a listing stands on its platform. `live` shows the install control, `pending` a note that
+ * it's waiting for the platform's approval, and `unavailable` a status only. `missing` and
+ * `error` come from a failed sync, not from a snapshot: the platform has no such listing, or
+ * couldn't be reached or understood. The next successful sync replaces them.
+ */
+export type ListingState = SnapshotListingState | 'missing' | 'error';
 
 // region JetBrains Marketplace
 /** What the admin enters for a JetBrains Marketplace listing. */
@@ -127,24 +135,42 @@ export interface ProductListingCommon {
     name: string;
     /** The platform's home page, e.g. `https://plugins.jetbrains.com/`, from the registry. */
     domain: string;
-    /** The listing's page on the platform. */
-    pageUrl: string;
-    /** Unavailable listings are left out of the catalog. */
-    state: Exclude<ListingState, 'unavailable'>;
 }
 
 /**
- * A listing in a project's public catalog: synced, not hidden by the admin and not unavailable
- * on its platform. A `pending` listing has no install control or link yet.
+ * What a listing's platform data and state go together as: a `live`, `pending` or `unavailable`
+ * listing has been synced, so it has a snapshot and a page URL; an `error` or `missing` one may
+ * not (saved while its platform was down, or never found), and its page URL may be null when
+ * the fields can't give one.
+ */
+type ProductListingState<Snapshot> =
+    | {
+          state: SnapshotListingState;
+          /** The listing's page on the platform. */
+          pageUrl: string;
+          snapshot: Snapshot;
+      }
+    | {
+          state: 'missing' | 'error';
+          /** Null when it can't be worked out from the fields. */
+          pageUrl: string | null;
+          /** The last successful sync's, kept through failures; null if there was none. */
+          snapshot: Snapshot | null;
+      };
+
+/**
+ * A listing in a project's public catalog: one the admin hasn't hidden and that has a state,
+ * which includes `unavailable`, `missing` and `error` listings, shown with their status. A
+ * `pending` listing has no install control or link yet.
  */
 export type ProductListing =
-    | (ProductListingCommon & {
-          platform: 'jetbrains-marketplace';
-          fields: JetBrainsFields;
-          snapshot: JetBrainsSnapshot;
-      })
-    | (ProductListingCommon & {
-          platform: 'blender-extensions';
-          fields: BlenderFields;
-          snapshot: BlenderSnapshot;
-      });
+    | (ProductListingCommon &
+          ProductListingState<JetBrainsSnapshot> & {
+              platform: 'jetbrains-marketplace';
+              fields: JetBrainsFields;
+          })
+    | (ProductListingCommon &
+          ProductListingState<BlenderSnapshot> & {
+              platform: 'blender-extensions';
+              fields: BlenderFields;
+          });

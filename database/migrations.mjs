@@ -273,12 +273,12 @@ export const catalogChecks = [
     ],
     [
         'release view lists every public listing',
-        "SELECT (SELECT COALESCE(sum(jsonb_array_length(data->'listings')), 0) FROM release_catalog) = (SELECT count(*) FROM release_listings WHERE snapshot IS NOT NULL AND NOT hidden AND state <> 'unavailable') AS ok",
+        "SELECT (SELECT COALESCE(sum(jsonb_array_length(data->'listings')), 0) FROM release_catalog) = (SELECT count(*) FROM release_listings WHERE NOT hidden AND state IS NOT NULL) AS ok",
         true,
     ],
     [
         'release listing fields',
-        "SELECT COALESCE(bool_and(m.value ?& ARRAY['platform','pageUrl','state','fields','snapshot'] AND m.value->>'state' IN ('live','pending') AND jsonb_typeof(m.value->'snapshot') = 'object'), true) AS ok FROM release_catalog, jsonb_array_elements(data->'listings') m",
+        "SELECT COALESCE(bool_and(m.value ?& ARRAY['platform','pageUrl','state','fields','snapshot'] AND m.value->>'state' IN ('live','pending','unavailable','missing','error') AND (jsonb_typeof(m.value->'snapshot') = 'object' OR (jsonb_typeof(m.value->'snapshot') = 'null' AND m.value->>'state' IN ('error','missing')))), true) AS ok FROM release_catalog, jsonb_array_elements(data->'listings') m",
         true,
     ],
     [

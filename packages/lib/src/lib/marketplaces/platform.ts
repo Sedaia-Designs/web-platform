@@ -1,5 +1,5 @@
 import type {
-    ListingState,
+    SnapshotListingState,
     MarketplacePlatformKey,
 } from '@sedaia/types/api/v2/responses';
 import type { z } from 'zod';
@@ -43,7 +43,8 @@ export interface PlatformDefinition<
         fields: z.output<Fields>,
         snapshot?: z.output<Snapshot> | null,
     ): string;
-    state(snapshot: z.output<Snapshot>): ListingState;
+    /** What the snapshot says; `missing` and `error` come from a failed sync, not from here. */
+    state(snapshot: z.output<Snapshot>): SnapshotListingState;
 }
 
 /** Turns an epoch in milliseconds into a UTC `YYYY-MM-DD` date. */

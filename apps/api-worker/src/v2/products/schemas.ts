@@ -45,11 +45,14 @@ export const ProductBranchSchema = z.object({
     releases: z.array(ProductReleaseSchema),
 }) satisfies z.ZodType<ProductBranch>;
 
-/** One marketplace listing as the `release_catalog` view stores it, before the registry checks it. */
+/**
+ * One marketplace listing as the `release_catalog` view stores it, before the registry checks it.
+ * `pageUrl` and `snapshot` are null for an `error` or `missing` listing that has none.
+ */
 export const StoredListingSchema = z.object({
     platform: z.string(),
-    pageUrl: z.string(),
-    state: z.enum(['live', 'pending']),
+    pageUrl: z.string().nullable(),
+    state: z.enum(['live', 'pending', 'unavailable', 'missing', 'error']),
     fields: z.unknown(),
     snapshot: z.unknown(),
 });
@@ -57,8 +60,9 @@ export const StoredListingSchema = z.object({
 /**
  * Checks a stored listing against its platform in the registry and adds the platform's name and
  * domain. Null when the platform has left the registry or the stored data no longer matches its
- * schemas, so one stale row drops its listing rather than the project's whole catalog; the next
- * sync rewrites the snapshot.
+ * schemas (a snapshot that's present must parse; only an `error` or `missing` listing may lack a
+ * snapshot or page URL), so one stale row drops its listing rather than the project's whole
+ * catalog; the next sync rewrites the snapshot.
  */
 export function productListing(
     stored: z.output<typeof StoredListingSchema>,
@@ -66,8 +70,15 @@ export function productListing(
     if (!isMarketplacePlatform(stored.platform)) return null;
     const platform = marketplacePlatforms[stored.platform];
     const fields = platform.fields.safeParse(stored.fields);
-    const snapshot = platform.snapshot.safeParse(stored.snapshot);
-    if (!fields.success || !snapshot.success) return null;
+    if (!fields.success) return null;
+    const failed = stored.state === 'missing' || stored.state === 'error';
+    let snapshot: unknown = null;
+    if (stored.snapshot != null) {
+        const parsed = platform.snapshot.safeParse(stored.snapshot);
+        if (!parsed.success) return null;
+        snapshot = parsed.data;
+    }
+    if (!failed && (snapshot === null || stored.pageUrl === null)) return null;
     return {
         platform: platform.key,
         name: platform.name,
@@ -75,7 +86,7 @@ export function productListing(
         pageUrl: stored.pageUrl,
         state: stored.state,
         fields: fields.data,
-        snapshot: snapshot.data,
+        snapshot,
     } as ProductListing;
 }
 

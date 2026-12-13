@@ -352,14 +352,16 @@ was: Neon has had no migration since this branch started (checked
   renders and releases are from each other. Also on save, and from a
   **Check now** action in the panel.
 - **Validation**: every response is parsed with the platform's Zod schema.
-  A failure, a 404 or an id that isn't in the Blender listing keeps the old
-  snapshot and records `sync_error`, so a platform outage doesn't empty the
-  catalog. A 404 or a missing id also sets `state` to `unavailable` (see
-  step 3 in [§10](#order)).
+  A failure keeps the old snapshot and records `sync_error`. A 404 or an id
+  that isn't in the Blender listing sets `state` to `missing`; any other
+  failure sets it to `error` (decided 2026-12-13, replacing step 3's
+  `unavailable` for a missing id and its kept state for an outage). Both show
+  on the panel and the site until a sync succeeds.
 - **Checks on save**: the API syncs before committing a new listing and
   refuses it (422 `listing_not_found`) when the platform doesn't know the id.
   A JetBrains plugin that exists but isn't approved is accepted; its snapshot
-  says so.
+  says so. A platform that can't be reached doesn't block the save: the
+  listing is stored with `state` `error` and the cron retries it.
 - **Cache**: when a sync changes a snapshot that the catalog shows, purge
   `catalog-releases-<slug>`.
 - **Audit**: `release_listing.create`, `release_listing.update`,
@@ -446,8 +448,9 @@ projects page's badges.
 ## 9. Public catalog and sites
 
 `release_catalog` gains a `listings` array per project: platform key, page
-URL, state, fields and snapshot, for listings that aren't `hidden`, have a
-snapshot and aren't `unavailable`. The page URL and state are computed by the
+URL, state, fields and snapshot, for every listing that isn't `hidden` and
+has been synced at least once (successfully or not). A project with no
+listings shows no marketplace section. The page URL and state are computed by the
 registry and stored on sync in `page_url` and `state`, so the view needn't
 know platform rules. The view can't know platform names, so the **API adds
 `name` and `domain`** from the registry when it parses the row.
@@ -462,7 +465,17 @@ still shown):
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `live`        | Blender: present in the API. JetBrains: the plugin is approved and a mapped channel has a listed update                                | The install control and the platform link                                                                     |
 | `pending`     | Known to the platform, with nothing approved to show yet (JetBrains: plugin `approve: false`, or no listed update in a mapped channel) | "Coming to JetBrains Marketplace, pending approval": no widget, no link, since the page may not be public yet |
-| `unavailable` | Hidden or blocked on the platform, or gone from it                                                                                     | Nothing; the panel shows why                                                                                  |
+| `unavailable` | Hidden or blocked on the platform                                                                                                      | The platform name with an "Unavailable" status; no install control                                           |
+| `missing`     | The last sync found no such listing on the platform (404, or the Blender id or OS build isn't listed)                                 | The platform name with a "Missing" status; no install control                                                |
+| `error`       | The last sync couldn't reach the platform or use its answer, or the stored fields no longer fit it                                    | The platform name with an "Error" status; no install control                                                 |
+
+`missing` and `error` are set by a failed sync, not by the registry's
+`state(snapshot)`, and the next successful sync replaces them. A listing in
+either may have no snapshot (one saved while its platform was down), so
+`ProductListing.snapshot` is nullable for those states, and so is `pageUrl`
+when it can't be worked out from the fields. Decided 2026-12-13: products
+with a listing show its status on the panel and the site, whatever it is;
+products without one show nothing.
 
 A pending listing turns live on the first sync after approval, with no admin
 step. Blender Development is the case today: its downloads are on our CDN,
@@ -605,7 +618,46 @@ own, as in the release plan.
       every interval (four a day) until fixed.
     - JetBrains listings sync one after another; the Blender listing is
       fetched once per run, beside them. The cron also logs each failure.
-4. **Listing routes**.
+4. **Listing routes**, in two parts, each committed on its own:
+    - **4a. Error and Missing states** (decided 2026-12-13, see [§9](#public)):
+      `ListingState` gains `missing` and `error`; the registry's
+      `state(snapshot)` still answers `live`, `pending` or `unavailable`. In
+      `017`: the state `CHECK`, `release_listings_synced` relaxed so an
+      `error` or `missing` listing may have no snapshot, and the catalog view
+      showing every listing that isn't hidden and has a state; the runner's
+      checks to match. Step 3's failure write sets `missing` for `not_found`
+      and `error` for any other reason, snapshot or not, and fills `page_url`
+      from the fields when it has none; `catalogChanged` follows the new
+      view. `ProductListing` and `ProductCatalogSchema` accept the new states
+      with a nullable snapshot and page URL.
+      **Done 2026-12-13.** `SnapshotListingState` (live, pending,
+      unavailable) in `listings.ts` is what `PlatformDefinition.state` and
+      `listingState` answer; `ListingState` adds `missing` and `error`.
+      `ProductListing` is a union per state, so live, pending and unavailable
+      keep a non-null snapshot and `pageUrl`. In `017`,
+      `release_listings_synced` became
+      `release_listings_snapshot_has_state_and_page_url` and
+      `release_listings_snapshotless_state_is_failure`; the view shows
+      `NOT hidden AND state IS NOT NULL`. `writeSyncFailure(db, listing,
+      { message, state, pageUrl })` sets the state and
+      `page_url = COALESCE(page_url, pageUrl)`; cron.ts works out the fallback
+      with `pageUrlFromFields` (null when the fields don't parse).
+      `productListing` drops a live, pending or unavailable listing without a
+      snapshot or page URL, and any listing whose present snapshot doesn't
+      parse. Tested with mocks (cron, products) and on a throwaway PostgreSQL
+      18 (DB specs, `verify-catalog`). This supersedes step 2's "view leaves
+      out unavailable listings" and step 3's "gone → unavailable".
+      For 4b: a route that saves while the platform is down calls the same
+      failure write (or an insert with `state` `error`, no snapshot, and
+      `page_url` from the fields).
+    - **4b. Routes** (§7), with these decided 2026-12-13: a create or field
+      edit whose sync fails with `not_found` is refused 422
+      `listing_not_found`, and `unknown_channels` or `xml_id_mismatch` 422
+      with that code; any other sync failure saves the listing with `state`
+      `error`. A project edit that removes a branch a JetBrains listing maps
+      is refused 409, as for a branch with releases. Every write answers the
+      project's listings; **Check now** answers 200 with the failure recorded
+      on the listing.
 5. **Panel**: the Marketplaces fieldset and badges.
 6. **Site controls** in `@sedaia/ui` (the JetBrains widget wrapper and the
    Blender drag link) and the CSP origins from the registry, built now and
@@ -642,7 +694,10 @@ own, as in the release plan.
 | Pending listings         | Shown with a pending note. Our own downloads are published whatever a platform's approval state.                                                                                 |
 | Migration                | Folded into `017`: Neon has had no migration since this branch started.                                                                                                          |
 | Platform name and domain | Added by the API from the registry, not stored or emitted by the view. Unavailable listings are left out of the public catalog.                                                  |
-| Gone from a platform     | A 404 or missing Blender id keeps the snapshot, records `sync_error` and sets `unavailable`; the next successful sync restores the state. An empty Blender listing is an outage. |
+| Gone from a platform     | A 404 or missing Blender id keeps the snapshot, records `sync_error` and sets `missing` (was `unavailable` until 2026-12-13); the next successful sync restores the state. An empty Blender listing is an outage. |
+| Unreachable platform     | A sync failure other than `not_found` sets `error`, keeping the snapshot. `error`, `missing` and `unavailable` listings show their status on the panel and the site; only the admin's `hidden` removes one. |
+| Saving while unreachable | Saved with `state` `error`; the cron retries. `not_found`, `unknown_channels` and `xml_id_mismatch` on save are refused 422. |
+| Removing a mapped branch | A project edit that removes a branch a JetBrains listing maps is refused 409.                                                                                                     |
 
 <a id="open"></a>
 

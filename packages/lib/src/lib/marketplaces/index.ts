@@ -1,7 +1,7 @@
 import type {
-    ListingState,
     MarketplaceListingData,
     MarketplacePlatformKey,
+    SnapshotListingState,
 } from '@sedaia/types/api/v2/responses';
 import { blenderExtensions } from './blender.js';
 import { jetBrainsMarketplace } from './jetbrains.js';
@@ -124,10 +124,10 @@ export function listingPageUrl(listing: MarketplaceListingData): string {
     }
 }
 
-/** The listing's state, or null before its first sync. */
+/** What the listing's snapshot says, or null before its first sync. */
 export function listingState(
     listing: MarketplaceListingData,
-): ListingState | null {
+): SnapshotListingState | null {
     if (!listing.snapshot) return null;
     switch (listing.platform) {
         case 'jetbrains-marketplace':

@@ -7,7 +7,7 @@ import {
 
 /**
  * Why a listing's sync failed. `not_found` means the listing is gone from its platform, which
- * makes a synced listing `unavailable`; every other reason keeps its state.
+ * sets its state to `missing`; every other reason sets `error`.
  */
 export type ListingSyncReason =
     | 'not_found'

@@ -177,45 +177,69 @@ describe.skipIf(!DATABASE_URL)('listing sync writes', () => {
         ]);
     });
 
-    it('keeps the snapshot on a failure and turns a gone listing unavailable', async () => {
+    it('keeps the snapshot on a failure, setting error or missing, and shows it in the catalog', async () => {
         const id = syncedId;
         const { updated_at: updatedAt } = await row(id);
 
         const outage = await writeSyncFailure(
             admin,
             { id, updatedAt },
-            { message: 'answered 503', gone: false },
+            {
+                message: 'answered 503',
+                state: 'error',
+                pageUrl: 'https://plugins.jetbrains.com/plugin/ignored',
+            },
         );
-        expect(outage).toMatchObject({
+        expect(outage).toEqual({
             snapshotChanged: false,
             oldState: 'pending',
-            state: 'pending',
-            catalogChanged: false,
+            state: 'error',
+            oldPageUrl: PAGE_URL,
+            pageUrl: PAGE_URL,
+            catalogChanged: true,
         });
         expect(await row(id)).toMatchObject({
-            snapshot: { name: 'E2E' },
-            state: 'pending',
+            snapshot: { name: 'E2E', downloads: 1 },
+            page_url: PAGE_URL,
+            state: 'error',
             sync_error: 'answered 503',
             updated_at: updatedAt,
         });
+        expect(await catalogListings()).toEqual([
+            expect.objectContaining({
+                state: 'error',
+                pageUrl: PAGE_URL,
+                snapshot: { name: 'E2E', downloads: 1 },
+            }),
+        ]);
 
         const gone = await writeSyncFailure(
             admin,
             { id, updatedAt },
-            { message: 'answered 404', gone: true },
+            { message: 'answered 404', state: 'missing', pageUrl: null },
         );
         expect(gone).toMatchObject({
-            oldState: 'pending',
-            state: 'unavailable',
+            oldState: 'error',
+            state: 'missing',
             catalogChanged: true,
         });
         expect(await row(id)).toMatchObject({
-            snapshot: { name: 'E2E' },
-            state: 'unavailable',
+            snapshot: { name: 'E2E', downloads: 1 },
+            state: 'missing',
             sync_error: 'answered 404',
             updated_at: updatedAt,
         });
-        expect(await catalogListings()).toEqual([]);
+        expect(await catalogListings()).toEqual([
+            expect.objectContaining({ state: 'missing' }),
+        ]);
+
+        // The same failure again changes nothing the catalog shows
+        const repeat = await writeSyncFailure(
+            admin,
+            { id, updatedAt },
+            { message: 'answered 404', state: 'missing', pageUrl: null },
+        );
+        expect(repeat).toMatchObject({ catalogChanged: false });
 
         // Back on the platform: the next success restores it and clears the error
         const back = await writeSyncSuccess(
@@ -229,28 +253,113 @@ describe.skipIf(!DATABASE_URL)('listing sync writes', () => {
         );
         expect(back).toMatchObject({
             snapshotChanged: false,
-            oldState: 'unavailable',
+            oldState: 'missing',
             state: 'live',
             catalogChanged: true,
         });
         expect(await row(id)).toMatchObject({ sync_error: null });
     });
 
-    it('records only the error for a gone listing never synced', async () => {
+    it('stores error with no snapshot and a page URL from the fields for a listing never synced', async () => {
         const id = await addListing(2);
         const listing = (await due(id))!;
 
         const write = await writeSyncFailure(admin, listing, {
-            message: 'answered 404',
-            gone: true,
+            message: 'timeout',
+            state: 'error',
+            pageUrl: 'https://plugins.jetbrains.com/plugin/2',
         });
 
-        expect(write).toMatchObject({ state: null, catalogChanged: false });
+        expect(write).toEqual({
+            snapshotChanged: false,
+            oldState: null,
+            state: 'error',
+            oldPageUrl: null,
+            pageUrl: 'https://plugins.jetbrains.com/plugin/2',
+            catalogChanged: true,
+        });
         expect(await row(id)).toMatchObject({
             snapshot: null,
-            state: null,
-            sync_error: 'answered 404',
+            page_url: 'https://plugins.jetbrains.com/plugin/2',
+            state: 'error',
+            sync_error: 'timeout',
         });
+        expect(await catalogListings()).toContainEqual(
+            expect.objectContaining({
+                state: 'error',
+                pageUrl: 'https://plugins.jetbrains.com/plugin/2',
+                snapshot: null,
+            }),
+        );
+    });
+
+    it('stores error with no snapshot and no page URL when the fields give none', async () => {
+        const id = await addListing(5);
+        const listing = (await due(id))!;
+
+        await writeSyncFailure(admin, listing, {
+            message: 'bad fields',
+            state: 'error',
+            pageUrl: null,
+        });
+
+        expect(await row(id)).toMatchObject({
+            snapshot: null,
+            page_url: null,
+            state: 'error',
+        });
+        expect(await catalogListings()).toContainEqual(
+            expect.objectContaining({
+                state: 'error',
+                pageUrl: null,
+                snapshot: null,
+            }),
+        );
+    });
+
+    it('accepts an error row without a snapshot and refuses a live one', async () => {
+        const id = await addListing(6);
+        await expect(
+            owner.query(
+                "UPDATE release_listings SET state = 'error' WHERE id = $1",
+                [id],
+            ),
+        ).resolves.toBeDefined();
+        await expect(
+            owner.query(
+                "UPDATE release_listings SET state = 'missing', page_url = $2 WHERE id = $1",
+                [id, PAGE_URL],
+            ),
+        ).resolves.toBeDefined();
+        for (const state of ['live', 'pending', 'unavailable']) {
+            await expect(
+                owner.query(
+                    'UPDATE release_listings SET state = $2, page_url = $3 WHERE id = $1',
+                    [id, state, PAGE_URL],
+                ),
+            ).rejects.toThrow(/release_listings_snapshotless_state_is_failure/);
+        }
+        // A snapshot needs its state and page URL
+        await expect(
+            owner.query(
+                `UPDATE release_listings SET snapshot = '{}'::jsonb, state = NULL, page_url = NULL
+                 WHERE id = $1`,
+                [id],
+            ),
+        ).rejects.toThrow(/release_listings_snapshot_has_state_and_page_url/);
+        await expect(
+            owner.query(
+                `UPDATE release_listings SET snapshot = '{}'::jsonb, state = 'live', page_url = NULL
+                 WHERE id = $1`,
+                [id],
+            ),
+        ).rejects.toThrow(/release_listings_snapshot_has_state_and_page_url/);
+        await expect(
+            owner.query(
+                "UPDATE release_listings SET state = 'broken' WHERE id = $1",
+                [id],
+            ),
+        ).rejects.toThrow(/violates check constraint/);
     });
 
     it('does not count a hidden listing as a catalog change', async () => {
@@ -291,11 +400,13 @@ describe.skipIf(!DATABASE_URL)('listing sync writes', () => {
         expect(
             await writeSyncFailure(admin, listing, {
                 message: 'stale',
-                gone: true,
+                state: 'missing',
+                pageUrl: PAGE_URL,
             }),
         ).toBeNull();
         expect(await row(id)).toMatchObject({
             snapshot: null,
+            state: null,
             synced_at: null,
             sync_error: null,
         });

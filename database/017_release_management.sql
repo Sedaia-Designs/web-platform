@@ -175,9 +175,11 @@ CREATE UNIQUE INDEX release_status_recommended ON release_status_labels (project
 -- checked against the platform's schema by the API before any write; here they only have to be
 -- an object. identity is the registry's identity(fields), e.g. the plugin id, so no plugin can be
 -- listed twice. A sync stores the platform's data in snapshot, with the page_url and state the
--- registry computes from it, so the catalog view needs no platform rules; a failed sync keeps
--- the last snapshot and records sync_error. hidden is the admin's own switch, apart from the
--- platform's state. See .scratchbook/marketplace-listings-plan.md.
+-- registry computes from it, so the catalog view needs no platform rules. A failed sync keeps
+-- the last snapshot, records sync_error and sets state to missing (the platform doesn't know the
+-- listing) or error (anything else), so a listing may have no snapshot but still have a state and,
+-- when it can be worked out from fields, a page_url. hidden is the admin's own switch, apart from
+-- the platform's state. See .scratchbook/marketplace-listings-plan.md.
 CREATE TABLE release_listings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID NOT NULL REFERENCES release_projects (id) ON DELETE CASCADE,
@@ -187,7 +189,7 @@ CREATE TABLE release_listings (
     -- Null until the first successful sync.
     snapshot JSONB CHECK (jsonb_typeof(snapshot) = 'object'),
     page_url TEXT CHECK (page_url ~ '^https://\S+$'),
-    state TEXT CHECK (state IN ('live', 'pending', 'unavailable')),
+    state TEXT CHECK (state IN ('live', 'pending', 'unavailable', 'missing', 'error')),
     -- The last sync attempt, successful or not.
     synced_at TIMESTAMPTZ,
     -- The last failure, cleared on success.
@@ -197,8 +199,12 @@ CREATE TABLE release_listings (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (platform, identity),
     UNIQUE (project_id, display_order) DEFERRABLE INITIALLY IMMEDIATE,
-    CONSTRAINT release_listings_synced
-        CHECK ((snapshot IS NULL) = (page_url IS NULL) AND (snapshot IS NULL) = (state IS NULL))
+    -- A snapshot comes with the page URL and state computed from it.
+    CONSTRAINT release_listings_snapshot_has_state_and_page_url
+        CHECK (snapshot IS NULL OR (state IS NOT NULL AND page_url IS NOT NULL)),
+    -- Only a failed sync leaves a state without a snapshot.
+    CONSTRAINT release_listings_snapshotless_state_is_failure
+        CHECK (snapshot IS NOT NULL OR state IS NULL OR state IN ('error', 'missing'))
 );
 
 -- Row versions for optimistic locking. A failed purge isn't an edit, so an editor that has the
@@ -273,8 +279,10 @@ CREATE CONSTRAINT TRIGGER release_projects_single_build AFTER UPDATE OF multi_bu
 -- publish_date has arrived (catalog_today(), as for renders), unless it is hidden or scheduled
 -- for deletion; it lists only its published builds that aren't being deleted. Paths are
 -- relative to downloads/, as in the legacy catalogs. listings are the project's marketplace
--- listings in display order, once synced, unless hidden by the admin or unavailable on their
--- platform; the API adds each platform's name and domain from the registry.
+-- listings in display order that have a state and aren't hidden by the admin, whatever the state:
+-- an unavailable, missing or error listing shows its status, and snapshot and pageUrl are JSON
+-- null for an error or missing listing that has none. The API adds each platform's name and
+-- domain from the registry.
 CREATE VIEW release_catalog AS
 SELECT p.slug AS project_slug,
        jsonb_build_object(
@@ -345,9 +353,8 @@ SELECT p.slug AS project_slug,
                ) ORDER BY m.display_order)
                FROM release_listings m
                WHERE m.project_id = p.id
-                 AND m.snapshot IS NOT NULL
                  AND NOT m.hidden
-                 AND m.state <> 'unavailable'
+                 AND m.state IS NOT NULL
            ), '[]'::jsonb)
        ) AS data
 FROM release_projects p;

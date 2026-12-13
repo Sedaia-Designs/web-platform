@@ -73,9 +73,9 @@ const PRIOR = `prior AS (
     FOR UPDATE
 )`;
 
-/** Whether the catalog view shows a listing with these columns. */
+/** Whether the catalog view shows a listing with these columns: it has a state and isn't hidden. */
 function shown(row: string): string {
-    return `(${row}.snapshot IS NOT NULL AND NOT l.hidden AND ${row}.state <> 'unavailable')`;
+    return `(${row}.state IS NOT NULL AND NOT l.hidden)`;
 }
 
 const RETURNING = `RETURNING prior.snapshot IS DISTINCT FROM l.snapshot AS "snapshotChanged",
@@ -115,21 +115,33 @@ export async function writeSyncSuccess(
     return rows[0] ?? null;
 }
 
+/** What a failed sync leaves on the listing. */
+export interface SyncFailure {
+    message: string;
+    /** `missing` when the platform answered not found, `error` for any other failure. */
+    state: Extract<ListingState, 'missing' | 'error'>;
+    /**
+     * The page URL the registry gives from the fields alone, or null when they don't parse. Stored
+     * only when the listing has no page URL yet.
+     */
+    pageUrl: string | null;
+}
+
 /**
- * Stores a failed sync: the error, keeping the last snapshot so an outage doesn't empty the
- * catalog. A listing gone from its platform turns `unavailable` once it has a snapshot; one never
- * synced has no state to set and only records the error.
+ * Stores a failed sync: the error and the state, keeping the last snapshot so an outage doesn't
+ * empty the catalog. A listing never synced gets the state too, with no snapshot, and its page
+ * URL filled in if it has none.
  */
 export async function writeSyncFailure(
     db: Client,
     listing: Pick<DueListing, 'id' | 'updatedAt'>,
-    failure: { message: string; gone: boolean },
+    failure: SyncFailure,
 ): Promise<SyncWrite | null> {
     const { rows } = await db.query<SyncWrite>({
         text: `WITH ${PRIOR}
                UPDATE release_listings l
-               SET sync_error = $3, synced_at = now(),
-                   state = CASE WHEN $4 AND l.snapshot IS NOT NULL THEN 'unavailable' ELSE l.state END
+               SET sync_error = $3, synced_at = now(), state = $4,
+                   page_url = COALESCE(l.page_url, $5::text)
                FROM prior
                WHERE l.id = prior.id
                ${RETURNING}`,
@@ -137,7 +149,8 @@ export async function writeSyncFailure(
             listing.id,
             listing.updatedAt,
             failure.message.slice(0, SYNC_ERROR_MAX_LENGTH),
-            failure.gone,
+            failure.state,
+            failure.pageUrl,
         ],
     });
     return rows[0] ?? null;

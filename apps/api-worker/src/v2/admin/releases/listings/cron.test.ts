@@ -131,7 +131,7 @@ describe('syncDueListings', () => {
         expect(purgeCache).not.toHaveBeenCalled();
     });
 
-    it('records a failure, marking a gone listing for unavailable', async () => {
+    it('records a not-found failure as missing and purges the catalog it leaves', async () => {
         vi.mocked(syncListings).mockResolvedValue(
             new Map([
                 [
@@ -147,7 +147,7 @@ describe('syncDueListings', () => {
         vi.mocked(writeSyncFailure).mockResolvedValue(
             written({
                 oldState: 'live',
-                state: 'unavailable',
+                state: 'missing',
                 catalogChanged: true,
             }),
         );
@@ -156,7 +156,8 @@ describe('syncDueListings', () => {
 
         expect(writeSyncFailure).toHaveBeenCalledWith(db, DUE, {
             message: 'answered 404',
-            gone: true,
+            state: 'missing',
+            pageUrl: 'https://plugins.jetbrains.com/plugin/33424',
         });
         expect(audits()).toEqual([
             expect.objectContaining({
@@ -164,7 +165,7 @@ describe('syncDueListings', () => {
                 details: expect.objectContaining({
                     reason: 'not_found',
                     message: 'answered 404',
-                    state: { old: 'live', new: 'unavailable' },
+                    state: { old: 'live', new: 'missing' },
                 }),
             }),
         ]);
@@ -174,7 +175,115 @@ describe('syncDueListings', () => {
         });
     });
 
-    it('keeps the state on any other failure', async () => {
+    it.each(['http_error', 'network_error', 'invalid_response'] as const)(
+        'records a %s failure of a live listing as error',
+        async (reason) => {
+            vi.mocked(syncListings).mockResolvedValue(
+                new Map([[DUE.id, { ok: false, reason, message: 'down' }]]),
+            );
+            vi.mocked(writeSyncFailure).mockResolvedValue(
+                written({
+                    oldState: 'live',
+                    state: 'error',
+                    catalogChanged: true,
+                }),
+            );
+
+            await syncDueListings(db, env);
+
+            expect(writeSyncFailure).toHaveBeenCalledWith(db, DUE, {
+                message: 'down',
+                state: 'error',
+                pageUrl: 'https://plugins.jetbrains.com/plugin/33424',
+            });
+            expect(audits()[0].details).toMatchObject({
+                reason,
+                state: { old: 'live', new: 'error' },
+            });
+            expect(purgeCache).toHaveBeenCalledTimes(1);
+        },
+    );
+
+    it('records a failure of a never-synced listing as error with the page URL from its fields', async () => {
+        vi.mocked(syncListings).mockResolvedValue(
+            new Map([
+                [
+                    DUE.id,
+                    { ok: false, reason: 'network_error', message: 'timeout' },
+                ],
+            ]),
+        );
+        vi.mocked(writeSyncFailure).mockResolvedValue(
+            written({
+                oldState: null,
+                state: 'error',
+                oldPageUrl: null,
+                pageUrl: 'https://plugins.jetbrains.com/plugin/33424',
+                catalogChanged: true,
+            }),
+        );
+
+        await syncDueListings(db, env);
+
+        expect(writeSyncFailure).toHaveBeenCalledWith(db, DUE, {
+            message: 'timeout',
+            state: 'error',
+            pageUrl: 'https://plugins.jetbrains.com/plugin/33424',
+        });
+        expect(audits()[0].details).toMatchObject({
+            state: { old: null, new: 'error' },
+        });
+    });
+
+    it('leaves the page URL null when the stored fields do not parse', async () => {
+        const stale = { ...DUE, fields: { slug: 'nope' } };
+        vi.mocked(listDueListings).mockResolvedValue([stale]);
+        vi.mocked(syncListings).mockResolvedValue(
+            new Map([
+                [
+                    DUE.id,
+                    {
+                        ok: false,
+                        reason: 'invalid_fields',
+                        message: 'pluginId: required',
+                    },
+                ],
+            ]),
+        );
+        vi.mocked(writeSyncFailure).mockResolvedValue(written());
+
+        await syncDueListings(db, env);
+
+        expect(writeSyncFailure).toHaveBeenCalledWith(db, stale, {
+            message: 'pluginId: required',
+            state: 'error',
+            pageUrl: null,
+        });
+    });
+
+    it('leaves the page URL null for a platform the registry lacks', async () => {
+        const stale = { ...DUE, platform: 'retired-store' };
+        vi.mocked(listDueListings).mockResolvedValue([stale]);
+        vi.mocked(syncListings).mockResolvedValue(
+            new Map([
+                [
+                    DUE.id,
+                    { ok: false, reason: 'unknown_platform', message: '' },
+                ],
+            ]),
+        );
+        vi.mocked(writeSyncFailure).mockResolvedValue(written());
+
+        await syncDueListings(db, env);
+
+        expect(writeSyncFailure).toHaveBeenCalledWith(
+            db,
+            stale,
+            expect.objectContaining({ state: 'error', pageUrl: null }),
+        );
+    });
+
+    it('does not purge or report a state change for a failure that changes nothing shown', async () => {
         vi.mocked(syncListings).mockResolvedValue(
             new Map([
                 [
@@ -187,14 +296,12 @@ describe('syncDueListings', () => {
                 ],
             ]),
         );
-        vi.mocked(writeSyncFailure).mockResolvedValue(written());
+        vi.mocked(writeSyncFailure).mockResolvedValue(
+            written({ oldState: 'error', state: 'error' }),
+        );
 
         await syncDueListings(db, env);
 
-        expect(writeSyncFailure).toHaveBeenCalledWith(db, DUE, {
-            message: 'answered 503',
-            gone: false,
-        });
         expect(audits()[0].details).not.toHaveProperty('state');
         expect(purgeCache).not.toHaveBeenCalled();
     });

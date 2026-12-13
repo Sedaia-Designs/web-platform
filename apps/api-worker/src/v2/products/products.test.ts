@@ -431,12 +431,97 @@ describe('databaseCatalogs().products', () => {
         expect(catalog?.listings).toEqual(sacr.listings);
     });
 
-    it('refuses an unavailable listing, which the view never serves', async () => {
+    it('keeps listings of every state, with a status only for unavailable, missing and error', async () => {
+        const failed = {
+            ...rigInterfaces,
+            state: 'error',
+            snapshot: null,
+            pageUrl: null,
+        };
         const { products } = source([
             {
                 data: JSON.stringify({
                     ...sacr,
-                    listings: [{ ...rigInterfaces, state: 'unavailable' }],
+                    listings: [
+                        { ...rigInterfaces, state: 'unavailable' },
+                        { ...rigInterfaces, state: 'missing' },
+                        failed,
+                    ],
+                }),
+            },
+        ]);
+        const catalog = await products.catalog('sakura-character-rig');
+        expect(catalog?.listings.map((listing) => listing.state)).toEqual([
+            'unavailable',
+            'missing',
+            'error',
+        ]);
+        expect(catalog?.listings[2]).toMatchObject({
+            snapshot: null,
+            pageUrl: null,
+            name: 'Blender Extensions',
+        });
+    });
+
+    it('keeps an error listing without a snapshot and drops a live one', async () => {
+        const { products } = source([
+            {
+                data: JSON.stringify({
+                    ...sacr,
+                    listings: [
+                        { ...rigInterfaces, state: 'live', snapshot: null },
+                        { ...rigInterfaces, state: 'live', pageUrl: null },
+                        { ...rigInterfaces, state: 'error', snapshot: null },
+                        {
+                            ...rigInterfaces,
+                            state: 'missing',
+                            snapshot: null,
+                            pageUrl: null,
+                        },
+                    ],
+                }),
+            },
+        ]);
+        const catalog = await products.catalog('sakura-character-rig');
+        expect(
+            catalog?.listings.map((listing) => [
+                listing.state,
+                listing.snapshot,
+            ]),
+        ).toEqual([
+            ['error', null],
+            ['missing', null],
+        ]);
+    });
+
+    it('drops an error listing whose snapshot no longer parses', async () => {
+        const { products } = source([
+            {
+                data: JSON.stringify({
+                    ...sacr,
+                    listings: [
+                        {
+                            ...rigInterfaces,
+                            state: 'error',
+                            snapshot: {
+                                ...rigInterfaces.snapshot,
+                                archives: [],
+                            },
+                        },
+                    ],
+                }),
+            },
+        ]);
+        const catalog = await products.catalog('sakura-character-rig');
+        expect(catalog?.listings).toEqual([]);
+    });
+
+    it('refuses a state the view never serves', async () => {
+        const { products } = source([
+            {
+                data: JSON.stringify({
+                    ...sacr,
+                    listings: [{ ...rigInterfaces, state: 'retired' }],
                 }),
             },
         ]);

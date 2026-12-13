@@ -1,4 +1,6 @@
 // region Imports
+import { listingPageUrl, parseListingFields } from '@sedaia/lib';
+import type { MarketplaceListingData } from '@sedaia/types/api/v2/responses';
 import type { Client } from 'pg';
 import { catalogReleasesTag, type PurgeEnv } from '~/lib/cache-purge.ts';
 import {
@@ -6,17 +8,35 @@ import {
     LISTING_SYNC_INTERVAL,
 } from '~/v2/admin/constants.ts';
 import { cronAudit, purgeAfterRun } from '~/v2/admin/lib/purge.ts';
-import { listDueListings, writeSyncFailure, writeSyncSuccess } from './sql';
+import {
+    listDueListings,
+    writeSyncFailure,
+    writeSyncSuccess,
+    type DueListing,
+} from './sql';
 import { syncListings } from './sync';
 // endregion
 
 /**
+ * The page URL the registry gives from a listing's stored fields alone, for one that failed
+ * before any snapshot. Null when the platform or the fields don't pass the registry.
+ */
+function pageUrlFromFields(listing: DueListing): string | null {
+    const parsed = parseListingFields(listing.platform, listing.fields);
+    if (!parsed.success) return null;
+    return listingPageUrl({
+        ...parsed.listing,
+        snapshot: null,
+    } as MarketplaceListingData);
+}
+
+/**
  * The cron trigger's listing sync, run by `cleanUp` (`v2/admin/cleanup.ts`) after the purges:
  * listings never synced or last tried `LISTING_SYNC_INTERVAL` ago, up to `LISTING_SYNC_BATCH`.
- * Each result is written on its own; a listing edited meanwhile is skipped, since its save
- * syncs it. Audited as `release_listing.sync` under `cron` for failures and changed snapshots,
- * not for unchanged runs. The catalog tags of projects whose public listings changed are
- * purged once at the end.
+ * Each result is written on its own; a failure sets the listing's state to `missing` (not
+ * found) or `error`; a listing edited meanwhile is skipped, since its save syncs it. Audited as
+ * `release_listing.sync` under `cron` for failures and changed snapshots, not for unchanged
+ * runs. The catalog tags of projects whose public listings changed are purged once at the end.
  */
 export async function syncDueListings(
     db: Client,
@@ -58,7 +78,8 @@ export async function syncDueListings(
 
         const write = await writeSyncFailure(db, listing, {
             message: result.message,
-            gone: result.reason === 'not_found',
+            state: result.reason === 'not_found' ? 'missing' : 'error',
+            pageUrl: pageUrlFromFields(listing),
         });
         if (!write) continue;
         if (write.catalogChanged) projects.add(listing.projectSlug);
