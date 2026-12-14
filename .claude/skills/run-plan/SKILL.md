@@ -177,8 +177,9 @@ Treat the report as a claim to check, not a result.
    (throwaway DB, fixtures, mocks), "beyond the plan" decisions, and "for step
    <N+1>" hand-forward notes. Update the plan's "last checked" date if it has
    one.
-3. Commit the step as one commit, plan and run log included (unmentioned in the
-   message), per the repository's git rules: explicit paths, review
+3. Commit the step's code as one commit. `.scratchbook/` is gitignored, so the
+   plan and run log stay local: never stage or force-add them. Follow the
+   repository's git rules: explicit paths, review
    `git diff --staged`, message `[Add: <module>]: <what the step built>` under
    150 characters, with the AI co-author trailer. Don't push.
 4. If every step is now done and the plan's commits touched `database/`
