@@ -436,6 +436,10 @@ ALTER TABLE admin.storage_uploads
 -- Finishing or restarting an upload looks it up by its object.
 CREATE INDEX storage_uploads_object ON admin.storage_uploads (bucket, key);
 
+-- 002's Rig UI import table, which 015 left in place. The Rig UI now ships inside SACR releases,
+-- its version recorded per release in release_listing_versions, so the table and its rows go.
+DROP TABLE IF EXISTS project_sakura_rig_interface_artifacts;
+
 -- The admin API edits the tables and reads the view. The public HYPERDRIVE binding connects as
 -- the database owner, like the legacy catalogs, and needs no grant.
 GRANT SELECT, INSERT, UPDATE, DELETE ON

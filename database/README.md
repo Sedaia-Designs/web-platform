@@ -172,8 +172,8 @@ Lite, then any others. The business download component uses each artifact's
 `buildKey` with the API's redirect route; the display label is not always the
 key.
 
-`content_documents` and `project_sakura_rig_interface_artifacts` hold data from
-the retired legacy importers. No app currently reads them.
+`content_documents` holds data from the retired legacy importers. No app
+currently reads it.
 
 Keep `DATABASE_URL` out of Git and browser code. Distributed clients such as
 SACR read the public HTTPS API, never Postgres directly.
