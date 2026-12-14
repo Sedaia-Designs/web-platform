@@ -977,5 +977,7 @@ since a fresh session starts from that prompt and this file.
 2. **Latest by hand or by default.** The plan sets Latest only when you choose
    it, with the publish dialog suggesting it for the highest version. Should
    publishing the highest version move it automatically instead?
+   _Decided 2026-12-13 ([CI keys plan](ci-keys-plan.md)): Latest is applied automatically by a
+   cron job, still to be built; Recommended stays a manual label._
 3. **License per release.** Blender Development stores a license per artifact.
    Is one license per release enough, or can builds of one version differ?

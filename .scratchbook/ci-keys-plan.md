@@ -1,7 +1,9 @@
 # CI Keys Plan
 
 Create, enroll and revoke API keys from `apps/sedaia-admin`, so that a project's Forgejo Actions
-workflow can send releases to `/v2` without a session. This turns the release plan's
+workflow can send its artifacts to the right release fields through `/v2` without a session. The
+panel coordinates the setup: it issues the key and gives the repository everything it needs to
+know about where its builds go. This turns the release plan's
 [CI publishing](release-management-plan.md#later) item into routes, and makes it simple to set up
 CI for an existing project or a new one.
 
@@ -21,18 +23,21 @@ Written 2026-12-13.
 10. [Audit, limits and safety](#safety)
 11. [Build order](#order)
 12. [Later](#later)
-13. [Open questions](#open)
 
 <a id="decisions"></a>
 
 ## 1. Decisions made
 
-| Question          | Decision (2026-12-13)                                                                                                                                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Credential kind   | Static API keys. Repositories are on a private Forgejo instance, so GitHub OIDC is not an option. Each key is a bearer secret, shown once and stored in Forgejo as an Actions secret.                                          |
-| What a key may do | Set for each key: `draft` (create drafts, write their changelog, upload and verify build files) or `publish` (all of `draft`, plus publish the drafts the key created). A person still publishes anything a `draft` key sends. |
-| Panel scope       | Credentials only. Projects are still created on the existing Release Projects page; keys are a section of a project's settings. No onboarding wizard.                                                                          |
-| Who manages keys  | Any user with **manage** on the project. Root and sudoers manage every project. Creating and revoking keys needs a passkey step-up (`requireElevated()`), and both are audited.                                                |
+| Question          | Decision (2026-12-13)                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credential kind   | Static API keys. Repositories are on a private Forgejo instance, so GitHub OIDC is not an option. Each key is a bearer secret, shown once and stored in Forgejo as an Actions secret.                                           |
+| What a key may do | Set for each key: `draft` (create drafts, write their changelog, upload and verify build files) or `publish` (all of `draft`, plus publish the drafts the key created). A person still publishes anything a `draft` key sends.  |
+| Panel scope       | Credentials only. Projects are still created on the existing Release Projects page; keys are a section of a project's settings. No onboarding wizard.                                                                           |
+| Who manages keys  | Any user with **manage** on the project. Root and sudoers manage every project. Creating and revoking keys needs a passkey step-up (`requireElevated()`), and both are audited.                                                 |
+| Expiry            | Required. 90 days by default, 365 days at most.                                                                                                                                                                                 |
+| Labels from CI    | None. A `publish` key only publishes. Latest is applied automatically by a cron job that is still pending (not part of this plan); Recommended and the other labels are only ever set by a person.                              |
+| Release editing   | Manage on the project now gates release writes in the panel too, not only keys (see [Project managers](#managers)).                                                                                                             |
+| Enroll            | Enrollment means the panel coordinates the setup: it issues the key and tells the repository its project, branches and build slots, so the workflow publishes to the right fields. There is no pending state that blocks a key. |
 
 <a id="concepts"></a>
 
@@ -43,11 +48,12 @@ Written 2026-12-13.
   `NULL` if that account is deleted).
 - **Create**: a manager mints a key with a name, a scope, an expiry and optionally the branches it
   may write. The panel shows the secret once.
-- **Enroll**: the key is **pending** until its first successful call to `GET /v2/ci/whoami`, which
-  records the time and IP of that call and marks the key **enrolled**. The workflow runs this check
-  first, so the panel confirms that a repository's setup works before any release is sent. A pending
-  key can't create releases. _(This is my reading of "enroll"; correct it if you meant something
-  else.)_
+- **Enroll**: after creating a key, the panel shows a **repository setup** block: the secret and
+  variables to add in Forgejo, and a manifest template filled in from the project (its branches and
+  prefixes, the build names and file-name template of its latest release). `GET /v2/ci/whoami`
+  answers the same target information, so a workflow can check its key and read where its builds go
+  without hard-coding them. A key that has never been used shows as **unused**, which is only
+  informational.
 - **Revoke**: takes effect on the next request; there is no cache to wait for. Revoked and expired
   keys stay listed (dimmed) for the audit trail and can't be revived.
 - **Rotate**: create a new key, update the Forgejo secret, check "last used" on the old key, then
@@ -87,8 +93,6 @@ CREATE TABLE admin.api_keys (
     created_by uuid REFERENCES admin.users (id) ON DELETE SET NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     expires_at timestamptz NOT NULL,
-    enrolled_at timestamptz,
-    enrolled_ip inet,
     last_used_at timestamptz,
     last_used_ip inet,
     revoked_at timestamptz,
@@ -105,8 +109,8 @@ ALTER TABLE releases
     ADD COLUMN created_by_api_key uuid REFERENCES admin.api_keys (id) ON DELETE SET NULL;
 ```
 
-Grant the `HYPERDRIVE_ADMIN` role what it needs on the new tables, as 016 does. Add a pending key, an
-enrolled key and a revoked key to the dev seed, and run `reset-dev-db` at the end of the schema step.
+Grant the `HYPERDRIVE_ADMIN` role what it needs on the new tables, as 016 does. Add an unused key, a
+used key and a revoked key to the dev seed, and run `reset-dev-db` at the end of the schema step.
 
 <a id="keys"></a>
 
@@ -120,24 +124,30 @@ enrolled key and a revoked key to the dev seed, and run `reset-dev-db` at the en
   (`lib/timing.ts`).
 - **Verification** (`requireApiKey(scope)` middleware in `v2/ci/lib`): parse
   `Authorization: Bearer`, look the row up by `lookup`, compare hashes, then refuse if the key is
-  revoked or expired, if the scope is too low or if the key is still pending (except `whoami`).
+  revoked or expired, or if the scope is too low.
   Every refusal answers the same `401 invalid_key`, so the answer never tells an attacker whether a
   key exists. Update `last_used_at`/`last_used_ip` at most once a minute.
-- **Expiry**: required. The default is 90 days and the maximum 365 days (see
-  [Open questions](#open)). The panel flags keys that expire within 14 days.
+- **Expiry**: required. The default is 90 days and the maximum 365 days. The panel flags keys that
+  expire within 14 days.
 
 <a id="managers"></a>
 
 ## 5. Project managers
 
 Per-project permissions don't exist yet: sudoers create and edit projects, and any signed-in user
-can edit releases. This plan adds only what keys need:
+can edit releases. This plan adds a manage grant per project and uses it for keys and for release
+writes:
 
 - `canManageProject(session, projectId)`: true for root and sudoer, otherwise true when a
   `release_project_managers` row exists.
 - Only sudoers and root add or remove managers. This follows the storage-grants rule that nobody
   changes their own access.
-- Release editing stays open to any session for now (see [Open questions](#open)).
+- Release writes (create, edit, labels, builds, uploads, publish, delete, restore and listings) need
+  manage on the release's project. Reads stay open to any session, so everyone can still see the
+  catalog. Creating and editing projects stays sudoer-only. The panel hides write actions from users
+  who don't manage the project.
+- Before this goes live, add the existing non-sudoer users who edit releases as managers of their
+  projects, or they lose write access.
 
 <a id="admin-routes"></a>
 
@@ -146,14 +156,14 @@ can edit releases. This plan adds only what keys need:
 The admin routes live under `/v2/admin/releases/projects/{slug}`, with a session required. Shared
 response types go in `@sedaia/types`, because the panel consumes them.
 
-| Route                         | Guard            | Does                                                                                                                                            |
-| ----------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /managers`               | manage           | Lists managers.                                                                                                                                 |
-| `PUT /managers/{username}`    | sudoer, elevated | Adds a manager. Audited as `release_project.manager_add`.                                                                                       |
-| `DELETE /managers/{username}` | sudoer, elevated | Removes a manager. Audited as `release_project.manager_remove`.                                                                                 |
-| `GET /keys`                   | manage           | Lists keys with status (`pending`, `enrolled`, `expiring`, `expired` or `revoked`), scope, branches, creator, last use. Never returns the hash. |
-| `POST /keys`                  | manage, elevated | `{ name, scope, branches?, expiresInDays }`. Answers the key row plus `token`, the only time the secret is sent. Audited as `api_key.create`.   |
-| `POST /keys/{id}/revoke`      | manage, elevated | Idempotent. Audited as `api_key.revoke`.                                                                                                        |
+| Route                         | Guard            | Does                                                                                                                                                          |
+| ----------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /managers`               | manage           | Lists managers.                                                                                                                                               |
+| `PUT /managers/{username}`    | sudoer, elevated | Adds a manager. Audited as `release_project.manager_add`.                                                                                                     |
+| `DELETE /managers/{username}` | sudoer, elevated | Removes a manager. Audited as `release_project.manager_remove`.                                                                                               |
+| `GET /keys`                   | manage           | Lists keys with status (`unused`, `active`, `expiring`, `expired` or `revoked`), scope, branches, creator, last use. Never returns the hash.                  |
+| `POST /keys`                  | manage, elevated | `{ name, scope, branches?, expiresInDays }`. Answers the key row, the setup block and `token`, the only time the secret is sent. Audited as `api_key.create`. |
+| `POST /keys/{id}/revoke`      | manage, elevated | Idempotent. Audited as `api_key.revoke`.                                                                                                                      |
 
 <a id="ci-routes"></a>
 
@@ -169,11 +179,11 @@ never takes a second path through the publish logic.
 
 | Route                                                | Scope     | Does                                                                                                                                                                                                                                                                                                                                       |
 | ---------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /whoami`                                        | any       | Enrolls a pending key. Answers project slug, scope, branches, expiry.                                                                                                                                                                                                                                                                      |
+| `GET /whoami`                                        | any       | Answers the key's name, scope and expiry, and the publish target: project slug, allowed branches and their prefixes, and the build names and file-name template of the project's latest release.                                                                                                                                           |
 | `POST /releases`                                     | `draft`   | Manifest `{ branch, version, changelog, notes?, builds: [{ name, fileName, size, contentType, sha256 }] }` with an `Idempotency-Key` header. Creates the draft and its builds, or returns the key's existing draft for that branch and version, and answers presigned upload URLs. 409 `release_exists` if someone else owns that version. |
 | `PUT /releases/{id}`                                 | `draft`   | Replaces changelog, notes and the build list of the key's own draft.                                                                                                                                                                                                                                                                       |
 | `POST /releases/{id}/builds/{buildId}/upload/finish` | `draft`   | The same checks as the panel (size, SHA-256).                                                                                                                                                                                                                                                                                              |
-| `POST /releases/{id}/publish`                        | `publish` | `{ labels? }`. Publishes the key's own draft once every build is verified.                                                                                                                                                                                                                                                                 |
+| `POST /releases/{id}/publish`                        | `publish` | No body. Publishes the key's own draft once every build is verified. It never sets labels.                                                                                                                                                                                                                                                 |
 | `GET /releases/{id}`                                 | `draft`   | State, so a re-run workflow can resume.                                                                                                                                                                                                                                                                                                    |
 
 The branch must be in the key's `branches` if that list isn't empty. Versions follow the
@@ -187,8 +197,9 @@ full-semver rules the panel uses.
 
 - **CI keys**: a table of name, scope, branches, status, created by, last used and expires, with a
   **New key** dialog (name, scope, branches, expiry). The step-up runs first. The dialog then shows
-  the token once, with a copy button and the secret name to use in Forgejo (`SEDAIA_CI_KEY`), and
-  says that the key stays pending until the workflow's first `whoami`. Each live key has a
+  the token once with a copy button, and the repository setup block: the `SEDAIA_CI_KEY` secret,
+  the `SEDAIA_API_URL` and `SEDAIA_PROJECT` variables, and a manifest template for the project. The
+  setup block (without the token) stays available on each key afterwards. Each live key has a
   **Revoke** action behind a confirmation that names the key.
 - **Managers** (sudoer and root): a list, an add-by-username field and remove buttons.
 
@@ -203,11 +214,11 @@ publish" for `draft`-scope keys.
 
 1. Create the key in the panel and save the token as the repository (or organization) Actions
    secret `SEDAIA_CI_KEY` in Forgejo.
-2. In the workflow, run `whoami` first, so a bad key fails fast and the panel shows the key as
-   enrolled.
+2. In the workflow, run `whoami` first, so a bad key fails fast, and use its answer to check the
+   branch and build names before uploading anything.
 3. Build, hash the files, `POST /releases` with the `CHANGELOG.md` block as-is and
    `Idempotency-Key: <repo>@<tag>`, `PUT` each file to its URL, finish each upload, and publish if
-   the key allows it.
+   the key allows it. Latest follows automatically once its cron job exists.
 
 The guide includes an example Forgejo Actions job and a small dependency-free Node script that does
 step 3. The [archived release publishing plan](archive/docs/plans/release-publishing.md)'s response
@@ -229,15 +240,18 @@ contract (retry with the same idempotency key, never log URLs or tokens) still a
 ## 11. Build order
 
 1. **Schema**: `018_ci_keys.sql`, grants, dev seed rows, `reset-dev-db`, a cutover plan entry.
-2. **Project managers**: `canManageProject`, the managers routes, tests.
+2. **Project managers**: `canManageProject`, the managers routes, manage checks on every release
+   write route, tests.
 3. **Key library**: mint, parse, hash, `requireApiKey`, per-key rate limit, last-used updates, unit
    tests.
-4. **Key admin routes**: list, create, revoke; shared types in `@sedaia/types`; tests.
+4. **Key admin routes**: list, create, revoke, the setup block; shared types in `@sedaia/types`;
+   tests.
 5. **Release service extraction**: move draft, upload and publish logic behind `Actor` without
    changing behaviour; the existing release tests must pass untouched.
 6. **CI routes**: `/v2/ci` router, manifest, idempotency, ownership and branch checks, tests, and a
    `ci.flow.db.test.ts` that runs the whole flow with a real key against the dev database.
-7. **Panel**: the CI keys and Managers sections, the CI marker in the release list, Vitest specs.
+7. **Panel**: the CI keys (with the setup block) and Managers sections, write actions hidden from
+   non-managers, the CI marker in the release list, Vitest specs.
 8. **Docs**: `docs/ci-publishing.md` with the Forgejo workflow and script; link it from the api-worker
    README.
 
@@ -248,17 +262,7 @@ contract (retry with the same idempotency key, never log URLs or tokens) still a
 - **Forgejo OIDC**: if the Forgejo version in use issues Actions ID tokens, add a second credential
   kind that trusts a repository and ref instead of a stored secret. Check the instance's version
   before planning it.
-- Release editing gated by project manage grants (full per-project permissions).
+- **Automatic Latest**: the cron job that applies Latest. Until it exists, a person sets Latest on
+  CI-published releases.
+- Finer per-project levels (read, write, manage) if the single manage grant isn't enough.
 - Keys for other areas (renders, storage), using the same table with a wider scope enum.
-
-<a id="open"></a>
-
-## 13. Open questions
-
-1. **Expiry limits**: is a 90-day default and 365-day maximum right, or should keys be allowed
-   without expiry?
-2. **Labels from CI**: may a `publish` key set Latest or Recommended, or only publish with no labels
-   and leave labels to a person?
-3. **Release editing**: should "manage on the project" also gate editing releases in the panel now,
-   or wait for the full permissions work?
-4. **Enroll**: is pending until first `whoami` the meaning you had in mind?
