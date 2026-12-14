@@ -18,6 +18,7 @@ import {
 } from '~/lib/releases';
 import { requestError } from '~/lib/request';
 import { paths } from '~/router';
+import type { MarketplaceVersion } from '~/lib/releases/marketplaces';
 import type { ReleaseSummary } from '~/types';
 import RenderActionsMenu, {
     type MenuOption,
@@ -25,12 +26,15 @@ import RenderActionsMenu, {
 import RenderListStatusFlag from '~/components/renders/list/RenderListStatusFlag';
 import DeleteReleaseDialog from './DeleteReleaseDialog';
 import PublishReleaseDialog from './PublishReleaseDialog';
+import MarketplaceBadges from './MarketplaceBadges';
 import ReleaseLabelBadges from './ReleaseLabelBadges';
 
 interface ReleaseListItemProps {
     release: ReleaseSummary;
     /** Whether publishing it would make it its branch's highest version. */
     highest: boolean;
+    /** The marketplaces that have published its version; may still be loading. */
+    marketplaces: readonly MarketplaceVersion[];
     /** Called after any change, so the list and the projects page revalidate. */
     onChanged: () => void;
 }
@@ -137,6 +141,7 @@ export default function ReleaseListItem(props: ReleaseListItemProps) {
             <div class={'status'} role={'cell'}>
                 <span class={'state'}>{STATE_NAMES[props.release.state]}</span>
                 <ReleaseLabelBadges labels={props.release.labels} />
+                <MarketplaceBadges versions={props.marketplaces} />
             </div>
             <div class={'builds'} role={'cell'}>
                 {totals().count}

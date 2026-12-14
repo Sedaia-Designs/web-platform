@@ -17,6 +17,9 @@ import ReleaseList from './ReleaseList';
 const data = vi.hoisted(() => ({
     projects: [] as unknown[],
     releases: [] as unknown[],
+    /** The project's listings, or an error to reject with. */
+    listings: [] as unknown[] | Error,
+    listingLoads: 0,
 }));
 
 vi.mock('~/api', async (importOriginal) => {
@@ -24,6 +27,18 @@ vi.mock('~/api', async (importOriginal) => {
         listReleaseProjects: Object.assign(
             () => Promise.resolve(data.projects),
             { key: 'listReleaseProjects' },
+        ),
+        listListings: Object.assign(
+            () => {
+                data.listingLoads++;
+                return data.listings instanceof Error
+                    ? Promise.reject(data.listings)
+                    : Promise.resolve(data.listings);
+            },
+            {
+                key: 'listListings',
+                keyFor: (slug: string) => `listListings[${slug}]`,
+            },
         ),
         listReleases: Object.assign(() => Promise.resolve(data.releases), {
             key: 'listReleases',
@@ -65,8 +80,29 @@ const stepUp: StepUpState = {
     withStepUp: (action) => action(),
 };
 
-function setup(slug = 'sakura-character-rig', role: AccountRole = 'root') {
-    data.projects = [project()];
+function setup(
+    slug = 'sakura-character-rig',
+    role: AccountRole = 'root',
+    listings: unknown[] | Error = [],
+) {
+    data.listings = listings;
+    data.listingLoads = 0;
+    // The project's badges say whether it has a JetBrains listing, as the API answers them
+    data.projects = [
+        project({
+            listings:
+                listings instanceof Error || listings.length > 0
+                    ? [
+                          {
+                              id: 'listing-jetbrains',
+                              platform: 'jetbrains-marketplace',
+                              state: 'live',
+                              hidden: false,
+                          },
+                      ]
+                    : [],
+        }),
+    ];
     data.releases = [
         release({ version: '7.4.1', publishDate: '2026-10-01' }),
         release({ version: '7.10.0', publishDate: '2026-09-01' }),
@@ -112,6 +148,26 @@ function shown(): string[] {
                 ? `[${within(row).getByRole('rowheader').textContent?.trim()}]`
                 : (row.querySelector('.version')?.textContent ?? ''),
         );
+}
+
+/** A synced JetBrains listing that has published `version` from `branchKey`. */
+function jetBrainsListing(branchKey: string, version: string) {
+    return {
+        id: 'listing-jetbrains',
+        platform: 'jetbrains-marketplace',
+        snapshot: {
+            updates: [
+                {
+                    version,
+                    branchKey,
+                    channel: 'dev',
+                    pageUrl: `https://plugins.jetbrains.com/plugin/1/versions/dev/${version}`,
+                },
+            ],
+        },
+        state: 'live',
+        name: 'JetBrains Marketplace',
+    };
 }
 
 describe('ReleaseList', () => {
@@ -166,6 +222,44 @@ describe('ReleaseList', () => {
         click(screen.getByRole('button', { name: 'Published' }));
 
         expect(shown()).toEqual(['[R release]', 'R7.4.1', 'R7.10.0']);
+    });
+
+    it('marks the versions a marketplace has published, on their branch', async () => {
+        setup('sakura-character-rig', 'root', [
+            jetBrainsListing('beta', '7.5.0'),
+        ]);
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        const link = await screen.findByRole('link', {
+            name: 'JetBrains Marketplace',
+        });
+        expect(
+            link.closest('[role="row"]')?.querySelector('.version'),
+        ).toHaveTextContent('B7.5.0');
+        expect(
+            screen.getAllByRole('link', { name: 'JetBrains Marketplace' }),
+        ).toHaveLength(1);
+    });
+
+    it("doesn't load listings for a project without a JetBrains listing", async () => {
+        setup();
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        expect(data.listingLoads).toBe(0);
+    });
+
+    it('still shows the releases when the listings fail to load', async () => {
+        setup('sakura-character-rig', 'root', new Error('Could not load'));
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        await Promise.resolve();
+        flush();
+        expect(shown()).toEqual([
+            '[R release]',
+            'R7.10.0',
+            'R7.4.1',
+            '[B beta]',
+            'B7.5.0',
+        ]);
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(data.listingLoads).toBeGreaterThan(0);
     });
 
     it('answers an unknown project as not found', async () => {

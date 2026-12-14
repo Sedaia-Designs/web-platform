@@ -8,7 +8,8 @@
 }
 
 // A status label badge. Latest is the branch's current release, Recommended the project's pick,
-// LTS long-term support, and Deprecated discouraged
+// LTS long-term support, and Deprecated discouraged. A marketplace badge says a platform has
+// published the version, and links to its page there (MarketplaceBadges.tsx)
 .release-label {
     --badge-color: var(--color-mauve-300);
     padding: 0.0625rem 0.5rem;
@@ -34,5 +35,19 @@
 
     &[data-label='deprecated'] {
         --badge-color: var(--color-red-300);
+    }
+
+    &[data-label='marketplace'] {
+        --badge-color: var(--color-teal-300);
+
+        a {
+            color: inherit;
+            text-decoration: none;
+
+            &:hover,
+            &:focus-visible {
+                text-decoration: underline;
+            }
+        }
     }
 }

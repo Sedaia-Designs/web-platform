@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { build, release } from '~/lib/releases/fixtures';
 import { StepUpContext, type StepUpState } from '~/lib/step-up';
 import type { ReleaseSummary } from '~/types';
+import type { MarketplaceVersion } from '~/lib/releases/marketplaces';
 import ReleaseListItem from './ReleaseListItem';
 
 const api = vi.hoisted(() => ({
@@ -71,12 +72,17 @@ function onPage(children: () => JSX.Element) {
     ));
 }
 
-function setup(data: ReleaseSummary, highest = true) {
+function setup(
+    data: ReleaseSummary,
+    highest = true,
+    marketplaces: MarketplaceVersion[] = [],
+) {
     const onChanged = vi.fn();
     onPage(() => (
         <ReleaseListItem
             release={data}
             highest={highest}
+            marketplaces={marketplaces}
             onChanged={onChanged}
         />
     ));
@@ -110,6 +116,27 @@ describe('ReleaseListItem', () => {
         expect(within(row).getByText('LTS')).toBeInTheDocument();
         expect(within(row).getByText('(1 missing)')).toBeInTheDocument();
         expect(within(row).getByText('1.5 MB')).toBeInTheDocument();
+    });
+
+    it('links each marketplace that published the version to its page there', () => {
+        const pageUrl =
+            'https://plugins.jetbrains.com/plugin/33424-blender-development/versions/dev/1140410';
+        const { row } = setup(release(), true, [
+            {
+                listingId: 'listing-jetbrains',
+                name: 'JetBrains Marketplace',
+                pageUrl,
+                channel: 'dev',
+            },
+        ]);
+        const link = within(
+            within(row).getByRole('list', { name: 'Marketplaces' }),
+        ).getByRole('link', { name: 'JetBrains Marketplace' });
+        expect(link).toHaveAttribute('href', pageUrl);
+        expect(link).toHaveAttribute(
+            'title',
+            'Published on JetBrains Marketplace, dev channel',
+        );
     });
 
     it('shows a draft as unpublished and an undated release as undated', () => {

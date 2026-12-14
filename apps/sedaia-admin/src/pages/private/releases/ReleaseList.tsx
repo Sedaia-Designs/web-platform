@@ -4,7 +4,8 @@ import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
 import { ApiError } from '@sedaia/api';
 import { IconBundle } from '@sedaia/icons/solid';
 import { Anchor } from '@sedaia/ui/solid';
-import { listReleaseProjects, listReleases } from '~/api';
+import { listListings, listReleaseProjects, listReleases } from '~/api';
+import { marketplaceVersions } from '~/lib/releases/marketplaces';
 import { canManageProjects } from '~/lib/releases/settings';
 import { SessionContext } from '~/lib/session';
 import { paths } from '~/router';
@@ -46,6 +47,13 @@ export default function ReleaseList() {
         return found;
     });
     const releases = createMemo(() => listReleases(params.project));
+    // Only a JetBrains listing records versions per branch (see marketplaceVersions), so the
+    // listings are fetched only for a project that has one
+    const listings = createMemo(() =>
+        project().listings.some((l) => l.platform === 'jetbrains-marketplace')
+            ? listListings(params.project)
+            : [],
+    );
 
     function refresh() {
         revalidate([
@@ -249,6 +257,10 @@ export default function ReleaseList() {
                                             highest={isHighestOnBranch(
                                                 release(),
                                                 releases(),
+                                            )}
+                                            marketplaces={marketplaceVersions(
+                                                listings(),
+                                                release(),
                                             )}
                                             onChanged={refresh}
                                         />
