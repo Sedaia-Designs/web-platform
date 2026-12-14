@@ -1,6 +1,10 @@
 // region Imports
 import { z } from 'zod';
 import {
+    API_KEY_DEFAULT_EXPIRY_DAYS,
+    API_KEY_MAX_EXPIRY_DAYS,
+} from '~/v2/ci/lib/constants';
+import {
     RELEASE_BUILD_CONTENT_TYPES,
     RELEASE_BUILD_NOTES_MAX_LENGTH,
     RELEASE_BUILDS_MAX,
@@ -337,6 +341,26 @@ export const projectSlug = slug;
 export const listingId = z.uuid();
 /** A username in a `/managers/{username}` path. */
 export const managerUsername = z.string().trim().min(1).max(64);
+// endregion
+
+// region Keys
+/** A key id in a `/keys/{id}` path. */
+export const apiKeyId = z.uuid();
+
+/**
+ * `POST /{slug}/keys`: the key's name, what it may do, the branches it may write (none: every
+ * branch; the route checks they exist) and how many days it lives.
+ */
+export const apiKeyCreate = z.object({
+    name: z.string().trim().min(1).max(64),
+    scope: z.enum(['draft', 'publish']),
+    branches: z.array(z.string().trim().min(1).max(32)).max(50).default([]),
+    expiresInDays: z
+        .int()
+        .min(1)
+        .max(API_KEY_MAX_EXPIRY_DAYS)
+        .default(API_KEY_DEFAULT_EXPIRY_DAYS),
+});
 // endregion
 
 // region Publishing

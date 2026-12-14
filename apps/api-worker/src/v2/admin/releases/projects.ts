@@ -11,6 +11,7 @@ import { changedFields, releaseAudit } from './audit';
 import { conflictMessage } from './errors';
 import { mappedBranchKeys } from './listings/sql';
 import { withCanManage } from './managers/guard';
+import { keyRoutes } from './keys/routes';
 import { managerRoutes } from './managers/routes';
 import {
     badRequest,
@@ -266,3 +267,4 @@ projects.patch('/:slug', requireRole('sudoer'), async (c) => {
 // endregion
 
 projects.route('/', managerRoutes);
+projects.route('/', keyRoutes);

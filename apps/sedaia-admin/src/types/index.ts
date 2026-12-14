@@ -8,6 +8,14 @@ export type {
 export type { ToolRecord } from './tool-history';
 export type { PickedImage, RenderFields } from './renders';
 export type {
+    ApiKeyCreated,
+    ApiKeyScope,
+    ApiKeySetup,
+    ApiKeyStatus,
+    ApiKeySummary,
+    CiManifestTemplate,
+    CiTarget,
+    CiTargetBuild,
     ListingFieldSpec,
     ListingPlatform,
     ListingVersionScheme,

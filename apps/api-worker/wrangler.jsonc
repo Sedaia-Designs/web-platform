@@ -24,6 +24,9 @@
     "vars": {
         // Origin of the asset CDN that download routes redirect to.
         "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",
+        // This Worker's public origin, shown to CI as SEDAIA_API_URL in a key's repository
+        // setup. Local dev overrides it in .env with the dev Worker's origin.
+        "PUBLIC_API_ORIGIN": "https://api.sedaia-designs.org",
         // WebAuthn relying party for the admin passkeys. The RP ID and origin are the admin
         // app's, not this Worker's, because the admin page calls navigator.credentials (its
         // /v2 requests reach this Worker through the app's rewrite). Passkeys are bound to the

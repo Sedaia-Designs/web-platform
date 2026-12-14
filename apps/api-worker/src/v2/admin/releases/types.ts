@@ -87,6 +87,87 @@ export interface ReleaseProjectManager {
 }
 // endregion
 
+// region Keys
+/** What a CI API key may do: `draft` sends drafts, `publish` also publishes the drafts it sent. */
+export type ApiKeyScope = 'draft' | 'publish';
+
+/**
+ * Where a key stands now, first match wins: `revoked`, `expired`, `expiring` (expires within 14
+ * days), `unused` (never used) or `active`.
+ */
+export type ApiKeyStatus =
+    'unused' | 'active' | 'expiring' | 'expired' | 'revoked';
+
+/** One CI API key of a project, as `GET /projects/{slug}/keys` lists it. Never holds a secret. */
+export interface ApiKeySummary {
+    id: string;
+    name: string;
+    scope: ApiKeyScope;
+    /** Branch keys the key may write; empty means every branch of the project. */
+    branches: string[];
+    status: ApiKeyStatus;
+    /** The creator's username, or `null` once their account is deleted. */
+    createdBy: string | null;
+    createdAt: string;
+    expiresAt: string;
+    lastUsedAt: string | null;
+    lastUsedIp: string | null;
+    revokedAt: string | null;
+    /** The revoker's username, or `null` when not revoked or once their account is deleted. */
+    revokedBy: string | null;
+}
+
+/** One build slot of a CI target: what the latest release calls it. */
+export interface CiTargetBuild {
+    /** The build's key. */
+    name: string;
+    label: string;
+    fileName: string;
+}
+
+/** Where a CI key's builds go: its project, the branches it may write and the build slots. */
+export interface CiTarget {
+    project: string;
+    /** The allowed branches, in display order: the key's own, or all of the project's. */
+    branches: { key: string; prefix: string }[];
+    fileNameTemplate: string | null;
+    /** The builds of the project's latest release on the allowed branches; empty if none. */
+    builds: CiTargetBuild[];
+}
+
+/** The release manifest a workflow sends to `POST /v2/ci/releases`, filled in from a target. */
+export interface CiManifestTemplate {
+    branch: string;
+    version: string;
+    changelog: string;
+    builds: {
+        name: string;
+        fileName: string;
+        size: number;
+        contentType: string;
+        sha256: string;
+    }[];
+}
+
+/** What a repository needs to publish with a key. Holds no token. */
+export interface ApiKeySetup {
+    /** The Actions secret to save the token as. */
+    secret: { name: string };
+    /** The Actions variables to set. */
+    variables: { SEDAIA_API_URL: string; SEDAIA_PROJECT: string };
+    target: CiTarget;
+    manifest: CiManifestTemplate;
+}
+
+/** The answer to `POST /projects/{slug}/keys`, the only one that carries the token. */
+export interface ApiKeyCreated {
+    key: ApiKeySummary;
+    setup: ApiKeySetup;
+    /** The full token, shown once; it can't be read again. */
+    token: string;
+}
+// endregion
+
 // region Listings
 /** How a listing numbers its versions: `semver` for full semver, `free` for any text without spaces. */
 export type ListingVersionScheme = 'semver' | 'free';
@@ -241,6 +322,7 @@ export type ReleaseErrorCode =
     | 'not_found'
     | 'stale_row'
     | 'conflict'
+    | 'name_taken'
     | 'not_publishable'
     | 'object_exists'
     | 'object_missing'

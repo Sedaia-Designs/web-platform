@@ -14,6 +14,8 @@ export type ReleaseAction =
     | 'release_project.update'
     | 'release_project.manager_add'
     | 'release_project.manager_remove'
+    | 'api_key.create'
+    | 'api_key.revoke'
     | 'release.create'
     | 'release.update'
     | 'release_label.set'

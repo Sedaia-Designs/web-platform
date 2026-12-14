@@ -22,3 +22,21 @@ export const CI_RATE_LIMIT_PERIOD_SECONDS = 60;
 
 /** Shortest gap between two `last_used_at` writes for one key. */
 export const LAST_USED_INTERVAL = '1 minute';
+
+/** Days a new key lives when the request names none. */
+export const API_KEY_DEFAULT_EXPIRY_DAYS = 90;
+
+/** Most days a key may be created for. */
+export const API_KEY_MAX_EXPIRY_DAYS = 365;
+
+/** A key that expires within this many days is shown as `expiring`. */
+export const API_KEY_EXPIRING_DAYS = 14;
+
+/** The repository Actions secret that holds the token. */
+export const CI_SECRET_NAME = 'SEDAIA_CI_KEY';
+
+/** The repository Actions variable that holds the API origin. */
+export const CI_API_URL_VARIABLE = 'SEDAIA_API_URL';
+
+/** The repository Actions variable that holds the project slug. */
+export const CI_PROJECT_VARIABLE = 'SEDAIA_PROJECT';
