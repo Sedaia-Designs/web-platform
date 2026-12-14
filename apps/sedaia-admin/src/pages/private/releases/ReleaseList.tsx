@@ -47,12 +47,10 @@ export default function ReleaseList() {
         return found;
     });
     const releases = createMemo(() => listReleases(params.project));
-    // Only a JetBrains listing records versions per branch (see marketplaceVersions), so the
-    // listings are fetched only for a project that has one
+    // The badges match a release against each listing's snapshot (see marketplaceVersions), so
+    // the listings are fetched only for a project that has one
     const listings = createMemo(() =>
-        project().listings.some((l) => l.platform === 'jetbrains-marketplace')
-            ? listListings(params.project)
-            : [],
+        project().listings.length > 0 ? listListings(params.project) : [],
     );
 
     function refresh() {

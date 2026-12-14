@@ -69,3 +69,26 @@ failures that predate this step and are unrelated: an empty
 `packages/lib/src/lib/duration.test.ts` ("No test suite found") and
 business-svelte's `/v1` `products.spec.ts` (its fetch mock has no `json`).
 No changes made in review.
+
+## Step 3: Panel (2026-12-13)
+
+**Model:** sonnet (plan-step-executor).
+
+**Goal:** the panel has the listing switch and scheme picker, the editor's
+per-listing version inputs saved with the release, and the list badge
+following §2's matching rule, with Vitest specs.
+
+**Before delegating:** nothing open; the scheme picker as a select beside the
+switch, shown while it's on, taken as the convention.
+
+**Agent report (summary as given):** types, `patchListing`, `ListingRow`
+checkbox and scheme select, editor inputs with prefill, unsaved comparison and
+save body, `marketplaceVersions` with Blender, `ReleaseList` loading listings
+for any project with one, fixtures and specs. Deviations: `listingVersions`
+goes in a PATCH only when a switched-on version changed (then all of them);
+`releaseErrorMessage` unchanged; no per-field reset button for the new inputs.
+Tests 454 pass, typecheck (`--skipSync`) and eslint pass. No questions.
+
+**Review:** read the full diff; the matching rule, the switched-on-only save
+and the prefill match the plan. Reran test (58 files, 454 passed), typecheck
+and eslint:lint for `@sedaia/sedaia-admin`: all pass. Nothing changed.

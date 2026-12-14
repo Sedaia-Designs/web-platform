@@ -1,4 +1,4 @@
-import type { ReleaseListingDetail } from '~/types';
+import type { ReleaseListingDetail, ReleaseListingEdit } from '~/types';
 import { adminRoute } from '../routes';
 import { sendRelease } from './send';
 
@@ -50,11 +50,7 @@ export function createListing(
 export function patchListing(
     slug: string,
     id: string,
-    edit: {
-        updatedAt: string;
-        fields?: Record<string, unknown>;
-        hidden?: boolean;
-    },
+    edit: ReleaseListingEdit,
 ): Promise<ReleaseListingDetail[]> {
     return send(
         listingsRoute(slug, `/${encodeURIComponent(id)}`),

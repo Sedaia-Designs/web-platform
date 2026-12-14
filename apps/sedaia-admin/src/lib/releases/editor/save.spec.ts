@@ -1,8 +1,8 @@
 import { createRoot, createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRelease, patchRelease, setReleaseLabels } from '~/api';
-import type { ReleaseResponse } from '~/types';
-import { releaseDetail } from '../fixtures';
+import type { ReleaseListingDetail, ReleaseResponse } from '~/types';
+import { listingDetail, releaseDetail } from '../fixtures';
 import { releaseForm } from './form';
 import { createReleaseSave } from './save';
 
@@ -21,12 +21,16 @@ async function settle() {
 }
 
 /** The editor's save; `reload` stands in for its refetch of the release after a save. */
-function setup(initial?: ReleaseResponse) {
+function setup(
+    initial?: ReleaseResponse,
+    listings: ReleaseListingDetail[] = [],
+) {
     return createRoot((dispose) => {
         const [release, setRelease] = createSignal(initial);
         const save = createReleaseSave({
             project: () => 'sakura-character-rig',
             release,
+            listings: () => listings,
         });
         const reload = async (next: ReleaseResponse) => {
             setRelease(() => next);
@@ -52,6 +56,53 @@ describe('createReleaseSave', () => {
         );
         expect(patchRelease).not.toHaveBeenCalled();
         expect(setReleaseLabels).not.toHaveBeenCalled();
+        dispose();
+    });
+
+    it('creates with the switched-on listings versions', async () => {
+        vi.mocked(createRelease).mockResolvedValue(releaseDetail());
+        const on = listingDetail({ id: 'on' });
+        const off = listingDetail({ id: 'off', perReleaseVersions: false });
+        const { save, dispose } = setup(undefined, [on, off]);
+        const form = {
+            ...releaseForm(undefined, 'beta', [on, off]),
+            version: 'B7.5.0',
+            listingVersions: { on: '3.2.0' },
+        };
+
+        await save.request.run(form, [], 'B');
+
+        expect(createRelease).toHaveBeenCalledWith(
+            'sakura-character-rig',
+            expect.objectContaining({
+                listingVersions: [{ listingId: 'on', version: '3.2.0' }],
+            }),
+        );
+        dispose();
+    });
+
+    it('patches a changed listing version alone, a blank one as empty, never a switched-off listing', async () => {
+        const on = listingDetail({ id: 'on' });
+        const off = listingDetail({ id: 'off', perReleaseVersions: false });
+        const saved = releaseDetail({
+            listingVersions: [
+                { listingId: 'on', version: '3.1.0' },
+                { listingId: 'off', version: '1.0.0' },
+            ],
+        });
+        vi.mocked(patchRelease).mockResolvedValue(saved);
+        const { save, dispose } = setup(saved, [on, off]);
+        const form = {
+            ...releaseForm(saved, '', [on, off]),
+            listingVersions: { on: '  ' },
+        };
+
+        await save.request.run(form, [], 'R');
+
+        expect(patchRelease).toHaveBeenCalledWith(saved.id, {
+            listingVersions: [{ listingId: 'on', version: '' }],
+            updatedAt: saved.updatedAt,
+        });
         dispose();
     });
 

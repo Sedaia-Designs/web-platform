@@ -4,6 +4,7 @@ import type {
     ReleaseBranchSummary,
     ReleaseBuild,
     ReleaseBuildSummary,
+    ReleaseListingDetail,
     ReleaseProjectResponse,
     ReleaseResponse,
     ReleaseSummary,
@@ -53,6 +54,7 @@ export function release(
         undated: false,
         hidden: false,
         labels: [],
+        listingVersions: [],
         builds: [build()],
         updatedAt: '2026-11-01T12:00:00.000Z',
         deleteAfter: null,
@@ -92,6 +94,31 @@ export function releaseDetail(
         notes: '',
         gitTag: `v${summary.version}`,
         createdAt: '2026-10-30T12:00:00.000Z',
+        ...overrides,
+    };
+}
+
+/** A Blender Extensions listing synced as live, overridable. */
+export function listingDetail(
+    overrides: Partial<ReleaseListingDetail> = {},
+): ReleaseListingDetail {
+    return {
+        id: crypto.randomUUID(),
+        platform: 'blender-extensions',
+        fields: { extensionId: 'Sakura_Rig_GUI' },
+        identity: 'Sakura_Rig_GUI',
+        snapshot: { name: "Sakura's Rig Interfaces", archives: [] },
+        pageUrl: null,
+        state: 'live',
+        syncedAt: '2026-12-10T12:00:00.000Z',
+        syncError: null,
+        hidden: false,
+        perReleaseVersions: true,
+        versionScheme: 'semver',
+        displayOrder: 0,
+        updatedAt: '2026-12-10T12:00:00.000Z',
+        name: 'Blender Extensions',
+        domain: 'https://extensions.blender.org/',
         ...overrides,
     };
 }

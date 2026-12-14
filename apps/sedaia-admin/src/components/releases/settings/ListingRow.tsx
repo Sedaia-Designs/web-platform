@@ -15,7 +15,11 @@ import {
     type ChannelRow,
     type ListingForm,
 } from '~/lib/releases/settings';
-import type { ListingPlatform, ReleaseListingDetail } from '~/types';
+import type {
+    ListingPlatform,
+    ListingVersionScheme,
+    ReleaseListingDetail,
+} from '~/types';
 import { RefusalMessage } from '../editor/BuildFile';
 import ListingFields from './ListingFields';
 import ListingStateChip from './ListingStateChip';
@@ -29,8 +33,9 @@ const sameForm = (a: ListingForm, b: ListingForm) =>
 /**
  * One saved listing: its platform, fields generated from the platform's specs, the name and
  * version the last sync found, its state with the sync error for Missing and Error, and when it
- * last synced. **Save listing** saves the fields against the listing's own `updatedAt`; Hidden
- * saves when toggled, **Check now** syncs, and Remove asks in the row first. Every write answers
+ * last synced. **Save listing** saves the fields against the listing's own `updatedAt`; Hidden and
+ * "Versions set on each release" save when toggled, and the version scheme, shown while that is on,
+ * when changed; **Check now** syncs, and Remove asks in the row first. Every write answers
  * the project's whole list.
  */
 export default function ListingRow(props: {
@@ -142,6 +147,46 @@ export default function ListingRow(props: {
                     />
                     Hidden
                 </label>
+                <label class={'listing-per-release'}>
+                    <input
+                        type={'checkbox'}
+                        form={formId()}
+                        checked={props.listing.perReleaseVersions}
+                        disabled={busy()}
+                        onChange={(e) => {
+                            const perReleaseVersions = e.currentTarget.checked;
+                            void run(() =>
+                                patchListing(props.slug, props.listing.id, {
+                                    updatedAt: props.listing.updatedAt,
+                                    perReleaseVersions,
+                                }),
+                            );
+                        }}
+                    />
+                    Versions set on each release
+                </label>
+                <Show when={props.listing.perReleaseVersions}>
+                    <select
+                        class={'listing-version-scheme'}
+                        form={formId()}
+                        aria-label={'Version scheme'}
+                        value={props.listing.versionScheme}
+                        disabled={busy()}
+                        onChange={(e) => {
+                            const versionScheme = e.currentTarget
+                                .value as ListingVersionScheme;
+                            void run(() =>
+                                patchListing(props.slug, props.listing.id, {
+                                    updatedAt: props.listing.updatedAt,
+                                    versionScheme,
+                                }),
+                            );
+                        }}
+                    >
+                        <option value={'semver'}>Semver</option>
+                        <option value={'free'}>Free text</option>
+                    </select>
+                </Show>
                 <div class={'listing-order'}>
                     <button
                         type={'button'}

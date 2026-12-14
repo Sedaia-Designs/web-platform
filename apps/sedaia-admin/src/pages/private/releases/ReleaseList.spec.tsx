@@ -84,10 +84,11 @@ function setup(
     slug = 'sakura-character-rig',
     role: AccountRole = 'root',
     listings: unknown[] | Error = [],
+    badgePlatform = 'jetbrains-marketplace',
 ) {
     data.listings = listings;
     data.listingLoads = 0;
-    // The project's badges say whether it has a JetBrains listing, as the API answers them
+    // The project's badges say whether it has a listing, as the API answers them
     data.projects = [
         project({
             listings:
@@ -95,7 +96,7 @@ function setup(
                     ? [
                           {
                               id: 'listing-jetbrains',
-                              platform: 'jetbrains-marketplace',
+                              platform: badgePlatform,
                               state: 'live',
                               hidden: false,
                           },
@@ -240,7 +241,36 @@ describe('ReleaseList', () => {
         ).toHaveLength(1);
     });
 
-    it("doesn't load listings for a project without a JetBrains listing", async () => {
+    it("loads listings for a project whose only listing isn't JetBrains", async () => {
+        setup(
+            'sakura-character-rig',
+            'root',
+            [
+                {
+                    id: 'listing-blender',
+                    platform: 'blender-extensions',
+                    snapshot: {
+                        pageUrl: 'https://extensions.blender.org/add-ons/rig/',
+                        archives: [{ version: '7.5.0' }],
+                    },
+                    state: 'live',
+                    name: 'Blender Extensions',
+                    perReleaseVersions: false,
+                },
+            ],
+            'blender-extensions',
+        );
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        const link = await screen.findByRole('link', {
+            name: 'Blender Extensions',
+        });
+        expect(
+            link.closest('[role="row"]')?.querySelector('.version'),
+        ).toHaveTextContent('B7.5.0');
+        expect(data.listingLoads).toBeGreaterThan(0);
+    });
+
+    it("doesn't load listings for a project without any listing", async () => {
         setup();
         await screen.findByRole('heading', { name: 'Sakura Character Rig' });
         expect(data.listingLoads).toBe(0);

@@ -3,6 +3,8 @@ import type {
     ReleaseBranch,
     ReleaseCreate,
     ReleaseEdit,
+    ReleaseListingDetail,
+    ReleaseListingVersion,
     ReleaseProject,
     ReleaseRequires,
     ReleaseResponse,
@@ -20,7 +22,15 @@ export interface ReleaseForm {
     license: string;
     changelog: string;
     notes: string;
+    /** The typed version of each listing, by listing id; one missing is empty. */
+    listingVersions: Record<string, string>;
 }
+
+/** The part of a listing the form needs to know which versions it holds. */
+export type VersionedListing = Pick<
+    ReleaseListingDetail,
+    'id' | 'perReleaseVersions'
+>;
 
 // The version pattern `releases.version` checks, without the branch prefix
 const VERSION_PATTERN =
@@ -107,10 +117,73 @@ export function markdownBytes(source: string): number {
     return new TextEncoder().encode(source.trim()).length;
 }
 
+/**
+ * What the listing's version input is labelled: its snapshot's name, else the registry's platform
+ * name, else the platform's key.
+ */
+export function listingVersionLabel(
+    listing: Pick<ReleaseListingDetail, 'snapshot' | 'name' | 'platform'>,
+): string {
+    const name = listing.snapshot?.name;
+    const label =
+        typeof name === 'string' && name !== ''
+            ? name
+            : (listing.name ?? listing.platform);
+    return `${label} version`;
+}
+
+/**
+ * The saved versions of the listings that have versions set on each release, by listing id. A
+ * version recorded for a listing whose switch is off is left out, since it's ignored.
+ */
+export function savedListingVersions(
+    release: Pick<ReleaseResponse, 'listingVersions'> | undefined,
+    listings: readonly VersionedListing[],
+): Record<string, string> {
+    const on = new Set(
+        listings.filter((l) => l.perReleaseVersions).map((l) => l.id),
+    );
+    const versions: Record<string, string> = {};
+    for (const entry of release?.listingVersions ?? []) {
+        if (on.has(entry.listingId)) versions[entry.listingId] = entry.version;
+    }
+    return versions;
+}
+
+/** Whether two typed sets of listing versions are the same, a missing one counting as empty. */
+export function sameListingVersions(
+    a: Record<string, string>,
+    b: Record<string, string>,
+): boolean {
+    const ids = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const id of ids) {
+        if ((a[id] ?? '').trim() !== (b[id] ?? '').trim()) return false;
+    }
+    return true;
+}
+
+/**
+ * The `listingVersions` a save sends: one entry for each listing that has versions set on each
+ * release, in the listings' order, with a blank version as `''`, which removes it. Listings
+ * whose switch is off get none, which the API refuses.
+ */
+export function listingVersionEntries(
+    form: Pick<ReleaseForm, 'listingVersions'>,
+    listings: readonly VersionedListing[],
+): ReleaseListingVersion[] {
+    return listings
+        .filter((l) => l.perReleaseVersions)
+        .map((l) => ({
+            listingId: l.id,
+            version: (form.listingVersions[l.id] ?? '').trim(),
+        }));
+}
+
 /** A form starting from a saved release, or empty on `branchKey` for a new one. */
 export function releaseForm(
     release: ReleaseResponse | undefined,
     branchKey: string,
+    listings: readonly VersionedListing[] = [],
 ): ReleaseForm {
     return {
         branchKey: release?.branchKey ?? branchKey,
@@ -121,6 +194,7 @@ export function releaseForm(
         license: release?.license ?? '',
         changelog: release?.changelog ?? '',
         notes: release?.notes ?? '',
+        listingVersions: savedListingVersions(release, listings),
     };
 }
 
@@ -134,7 +208,11 @@ function requires(form: ReleaseForm): ReleaseRequires | null {
 }
 
 /** The body that creates the form's release. The version goes as typed; the API drops a prefix. */
-export function releaseCreateBody(form: ReleaseForm): ReleaseCreate {
+export function releaseCreateBody(
+    form: ReleaseForm,
+    listings: readonly VersionedListing[] = [],
+): ReleaseCreate {
+    const listingVersions = listingVersionEntries(form, listings);
     return {
         branchKey: form.branchKey,
         version: form.version.trim(),
@@ -143,6 +221,7 @@ export function releaseCreateBody(form: ReleaseForm): ReleaseCreate {
         license: optional(form.license),
         changelog: form.changelog.trim(),
         notes: form.notes.trim(),
+        ...(listingVersions.length > 0 && { listingVersions }),
     };
 }
 
@@ -156,12 +235,17 @@ export function versionEditable(state: ReleaseState | undefined): boolean {
  * the API stores them (trimmed, empty as none, the version without its prefix). The branch and
  * version are left out once it's published. Empty when nothing would change.
  *
+ * Listing versions count as changed when any of the switched-on listings' differs; the edit then
+ * carries every switched-on listing's version, as the API replaces them together.
+ *
  * @param prefix The prefix of the branch chosen in the form.
+ * @param listings The project's listings, which say whose versions the form holds.
  */
 export function releaseChanges(
     saved: ReleaseResponse,
     form: ReleaseForm,
     prefix: string,
+    listings: readonly VersionedListing[] = [],
 ): ReleaseEdit {
     const edit: ReleaseEdit = {};
     if (versionEditable(saved.state)) {
@@ -186,5 +270,13 @@ export function releaseChanges(
     if (changelog !== saved.changelog) edit.changelog = changelog;
     const notes = form.notes.trim();
     if (notes !== saved.notes) edit.notes = notes;
+    if (
+        !sameListingVersions(
+            form.listingVersions,
+            savedListingVersions(saved, listings),
+        )
+    ) {
+        edit.listingVersions = listingVersionEntries(form, listings);
+    }
     return edit;
 }

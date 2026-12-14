@@ -49,6 +49,8 @@ function jetBrains(
         syncedAt: '2026-12-13T12:00:00Z',
         syncError: null,
         hidden: false,
+        perReleaseVersions: false,
+        versionScheme: 'semver',
         displayOrder: 0,
         updatedAt: '2026-12-13T12:00:00.000Z',
         name: 'JetBrains Marketplace',
@@ -57,7 +59,11 @@ function jetBrains(
     };
 }
 
-const beta3 = { branchKey: 'beta', version: '1.0.0-beta.3' };
+const beta3 = {
+    branchKey: 'beta',
+    version: '1.0.0-beta.3',
+    listingVersions: [],
+};
 
 describe('marketplaceVersions', () => {
     it("finds the release's version on its branch, with the update's page", () => {
@@ -119,14 +125,101 @@ describe('marketplaceVersions', () => {
         ).toBe('jetbrains-marketplace');
     });
 
-    it('ignores Blender Extensions listings, whose version is the extension’s own', () => {
+    describe('with versions set on each release', () => {
+        it('matches a JetBrains update on the recorded version, not the release’s', () => {
+            const listing = jetBrains([update({ version: '2.0.0' })], {
+                perReleaseVersions: true,
+            });
+            const release = {
+                ...beta3,
+                listingVersions: [{ listingId: listing.id, version: '2.0.0' }],
+            };
+            expect(marketplaceVersions([listing], release)).toHaveLength(1);
+            expect(
+                marketplaceVersions(
+                    [jetBrains([update()], { perReleaseVersions: true })],
+                    release,
+                ),
+            ).toEqual([]);
+        });
+    });
+
+    describe('Blender Extensions', () => {
+        const archive = (version: string) => ({
+            version,
+            archiveUrl: 'https://extensions.blender.org/download/x.zip',
+            archiveSize: 1,
+            archiveHash: 'sha256:00',
+            platforms: [],
+        });
+        function blender(
+            version: string,
+            overrides: Partial<ReleaseListingDetail> = {},
+        ): ReleaseListingDetail {
+            return jetBrains([], {
+                id: 'listing-blender',
+                platform: 'blender-extensions',
+                name: 'Blender Extensions',
+                snapshot: {
+                    pageUrl: 'https://extensions.blender.org/add-ons/rig/',
+                    name: 'Rig',
+                    archives: [archive(version)],
+                },
+                ...overrides,
+            });
+        }
+        const expected = {
+            listingId: 'listing-blender',
+            name: 'Blender Extensions',
+            pageUrl: 'https://extensions.blender.org/add-ons/rig/',
+            channel: '',
+        };
+
+        it('matches the release’s own version without the switch', () => {
+            expect(
+                marketplaceVersions([blender('1.0.0-beta.3')], beta3),
+            ).toEqual([expected]);
+            expect(marketplaceVersions([blender('3.1.0')], beta3)).toEqual([]);
+        });
+
+        it('matches the recorded version with the switch, whatever branch', () => {
+            const listing = blender('3.1.0', { perReleaseVersions: true });
+            const release = {
+                branchKey: 'canary',
+                version: '7.5.0',
+                listingVersions: [
+                    { listingId: 'listing-blender', version: '3.1.0' },
+                ],
+            };
+            expect(marketplaceVersions([listing], release)).toEqual([expected]);
+            // The release's own version doesn't count while the switch is on
+            expect(
+                marketplaceVersions(
+                    [blender('7.5.0', { perReleaseVersions: true })],
+                    release,
+                ),
+            ).toEqual([]);
+        });
+    });
+
+    it('finds nothing for a switched-on listing the release has no version of', () => {
         const blender = jetBrains([], {
             id: 'listing-blender',
             platform: 'blender-extensions',
-            snapshot: {
-                archives: [{ version: '1.0.0-beta.3', platforms: [] }],
-            },
+            perReleaseVersions: true,
+            snapshot: { pageUrl: 'x', archives: [{ version: beta3.version }] },
         });
-        expect(marketplaceVersions([blender], beta3)).toEqual([]);
+        const jb = jetBrains([update()], { perReleaseVersions: true });
+        expect(marketplaceVersions([blender, jb], beta3)).toEqual([]);
+        // An entry for another listing, or a blank one, is no version either
+        expect(
+            marketplaceVersions([jb], {
+                ...beta3,
+                listingVersions: [
+                    { listingId: 'other', version: beta3.version },
+                    { listingId: jb.id, version: '' },
+                ],
+            }),
+        ).toEqual([]);
     });
 });

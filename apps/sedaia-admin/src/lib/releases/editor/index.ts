@@ -2,6 +2,7 @@ export {
     CHANGELOG_MAX_BYTES,
     displayMajor,
     gitTagUrl,
+    listingVersionLabel,
     markdownBytes,
     NOTES_MAX_BYTES,
     parseVersion,
@@ -9,10 +10,13 @@ export {
     releaseCreateBody,
     releaseForm,
     releaseGitTag,
+    sameListingVersions,
+    savedListingVersions,
     VERSION_MAX_LENGTH,
     versionEditable,
     type ParsedVersion,
     type ReleaseForm,
+    type VersionedListing,
 } from './form';
 export {
     conflictingLabel,

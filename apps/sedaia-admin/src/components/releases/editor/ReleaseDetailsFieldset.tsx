@@ -2,12 +2,14 @@ import { createEffect, createMemo, For, Show } from 'solid-js';
 import {
     displayMajor,
     gitTagUrl,
+    listingVersionLabel,
     parseVersion,
     releaseGitTag,
     VERSION_MAX_LENGTH,
 } from '~/lib/releases/editor';
 import type { Editable } from '~/lib/renders/editor';
 import type {
+    ReleaseListingDetail,
     ReleaseProjectResponse,
     ReleaseRequires,
     ReleaseSummary,
@@ -22,7 +24,8 @@ const BASES: readonly ReleaseRequires['basis'][] = [
 /**
  * The release editor's Details fieldset: branch and version, with the major and git tag following
  * the version as it's typed; what it requires of the project's target software; its license; and
- * a product name in place of the project's. A version that doesn't parse, or that the branch
+ * a product name in place of the project's; and one optional version for each listing that has
+ * versions set on each release. A version that doesn't parse, or that the branch
  * already has, holds the form back through the field's own validity.
  */
 export default function ReleaseDetailsFieldset(props: {
@@ -37,6 +40,10 @@ export default function ReleaseDetailsFieldset(props: {
     requiresVersion: Editable;
     requiresBasis: Editable<ReleaseRequires['basis']>;
     license: Editable;
+    /** The project's listings; those with versions set on each release get an input. */
+    listings: readonly ReleaseListingDetail[];
+    /** The typed version of each listing, by listing id. */
+    listingVersions: Editable<Record<string, string>>;
     /** Whether the branch and version are locked, once it's published or scheduled. */
     versionLocked: boolean;
     /** Whether nothing can change, as for a release being deleted. */
@@ -262,6 +269,41 @@ export default function ReleaseDetailsFieldset(props: {
             <p id={'release-product-name-note'} class={'field-note span'}>
                 Leave empty to use the project's name.
             </p>
+
+            <For each={props.listings.filter((l) => l.perReleaseVersions)}>
+                {(listing) => (
+                    <>
+                        <label for={`release-listing-${listing.id}`}>
+                            {listingVersionLabel(listing)}:
+                        </label>
+                        <div class={'field'}>
+                            <input
+                                id={`release-listing-${listing.id}`}
+                                type={'text'}
+                                autocomplete={'off'}
+                                data-protonpass-ignore={'true'}
+                                spellcheck={'false'}
+                                maxlength={64}
+                                placeholder={
+                                    listing.versionScheme === 'semver'
+                                        ? '4.0.0-alpha.1'
+                                        : undefined
+                                }
+                                value={
+                                    props.listingVersions.value()[listing.id] ??
+                                    ''
+                                }
+                                onInput={(e) =>
+                                    props.listingVersions.set({
+                                        ...props.listingVersions.value(),
+                                        [listing.id]: e.currentTarget.value,
+                                    })
+                                }
+                            />
+                        </div>
+                    </>
+                )}
+            </For>
         </fieldset>
     );
 }

@@ -104,6 +104,21 @@ export interface ListingPlatform {
     fieldSpecs: Record<string, ListingFieldSpec>;
 }
 
+/** What a release's version of a listing must look like. */
+export type ListingVersionScheme = 'semver' | 'free';
+
+/**
+ * `PATCH /projects/{slug}/listings/{id}`: any of the fields, each left out keeping its value, with
+ * the `updatedAt` the listing was loaded at.
+ */
+export interface ReleaseListingEdit {
+    updatedAt: string;
+    fields?: Record<string, unknown>;
+    hidden?: boolean;
+    perReleaseVersions?: boolean;
+    versionScheme?: ListingVersionScheme;
+}
+
 /** One marketplace listing of a project, as the panel edits it. */
 export interface ReleaseListingResponse {
     id: string;
@@ -123,6 +138,10 @@ export interface ReleaseListingResponse {
     /** The last sync's failure; null after a success. */
     syncError: string | null;
     hidden: boolean;
+    /** Whether each release records its own version of the listing, rather than using the release's. */
+    perReleaseVersions: boolean;
+    /** What a release's version of the listing must look like: full semver, or any text without spaces. */
+    versionScheme: ListingVersionScheme;
     displayOrder: number;
     /** The row version a listing edit sends back. */
     updatedAt: string;
@@ -171,6 +190,12 @@ export interface ReleaseBuild extends ReleaseBuildSummary {
     updatedAt: string;
 }
 
+/** A release's own version of a listing that has versions set on each release. */
+export interface ReleaseListingVersion {
+    listingId: string;
+    version: string;
+}
+
 /** A release in a project's list: `GET /projects/{slug}/releases`, highest version first per branch. */
 export interface ReleaseSummary {
     id: string;
@@ -189,6 +214,11 @@ export interface ReleaseSummary {
     hidden: boolean;
     /** In alphabetical order. */
     labels: ReleaseStatusLabel[];
+    /**
+     * The release's recorded version of each listing, including those of listings whose switch is
+     * off, which are ignored until it's on again.
+     */
+    listingVersions: ReleaseListingVersion[];
     /** In display order, deleted ones included. */
     builds: ReleaseBuildSummary[];
     updatedAt: string;
@@ -229,6 +259,11 @@ export interface ReleaseCreate {
     license: string | null;
     changelog: string;
     notes: string;
+    /**
+     * The version of each listing that has versions set on each release, one entry per such
+     * listing; an empty version removes it. Left out, the recorded versions stay.
+     */
+    listingVersions?: ReleaseListingVersion[];
 }
 
 /**

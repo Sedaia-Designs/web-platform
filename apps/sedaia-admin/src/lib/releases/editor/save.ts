@@ -3,7 +3,12 @@ import { createRequest } from '@sedaia/api/solid';
 import { createSignal } from 'solid-js';
 import { createRelease, patchRelease, setReleaseLabels } from '~/api';
 import type { ReleaseResponse } from '~/types';
-import { releaseChanges, releaseCreateBody, type ReleaseForm } from './form';
+import {
+    releaseChanges,
+    releaseCreateBody,
+    type ReleaseForm,
+    type VersionedListing,
+} from './form';
 import { sameLabels } from './labels';
 
 export interface ReleaseSaveOptions {
@@ -11,6 +16,8 @@ export interface ReleaseSaveOptions {
     project: () => string;
     /** The loaded release, or none for a new one. */
     release: () => ReleaseResponse | undefined;
+    /** The project's listings, which say whose versions the form sends; none when left out. */
+    listings?: () => readonly VersionedListing[];
 }
 
 /**
@@ -33,17 +40,18 @@ export function createReleaseSave(options: ReleaseSaveOptions) {
         labels: readonly ReleaseStatusLabel[],
         prefix: string,
     ): Promise<ReleaseResponse> {
+        const listings = options.listings?.() ?? [];
         let release = saved() ?? options.release();
         if (release === undefined) {
             release = await createRelease(
                 options.project(),
-                releaseCreateBody(form),
+                releaseCreateBody(form, listings),
             );
             setSaved(release);
             return release;
         }
 
-        const edit = releaseChanges(release, form, prefix);
+        const edit = releaseChanges(release, form, prefix, listings);
         if (Object.keys(edit).length > 0) {
             release = await patchRelease(release.id, {
                 ...edit,

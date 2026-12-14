@@ -8,9 +8,22 @@ import {
 import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
 import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { project, release, releaseDetail } from '~/lib/releases/fixtures';
+import {
+    sameListingVersions,
+    savedListingVersions,
+} from '~/lib/releases/editor';
+import {
+    listingDetail,
+    project,
+    release,
+    releaseDetail,
+} from '~/lib/releases/fixtures';
 import { createEditable, type Editable } from '~/lib/renders/editor';
-import type { ReleaseRequires, ReleaseSummary } from '~/types';
+import type {
+    ReleaseListingDetail,
+    ReleaseRequires,
+    ReleaseSummary,
+} from '~/types';
 import MarkdownEditor from './MarkdownEditor';
 import ReleaseDetailsFieldset from './ReleaseDetailsFieldset';
 import StatusLabelsFieldset from './StatusLabelsFieldset';
@@ -114,10 +127,12 @@ describe('ReleaseDetailsFieldset', () => {
             readOnly?: boolean;
             releases?: ReleaseSummary[];
             repositoryUrl?: string | null;
+            listings?: ReleaseListingDetail[];
         } = {},
     ) {
         const saved = options.saved;
         const fields = {} as Record<string, Editable>;
+        let listingVersions!: Editable<Record<string, string>>;
         render(() => {
             fields.branchKey = createEditable(() => saved?.branchKey, {
                 empty: 'release',
@@ -134,6 +149,14 @@ describe('ReleaseDetailsFieldset', () => {
                 { empty: 'stated' },
             );
             fields.license = createEditable(() => saved?.license ?? undefined);
+            const versions = createEditable<Record<string, string>>(
+                () =>
+                    saved === undefined
+                        ? undefined
+                        : savedListingVersions(saved, options.listings ?? []),
+                { empty: {}, equals: sameListingVersions },
+            );
+            listingVersions = versions;
             return (
                 <ReleaseDetailsFieldset
                     project={project({
@@ -150,6 +173,8 @@ describe('ReleaseDetailsFieldset', () => {
                     requiresVersion={fields.requiresVersion}
                     requiresBasis={basis}
                     license={fields.license}
+                    listings={options.listings ?? []}
+                    listingVersions={versions}
                     versionLocked={options.versionLocked ?? false}
                     readOnly={options.readOnly ?? false}
                 />
@@ -157,10 +182,71 @@ describe('ReleaseDetailsFieldset', () => {
         });
         return {
             fields,
+            listingVersions,
             version: screen.getByLabelText('Version:') as HTMLInputElement,
             branch: screen.getByLabelText('Branch:') as HTMLSelectElement,
         };
     }
+
+    it('has an input for each listing with versions set on each release, labelled with its name', () => {
+        const on = listingDetail({ id: 'on' });
+        const named = listingDetail({
+            id: 'platform-name',
+            snapshot: null,
+            name: 'Blender Extensions',
+        });
+        const keyOnly = listingDetail({
+            id: 'key',
+            snapshot: null,
+            name: null,
+            platform: 'other-market',
+        });
+        const off = listingDetail({
+            id: 'off',
+            perReleaseVersions: false,
+            snapshot: { name: 'Off Listing' },
+        });
+        setup({ listings: [on, named, keyOnly, off] });
+        expect(
+            screen.getByLabelText("Sakura's Rig Interfaces version:"),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByLabelText('Blender Extensions version:'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByLabelText('other-market version:'),
+        ).toBeInTheDocument();
+        expect(screen.queryByLabelText('Off Listing version:')).toBeNull();
+    });
+
+    it('prefills a listing input from the release, hints semver, and edits it', () => {
+        const on = listingDetail({ id: 'on' });
+        const free = listingDetail({
+            id: 'free',
+            versionScheme: 'free',
+            snapshot: { name: 'Free One' },
+        });
+        const { listingVersions } = setup({
+            saved: releaseDetail({
+                listingVersions: [
+                    { listingId: 'on', version: '3.1.0' },
+                    { listingId: 'gone', version: '9.9.9' },
+                ],
+            }),
+            listings: [on, free],
+        });
+        const input = screen.getByLabelText(
+            "Sakura's Rig Interfaces version:",
+        ) as HTMLInputElement;
+        expect(input).toHaveValue('3.1.0');
+        expect(input).toHaveAttribute('placeholder', '4.0.0-alpha.1');
+        expect(screen.getByLabelText('Free One version:')).not.toHaveAttribute(
+            'placeholder',
+        );
+        type(input, '3.2.0');
+        expect(listingVersions.value()).toEqual({ on: '3.2.0' });
+        expect(listingVersions.modified()).toBe(true);
+    });
 
     it('shows the major and linked git tag as the version is typed', () => {
         const { version } = setup();

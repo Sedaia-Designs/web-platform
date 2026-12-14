@@ -10,6 +10,7 @@ export type { PickedImage, RenderFields } from './renders';
 export type {
     ListingFieldSpec,
     ListingPlatform,
+    ListingVersionScheme,
     ReleaseBranch,
     ReleaseBranchSummary,
     ReleaseBuild,
@@ -22,7 +23,9 @@ export type {
     ReleaseErrorResponse,
     ReleaseListingBadge,
     ReleaseListingDetail,
+    ReleaseListingEdit,
     ReleaseListingResponse,
+    ReleaseListingVersion,
     ReleaseProject,
     ReleaseProjectInput,
     ReleaseProjectResponse,

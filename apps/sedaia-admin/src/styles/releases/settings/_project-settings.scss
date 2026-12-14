@@ -177,10 +177,15 @@
             font-size: 1rem;
         }
 
-        .listing-hidden {
+        .listing-hidden,
+        .listing-per-release {
             display: flex;
             align-items: center;
             gap: 0.35rem;
+            font-size: 0.85rem;
+        }
+
+        .listing-version-scheme {
             font-size: 0.85rem;
         }
 

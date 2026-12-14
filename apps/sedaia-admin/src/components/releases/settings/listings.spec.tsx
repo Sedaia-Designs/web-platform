@@ -104,6 +104,8 @@ function listing(
         syncedAt: '2026-12-10T12:00:00.000Z',
         syncError: null,
         hidden: false,
+        perReleaseVersions: false,
+        versionScheme: 'semver',
         displayOrder: 0,
         updatedAt: '2026-12-10T12:00:00.000Z',
         name: 'JetBrains Marketplace',
@@ -245,6 +247,57 @@ describe('MarketplacesFieldset', () => {
         expect(
             within(rows()[0]!).getByRole('checkbox', { name: 'Hidden' }),
         ).toBeChecked();
+    });
+
+    it('switches on versions set on each release, then picks the scheme', async () => {
+        const before = listing();
+        const on = { ...before, perReleaseVersions: true };
+        api.patchListing.mockResolvedValue([on]);
+        await setup([before]);
+        const row = rows()[0]!;
+        expect(within(row).queryByLabelText('Version scheme')).toBeNull();
+        click(
+            within(row).getByRole('checkbox', {
+                name: 'Versions set on each release',
+            }),
+        );
+        await settle();
+        expect(api.patchListing).toHaveBeenCalledWith(SLUG, before.id, {
+            updatedAt: before.updatedAt,
+            perReleaseVersions: true,
+        });
+        const scheme = within(rows()[0]!).getByLabelText(
+            'Version scheme',
+        ) as HTMLSelectElement;
+        expect(scheme.value).toBe('semver');
+        expect(
+            within(scheme)
+                .getAllByRole('option')
+                .map((o) => o.textContent),
+        ).toEqual(['Semver', 'Free text']);
+
+        api.patchListing.mockResolvedValue([{ ...on, versionScheme: 'free' }]);
+        fire.change(scheme, { target: { value: 'free' } });
+        flush();
+        await settle();
+        expect(api.patchListing).toHaveBeenLastCalledWith(SLUG, before.id, {
+            updatedAt: before.updatedAt,
+            versionScheme: 'free',
+        });
+        expect(
+            (
+                within(rows()[0]!).getByLabelText(
+                    'Version scheme',
+                ) as HTMLSelectElement
+            ).value,
+        ).toBe('free');
+    });
+
+    it('hides the scheme while the switch is off', async () => {
+        await setup([listing({ perReleaseVersions: false })]);
+        expect(
+            within(rows()[0]!).queryByLabelText('Version scheme'),
+        ).toBeNull();
     });
 
     it('checks now, and replaces the row from the answer', async () => {

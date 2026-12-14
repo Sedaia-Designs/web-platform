@@ -12,7 +12,7 @@ It extends the finished
 schema, registry and sync it builds on.
 
 Written 2026-12-13; last checked against the code 2026-12-13 (after
-`81f3aa4`, the admin list's marketplace badges).
+step 3, the panel).
 
 ## Contents
 
@@ -241,6 +241,29 @@ Each step is tested before the next and committed on its own.
       as `listingVersions.<i>.version`.
 3. **Panel**: the listing checkbox, the editor inputs and the list badge's
    matching rule, with Vitest specs.
+   **Done 2026-12-13** in `apps/sedaia-admin`. Types (`types/releases.ts`):
+   `perReleaseVersions`, `versionScheme` (`ListingVersionScheme`) on listings,
+   `listingVersions` on `ReleaseSummary`, `ReleaseListingEdit` for
+   `patchListing`, optional `listingVersions` on `ReleaseCreate`/`ReleaseEdit`.
+   `ListingRow`: a "Versions set on each release" checkbox saving on toggle,
+   and a Semver / Free text select shown while it's on, saving on change.
+   Editor: `ReleaseEditor.tsx` loads `listListings(slug)` when the project has
+   any listing; `ReleaseDetailsFieldset` has one input per switched-on listing
+   labelled by `listingVersionLabel` (semver ones show a `4.0.0-alpha.1`
+   placeholder); helpers `savedListingVersions`, `sameListingVersions` and
+   `listingVersionEntries` in `lib/releases/editor/form.ts`; the save takes
+   the listings. `marketplaceVersions` follows §2, Blender matched by
+   `archives[].version` with the snapshot's `pageUrl`; `ReleaseList` loads
+   listings for any project with one. Tested with Vitest (form, save,
+   marketplaces, fieldsets, listings, ReleaseList specs; 454 pass).
+   Beyond the plan:
+    - A `PATCH` carries `listingVersions` only when a switched-on listing's
+      version differs from the saved one, and then every switched-on entry
+      (the API replaces them together); a create omits it when none is on.
+      Always sending it would leave every release "unsaved".
+    - The API's `listingVersions.<i>.version` message shows as is; the new
+      inputs have no per-field reset button (`ResetButton` takes a string
+      `Editable`).
 4. **Backfill**: the SACR release → Rig UI version mapping in
    `database/dev/releases_seed.sql`, safe to rerun as the rest of it is, plus
    a check in `releases_seed_check.sql`. As the last step, it finishes with

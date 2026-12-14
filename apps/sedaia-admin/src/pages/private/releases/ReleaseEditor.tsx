@@ -18,6 +18,7 @@ import {
 } from 'solid-js';
 import {
     getRelease,
+    listListings,
     listReleaseProjects,
     listReleases,
     releaseErrorMessage,
@@ -34,6 +35,8 @@ import {
     NOTES_MAX_BYTES,
     releaseChanges,
     sameLabels,
+    sameListingVersions,
+    savedListingVersions,
     versionEditable,
     type ReleaseForm,
 } from '~/lib/releases/editor';
@@ -42,6 +45,7 @@ import { requestError } from '~/lib/request';
 import { paths } from '~/router';
 import type {
     ReleaseBuild,
+    ReleaseListingDetail,
     ReleaseProjectResponse,
     ReleaseRequires,
     ReleaseResponse,
@@ -81,12 +85,20 @@ export default function ReleaseEditorPage(props: RouteSectionProps) {
     });
     // The project's releases: the taken-version check, label holders and Latest's default
     const releases = createMemo(() => listReleases(slug()));
+    // The listings with versions set on each release get an input in the editor
+    const listings = createMemo(() =>
+        project().listings.length > 0 ? listListings(slug()) : [],
+    );
 
     return (
         <Show
             when={props.params.id}
             fallback={
-                <ReleaseEditor project={project()} releases={releases()} />
+                <ReleaseEditor
+                    project={project()}
+                    releases={releases()}
+                    listings={listings()}
+                />
             }
         >
             {(id) => (
@@ -94,6 +106,7 @@ export default function ReleaseEditorPage(props: RouteSectionProps) {
                     id={id()}
                     project={project()}
                     releases={releases()}
+                    listings={listings()}
                 />
             )}
         </Show>
@@ -105,6 +118,7 @@ function EditRelease(props: {
     id: string;
     project: ReleaseProjectResponse;
     releases: ReleaseSummary[];
+    listings: ReleaseListingDetail[];
 }) {
     // Refetches when the id in the path changes
     const release = createMemo(() => getRelease(props.id));
@@ -118,6 +132,7 @@ function EditRelease(props: {
         <ReleaseEditor
             project={props.project}
             releases={props.releases}
+            listings={props.listings}
             release={checked()}
         />
     );
@@ -131,6 +146,7 @@ function EditRelease(props: {
 function ReleaseEditor(props: {
     project: ReleaseProjectResponse;
     releases: ReleaseSummary[];
+    listings: ReleaseListingDetail[];
     release?: ReleaseResponse;
 }) {
     const creating = () => props.release === undefined;
@@ -163,6 +179,15 @@ function ReleaseEditor(props: {
     const license = createEditable(saved((r) => r.license));
     const changelog = createEditable(() => props.release?.changelog);
     const notes = createEditable(() => props.release?.notes);
+    // One typed version per listing with versions set on each release; those of switched-off
+    // listings aren't held, since they're ignored and never sent
+    const listingVersions = createEditable<Record<string, string>>(
+        () =>
+            props.release === undefined
+                ? undefined
+                : savedListingVersions(props.release, props.listings),
+        { empty: {}, equals: sameListingVersions },
+    );
     const labels = createEditable<ReleaseStatusLabel[]>(
         () => props.release?.labels,
         { empty: [], equals: sameLabels },
@@ -180,6 +205,7 @@ function ReleaseEditor(props: {
         license: license.value(),
         changelog: changelog.value(),
         notes: notes.value(),
+        listingVersions: listingVersions.value(),
     });
 
     // Whether a save would change the release, compared as the API stores it, or for a new one,
@@ -195,11 +221,18 @@ function ReleaseEditor(props: {
                 license,
                 changelog,
                 notes,
+                listingVersions,
             ].some((field) => field.changed());
         }
         if (
-            Object.keys(releaseChanges(release, form(), branch().prefix))
-                .length > 0
+            Object.keys(
+                releaseChanges(
+                    release,
+                    form(),
+                    branch().prefix,
+                    props.listings,
+                ),
+            ).length > 0
         ) {
             return true;
         }
@@ -212,6 +245,7 @@ function ReleaseEditor(props: {
     const save = createReleaseSave({
         project: () => props.project.slug,
         release: () => props.release,
+        listings: () => props.listings,
     });
     const saveError = requestError(save.request, releaseErrorMessage);
     const saveDisabled = () =>
@@ -422,6 +456,8 @@ function ReleaseEditor(props: {
                         requiresVersion={requiresVersion}
                         requiresBasis={requiresBasis}
                         license={license}
+                        listings={props.listings}
+                        listingVersions={listingVersions}
                         versionLocked={!versionEditable(state())}
                         readOnly={readOnly()}
                     />
