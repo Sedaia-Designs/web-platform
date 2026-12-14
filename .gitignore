@@ -60,3 +60,5 @@ vitest.config.*.timestamp*
 
 # Affinity lock files
 *~lock~
+/.mcp.json
+.mcp.json
