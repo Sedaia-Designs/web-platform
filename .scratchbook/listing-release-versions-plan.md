@@ -268,6 +268,19 @@ Each step is tested before the next and committed on its own.
    `database/dev/releases_seed.sql`, safe to rerun as the rest of it is, plus
    a check in `releases_seed_check.sql`. As the last step, it finishes with
    the dev database reset (run-plan's final-step rule).
+   **Done 2026-12-13** in `database/dev/releases_seed.sql`: an
+   `INSERT INTO release_listing_versions` before `COMMIT`, for the
+   `sakura-character-rig` listing `blender-extensions`/`Sakura_Rig_GUI` with
+   the switch on. Versions compare as integer arrays of the core
+   (`string_to_array(split_part(version, '-', 1), '.')::INT[]`), so 7.10 > 7.5
+   and 7.5 prereleases count as 7.5+. `3.1.0` for the `release` branch 7.2.0
+   to 7.4.1, `4.0.0-alpha.1` for 7.5+ on any branch; others get no row (canary
+   7.2.0 included). `ON CONFLICT DO NOTHING` keeps hand-set versions. The
+   check ("Sakura_Rig_GUI versions" in `releases_seed_check.sql`) diffs the
+   same mapping both ways; a release later set by hand to alpha 2 or 3 shows
+   there as expected. Rehearsed on a throwaway PostgreSQL 18: every migration,
+   the seed twice (6 rows: R7.2.0–R7.4.1, B7.5.0), the check empty, a
+   hand-set alpha 2 surviving a rerun. Then the dev DB was reset.
 
 <a id="decisions"></a>
 

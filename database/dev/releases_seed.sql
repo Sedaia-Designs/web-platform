@@ -14,6 +14,9 @@
 -- - Builds keep the legacy view's order: Pack, Standard (or default), Lite, then the rest.
 -- - Every build is published at its existing cdn_path, with its size and hash.
 -- - Each branch's highest version gets Latest, unless the branch already has one.
+-- - SACR's Rig UI (the Sakura_Rig_GUI listing, set per release) is 3.1.0 for release-branch
+--   versions 7.2.0 through 7.4.1, and 4.0.0-alpha.1 for every version from 7.5 up on any branch.
+--   Other releases get no row. A version set by hand later is kept.
 BEGIN;
 
 INSERT INTO releases (project_id, branch_key, version, product_name, publish_date, undated,
@@ -109,5 +112,23 @@ WHERE p.slug IN ('sakura-character-rig', 'blender-development')
   )
 ORDER BY r.project_id, r.branch_key, r.version_sort DESC
 ON CONFLICT DO NOTHING;
+
+-- Compared as integer arrays, so 7.10 sorts after 7.5. '{7,4,1}' matches 7.4.1 and 7.4.1-rc.1 alike.
+INSERT INTO release_listing_versions (release_id, listing_id, project_id, version)
+SELECT r.id,
+       l.id,
+       r.project_id,
+       CASE WHEN r.branch_key = 'release' AND v >= '{7,2,0}' AND v <= '{7,4,1}' THEN '3.1.0'
+            ELSE '4.0.0-alpha.1'
+       END
+FROM releases r
+JOIN release_projects p ON p.id = r.project_id AND p.slug = 'sakura-character-rig'
+JOIN release_listings l ON l.project_id = p.id
+                       AND l.platform = 'blender-extensions'
+                       AND l.identity = 'Sakura_Rig_GUI'
+                       AND l.per_release_versions
+CROSS JOIN LATERAL (SELECT string_to_array(split_part(r.version, '-', 1), '.')::INT[] AS v) c
+WHERE v >= '{7,5}' OR (r.branch_key = 'release' AND v >= '{7,2,0}' AND v <= '{7,4,1}')
+ON CONFLICT (release_id, listing_id) DO NOTHING;
 
 COMMIT;

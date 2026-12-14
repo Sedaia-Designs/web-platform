@@ -92,3 +92,24 @@ Tests 454 pass, typecheck (`--skipSync`) and eslint pass. No questions.
 **Review:** read the full diff; the matching rule, the switched-on-only save
 and the prefill match the plan. Reran test (58 files, 454 passed), typecheck
 and eslint:lint for `@sedaia/sedaia-admin`: all pass. Nothing changed.
+
+## Step 4: Backfill (2026-12-13)
+
+**Model:** haiku (plan-step-executor).
+
+**Goal:** `releases_seed.sql` records each SACR release's Rig UI version in
+`release_listing_versions`, safe to rerun, and `releases_seed_check.sql` lists
+differences from that mapping.
+
+**Before delegating:** nothing open; the mapping is in the decisions table.
+
+**Agent report (summary as given):** INSERT before `COMMIT` with integer-array
+version comparison, joined on the switched-on `Sakura_Rig_GUI` listing, `ON
+CONFLICT DO NOTHING`; header bullet; check query before "Latest per branch".
+Rehearsed on a throwaway PostgreSQL 18 (`migrate.mjs apply`): seed twice, 6
+rows (release 7.2.0, 7.2.1, 7.3.0, 7.4.0, 7.4.1 → 3.1.0; beta 7.5.0 →
+4.0.0-alpha.1), the new check empty, a hand-set alpha 2 kept on rerun and
+shown by the check, a deleted row reported. Container removed. No questions.
+
+**Review:** read the diff; it follows the decisions. Reworded the check's
+comment on hand-set versions. The dev DB reset follows the commit.

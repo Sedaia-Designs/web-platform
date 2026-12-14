@@ -91,6 +91,36 @@ FROM legacy
 JOIN new USING (project, branch_key, version)
 WHERE legacy.legacy_position <> new.new_position;
 
+-- Sakura_Rig_GUI versions: the mapping releases_seed.sql records, against the rows for that listing.
+-- A 7.5+ release whose version is later set by hand (alpha 2, 3) shows here too; that difference is expected.
+WITH listing AS (
+    SELECT l.id, l.project_id
+    FROM release_listings l
+    JOIN release_projects p ON p.id = l.project_id
+    WHERE p.slug = 'sakura-character-rig' AND l.platform = 'blender-extensions'
+      AND l.identity = 'Sakura_Rig_GUI' AND l.per_release_versions
+), expected AS (
+    SELECT r.id AS release_id, l.id AS listing_id,
+           CASE WHEN r.branch_key = 'release' AND c.v >= '{7,2,0}' AND c.v <= '{7,4,1}' THEN '3.1.0'
+                ELSE '4.0.0-alpha.1'
+           END AS version
+    FROM releases r
+    JOIN listing l ON l.project_id = r.project_id
+    CROSS JOIN LATERAL (SELECT string_to_array(split_part(r.version, '-', 1), '.')::INT[] AS v) c
+    WHERE c.v >= '{7,5}' OR (r.branch_key = 'release' AND c.v >= '{7,2,0}' AND c.v <= '{7,4,1}')
+), actual AS (
+    SELECT v.release_id, v.listing_id, v.version
+    FROM release_listing_versions v
+    JOIN listing l ON l.id = v.listing_id
+)
+SELECT 'Rig UI version only in seed map' AS difference, r.branch_key, r.version, x.version AS rig_version
+FROM (TABLE expected EXCEPT TABLE actual) x
+JOIN releases r ON r.id = x.release_id
+UNION ALL
+SELECT 'Rig UI version only in new', r.branch_key, r.version, y.version
+FROM (TABLE actual EXCEPT TABLE expected) y
+JOIN releases r ON r.id = y.release_id;
+
 -- Latest per branch (expect one row per branch: R7.4.1, B7.5.0, C7.2.0, 1.0.0-beta.3, 0.10.0-SNAPSHOT).
 SELECT p.slug, l.branch_key, br.prefix || r.version AS latest
 FROM release_status_labels l
