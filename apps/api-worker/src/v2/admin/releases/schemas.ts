@@ -335,6 +335,8 @@ export const releaseId = z.uuid();
 export const buildId = z.uuid();
 export const projectSlug = slug;
 export const listingId = z.uuid();
+/** A username in a `/managers/{username}` path. */
+export const managerUsername = z.string().trim().min(1).max(64);
 // endregion
 
 // region Publishing

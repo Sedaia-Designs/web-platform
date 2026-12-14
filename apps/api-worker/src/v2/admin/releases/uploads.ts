@@ -13,6 +13,7 @@ import { releaseAudit } from './audit';
 import { buildRefusal, fileLocked, releaseRefusal } from './builds';
 import { releaseError } from './errors';
 import { sha256Hex, stagingKey } from './files';
+import { guardRelease } from './managers/guard';
 import {
     badRequest,
     notFound,
@@ -42,7 +43,9 @@ import type {
 /**
  * A build's file, under `/v2/admin/releases/{id}/builds/{buildId}`. Files go from the browser
  * straight to R2 through a presigned `PUT` URL, so a large file never passes through the Worker,
- * and wait at `staging/releases/<build id>/<file name>` until the build is published.
+ * and wait at `staging/releases/<build id>/<file name>` until the build is published. Starting and
+ * finishing an upload need manage on the release's project (403 `Forbidden` otherwise; see
+ * managers/guard.ts); downloading the file is a read.
  *
  * 1. `POST …/upload` with `{ size, contentType, sha256 }`, the browser having hashed the file:
  *    records the upload in `admin.storage_uploads`, forgets any verified file the build had
@@ -104,6 +107,8 @@ uploads.post('/:id/builds/:buildId/upload', async (c) => {
     if (!id.ok || !build.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_build.upload');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const details = { id: id.data, buildId: build.data, stage: 'started' };
     const body = parse(uploadStart, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, details);
@@ -269,6 +274,8 @@ uploads.post('/:id/builds/:buildId/upload/finish', async (c) => {
     if (!id.ok || !build.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_build.upload');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const details = { id: id.data, buildId: build.data, stage: 'finished' };
     const body = parse(uploadFinish, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, details);

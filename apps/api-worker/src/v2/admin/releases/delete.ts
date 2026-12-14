@@ -13,6 +13,7 @@ import { releaseAudit } from './audit';
 import { buildRefusal, releaseRefusal } from './builds';
 import { releaseError } from './errors';
 import { deleteBuildFiles, downloadsKey } from './files';
+import { guardRelease } from './managers/guard';
 import {
     badRequest,
     conflict,
@@ -40,7 +41,8 @@ import type { ReleaseResponse } from './types';
 
 /**
  * Deleting and restoring, under `/v2/admin/releases/{id}`. Deleting schedules removal, which the
- * hourly cron trigger carries out (`releases/cleanup.ts`); until then it can be restored.
+ * hourly cron trigger carries out (`releases/cleanup.ts`); until then it can be restored. Every
+ * route needs manage on the release's project (403 `Forbidden` otherwise; see managers/guard.ts).
  *
  * - `DELETE /{id}` with `{ updatedAt }`: schedules the release for deletion,
  *   `RELEASE_DELETE_GRACE` from now: a day for a draft, a week once published or scheduled. It
@@ -72,6 +74,8 @@ deletion.delete('/:id', async (c) => {
     if (!id.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release.delete');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const details: Record<string, unknown> = { id: id.data };
     const body = parse(releaseDelete, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, details);
@@ -207,6 +211,8 @@ deletion.post('/:id/restore', async (c) => {
     if (!id.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release.restore');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const details = { id: id.data };
     const body = parse(rowVersion, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, details);
@@ -264,6 +270,8 @@ deletion.delete('/:id/builds/:buildId', async (c) => {
     if (!id.ok || !build.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_build.delete');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const details: Record<string, unknown> = {
         id: id.data,
         buildId: build.data,
@@ -351,6 +359,8 @@ deletion.post('/:id/builds/:buildId/restore', async (c) => {
     if (!id.ok || !build.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_build.restore');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const details = { id: id.data, buildId: build.data };
     const body = parse(rowVersion, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, details);

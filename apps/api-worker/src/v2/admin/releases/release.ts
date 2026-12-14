@@ -5,6 +5,7 @@ import { transaction, useAdminDatabase } from '~/v2/admin/lib';
 import { changedFields, releaseAudit } from './audit';
 import { planNewBuilds } from './builds';
 import { buildConflictMessage, conflictMessage, releaseError } from './errors';
+import { guardProjectSlug, guardRelease } from './managers/guard';
 import { checkLabels, diffLabels } from './labels';
 import {
     checkListingVersions,
@@ -48,9 +49,10 @@ import { normalizeVersion } from './versions';
 // endregion
 
 /**
- * The release routes under `/v2/admin/releases`. Each write answers the release as stored, as a
- * {@link ReleaseResponse}, and a change to a published or scheduled release purges its project's
- * public catalog.
+ * The release routes under `/v2/admin/releases`. Every write needs manage on the release's
+ * project (403 `Forbidden` otherwise; see managers/guard.ts). Each write answers the release as
+ * stored, as a {@link ReleaseResponse}, and a change to a published or scheduled release purges
+ * its project's public catalog.
  *
  * - `POST /projects/{slug}/releases`: creates a draft release on one of the project's branches,
  *   with its changelog, notes and any builds (without files), and answers 201. The version may
@@ -104,6 +106,8 @@ release.post('/projects/:slug/releases', async (c) => {
     if (!slug.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release.create');
+    const refused = await guardProjectSlug(c, audit, slug.data);
+    if (refused) return refused;
     const body = parse(releaseCreate, await readJson(c));
     if (!body.ok) {
         return badRequest(c, audit, body.message, { project: slug.data });
@@ -345,6 +349,8 @@ release.patch('/:id', async (c) => {
     if (!id.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release.update');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const body = parse(releaseEdit, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, { id: id.data });
 
@@ -493,6 +499,8 @@ release.put('/:id/labels', async (c) => {
     if (!id.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_label.set');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const body = parse(labelsBody, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, { id: id.data });
 

@@ -30,9 +30,15 @@ import {
     type BuildUpload,
     type LockedRelease,
 } from './sql.ts';
+import {
+    isProjectManager,
+    managedProjectIds,
+    projectIdBySlug,
+    releaseProjectId,
+} from './managers/sql.ts';
 import type {
     ReleaseBuild,
-    ReleaseProjectResponse,
+    ReleaseProjectData,
     ReleaseResponse,
 } from './types.ts';
 
@@ -46,6 +52,12 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     touchSession: vi.fn(),
     transaction: vi.fn(),
     writeAudit: vi.fn(),
+}));
+vi.mock('./managers/sql.ts', () => ({
+    isProjectManager: vi.fn(),
+    managedProjectIds: vi.fn(),
+    projectIdBySlug: vi.fn(),
+    releaseProjectId: vi.fn(),
 }));
 vi.mock('./sql.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('./sql.ts')>()),
@@ -151,6 +163,11 @@ beforeEach(async () => {
     };
     vi.mocked(useAdminDatabase).mockResolvedValue(db as never);
     vi.mocked(transaction).mockImplementation((_db, work) => work());
+    // Everyone manages the project unless a spec says otherwise
+    vi.mocked(isProjectManager).mockResolvedValue(true);
+    vi.mocked(managedProjectIds).mockResolvedValue([PROJECT_ID]);
+    vi.mocked(projectIdBySlug).mockResolvedValue(PROJECT_ID);
+    vi.mocked(releaseProjectId).mockResolvedValue(PROJECT_ID);
     vi.mocked(getSession).mockImplementation(async () => session());
     vi.mocked(touchSession).mockResolvedValue(
         new Date(Date.now() + 15 * 60_000),
@@ -246,7 +263,7 @@ function locked(
     };
 }
 
-function project(multiBuild: boolean): ReleaseProjectResponse {
+function project(multiBuild: boolean): ReleaseProjectData {
     return {
         id: PROJECT_ID,
         slug: 'blender-development',

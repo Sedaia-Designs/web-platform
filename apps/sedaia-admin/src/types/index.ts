@@ -28,6 +28,7 @@ export type {
     ReleaseListingVersion,
     ReleaseProject,
     ReleaseProjectInput,
+    ReleaseProjectManager,
     ReleaseProjectResponse,
     ReleaseRequires,
     ReleaseResponse,

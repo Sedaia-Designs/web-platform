@@ -5,6 +5,7 @@ import { transaction, useAdminDatabase } from '~/v2/admin/lib';
 import { changedFields, releaseAudit } from './audit';
 import { buildConflictMessage, SINGLE_BUILD_MESSAGE } from './errors';
 import { stagingKey } from './files';
+import { guardRelease } from './managers/guard';
 import {
     badRequest,
     conflict,
@@ -39,9 +40,10 @@ import type { ReleaseBuild, ReleaseResponse } from './types';
 // endregion
 
 /**
- * A release's builds, under `/v2/admin/releases/{id}/builds`. Each write answers the release as
- * stored, as a {@link ReleaseResponse}; none can change a release scheduled for deletion (409).
- * Files are uploaded by uploads.ts.
+ * A release's builds, under `/v2/admin/releases/{id}/builds`. Every write needs manage on the
+ * release's project (403 `Forbidden` otherwise; see managers/guard.ts). Each write answers the
+ * release as stored, as a {@link ReleaseResponse}; none can change a release scheduled for
+ * deletion (409). Files are uploaded by uploads.ts.
  *
  * - `POST /{id}/builds`: adds a build after the last one, without its file, and answers 201.
  *   The key may be left out for a single-build project (`SINGLE_BUILD_KEY`). 409 for a second
@@ -149,6 +151,8 @@ builds.post('/:id/builds', async (c) => {
     if (!id.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_build.create');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const body = parse(buildCreate, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, { id: id.data });
 
@@ -232,6 +236,8 @@ builds.put('/:id/builds/order', async (c) => {
     if (!id.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_build.update');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const body = parse(buildOrder, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, { id: id.data });
 
@@ -310,6 +316,8 @@ builds.patch('/:id/builds/:buildId', async (c) => {
     if (!id.ok || !build.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_build.update');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const body = parse(buildEdit, await readJson(c));
     const details = { id: id.data, buildId: build.data };
     if (!body.ok) return badRequest(c, audit, body.message, details);

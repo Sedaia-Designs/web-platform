@@ -12,6 +12,8 @@ import { Audit, requestMeta, useAdminDatabase } from '~/v2/admin/lib';
 export type ReleaseAction =
     | 'release_project.create'
     | 'release_project.update'
+    | 'release_project.manager_add'
+    | 'release_project.manager_remove'
     | 'release.create'
     | 'release.update'
     | 'release_label.set'

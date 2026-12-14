@@ -27,6 +27,12 @@ import {
     unscheduleRelease,
     type LockedRelease,
 } from './sql.ts';
+import {
+    isProjectManager,
+    managedProjectIds,
+    projectIdBySlug,
+    releaseProjectId,
+} from './managers/sql.ts';
 import type { ReleaseBuild, ReleaseResponse } from './types.ts';
 
 vi.mock('../lib/client.ts', async (importOriginal) => ({
@@ -39,6 +45,12 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     touchSession: vi.fn(),
     transaction: vi.fn(),
     writeAudit: vi.fn(),
+}));
+vi.mock('./managers/sql.ts', () => ({
+    isProjectManager: vi.fn(),
+    managedProjectIds: vi.fn(),
+    projectIdBySlug: vi.fn(),
+    releaseProjectId: vi.fn(),
 }));
 vi.mock('./sql.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('./sql.ts')>()),
@@ -142,6 +154,11 @@ beforeEach(async () => {
 
     vi.mocked(useAdminDatabase).mockResolvedValue(db as never);
     vi.mocked(transaction).mockImplementation((_db, work) => work());
+    // Everyone manages the project unless a spec says otherwise
+    vi.mocked(isProjectManager).mockResolvedValue(true);
+    vi.mocked(managedProjectIds).mockResolvedValue([PROJECT_ID]);
+    vi.mocked(projectIdBySlug).mockResolvedValue(PROJECT_ID);
+    vi.mocked(releaseProjectId).mockResolvedValue(PROJECT_ID);
     vi.mocked(getSession).mockImplementation(async () => session());
     vi.mocked(touchSession).mockResolvedValue(
         new Date(Date.now() + 15 * 60_000),

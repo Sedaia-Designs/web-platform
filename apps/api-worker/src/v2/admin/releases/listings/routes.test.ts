@@ -15,10 +15,7 @@ import {
 } from '../../lib/sql.ts';
 import { newSessionToken } from '../../lib/tokens.ts';
 import { getProject, lockProject } from '../sql.ts';
-import type {
-    ReleaseListingResponse,
-    ReleaseProjectResponse,
-} from '../types.ts';
+import type { ReleaseListingResponse, ReleaseProjectData } from '../types.ts';
 import type { ListingSyncResult } from './fetch.ts';
 import {
     deleteListing,
@@ -32,6 +29,12 @@ import {
     writeSyncSuccess,
     type SyncWrite,
 } from './sql.ts';
+import {
+    isProjectManager,
+    managedProjectIds,
+    projectIdBySlug,
+    releaseProjectId,
+} from '../managers/sql.ts';
 import { syncListings } from './sync.ts';
 
 vi.mock('~/lib/cache-purge.ts', async (importOriginal) => ({
@@ -66,6 +69,12 @@ vi.mock('./sql.ts', async (importOriginal) => ({
     writeSyncFailure: vi.fn(),
     writeSyncSuccess: vi.fn(),
 }));
+vi.mock('../managers/sql.ts', () => ({
+    isProjectManager: vi.fn(),
+    managedProjectIds: vi.fn(),
+    projectIdBySlug: vi.fn(),
+    releaseProjectId: vi.fn(),
+}));
 vi.mock('./sync.ts', () => ({ syncListings: vi.fn() }));
 
 // region Fixtures
@@ -92,6 +101,11 @@ beforeEach(async () => {
     role = 'sudoer';
     vi.mocked(useAdminDatabase).mockResolvedValue(db as never);
     vi.mocked(transaction).mockImplementation((_db, work) => work());
+    // Everyone manages the project unless a spec says otherwise
+    vi.mocked(isProjectManager).mockResolvedValue(true);
+    vi.mocked(managedProjectIds).mockResolvedValue([PROJECT_ID]);
+    vi.mocked(projectIdBySlug).mockResolvedValue(PROJECT_ID);
+    vi.mocked(releaseProjectId).mockResolvedValue(PROJECT_ID);
     vi.mocked(getSession).mockImplementation(async () => session());
     vi.mocked(touchSession).mockResolvedValue(
         new Date(Date.now() + 15 * 60_000),
@@ -128,7 +142,7 @@ function session(): SessionRow {
     };
 }
 
-function project(): ReleaseProjectResponse {
+function project(): ReleaseProjectData {
     const branch = (key: string, prefix: string) => ({
         key,
         prefix,
@@ -298,7 +312,7 @@ describe('GET /projects/{slug}/listings', () => {
     });
 });
 
-describe('writes need a sudoer', () => {
+describe('writes need manage on the project', () => {
     it.each([
         ['POST', BASE, { platform: 'jetbrains-marketplace', fields: {} }],
         [
@@ -311,6 +325,7 @@ describe('writes need a sudoer', () => {
         ['DELETE', `${BASE}/${LISTING_ID}`, undefined],
     ])('answers 403 to %s %s', async (method, path, body) => {
         role = 'user';
+        vi.mocked(isProjectManager).mockResolvedValue(false);
 
         const res = await send(method, path, body);
 

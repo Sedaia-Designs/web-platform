@@ -17,7 +17,8 @@ import { uploads } from './uploads';
  * Release management for downloadable projects, under `/v2/admin/releases`. See
  * .scratchbook/release-management-plan.md.
  *
- * - `/projects`: projects and their branches (projects.ts)
+ * - `/projects`: projects and their branches (projects.ts), and who manages each
+ *   (managers/routes.ts)
  * - `/projects/{slug}/releases` and `/{id}`: releases, their changelog, notes and labels
  *   (release.ts)
  * - `/platforms` and `/projects/{slug}/listings`: marketplace listings (listings/routes.ts)
@@ -26,6 +27,12 @@ import { uploads } from './uploads';
  *   (publish.ts)
  * - `DELETE /{id}`, `/{id}/restore` and the same under `/{id}/builds/{buildId}`: deletion
  *   (delete.ts); the cron trigger removes what's due (cleanup.ts)
+ *
+ * Reads are open to any session. Every write on a release, build, upload, publish, deletion or
+ * listing needs manage on the release's project (root and sudoers always; a user only with a row
+ * in `admin.release_project_managers`): a non-manager is answered 403 `Forbidden` and audited as
+ * `denied`, after a 404 for a release or project that doesn't exist (managers/guard.ts). Creating
+ * and editing projects stays sudoer-only, and so does changing who manages a project.
  *
  * Every route needs a session; bodies over `RELEASE_BODY_MAX_BYTES` are answered 413, and
  * refusals take the `{ code, message }` shape. Any other throw in a route that set up its audit

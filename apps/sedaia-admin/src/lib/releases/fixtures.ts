@@ -159,6 +159,7 @@ export function project(
         published: true,
         branches: [branch('release'), branch('beta'), branch('canary')],
         listings: [],
+        canManage: true,
         ...overrides,
     };
 }

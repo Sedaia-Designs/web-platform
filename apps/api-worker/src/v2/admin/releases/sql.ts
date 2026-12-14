@@ -13,7 +13,7 @@ import type {
     ReleaseBuild,
     ReleaseBranch,
     ReleaseListingVersion,
-    ReleaseProjectResponse,
+    ReleaseProjectData,
     ReleaseResponse,
     ReleaseSummary,
 } from './types';
@@ -26,7 +26,7 @@ import { displayMajor, displayVersion } from './versions';
  */
 
 // region Projects
-/** One `release_projects` row `p` as a {@link ReleaseProjectResponse}. */
+/** One `release_projects` row `p` as a {@link ReleaseProjectData}. */
 const projectJson = `jsonb_build_object(
     'id', p.id,
     'slug', p.slug,
@@ -79,10 +79,8 @@ const projectJson = `jsonb_build_object(
 )`;
 
 /** Lists every project with its branches, by name. */
-export async function listProjects(
-    db: Client,
-): Promise<ReleaseProjectResponse[]> {
-    const { rows } = await db.query<{ project: ReleaseProjectResponse }>(
+export async function listProjects(db: Client): Promise<ReleaseProjectData[]> {
+    const { rows } = await db.query<{ project: ReleaseProjectData }>(
         `SELECT ${projectJson} AS project FROM release_projects p ORDER BY p.name, p.slug`,
     );
     return rows.map((row) => row.project);
@@ -92,8 +90,8 @@ export async function listProjects(
 export async function getProject(
     db: Client,
     slug: string,
-): Promise<ReleaseProjectResponse | null> {
-    const { rows } = await db.query<{ project: ReleaseProjectResponse }>({
+): Promise<ReleaseProjectData | null> {
+    const { rows } = await db.query<{ project: ReleaseProjectData }>({
         text: `SELECT ${projectJson} AS project FROM release_projects p WHERE p.slug = $1`,
         values: [slug],
     });
@@ -112,9 +110,9 @@ export async function lockProject(
     db: Client,
     slug: string,
     updatedAt: string,
-): Promise<{ project: ReleaseProjectResponse; current: boolean } | null> {
+): Promise<{ project: ReleaseProjectData; current: boolean } | null> {
     const { rows } = await db.query<{
-        project: ReleaseProjectResponse;
+        project: ReleaseProjectData;
         current: boolean;
     }>({
         text: `SELECT ${projectJson} AS project, p.updated_at = $2::timestamptz AS current

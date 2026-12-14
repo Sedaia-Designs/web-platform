@@ -10,6 +10,8 @@ import {
 import { changedFields, releaseAudit } from './audit';
 import { conflictMessage } from './errors';
 import { mappedBranchKeys } from './listings/sql';
+import { withCanManage } from './managers/guard';
+import { managerRoutes } from './managers/routes';
 import {
     badRequest,
     conflict,
@@ -35,6 +37,7 @@ import {
 import type {
     ReleaseBranch,
     ReleaseProject,
+    ReleaseProjectData,
     ReleaseProjectResponse,
     ReleaseSummary,
 } from './types';
@@ -44,7 +47,8 @@ import type {
  * The project routes under `/v2/admin/releases/projects`:
  *
  * - `GET /`: every project with its branches, each with its Latest release and its draft and
- *   scheduled counts, as {@link ReleaseProjectResponse}s
+ *   scheduled counts, as {@link ReleaseProjectResponse}s. Each carries `canManage` for the
+ *   session: true for root and sudoers, otherwise whether the user manages the project.
  * - `POST /`: creates a project with its branches and answers 201 with it. Sudoers only. 409
  *   when another project has the slug or CDN folder. Audited as `release_project.create`.
  * - `PATCH /{slug}`: saves every setting and the branches (in display order; branches left out
@@ -55,13 +59,20 @@ import type {
  *   listing. A change to the CDN folder, version folders or a branch prefix needs a password
  *   confirmation (403 `Confirmation required`, as `requireDangerConfirmed`). Audited as `release_project.update`, with the changed fields.
  * - `GET /{slug}/releases`: the project's releases as {@link ReleaseSummary}s
+ * - `GET`, `PUT /{username}` and `DELETE /{username}` under `/{slug}/managers`: who may change
+ *   the project's releases and listings (managers/routes.ts). Release and listing writes need
+ *   manage on the project, checked by managers/guard.ts; creating and editing projects stays
+ *   sudoer-only.
  */
 export const projects = createRouter();
 
 // region Reads
 projects.get('/', async (c) => {
     const db = await useAdminDatabase(c);
-    return c.json<ReleaseProjectResponse[]>(await listProjects(db));
+    const { session } = c.get('adminSession')!;
+    return c.json<ReleaseProjectResponse[]>(
+        await withCanManage(db, session, await listProjects(db)),
+    );
 });
 
 projects.get('/:slug/releases', async (c) => {
@@ -83,7 +94,7 @@ projects.post('/', requireRole('sudoer'), async (c) => {
     if (!body.ok) return badRequest(c, audit, body.message);
 
     const db = await useAdminDatabase(c);
-    let project: ReleaseProjectResponse;
+    let project: ReleaseProjectData;
     try {
         project = await transaction(db, async () => {
             const id = await createProject(db, body.data);
@@ -97,7 +108,9 @@ projects.post('/', requireRole('sudoer'), async (c) => {
             slug: body.data.slug,
         });
     }
-    return c.json<ReleaseProjectResponse>(project, 201);
+    const { session } = c.get('adminSession')!;
+    const [answer] = await withCanManage(db, session, [project]);
+    return c.json<ReleaseProjectResponse>(answer!, 201);
 });
 // endregion
 
@@ -148,7 +161,7 @@ type EditOutcome =
     | { status: 'locked'; fields: string[] }
     | { status: 'mapped'; branch: string }
     | { status: 'unconfirmed'; fields: string[] }
-    | { status: 'saved'; project: ReleaseProjectResponse };
+    | { status: 'saved'; project: ReleaseProjectData };
 
 projects.patch('/:slug', requireRole('sudoer'), async (c) => {
     const slug = parse(projectSlug, c.req.param('slug'));
@@ -241,7 +254,15 @@ projects.patch('/:slug', requireRole('sudoer'), async (c) => {
                 },
             );
         case 'saved':
-            return c.json<ReleaseProjectResponse>(outcome.project);
+            return c.json<ReleaseProjectResponse>(
+                (
+                    await withCanManage(db, c.get('adminSession')!.session, [
+                        outcome.project,
+                    ])
+                )[0]!,
+            );
     }
 });
 // endregion
+
+projects.route('/', managerRoutes);

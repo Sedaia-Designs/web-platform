@@ -1,3 +1,4 @@
+import type { AccountRole } from '@sedaia/types/database';
 import type {
     ListingState,
     ReleaseStatusLabel,
@@ -80,6 +81,22 @@ export interface ReleaseListingBadge {
 export interface ReleaseProjectResponse extends ReleaseProject {
     branches: ReleaseBranchSummary[];
     listings: ReleaseListingBadge[];
+    /**
+     * Whether the session may change the project's releases and listings: always for root and
+     * sudoers, otherwise only for a manager of the project.
+     */
+    canManage: boolean;
+}
+
+/** One manager of a project, as `GET /projects/{slug}/managers` lists them. */
+export interface ReleaseProjectManager {
+    username: string;
+    displayName: string;
+    role: AccountRole;
+    /** When the grant was made. */
+    grantedAt: string;
+    /** The granter's username, or `null` once their account is deleted. */
+    grantedBy: string | null;
 }
 // endregion
 

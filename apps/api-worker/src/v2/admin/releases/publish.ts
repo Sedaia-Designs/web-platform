@@ -8,6 +8,7 @@ import { releaseAudit } from './audit';
 import { buildRefusal, releaseRefusal } from './builds';
 import { conflictMessage, releaseError } from './errors';
 import { cdnPath, copyObject, downloadsKey, stagingKey } from './files';
+import { guardRelease } from './managers/guard';
 import { checkLabels } from './labels';
 import {
     badRequest,
@@ -39,9 +40,10 @@ import type { ReleaseBuild, ReleaseResponse } from './types';
 // endregion
 
 /**
- * Publishing, under `/v2/admin/releases/{id}`. Saving never publishes; only these routes do. Each
- * answers the release as stored, as a {@link ReleaseResponse}, and purges its project's public
- * catalog.
+ * Publishing, under `/v2/admin/releases/{id}`. Saving never publishes; only these routes do, and
+ * each needs manage on the release's project (403 `Forbidden` otherwise; see
+ * managers/guard.ts). Each answers the release as stored, as a {@link ReleaseResponse}, and
+ * purges its project's public catalog.
  *
  * - `POST /{id}/publish` with `{ updatedAt, date?, labels }`: publishes a draft today, or
  *   schedules it for a later `date` (in the catalog's zone). Every build not being deleted needs
@@ -267,6 +269,8 @@ publish.post('/:id/publish', async (c) => {
     if (!id.ok) return notFound(c);
 
     let audit = await releaseAudit(c, 'release.publish');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const body = parse(releasePublish, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, { id: id.data });
 
@@ -401,6 +405,8 @@ publish.post('/:id/builds/:buildId/publish', async (c) => {
     if (!id.ok || !build.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_build.publish');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const details = { id: id.data, buildId: build.data };
     const body = parse(rowVersion, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, details);
@@ -485,6 +491,8 @@ publish.post('/:id/unschedule', async (c) => {
     if (!id.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release.unschedule');
+    const refused = await guardRelease(c, audit, id.data);
+    if (refused) return refused;
     const details = { id: id.data };
     const body = parse(rowVersion, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, details);
