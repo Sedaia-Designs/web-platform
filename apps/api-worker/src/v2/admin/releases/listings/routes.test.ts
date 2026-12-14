@@ -170,6 +170,8 @@ function listing(
         syncedAt: UPDATED_AT,
         syncError: null,
         hidden: false,
+        perReleaseVersions: false,
+        versionScheme: 'semver',
         displayOrder: 0,
         updatedAt: UPDATED_AT,
         ...overrides,
@@ -694,6 +696,79 @@ describe('PATCH /projects/{slug}/listings/{id}', () => {
         expect(purgeCache).toHaveBeenCalledOnce();
     });
 
+    it('switches per-release versions on without fetching, auditing and purging', async () => {
+        const res = await send('PATCH', path, {
+            updatedAt: UPDATED_AT,
+            perReleaseVersions: true,
+        });
+
+        expect(res.status).toBe(200);
+        expect(syncListings).not.toHaveBeenCalled();
+        expect(updateListing).toHaveBeenCalledWith(db, LISTING_ID, {
+            perReleaseVersions: true,
+        });
+        expect(audits()).toMatchObject([
+            {
+                result: 'success',
+                details: {
+                    changed: {
+                        perReleaseVersions: { old: false, new: true },
+                    },
+                },
+            },
+        ]);
+        // The catalog's listingVersions follow the switch
+        expect(purgeCache).toHaveBeenCalledOnce();
+    });
+
+    it('does not purge for a switch change on a listing the catalog does not show', async () => {
+        vi.mocked(lockListing).mockResolvedValue(
+            lockedListing({ hidden: true }),
+        );
+
+        await send('PATCH', path, {
+            updatedAt: UPDATED_AT,
+            perReleaseVersions: true,
+        });
+
+        expect(updateListing).toHaveBeenCalledOnce();
+        expect(purgeCache).not.toHaveBeenCalled();
+    });
+
+    it('changes the version scheme alone: audited, nothing fetched or purged', async () => {
+        const res = await send('PATCH', path, {
+            updatedAt: UPDATED_AT,
+            versionScheme: 'free',
+        });
+
+        expect(res.status).toBe(200);
+        expect(syncListings).not.toHaveBeenCalled();
+        expect(updateListing).toHaveBeenCalledWith(db, LISTING_ID, {
+            versionScheme: 'free',
+        });
+        expect(audits()).toMatchObject([
+            {
+                result: 'success',
+                details: {
+                    changed: { versionScheme: { old: 'semver', new: 'free' } },
+                },
+            },
+        ]);
+        expect(purgeCache).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing when the switch and scheme already have the values sent', async () => {
+        const res = await send('PATCH', path, {
+            updatedAt: UPDATED_AT,
+            perReleaseVersions: false,
+            versionScheme: 'semver',
+        });
+
+        expect(res.status).toBe(200);
+        expect(updateListing).not.toHaveBeenCalled();
+        expect(purgeCache).not.toHaveBeenCalled();
+    });
+
     it('does not fetch for fields equal to the stored ones', async () => {
         const res = await send('PATCH', path, {
             updatedAt: UPDATED_AT,
@@ -803,8 +878,16 @@ describe('PATCH /projects/{slug}/listings/{id}', () => {
     });
 
     it.each([
-        ['neither fields nor hidden', { updatedAt: UPDATED_AT }],
+        ['nothing to change', { updatedAt: UPDATED_AT }],
         ['a missing updatedAt', { hidden: true }],
+        [
+            'an unknown version scheme',
+            { updatedAt: UPDATED_AT, versionScheme: 'calver' },
+        ],
+        [
+            'a non-boolean switch',
+            { updatedAt: UPDATED_AT, perReleaseVersions: 'yes' },
+        ],
     ])('answers 400 for %s', async (_name, bad) => {
         const res = await send('PATCH', path, bad);
 

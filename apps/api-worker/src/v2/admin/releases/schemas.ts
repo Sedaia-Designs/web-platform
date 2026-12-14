@@ -9,7 +9,7 @@ import {
     STORAGE_UPLOAD_MAX_BYTES,
 } from '~/v2/admin/constants.ts';
 import { STATUS_LABELS } from './labels';
-import { VERSION_MAX_LENGTH } from './versions';
+import { LISTING_VERSION_MAX_LENGTH, VERSION_MAX_LENGTH } from './versions';
 // endregion
 
 /**
@@ -79,6 +79,23 @@ const branch = z.object({
 const updatedAt = z.iso.datetime({ offset: true });
 
 const releaseVersion = z.string().trim().min(1).max(VERSION_MAX_LENGTH);
+
+/**
+ * A release's version of each listing that has its own versions. A blank version removes the
+ * listing's entry; what a listing accepts depends on its scheme, which the route checks.
+ */
+const listingVersions = z
+    .array(
+        z.object({
+            listingId: z.uuid(),
+            version: z
+                .string()
+                .trim()
+                .max(LISTING_VERSION_MAX_LENGTH)
+                .regex(/^\S*$/, "Versions can't contain spaces"),
+        }),
+    )
+    .max(100);
 
 const requires = z
     .object({
@@ -280,6 +297,7 @@ export const releaseCreate = z.object({
     changelog: markdown(RELEASE_CHANGELOG_MAX_BYTES).default(''),
     notes: markdown(RELEASE_NOTES_MAX_BYTES).default(''),
     builds: newBuilds.default([]),
+    listingVersions: listingVersions.optional(),
 });
 
 /**
@@ -297,6 +315,7 @@ export const releaseEdit = z.object({
     changelog: markdown(RELEASE_CHANGELOG_MAX_BYTES).optional(),
     notes: markdown(RELEASE_NOTES_MAX_BYTES).optional(),
     hidden: z.boolean().optional(),
+    listingVersions: listingVersions.optional(),
 });
 
 export type ReleaseCreateInput = z.infer<typeof releaseCreate>;
@@ -360,18 +379,28 @@ export const listingCreate = z.object({
 });
 
 /**
- * `PATCH /projects/{slug}/listings/{id}`: the row version loaded, and the fields and/or `hidden`
- * to change.
+ * `PATCH /projects/{slug}/listings/{id}`: the row version loaded, and what to change: the
+ * fields, `hidden`, `perReleaseVersions` and/or `versionScheme`.
  */
 export const listingEdit = z
     .object({
         updatedAt,
         fields: listingFields.optional(),
         hidden: z.boolean().optional(),
+        perReleaseVersions: z.boolean().optional(),
+        versionScheme: z.enum(['semver', 'free']).optional(),
     })
-    .refine((body) => body.fields !== undefined || body.hidden !== undefined, {
-        message: 'Send fields, hidden or both',
-    });
+    .refine(
+        (body) =>
+            body.fields !== undefined ||
+            body.hidden !== undefined ||
+            body.perReleaseVersions !== undefined ||
+            body.versionScheme !== undefined,
+        {
+            message:
+                'Send fields, hidden, perReleaseVersions, versionScheme or several',
+        },
+    );
 
 /** `PUT /projects/{slug}/listings/order`: every listing of the project, in the order wanted. */
 export const listingOrder = z.object({

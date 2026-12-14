@@ -1,4 +1,4 @@
-import type { ProductListing } from './listings.js';
+import type { MarketplacePlatformKey, ProductListing } from './listings.js';
 
 /**
  * A status label on a release. Latest sits on one release per branch, and Recommended on one per
@@ -27,6 +27,22 @@ export interface ProductBuild {
     /** Lowercase hex SHA-256 of the file. */
     sha256: string;
     contentType: string | null;
+}
+
+/**
+ * The version a release ships of one of the project's marketplace listings, for a listing whose
+ * versions are set on each release rather than following the project's.
+ */
+export interface ProductListingVersion {
+    platform: MarketplacePlatformKey;
+    /** The listing's identity on its platform; with `platform`, it names an entry of the catalog's `listings`. */
+    identity: string;
+    /** The listing's own name (its snapshot's), else its platform's, e.g. `Sakura's Rig Interfaces`. */
+    name: string;
+    /** The listing's page on its platform; null when it can't be worked out from the fields. */
+    pageUrl: string | null;
+    /** As the platform numbers it, e.g. `3.1.0`. */
+    version: string;
 }
 
 /** One published release of a branch. */
@@ -58,6 +74,11 @@ export interface ProductRelease {
     notes: string;
     /** In alphabetical order. */
     labels: ReleaseStatusLabel[];
+    /**
+     * The version of each marketplace listing the release records one for, in the listings'
+     * display order; empty when none. Only listings the catalog shows are included.
+     */
+    listingVersions: ProductListingVersion[];
     /** In display order. */
     builds: ProductBuild[];
 }

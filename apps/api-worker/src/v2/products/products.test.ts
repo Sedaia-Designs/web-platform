@@ -54,6 +54,7 @@ function release(
         changelog: '',
         notes: '',
         labels: [],
+        listingVersions: [],
         builds: [],
         ...fields,
     };
@@ -528,6 +529,111 @@ describe('databaseCatalogs().products', () => {
         await expect(
             products.catalog('sakura-character-rig'),
         ).rejects.toThrow();
+    });
+
+    describe('listing versions', () => {
+        const stored = {
+            platform: 'blender-extensions',
+            identity: 'Sakura_Rig_GUI',
+        };
+
+        /** `sacr` with its latest release recording `versions`, as the view stores them. */
+        function withVersions(
+            versions: unknown[],
+            listings: unknown[] = [rigInterfaces],
+        ) {
+            const doc = JSON.parse(JSON.stringify(sacr));
+            doc.branches[0].releases[1].listingVersions = versions;
+            doc.listings = listings;
+            return { data: JSON.stringify(doc) };
+        }
+
+        it("names each version's listing by its snapshot and gives its page", async () => {
+            const { products } = source([
+                withVersions([{ ...stored, version: '3.1.0' }]),
+            ]);
+            const catalog = await products.catalog('sakura-character-rig');
+            expect(catalog?.branches[0].releases[1].listingVersions).toEqual([
+                {
+                    platform: 'blender-extensions',
+                    identity: 'Sakura_Rig_GUI',
+                    name: "Sakura's Rig Interfaces",
+                    pageUrl:
+                        'https://extensions.blender.org/add-ons/sakura-rig-gui/',
+                    version: '3.1.0',
+                },
+            ]);
+            expect(catalog?.branches[0].releases[0].listingVersions).toEqual(
+                [],
+            );
+        });
+
+        it("falls back to the platform's name for a listing without a snapshot", async () => {
+            const failed = {
+                ...rigInterfaces,
+                state: 'error',
+                snapshot: null,
+                pageUrl: null,
+            };
+            const { products } = source([
+                withVersions([{ ...stored, version: '3.0.0' }], [failed]),
+            ]);
+            const catalog = await products.catalog('sakura-character-rig');
+            expect(catalog?.branches[0].releases[1].listingVersions).toEqual([
+                {
+                    platform: 'blender-extensions',
+                    identity: 'Sakura_Rig_GUI',
+                    name: 'Blender Extensions',
+                    pageUrl: null,
+                    version: '3.0.0',
+                },
+            ]);
+        });
+
+        it('drops a version whose listing is not in the catalog or did not parse', async () => {
+            const { products } = source([
+                withVersions(
+                    [
+                        { ...stored, version: '3.1.0' },
+                        { ...stored, identity: 'Other_Id', version: '1.0.0' },
+                        {
+                            platform: 'jetbrains-marketplace',
+                            identity: 'Sakura_Rig_GUI',
+                            version: '2.0.0',
+                        },
+                    ],
+                    [rigInterfaces],
+                ),
+            ]);
+            const kept = await products.catalog('sakura-character-rig');
+            expect(
+                kept?.branches[0].releases[1].listingVersions.map(
+                    (v) => v.version,
+                ),
+            ).toEqual(['3.1.0']);
+        });
+
+        it('drops a version whose listing no longer parses', async () => {
+            const broken = {
+                ...rigInterfaces,
+                snapshot: { ...rigInterfaces.snapshot, archives: [] },
+            };
+            const { products } = source([
+                withVersions([{ ...stored, version: '3.1.0' }], [broken]),
+            ]);
+            const catalog = await products.catalog('sakura-character-rig');
+            expect(catalog?.listings).toEqual([]);
+            expect(catalog?.branches[0].releases[1].listingVersions).toEqual(
+                [],
+            );
+        });
+
+        it('refuses a version entry without a version', async () => {
+            const { products } = source([withVersions([{ ...stored }])]);
+            await expect(
+                products.catalog('sakura-character-rig'),
+            ).rejects.toThrow();
+        });
     });
 
     it('answers null for a project the view has no row for', async () => {

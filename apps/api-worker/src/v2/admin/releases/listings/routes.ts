@@ -67,9 +67,13 @@ import { syncListings } from './sync';
  *   the sync says so (nothing saved), 409 when the platform and identity are already listed.
  *   Any other sync failure saves the listing with state `error`, which the cron retries.
  *   Audited as `release_listing.create`.
- * - `PATCH /projects/{slug}/listings/{id}`: `{ updatedAt, fields?, hidden? }`. Fields that differ
- *   from the stored ones are checked and synced as for a create; a `hidden` change alone
- *   fetches nothing. 409 `stale_row` when the listing changed since `updatedAt`. Audited as
+ * - `PATCH /projects/{slug}/listings/{id}`: `{ updatedAt, fields?, hidden?, perReleaseVersions?,
+ *   versionScheme? }`. Fields that differ from the stored ones are checked and synced as for a
+ *   create; the other changes alone fetch nothing. `perReleaseVersions` makes each release record
+ *   its own version of the listing, and `versionScheme` (`semver` or `free`) says what those
+ *   versions must look like on their next write, leaving the recorded ones as they are. A
+ *   `perReleaseVersions` change purges the public catalog when the listing is shown in it; a
+ *   `versionScheme` change doesn't. 409 `stale_row` when the listing changed since `updatedAt`. Audited as
  *   `release_listing.update`.
  * - `PUT /projects/{slug}/listings/order`: `{ listingIds }`, which must be exactly the project's
  *   listings (409 `stale_row` otherwise). Audited as `release_listing.update`.
@@ -348,7 +352,8 @@ listingRoutes.patch(
         const details = { project: slug.data, id: id.data };
         if (!body.ok) return badRequest(c, audit, body.message, details);
 
-        const { updatedAt, fields, hidden } = body.data;
+        const { updatedAt, fields, hidden, perReleaseVersions, versionScheme } =
+            body.data;
         const db = await useAdminDatabase(c);
         const project = await getProject(db, slug.data);
         if (!project) return notFound(c);
@@ -439,17 +444,46 @@ listingRoutes.patch(
                     hidden !== undefined && hidden !== before.hidden
                         ? hidden
                         : undefined;
+                const newSwitch =
+                    perReleaseVersions !== undefined &&
+                    perReleaseVersions !== before.perReleaseVersions
+                        ? perReleaseVersions
+                        : undefined;
+                const newScheme =
+                    versionScheme !== undefined &&
+                    versionScheme !== before.versionScheme
+                        ? versionScheme
+                        : undefined;
                 const changed = changedFields(
-                    { fields: before.fields, hidden: before.hidden },
+                    {
+                        fields: before.fields,
+                        hidden: before.hidden,
+                        perReleaseVersions: before.perReleaseVersions,
+                        versionScheme: before.versionScheme,
+                    },
                     {
                         fields: save?.fields ?? before.fields,
                         hidden: newHidden ?? before.hidden,
+                        perReleaseVersions:
+                            newSwitch ?? before.perReleaseVersions,
+                        versionScheme: newScheme ?? before.versionScheme,
                     },
                 );
-                if (save || newHidden !== undefined) {
+                if (
+                    save ||
+                    newHidden !== undefined ||
+                    newSwitch !== undefined ||
+                    newScheme !== undefined
+                ) {
                     await updateListing(db, id.data, {
                         ...(save && { save }),
                         ...(newHidden !== undefined && { hidden: newHidden }),
+                        ...(newSwitch !== undefined && {
+                            perReleaseVersions: newSwitch,
+                        }),
+                        ...(newScheme !== undefined && {
+                            versionScheme: newScheme,
+                        }),
                     });
                 }
                 await audit.success({
@@ -464,11 +498,13 @@ listingRoutes.patch(
                     save ? save.state : before.state,
                     newHidden ?? before.hidden,
                 );
+                // The switch changes which listing versions the catalog shows; the scheme doesn't
                 return {
                     status: 'saved',
                     purge:
-                        (save !== null || newHidden !== undefined) &&
-                        (wasShown || isShown),
+                        ((save !== null || newHidden !== undefined) &&
+                            (wasShown || isShown)) ||
+                        (newSwitch !== undefined && isShown),
                 };
             });
         } catch (error) {

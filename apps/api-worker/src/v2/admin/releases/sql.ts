@@ -7,10 +7,12 @@ import {
     RELEASE_STAGING_PREFIX,
     STORAGE_BUCKET,
 } from '~/v2/admin/constants.ts';
+import type { VersionedListing } from './listing-versions';
 import type { ProjectInput } from './schemas';
 import type {
     ReleaseBuild,
     ReleaseBranch,
+    ReleaseListingVersion,
     ReleaseProjectResponse,
     ReleaseResponse,
     ReleaseSummary,
@@ -265,6 +267,13 @@ const summaryFields = `
         FROM release_status_labels l
         WHERE l.release_id = r.id
     ), '[]'::jsonb),
+    'listingVersions', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('listingId', v.listing_id, 'version', v.version)
+                         ORDER BY m.display_order)
+        FROM release_listing_versions v
+        JOIN release_listings m ON m.id = v.listing_id
+        WHERE v.release_id = r.id
+    ), '[]'::jsonb),
     'updatedAt', r.updated_at,
     'deleteAfter', r.delete_after`;
 
@@ -460,6 +469,68 @@ export async function updateRelease(
                SET ${names.map((name, i) => `${name} = $${i + 2}`).join(', ')}
                WHERE id = $1`,
         values: [id, ...names.map((name) => columns[name])],
+    });
+}
+
+/**
+ * Bumps a release's row version, for a change to something it holds in another table (its
+ * listing versions), so an editor with it open sees the change as stale. Call it after
+ * {@link lockRelease}.
+ */
+export async function touchRelease(db: Client, id: string): Promise<void> {
+    await db.query({
+        text: `UPDATE releases SET updated_at = now() WHERE id = $1`,
+        values: [id],
+    });
+}
+// endregion
+
+// region Listing versions
+/**
+ * Lists a project's listings with the switch and scheme their versions are checked against.
+ * Call it after {@link lockProject}, so a listing edit can't change them before the write.
+ */
+export async function listVersionedListings(
+    db: Client,
+    projectId: string,
+): Promise<VersionedListing[]> {
+    const { rows } = await db.query<VersionedListing>({
+        text: `SELECT id, per_release_versions AS "perReleaseVersions",
+                      version_scheme AS "versionScheme"
+               FROM release_listings WHERE project_id = $1`,
+        values: [projectId],
+    });
+    return rows;
+}
+
+/**
+ * Gives a release exactly the listing versions sent for the listings that have their own
+ * versions: any of those it has but isn't sent come off. The versions of listings whose switch is
+ * off stay, to be used if it's turned on again. Call it after {@link lockRelease} and
+ * {@link listVersionedListings}, with versions already checked.
+ */
+export async function replaceListingVersions(
+    db: Client,
+    release: { id: string; projectId: string },
+    versions: readonly ReleaseListingVersion[],
+): Promise<void> {
+    await db.query({
+        text: `DELETE FROM release_listing_versions v
+               USING release_listings m
+               WHERE v.release_id = $1 AND m.id = v.listing_id AND m.per_release_versions`,
+        values: [release.id],
+    });
+    if (versions.length === 0) return;
+    await db.query({
+        text: `INSERT INTO release_listing_versions (release_id, listing_id, project_id, version)
+               SELECT $1, v.listing_id, $2, v.version
+               FROM unnest($3::uuid[], $4::text[]) AS v (listing_id, version)`,
+        values: [
+            release.id,
+            release.projectId,
+            versions.map((v) => v.listingId),
+            versions.map((v) => v.version),
+        ],
     });
 }
 // endregion

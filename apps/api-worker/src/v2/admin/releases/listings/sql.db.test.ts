@@ -491,6 +491,8 @@ describe.skipIf(!DATABASE_URL)('listing panel queries', () => {
             state: null,
             syncError: null,
             hidden: false,
+            perReleaseVersions: false,
+            versionScheme: 'semver',
         });
         expect(listings[0].syncedAt).toEqual(expect.any(String));
         expect(listings[1]).toMatchObject({
@@ -606,6 +608,43 @@ describe.skipIf(!DATABASE_URL)('listing panel queries', () => {
         expect(
             (await getListing(admin, panelId, listing.id))!.listing.updatedAt,
         ).toBe(hidden.updatedAt);
+    });
+
+    it('saves the per-release versions switch and the version scheme, each bumping updated_at', async () => {
+        const [listing] = await listListings(admin, panelId);
+
+        await updateListing(admin, listing.id, { perReleaseVersions: true });
+        const switched = (await getListing(admin, panelId, listing.id))!
+            .listing;
+        expect(switched).toMatchObject({
+            perReleaseVersions: true,
+            versionScheme: 'semver',
+            fields: listing.fields,
+        });
+        expect(switched.updatedAt).not.toBe(listing.updatedAt);
+
+        await updateListing(admin, listing.id, { versionScheme: 'free' });
+        const scheme = (await getListing(admin, panelId, listing.id))!.listing;
+        expect(scheme).toMatchObject({
+            perReleaseVersions: true,
+            versionScheme: 'free',
+        });
+        expect(scheme.updatedAt).not.toBe(switched.updatedAt);
+
+        await expect(
+            owner.query(
+                `UPDATE release_listings SET version_scheme = 'calver' WHERE id = $1`,
+                [listing.id],
+            ),
+        ).rejects.toMatchObject({ code: '23514' });
+
+        await updateListing(admin, listing.id, {
+            perReleaseVersions: false,
+            versionScheme: 'semver',
+        });
+        expect(
+            (await getListing(admin, panelId, listing.id))!.listing,
+        ).toMatchObject({ perReleaseVersions: false, versionScheme: 'semver' });
     });
 
     it('finds the removed branches a JetBrains listing maps', async () => {

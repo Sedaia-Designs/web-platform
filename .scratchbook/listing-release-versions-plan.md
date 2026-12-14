@@ -100,8 +100,12 @@ CREATE TABLE release_listing_versions (
 - `per_release_versions` is an admin column, so it joins `fields`, `hidden`
   and `display_order` in the `release_listings_updated_at` trigger's
   `UPDATE OF` list.
-- The version is free text without spaces, not semver-checked: platforms
-  number versions their own way.
+- The version is free text without spaces in the database, not
+  semver-checked: platforms number versions their own way. The API checks it
+  against the listing's `version_scheme` (decided 2026-12-13, §8):
+  `release_listings` gains `version_scheme TEXT NOT NULL DEFAULT 'semver'
+  CHECK (version_scheme IN ('semver', 'free'))`, an admin column in the
+  trigger's `UPDATE OF` list beside `per_release_versions`. Added in step 2.
 - Writing a release's versions bumps the release's `updated_at` (the API
   updates the release row in the same transaction), so editors see each
   other's changes.
@@ -113,14 +117,17 @@ CREATE TABLE release_listing_versions (
 ## 4. API
 
 - **Listings** (`listings/routes.ts`): `PATCH` accepts `perReleaseVersions`
-  beside `fields` and `hidden`; it isn't a field edit, so it doesn't re-sync.
-  `ReleaseListingResponse` gains `perReleaseVersions`.
+  and `versionScheme` (`'semver' | 'free'`) beside `fields` and `hidden`;
+  neither is a field edit, so they don't re-sync. `ReleaseListingResponse`
+  gains both. Changing the scheme doesn't touch recorded versions; it applies
+  to the next write.
 - **Releases**: `ReleaseSummary` (and so `ReleaseResponse` and the list)
   gains `listingVersions: { listingId: string; version: string }[]`, holding
   every recorded row, including those of listings that have the switch off.
   Create and `PATCH` accept `listingVersions` and replace the release's rows
   with them (an empty or blank version removes that row). They refuse 400
-  `invalid_request` a listing of another project, or one without the switch,
+  `invalid_request` a listing of another project, one without the switch, or
+  a version that isn't full semver for a listing whose scheme is `semver`,
   under `lockProject` so a listing edit can't race them. Audited as part of
   `release.create` / `release.update`.
 - Drafts and published releases alike can be edited. A version change on a
@@ -132,7 +139,8 @@ CREATE TABLE release_listing_versions (
 ## 5. Admin panel
 
 - **Listing row** (`ListingRow`): a "Versions set on each release" checkbox.
-  Like Hidden, it saves when toggled.
+  Like Hidden, it saves when toggled. Beside it, while it's on, the version
+  scheme (Semver / Free text), also saved on change.
 - **Release editor** (`ReleaseDetailsFieldset`): one optional text input per
   listing with the switch, labelled "<snapshot name, else platform name>
   version", e.g. "Sakura's Rig Interfaces version". It's saved with the
@@ -191,9 +199,46 @@ Each step is tested before the next and committed on its own.
       `productListing` drops the listing.
     - `api-worker:typecheck` needs `--skipSync`: Nx reports the TypeScript
       project references out of sync (not caused by this plan).
-2. **API**: the listing switch, the release reads and writes, the catalog
+2. **API**: `version_scheme` in `017`, the listing switch and scheme, the
+   release reads and writes, the catalog
    parse with `ProductRelease.listingVersions` in `@sedaia/types`, with
    route specs (SQL mocked) and DB specs for the new queries.
+   **Done 2026-12-13.** `017`: `release_listings.version_scheme`
+   (`semver` default | `free`), in the trigger's `UPDATE OF` list.
+   Listings (`listings/routes.ts`, `listings/sql.ts`): `PATCH` takes
+   `perReleaseVersions` and `versionScheme`, no re-sync, audited in `changed`;
+   a switch change purges when the listing is shown, a scheme change never.
+   Releases: `listingVersions` is in the shared summary JSON (`summaryFields`
+   in `releases/sql.ts`, listing display order), so the list, the release
+   and `lockRelease` carry it. Create and `PATCH` (`release.ts`) check them
+   with `checkListingVersions` (`releases/listing-versions.ts`) under
+   `lockProject`, write with `replaceListingVersions`, bump with
+   `touchRelease`, audit `listingVersions` (`{old,new}` on update) and purge
+   as other edits. Catalog: `ProductCatalogSchema` (`v2/products/schemas.ts`)
+   now transforms the whole document, resolving entries by platform +
+   `listingIdentity`; `ProductListingVersion` in `@sedaia/types`.
+   Beyond the plan:
+    - **Replace keeps switched-off rows**: a write replaces only the rows of
+      listings with the switch on (the editor can't send the others, which
+      are refused), so turning a switch off and on keeps the versions, as §2
+      says. Switched-off rows aren't compared for "changed".
+    - A blank version for a switched-off listing is still refused; duplicates
+      too; at most 100 entries.
+    - `PATCH` locks the release, then the project (the slug comes from the
+      release); no path locks the project and then writes release rows.
+   Tested: route specs (SQL mocked) in `releases.test.ts` and
+   `listings/routes.test.ts`, catalog specs in `products.test.ts`, DB specs
+   in `listings/sql.db.test.ts` and a `flow.db.test.ts` step, run on a
+   throwaway PostgreSQL 18 with every migration and `verify-catalog`.
+   For step 3:
+    - The panel's own types in `apps/sedaia-admin` don't have
+      `listingVersions`, `perReleaseVersions` or `versionScheme` yet.
+    - Send `listingVersions` with every editor save only for switched-on
+      listings; a blank input sends `''` (removes the row). Prefill from
+      `release.listingVersions`, ignoring entries of switched-off listings.
+    - The scheme picker shows while the switch is on; a `semver` listing's
+      input can hint the format, and the API's 400 message names the entry
+      as `listingVersions.<i>.version`.
 3. **Panel**: the listing checkbox, the editor inputs and the list badge's
    matching rule, with Vitest specs.
 4. **Backfill**: the SACR release → Rig UI version mapping in
@@ -211,13 +256,12 @@ Each step is tested before the next and committed on its own.
 | Public site | The catalog carries each release's listing versions for the site's `/v2` move; the live site doesn't change now.                  |
 | Backfill    | A mapping in `database/dev/releases_seed.sql`, applied to production with the rest of that seed.                                  |
 | Migration   | Still folded into `017`: Neon has `001`–`015` only (user, before step 1).                                                         |
-| Rig UI map  | Rig UI 3.1.0: R7.2.0 through R7.4.1. Rig UI 4: C7.5 and newer. Its exact string is open (§9). |
+| Rig UI map  | `3.1.0`: R7.2.0 through R7.4.1. `4.0.0-alpha.1`: every 7.5+ release on every branch (C7.5 first) for now; alphas 2 and 3 are set by hand later. |
+| Version form | Full semver, lowercase prerelease with a dot (`4.0.0-alpha.1` for "V4.0.0-Alpha 1"). Semver by default, but leave room for listings that number versions otherwise: the DB stays free text. |
+| Non-semver versions | A per-listing `version_scheme` (`semver` default, or `free`) in `017`; the API refuses a non-semver version for a `semver` listing (user, before step 2). |
 
 <a id="open"></a>
 
 ## 9. Open questions
 
-- **The Rig UI 4 version string** (step 4): the user gave the mapping as
-  "V4" for C7.5 and newer; confirm the exact string (`4.0.0`, `4`, …) and
-  whether "newer" includes later beta/release 7.5+ builds. Releases before
-  R7.2.0 get no row.
+None.

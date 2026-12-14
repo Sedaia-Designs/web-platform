@@ -7,6 +7,10 @@ import { planNewBuilds } from './builds';
 import { buildConflictMessage, conflictMessage, releaseError } from './errors';
 import { checkLabels, diffLabels } from './labels';
 import {
+    checkListingVersions,
+    listingVersionsDiffer,
+} from './listing-versions';
+import {
     badRequest,
     conflict,
     notFound,
@@ -29,13 +33,17 @@ import {
     getProject,
     insertBuilds,
     getRelease,
+    listVersionedListings,
+    lockProject,
     lockRelease,
+    replaceListingVersions,
     setLabels,
+    touchRelease,
     updateRelease,
     type LockedRelease,
     type ReleaseColumns,
 } from './sql';
-import type { ReleaseResponse } from './types';
+import type { ReleaseListingVersion, ReleaseResponse } from './types';
 import { normalizeVersion } from './versions';
 // endregion
 
@@ -48,8 +56,8 @@ import { normalizeVersion } from './versions';
  *   with its changelog, notes and any builds (without files), and answers 201. The version may
  *   carry the branch's prefix (`R7.4.1`), which is dropped; another branch's prefix, or a version
  *   that isn't semver, is refused (400). 409 when the branch already has the version, and for
- *   more than one build in a single-build project, whose build's key may be left out. Audited as
- *   `release.create`, with the builds' keys.
+ *   more than one build in a single-build project, whose build's key may be left out. Any
+ *   `listingVersions` (see below) are recorded. Audited as `release.create`, with the builds' keys.
  * - `GET /{id}`: one release
  * - `PATCH /{id}`: saves the fields sent (see `releaseEdit`); those left out keep their value. 409
  *   `stale_row` when it changed since the `updatedAt` sent. 409 `conflict` when it's scheduled
@@ -57,6 +65,15 @@ import { normalizeVersion } from './versions';
  *   since they form its download URLs, when `hidden` would change before it's published, or when
  *   the branch already has the version. Audited as `release.update`, with the changed fields, and
  *   the lengths and added or removed headings of a changed changelog or notes.
+ *
+ * Create and `PATCH` also take `listingVersions`: `{ listingId, version }[]`, the release's
+ * version of each listing of its project that has versions set on each release. They replace the
+ * release's versions of such listings (a blank version, or leaving the listing out, removes it);
+ * those of listings whose switch is off are kept. Left out on `PATCH`, they stay. Refused (400) for
+ * a listing of another project or without the switch, one listing twice, and a version that
+ * isn't semver for a listing whose scheme is `semver`; checked under the project's lock, so a
+ * listing edit can't race them. A change bumps the release's row version and is audited with the
+ * changed fields as `listingVersions`.
  * - `PUT /{id}/labels`: gives the release exactly the labels sent. Latest and Recommended move
  *   from the release holding them, in the same transaction. 400 for Latest with Deprecated; 409
  *   for any label on a draft or on a release scheduled for deletion. Audited as
@@ -77,6 +94,11 @@ release.get('/:id', async (c) => {
 // endregion
 
 // region Create
+type CreateOutcome =
+    | { status: 'missing' }
+    | { status: 'refused'; message: string }
+    | { status: 'created'; release: ReleaseResponse };
+
 release.post('/projects/:slug/releases', async (c) => {
     const slug = parse(projectSlug, c.req.param('slug'));
     if (!slug.ok) return notFound(c);
@@ -91,7 +113,8 @@ release.post('/projects/:slug/releases', async (c) => {
     const project = await getProject(db, slug.data);
     if (!project) return notFound(c);
 
-    const { branchKey, requires, builds, ...fields } = body.data;
+    const { branchKey, requires, builds, listingVersions, ...fields } =
+        body.data;
     const details = { project: slug.data, branch: branchKey };
     const plan = planNewBuilds(builds, project.multiBuild, 0, true);
     if (!plan.ok) return refuse(c, audit, plan, details);
@@ -109,9 +132,26 @@ release.post('/projects/:slug/releases', async (c) => {
         return badRequest(c, audit, `version: ${version.message}`, details);
     }
 
-    let created: ReleaseResponse;
+    let outcome: CreateOutcome;
     try {
-        created = await transaction(db, async () => {
+        outcome = await transaction(db, async (): Promise<CreateOutcome> => {
+            let versions: ReleaseListingVersion[] = [];
+            if (listingVersions !== undefined) {
+                const locked = await lockProject(
+                    db,
+                    slug.data,
+                    project.updatedAt,
+                );
+                if (!locked) return { status: 'missing' };
+                const checked = checkListingVersions(
+                    listingVersions,
+                    await listVersionedListings(db, locked.project.id),
+                );
+                if (!checked.ok) {
+                    return { status: 'refused', message: checked.message };
+                }
+                versions = checked.versions;
+            }
             const id = await createRelease(db, project.id, {
                 branch_key: branchKey,
                 version: version.version,
@@ -123,13 +163,21 @@ release.post('/projects/:slug/releases', async (c) => {
                 notes_md: fields.notes,
             });
             await insertBuilds(db, id, plan.builds);
+            if (versions.length > 0) {
+                await replaceListingVersions(
+                    db,
+                    { id, projectId: project.id },
+                    versions,
+                );
+            }
             await audit.success({
                 id,
                 ...details,
                 version: version.version,
                 builds: plan.builds.map((b) => b.build_key),
+                ...(versions.length > 0 && { listingVersions: versions }),
             });
-            return (await getRelease(db, id))!;
+            return { status: 'created', release: (await getRelease(db, id))! };
         });
     } catch (error) {
         const message = buildConflictMessage(error);
@@ -139,7 +187,14 @@ release.post('/projects/:slug/releases', async (c) => {
             version: version.version,
         });
     }
-    return c.json<ReleaseResponse>(created, 201);
+    switch (outcome.status) {
+        case 'missing':
+            return notFound(c);
+        case 'refused':
+            return badRequest(c, audit, outcome.message, details);
+        case 'created':
+            return c.json<ReleaseResponse>(outcome.release, 201);
+    }
 });
 // endregion
 
@@ -280,6 +335,11 @@ type EditOutcome =
     | Extract<EditPlan, { ok: false }>
     | { status: 'saved'; release: ReleaseResponse; changed: boolean };
 
+/** The refusal of a listing versions check, in the shape of a refused edit plan. */
+function invalidVersions(message: string): Extract<EditPlan, { ok: false }> {
+    return { ok: false, status: 400, reason: 'invalid_request', message };
+}
+
 release.patch('/:id', async (c) => {
     const id = parse(releaseId, c.req.param('id'));
     if (!id.ok) return notFound(c);
@@ -288,7 +348,7 @@ release.patch('/:id', async (c) => {
     const body = parse(releaseEdit, await readJson(c));
     if (!body.ok) return badRequest(c, audit, body.message, { id: id.data });
 
-    const { updatedAt, ...edit } = body.data;
+    const { updatedAt, listingVersions, ...edit } = body.data;
     const db = await useAdminDatabase(c);
     let outcome: EditOutcome;
     try {
@@ -303,9 +363,41 @@ release.patch('/:id', async (c) => {
             const plan = planEdit(locked, edit);
             if (!plan.ok) return plan;
 
+            // The project's lock keeps a listing edit from changing what the versions are checked
+            // against; its row version isn't compared
+            let versions: ReleaseListingVersion[] | null = null;
+            let versionChange: { old: unknown; new: unknown } | null = null;
+            if (listingVersions !== undefined) {
+                const project = await lockProject(
+                    db,
+                    locked.release.projectSlug,
+                    locked.release.updatedAt,
+                );
+                if (!project) return { status: 'missing' };
+                const listings = await listVersionedListings(
+                    db,
+                    project.project.id,
+                );
+                const checked = checkListingVersions(listingVersions, listings);
+                if (!checked.ok) return invalidVersions(checked.message);
+                // Versions of listings that are switched off are kept, so they aren't compared
+                const switchedOn = new Set(
+                    listings
+                        .filter((l) => l.perReleaseVersions)
+                        .map((l) => l.id),
+                );
+                const old = locked.release.listingVersions.filter((v) =>
+                    switchedOn.has(v.listingId),
+                );
+                if (listingVersionsDiffer(old, checked.versions)) {
+                    versions = checked.versions;
+                    versionChange = { old, new: checked.versions };
+                }
+            }
+
             const before = editable(locked.release);
             const columns = changedColumns(before, plan.after);
-            if (Object.keys(columns).length === 0) {
+            if (Object.keys(columns).length === 0 && versions === null) {
                 await audit.success({ id: id.data, changed: {} });
                 return {
                     status: 'saved',
@@ -313,13 +405,27 @@ release.patch('/:id', async (c) => {
                     changed: false,
                 };
             }
-            await updateRelease(db, id.data, columns);
+            if (Object.keys(columns).length > 0) {
+                await updateRelease(db, id.data, columns);
+            }
+            if (versions !== null) {
+                await replaceListingVersions(
+                    db,
+                    { id: id.data, projectId: locked.projectId },
+                    versions,
+                );
+                // The release row itself may not have changed
+                await touchRelease(db, id.data);
+            }
             await audit.success({
                 id: id.data,
-                changed: changedFields(before, plan.after, [
-                    'changelog',
-                    'notes',
-                ]),
+                changed: {
+                    ...changedFields(before, plan.after, [
+                        'changelog',
+                        'notes',
+                    ]),
+                    ...(versionChange && { listingVersions: versionChange }),
+                },
             });
             return {
                 status: 'saved',

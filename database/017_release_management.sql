@@ -200,6 +200,8 @@ CREATE TABLE release_listings (
     -- When set, each release may record the listing's version for it in release_listing_versions;
     -- otherwise the listing uses the release's own version. Turning it off keeps the rows.
     per_release_versions BOOLEAN NOT NULL DEFAULT FALSE,
+    -- What the API accepts as a release's version of the listing: full semver, or any text without spaces.
+    version_scheme TEXT NOT NULL DEFAULT 'semver' CHECK (version_scheme IN ('semver', 'free')),
     display_order SMALLINT NOT NULL CHECK (display_order >= 0),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (platform, identity),
@@ -241,7 +243,7 @@ CREATE TRIGGER release_builds_updated_at BEFORE UPDATE ON release_builds
     EXECUTE FUNCTION set_updated_at();
 -- Only the admin's columns: a sync writes snapshot, page_url, state, synced_at and sync_error,
 -- which must not make an open form stale.
-CREATE TRIGGER release_listings_updated_at BEFORE UPDATE OF fields, hidden, per_release_versions, display_order ON release_listings
+CREATE TRIGGER release_listings_updated_at BEFORE UPDATE OF fields, hidden, per_release_versions, version_scheme, display_order ON release_listings
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- A single-build project holds one build per release. The API checks first, for a clear 409;

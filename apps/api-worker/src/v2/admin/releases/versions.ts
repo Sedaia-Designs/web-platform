@@ -9,6 +9,9 @@ export const VERSION_PATTERN =
 /** Longest version, prefix included. */
 export const VERSION_MAX_LENGTH = 64;
 
+/** Longest version of a marketplace listing recorded for a release, as `release_listing_versions` allows. */
+export const LISTING_VERSION_MAX_LENGTH = 64;
+
 /** The outcome of {@link normalizeVersion}. */
 export type NormalizedVersion =
     { ok: true; version: string } | { ok: false; message: string };

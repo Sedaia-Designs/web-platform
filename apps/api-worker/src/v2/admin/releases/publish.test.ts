@@ -218,6 +218,7 @@ function release(overrides: Partial<ReleaseResponse> = {}): ReleaseResponse {
         undated: false,
         hidden: false,
         labels: [],
+        listingVersions: [],
         builds: [build(), lite()],
         updatedAt: UPDATED_AT,
         deleteAfter: null,

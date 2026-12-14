@@ -1,9 +1,14 @@
-import { isMarketplacePlatform, marketplacePlatforms } from '@sedaia/lib';
+import {
+    isMarketplacePlatform,
+    listingIdentity,
+    marketplacePlatforms,
+} from '@sedaia/lib';
 import type {
     ProductBranch,
     ProductBuild,
     ProductCatalog,
     ProductListing,
+    ProductListingVersion,
     ProductRelease,
 } from '@sedaia/types/api/v2/responses';
 import { z } from 'zod';
@@ -20,6 +25,25 @@ export const ProductBuildSchema = z.object({
     contentType: z.string().nullable(),
 }) satisfies z.ZodType<ProductBuild>;
 
+/** One version a release records for a listing, as served. */
+export const ProductListingVersionSchema = z.object({
+    platform: z.enum(['jetbrains-marketplace', 'blender-extensions']),
+    identity: z.string(),
+    name: z.string(),
+    pageUrl: z.string().nullable(),
+    version: z.string(),
+}) satisfies z.ZodType<ProductListingVersion>;
+
+/**
+ * One version a release records for a listing, as the `release_catalog` view stores it: the
+ * listing is named by its platform and identity, and {@link ProductCatalogSchema} resolves it.
+ */
+export const StoredListingVersionSchema = z.object({
+    platform: z.string(),
+    identity: z.string(),
+    version: z.string(),
+});
+
 /** One published release in the `release_catalog` view. */
 export const ProductReleaseSchema = z.object({
     id: z.string(),
@@ -35,6 +59,7 @@ export const ProductReleaseSchema = z.object({
     changelog: z.string(),
     notes: z.string(),
     labels: z.array(z.enum(['latest', 'recommended', 'lts', 'deprecated'])),
+    listingVersions: z.array(ProductListingVersionSchema),
     builds: z.array(ProductBuildSchema),
 }) satisfies z.ZodType<ProductRelease>;
 
@@ -44,6 +69,15 @@ export const ProductBranchSchema = z.object({
     description: z.string(),
     releases: z.array(ProductReleaseSchema),
 }) satisfies z.ZodType<ProductBranch>;
+
+/** A release as the `release_catalog` view stores it, before its listing versions are resolved. */
+const StoredReleaseSchema = ProductReleaseSchema.extend({
+    listingVersions: z.array(StoredListingVersionSchema),
+});
+
+const StoredBranchSchema = ProductBranchSchema.extend({
+    releases: z.array(StoredReleaseSchema),
+});
 
 /**
  * One marketplace listing as the `release_catalog` view stores it, before the registry checks it.
@@ -90,16 +124,63 @@ export function productListing(
     } as ProductListing;
 }
 
+/**
+ * Names a listing version after the listing it belongs to: its own name from its snapshot, else
+ * its platform's, and its page URL. Null when `listings` has no listing with that platform and
+ * identity, such as one {@link productListing} dropped.
+ */
+function productListingVersion(
+    stored: z.output<typeof StoredListingVersionSchema>,
+    listings: ReadonlyMap<string, ProductListing>,
+): ProductListingVersion | null {
+    const listing = listings.get(listingKey(stored.platform, stored.identity));
+    if (!listing) return null;
+    const own = (listing.snapshot as { name?: unknown } | null)?.name;
+    return {
+        platform: listing.platform,
+        identity: stored.identity,
+        name: typeof own === 'string' && own !== '' ? own : listing.name,
+        pageUrl: listing.pageUrl,
+        version: stored.version,
+    };
+}
+
+function listingKey(platform: string, identity: string): string {
+    return `${platform}\n${identity}`;
+}
+
 /** The `data` column of one `release_catalog` row, as `GET /v2/products/{project}` serves it. */
-export const ProductCatalogSchema = z.object({
-    slug: z.string(),
-    name: z.string(),
-    targetSoftware: z.string().nullable(),
-    repositoryUrl: z.string().nullable(),
-    branches: z.array(ProductBranchSchema),
-    listings: z
-        .array(StoredListingSchema)
-        .transform((listings) =>
-            listings.flatMap((stored) => productListing(stored) ?? []),
-        ),
-}) satisfies z.ZodType<ProductCatalog>;
+export const ProductCatalogSchema = z
+    .object({
+        slug: z.string(),
+        name: z.string(),
+        targetSoftware: z.string().nullable(),
+        repositoryUrl: z.string().nullable(),
+        branches: z.array(StoredBranchSchema),
+        listings: z.array(StoredListingSchema),
+    })
+    .transform((stored): ProductCatalog => {
+        const listings = stored.listings.flatMap(
+            (listing) => productListing(listing) ?? [],
+        );
+        const byIdentity = new Map(
+            listings.map((listing) => [
+                listingKey(listing.platform, listingIdentity(listing)),
+                listing,
+            ]),
+        );
+        return {
+            ...stored,
+            listings,
+            branches: stored.branches.map((branch) => ({
+                ...branch,
+                releases: branch.releases.map((release) => ({
+                    ...release,
+                    listingVersions: release.listingVersions.flatMap(
+                        (version) =>
+                            productListingVersion(version, byIdentity) ?? [],
+                    ),
+                })),
+            })),
+        };
+    }) satisfies z.ZodType<ProductCatalog>;

@@ -67,6 +67,9 @@ export interface ReleaseProjectResponse extends ReleaseProject {
 // endregion
 
 // region Listings
+/** How a listing numbers its versions: `semver` for full semver, `free` for any text without spaces. */
+export type ListingVersionScheme = 'semver' | 'free';
+
 /**
  * One marketplace listing of a project, as the panel edits it. The routes add the platform's name
  * and domain from the registry.
@@ -89,6 +92,10 @@ export interface ReleaseListingResponse {
     /** The last sync's failure; null after a success. */
     syncError: string | null;
     hidden: boolean;
+    /** Whether each release records its own version of the listing, rather than the release's version being the listing's. */
+    perReleaseVersions: boolean;
+    /** What a release's version of the listing must look like: full semver, or any text without spaces. */
+    versionScheme: ListingVersionScheme;
     displayOrder: number;
     /** The row version a listing edit sends back. */
     updatedAt: string;
@@ -137,6 +144,12 @@ export interface ReleaseBuild extends ReleaseBuildSummary {
     updatedAt: string;
 }
 
+/** The version a release records for a listing whose versions are set on each release. */
+export interface ReleaseListingVersion {
+    listingId: string;
+    version: string;
+}
+
 /** A release in a project's list: `GET /projects/{slug}/releases`, highest version first per branch. */
 export interface ReleaseSummary {
     id: string;
@@ -155,6 +168,11 @@ export interface ReleaseSummary {
     hidden: boolean;
     /** In alphabetical order. */
     labels: ReleaseStatusLabel[];
+    /**
+     * Every version recorded for the release, including those of listings whose switch is off,
+     * which are ignored until it's on again; in the listings' display order.
+     */
+    listingVersions: ReleaseListingVersion[];
     /** In display order, deleted ones included. */
     builds: ReleaseBuildSummary[];
     updatedAt: string;

@@ -1,6 +1,6 @@
 import type { ListingState } from '@sedaia/types/api/v2/responses';
 import type { Client } from 'pg';
-import type { ReleaseListingResponse } from '../types';
+import type { ListingVersionScheme, ReleaseListingResponse } from '../types';
 
 /**
  * Queries for marketplace listings: the panel's reads and edits, and the syncs. A sync writes
@@ -170,6 +170,8 @@ const listingJson = `jsonb_build_object(
     'syncedAt', l.synced_at,
     'syncError', l.sync_error,
     'hidden', l.hidden,
+    'perReleaseVersions', l.per_release_versions,
+    'versionScheme', l.version_scheme,
     'displayOrder', l.display_order,
     'updatedAt', l.updated_at
 )`;
@@ -283,12 +285,18 @@ export async function insertListing(
 
 /**
  * Saves a listing's fields with what their sync found (all together, and marks it synced now),
- * and/or its `hidden` switch. Call it in a transaction, after {@link lockListing}.
+ * and/or its `hidden` switch, `per_release_versions` switch and version scheme. Call it in a
+ * transaction, after {@link lockListing}.
  */
 export async function updateListing(
     db: Client,
     id: string,
-    changes: { save?: ListingSave; hidden?: boolean },
+    changes: {
+        save?: ListingSave;
+        hidden?: boolean;
+        perReleaseVersions?: boolean;
+        versionScheme?: ListingVersionScheme;
+    },
 ): Promise<void> {
     const sets: string[] = [];
     const values: unknown[] = [id];
@@ -311,6 +319,12 @@ export async function updateListing(
         sets.push('synced_at = now()');
     }
     if (changes.hidden !== undefined) set('hidden', changes.hidden);
+    if (changes.perReleaseVersions !== undefined) {
+        set('per_release_versions', changes.perReleaseVersions);
+    }
+    if (changes.versionScheme !== undefined) {
+        set('version_scheme', changes.versionScheme);
+    }
     if (sets.length === 0) return;
     await db.query({
         text: `UPDATE release_listings SET ${sets.join(', ')} WHERE id = $1`,

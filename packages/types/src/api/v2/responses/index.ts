@@ -26,6 +26,7 @@ export type {
     ProductBranch,
     ProductBuild,
     ProductCatalog,
+    ProductListingVersion,
     ProductRelease,
     ReleaseStatusLabel,
 } from './products.js';

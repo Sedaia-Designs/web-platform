@@ -36,3 +36,36 @@ shown in the view with the listings set live, the count check still true,
 the cross-project insert refused by the composite FK, and the DB specs
 passing (26). `database:test` passed, and `api-worker` test and typecheck
 passed (`--skipSync`). Nothing changed.
+
+## Step 2: API (2026-12-13)
+
+**Model:** sonnet (plan-step-executor).
+
+**Before delegating:** non-semver versions through a per-listing
+`version_scheme` (`semver` default | `free`) in `017` (user chose the
+recommended option).
+
+**Goal:** the admin API can switch a listing to per-release versions and set its
+version scheme, release reads/writes carry `listingVersions`, and the public
+`/v2` product catalog parses and serves each release's `listingVersions` with
+name and pageUrl, all tested.
+
+**Agent report (summary):** implemented all of the scope. `api-worker:test`
+1014 passed / 28 skipped; typecheck (`--skipSync`) and lint passed for
+api-worker and @sedaia/types; `database:test` 7 passed; throwaway
+`postgres:18` on 55432: every migration, `verify-catalog`, DB specs 28 passed;
+the container was removed. Deviations it raised: replace keeps switched-off
+rows (otherwise every editor save would delete them); blank entries for
+switched-off listings refused; `PATCH` locks release then project; new release
+queries in `releases/sql.ts` because `releases.test.ts` mocks
+`listings/sql.ts`.
+
+**Review:** read the full diff. Accepted the replace semantics (they follow §2's
+"turning it off keeps the rows"). Checked the lock order: nothing locks a
+project and then writes release rows (project edits touch only projects and
+branches), so release → project can't cycle. Reran the checks:
+api-worker and @sedaia/types test/lint/typecheck pass. `nx affected` shows two
+failures that predate this step and are unrelated: an empty
+`packages/lib/src/lib/duration.test.ts` ("No test suite found") and
+business-svelte's `/v1` `products.spec.ts` (its fetch mock has no `json`).
+No changes made in review.

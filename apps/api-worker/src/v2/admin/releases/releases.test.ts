@@ -1,6 +1,7 @@
 // Specs for /v2/admin/releases: projects, release create and edit, and labels.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
+import { purgeCache } from '~/lib/cache-purge.ts';
 import { SESSION_COOKIE_NAME } from '~/v2/admin/constants.ts';
 import { useAdminDatabase } from '../lib/client.ts';
 import {
@@ -21,15 +22,22 @@ import {
     getProject,
     getRelease,
     listReleases,
+    listVersionedListings,
     lockProject,
     lockRelease,
+    replaceListingVersions,
     setLabels,
+    touchRelease,
     updateProject,
     updateRelease,
     type LockedRelease,
 } from './sql.ts';
 import type { ReleaseProjectResponse, ReleaseResponse } from './types.ts';
 
+vi.mock('~/lib/cache-purge.ts', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('~/lib/cache-purge.ts')>()),
+    purgeCache: vi.fn(),
+}));
 vi.mock('../lib/client.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/client.ts')>()),
     useAdminDatabase: vi.fn(),
@@ -51,9 +59,12 @@ vi.mock('./sql.ts', async (importOriginal) => ({
     getRelease: vi.fn(),
     listProjects: vi.fn(),
     listReleases: vi.fn(),
+    listVersionedListings: vi.fn(),
     lockProject: vi.fn(),
     lockRelease: vi.fn(),
+    replaceListingVersions: vi.fn(),
     setLabels: vi.fn(),
+    touchRelease: vi.fn(),
     updateProject: vi.fn(),
     updateRelease: vi.fn(),
 }));
@@ -78,6 +89,7 @@ beforeEach(async () => {
     role = 'user';
     vi.mocked(useAdminDatabase).mockResolvedValue(db as never);
     vi.mocked(transaction).mockImplementation((_db, work) => work());
+    vi.mocked(purgeCache).mockResolvedValue({ status: 'purged' });
     vi.mocked(getSession).mockImplementation(async () => session());
     vi.mocked(touchSession).mockResolvedValue(
         new Date(Date.now() + 15 * 60_000),
@@ -160,6 +172,7 @@ function release(overrides: Partial<ReleaseResponse> = {}): ReleaseResponse {
         undated: false,
         hidden: false,
         labels: [],
+        listingVersions: [],
         builds: [],
         updatedAt: UPDATED_AT,
         deleteAfter: null,
@@ -619,6 +632,343 @@ describe('PATCH /{id}', () => {
 
         expect(res.status).toBe(200);
         expect(updateRelease).not.toHaveBeenCalled();
+    });
+});
+
+describe('listing versions', () => {
+    const RIG = '55555555-5555-4555-8555-555555555555';
+    const FREE = '66666666-6666-4666-8666-666666666666';
+    const SWITCHED_OFF = '77777777-7777-4777-8777-777777777777';
+
+    beforeEach(() => {
+        vi.mocked(getProject).mockResolvedValue(project());
+        vi.mocked(lockProject).mockResolvedValue({
+            project: project(),
+            current: true,
+        });
+        vi.mocked(listVersionedListings).mockResolvedValue([
+            { id: RIG, perReleaseVersions: true, versionScheme: 'semver' },
+            { id: FREE, perReleaseVersions: true, versionScheme: 'free' },
+            {
+                id: SWITCHED_OFF,
+                perReleaseVersions: false,
+                versionScheme: 'semver',
+            },
+        ]);
+        vi.mocked(createRelease).mockResolvedValue(RELEASE_ID);
+    });
+
+    describe('on create', () => {
+        const path = '/projects/sakura-character-rig/releases';
+        const create = (listingVersions: unknown) =>
+            send('POST', path, {
+                branchKey: 'release',
+                version: '7.4.1',
+                listingVersions,
+            });
+
+        it('records them under the first lock of the project and audits them', async () => {
+            vi.mocked(getRelease).mockResolvedValue(
+                release({
+                    listingVersions: [{ listingId: RIG, version: '3.1.0' }],
+                }),
+            );
+
+            const res = await create([
+                { listingId: RIG, version: ' 3.1.0 ' },
+                { listingId: FREE, version: '' },
+            ]);
+
+            expect(res.status).toBe(201);
+            expect(lockProject).toHaveBeenCalledWith(
+                db,
+                'sakura-character-rig',
+                UPDATED_AT,
+            );
+            expect(replaceListingVersions).toHaveBeenCalledWith(
+                db,
+                { id: RELEASE_ID, projectId: PROJECT_ID },
+                [{ listingId: RIG, version: '3.1.0' }],
+            );
+            expect(audits()).toMatchObject([
+                {
+                    action: 'release.create',
+                    result: 'success',
+                    details: {
+                        listingVersions: [{ listingId: RIG, version: '3.1.0' }],
+                    },
+                },
+            ]);
+        });
+
+        it('takes no lock and writes no rows when none are sent', async () => {
+            vi.mocked(getRelease).mockResolvedValue(release());
+
+            const res = await send('POST', path, {
+                branchKey: 'release',
+                version: '7.4.1',
+            });
+
+            expect(res.status).toBe(201);
+            expect(lockProject).not.toHaveBeenCalled();
+            expect(replaceListingVersions).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [
+                'a listing of another project',
+                [{ listingId: OTHER_ID, version: '1.0.0' }],
+            ],
+            [
+                'a listing without per-release versions',
+                [{ listingId: SWITCHED_OFF, version: '1.0.0' }],
+            ],
+            [
+                'a listing twice',
+                [
+                    { listingId: RIG, version: '1.0.0' },
+                    { listingId: RIG, version: '1.0.1' },
+                ],
+            ],
+            [
+                'a non-semver version of a semver listing',
+                [{ listingId: RIG, version: 'v3.1' }],
+            ],
+            [
+                'a version with whitespace',
+                [{ listingId: FREE, version: '3 1' }],
+            ],
+            [
+                'a version over 64 characters',
+                [{ listingId: FREE, version: 'x'.repeat(65) }],
+            ],
+        ])('refuses %s with 400 and creates nothing', async (_name, sent) => {
+            const res = await create(sent);
+
+            expect(res.status).toBe(400);
+            expect(await res.json()).toMatchObject({ code: 'invalid_request' });
+            expect(createRelease).not.toHaveBeenCalled();
+            expect(replaceListingVersions).not.toHaveBeenCalled();
+            expect(audits()).toMatchObject([
+                { result: 'failure', details: { reason: 'invalid_request' } },
+            ]);
+        });
+
+        it('accepts any text without spaces for a free listing', async () => {
+            vi.mocked(getRelease).mockResolvedValue(release());
+
+            const res = await create([{ listingId: FREE, version: 'v3.1' }]);
+
+            expect(res.status).toBe(201);
+            expect(replaceListingVersions).toHaveBeenCalledWith(
+                db,
+                { id: RELEASE_ID, projectId: PROJECT_ID },
+                [{ listingId: FREE, version: 'v3.1' }],
+            );
+        });
+    });
+
+    describe('on edit', () => {
+        const edit = (listingVersions: unknown, extra = {}) =>
+            send('PATCH', `/${RELEASE_ID}`, {
+                updatedAt: UPDATED_AT,
+                listingVersions,
+                ...extra,
+            });
+
+        it('replaces them alone, bumping the release, auditing the change and purging a published one', async () => {
+            vi.mocked(lockRelease).mockResolvedValue(
+                locked({ state: 'published' }),
+            );
+            vi.mocked(getRelease).mockResolvedValue(
+                release({
+                    state: 'published',
+                    listingVersions: [{ listingId: RIG, version: '3.1.0' }],
+                }),
+            );
+
+            const res = await edit([{ listingId: RIG, version: '3.1.0' }]);
+
+            expect(res.status).toBe(200);
+            expect(lockRelease).toHaveBeenCalledWith(
+                db,
+                RELEASE_ID,
+                UPDATED_AT,
+            );
+            expect(updateRelease).not.toHaveBeenCalled();
+            expect(replaceListingVersions).toHaveBeenCalledWith(
+                db,
+                { id: RELEASE_ID, projectId: PROJECT_ID },
+                [{ listingId: RIG, version: '3.1.0' }],
+            );
+            expect(touchRelease).toHaveBeenCalledWith(db, RELEASE_ID);
+            expect(audits()).toMatchObject([
+                {
+                    action: 'release.update',
+                    result: 'success',
+                    details: {
+                        changed: {
+                            listingVersions: {
+                                old: [],
+                                new: [{ listingId: RIG, version: '3.1.0' }],
+                            },
+                        },
+                    },
+                },
+            ]);
+            expect(purgeCache).toHaveBeenCalledExactlyOnceWith(env, {
+                tags: ['catalog-releases-sakura-character-rig'],
+                keys: [],
+            });
+        });
+
+        it('does not purge a draft', async () => {
+            vi.mocked(lockRelease).mockResolvedValue(locked());
+            vi.mocked(getRelease).mockResolvedValue(release());
+
+            const res = await edit([{ listingId: RIG, version: '3.1.0' }]);
+
+            expect(res.status).toBe(200);
+            expect(touchRelease).toHaveBeenCalledOnce();
+            expect(purgeCache).not.toHaveBeenCalled();
+        });
+
+        it('removes the version of a listing sent blank, or left out', async () => {
+            vi.mocked(lockRelease).mockResolvedValue(
+                locked({
+                    listingVersions: [
+                        { listingId: RIG, version: '3.1.0' },
+                        { listingId: FREE, version: 'v2' },
+                    ],
+                }),
+            );
+            vi.mocked(getRelease).mockResolvedValue(release());
+
+            await edit([{ listingId: RIG, version: '  ' }]);
+
+            expect(replaceListingVersions).toHaveBeenCalledWith(
+                db,
+                { id: RELEASE_ID, projectId: PROJECT_ID },
+                [],
+            );
+            expect(audits()[0]).toMatchObject({
+                details: {
+                    changed: {
+                        listingVersions: {
+                            old: [
+                                { listingId: RIG, version: '3.1.0' },
+                                { listingId: FREE, version: 'v2' },
+                            ],
+                            new: [],
+                        },
+                    },
+                },
+            });
+        });
+
+        it('writes nothing when the versions are the ones recorded, ignoring a switched-off listing', async () => {
+            vi.mocked(lockRelease).mockResolvedValue(
+                locked({
+                    listingVersions: [
+                        { listingId: SWITCHED_OFF, version: '9.9.9' },
+                        { listingId: RIG, version: '3.1.0' },
+                    ],
+                }),
+            );
+
+            const res = await edit([{ listingId: RIG, version: '3.1.0' }]);
+
+            expect(res.status).toBe(200);
+            expect(replaceListingVersions).not.toHaveBeenCalled();
+            expect(touchRelease).not.toHaveBeenCalled();
+            expect(purgeCache).not.toHaveBeenCalled();
+        });
+
+        it('also writes the other fields sent, once', async () => {
+            vi.mocked(lockRelease).mockResolvedValue(locked());
+            vi.mocked(getRelease).mockResolvedValue(release());
+
+            await edit([{ listingId: RIG, version: '3.1.0' }], { notes: 'x' });
+
+            expect(updateRelease).toHaveBeenCalledWith(db, RELEASE_ID, {
+                notes_md: 'x',
+            });
+            expect(replaceListingVersions).toHaveBeenCalledOnce();
+            expect(audits()[0]).toMatchObject({
+                details: {
+                    changed: {
+                        notes: expect.anything(),
+                        listingVersions: expect.anything(),
+                    },
+                },
+            });
+        });
+
+        it('leaves them alone when listingVersions is left out', async () => {
+            vi.mocked(lockRelease).mockResolvedValue(locked());
+            vi.mocked(getRelease).mockResolvedValue(release());
+
+            await send('PATCH', `/${RELEASE_ID}`, {
+                updatedAt: UPDATED_AT,
+                notes: 'x',
+            });
+
+            expect(lockProject).not.toHaveBeenCalled();
+            expect(replaceListingVersions).not.toHaveBeenCalled();
+            expect(touchRelease).not.toHaveBeenCalled();
+        });
+
+        it('answers 409 stale_row for an out-of-date copy, writing nothing', async () => {
+            vi.mocked(lockRelease).mockResolvedValue(locked({}, false));
+
+            const res = await edit([{ listingId: RIG, version: '3.1.0' }]);
+
+            expect(res.status).toBe(409);
+            expect(await res.json()).toMatchObject({ code: 'stale_row' });
+            expect(replaceListingVersions).not.toHaveBeenCalled();
+            expect(touchRelease).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [
+                'a listing of another project',
+                [{ listingId: OTHER_ID, version: '1.0.0' }],
+            ],
+            [
+                'a listing without per-release versions',
+                [{ listingId: SWITCHED_OFF, version: '1.0.0' }],
+            ],
+            [
+                'a listing twice',
+                [
+                    { listingId: FREE, version: 'a' },
+                    { listingId: FREE, version: 'b' },
+                ],
+            ],
+            [
+                'a non-semver version of a semver listing',
+                [{ listingId: RIG, version: '3.1' }],
+            ],
+            [
+                'a version with whitespace',
+                [{ listingId: FREE, version: '3 1' }],
+            ],
+            [
+                'a version over 64 characters',
+                [{ listingId: FREE, version: 'x'.repeat(65) }],
+            ],
+        ])('refuses %s with 400 and writes nothing', async (_name, sent) => {
+            vi.mocked(lockRelease).mockResolvedValue(locked());
+
+            const res = await edit(sent, { notes: 'x' });
+
+            expect(res.status).toBe(400);
+            expect(await res.json()).toMatchObject({ code: 'invalid_request' });
+            expect(updateRelease).not.toHaveBeenCalled();
+            expect(replaceListingVersions).not.toHaveBeenCalled();
+            expect(touchRelease).not.toHaveBeenCalled();
+            expect(purgeCache).not.toHaveBeenCalled();
+        });
     });
 });
 

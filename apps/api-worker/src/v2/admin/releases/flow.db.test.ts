@@ -636,6 +636,138 @@ describe.skipIf(!DATABASE_URL)('release management, end to end', () => {
         expect(await latestBeta()).toBe('B1.0.0');
     });
 
+    it("records a release's version of a listing, and serves it in the catalog", async () => {
+        const { rows } = await owner.query<{ id: string }>(
+            `INSERT INTO release_listings
+                 (project_id, platform, fields, identity, snapshot, page_url, state,
+                  synced_at, display_order)
+             SELECT id, 'blender-extensions', $2::jsonb, $3, $4::jsonb, $5, 'live', now(), 0
+             FROM release_projects WHERE slug = $1
+             RETURNING id`,
+            [
+                SLUG,
+                JSON.stringify({ extensionId: `E2E_${suffix}` }),
+                `E2E_${suffix}`,
+                JSON.stringify({
+                    pageUrl: 'https://extensions.blender.org/add-ons/e2e/',
+                    name: 'E2E Interfaces',
+                    tagline: 'A listing for the end-to-end run',
+                    type: 'add-on',
+                    blenderVersionMin: '4.2.0',
+                    blenderVersionMax: null,
+                    license: ['SPDX:GPL-3.0-or-later'],
+                    permissions: null,
+                    tags: [],
+                    blocked: false,
+                    archives: [
+                        {
+                            version: '3.1.0',
+                            archiveUrl:
+                                'https://extensions.blender.org/download/sha256:98421bd6/e2e.zip',
+                            archiveSize: 1,
+                            archiveHash: 'sha256:98421bd6',
+                            platforms: [],
+                        },
+                    ],
+                }),
+                'https://extensions.blender.org/add-ons/e2e/',
+            ],
+        );
+        const listingId = rows[0].id;
+        const listingsPath = `/projects/${SLUG}/listings`;
+        let listings = await call<{ id: string; updatedAt: string }[]>(
+            'GET',
+            listingsPath,
+            undefined,
+        );
+
+        // Without the switch, the listing takes no version of its own
+        const refused = await send('PATCH', `/${first.id}`, {
+            updatedAt: first.updatedAt,
+            listingVersions: [{ listingId, version: '3.1.0' }],
+        });
+        expect(refused.status).toBe(400);
+        expect(first.listingVersions).toEqual([]);
+
+        listings = await call('PATCH', `${listingsPath}/${listingId}`, {
+            updatedAt: listings[0].updatedAt,
+            perReleaseVersions: true,
+        });
+        expect(listings[0]).toMatchObject({
+            perReleaseVersions: true,
+            versionScheme: 'semver',
+        });
+
+        const before = first.updatedAt;
+        first = await call<ReleaseResponse>('PATCH', `/${first.id}`, {
+            updatedAt: first.updatedAt,
+            listingVersions: [{ listingId, version: '3.1.0' }],
+        });
+        expect(first.listingVersions).toEqual([
+            { listingId, version: '3.1.0' },
+        ]);
+        expect(Date.parse(first.updatedAt)).toBeGreaterThan(Date.parse(before));
+        expect(
+            (
+                await call<ReleaseResponse[]>(
+                    'GET',
+                    `/projects/${SLUG}/releases`,
+                    undefined,
+                )
+            ).find((r) => r.id === first.id)!.listingVersions,
+        ).toEqual([{ listingId, version: '3.1.0' }]);
+        expect((await betaReleases()).get('B1.0.0')!.listingVersions).toEqual([
+            {
+                platform: 'blender-extensions',
+                identity: `E2E_${suffix}`,
+                name: 'E2E Interfaces',
+                pageUrl: 'https://extensions.blender.org/add-ons/e2e/',
+                version: '3.1.0',
+            },
+        ]);
+
+        // Under the scheme a version must be semver; a free one takes any text
+        const loose = await send('PATCH', `/${first.id}`, {
+            updatedAt: first.updatedAt,
+            listingVersions: [{ listingId, version: 'v3.1' }],
+        });
+        expect(loose.status).toBe(400);
+        listings = await call('PATCH', `${listingsPath}/${listingId}`, {
+            updatedAt: listings[0].updatedAt,
+            versionScheme: 'free',
+        });
+        first = await call<ReleaseResponse>('PATCH', `/${first.id}`, {
+            updatedAt: first.updatedAt,
+            listingVersions: [{ listingId, version: 'v3.1' }],
+        });
+        expect(first.listingVersions).toEqual([{ listingId, version: 'v3.1' }]);
+
+        // Switching off keeps the rows but the catalog stops showing them
+        listings = await call('PATCH', `${listingsPath}/${listingId}`, {
+            updatedAt: listings[0].updatedAt,
+            perReleaseVersions: false,
+        });
+        expect((await betaReleases()).get('B1.0.0')!.listingVersions).toEqual(
+            [],
+        );
+        first = await call<ReleaseResponse>('GET', `/${first.id}`, undefined);
+        expect(first.listingVersions).toEqual([{ listingId, version: 'v3.1' }]);
+
+        // A blank version removes the row
+        await call('PATCH', `${listingsPath}/${listingId}`, {
+            updatedAt: listings[0].updatedAt,
+            perReleaseVersions: true,
+        });
+        first = await call<ReleaseResponse>('PATCH', `/${first.id}`, {
+            updatedAt: first.updatedAt,
+            listingVersions: [{ listingId, version: '  ' }],
+        });
+        expect(first.listingVersions).toEqual([]);
+        expect((await betaReleases()).get('B1.0.0')!.listingVersions).toEqual(
+            [],
+        );
+    });
+
     it('audited every step under the session’s account', async () => {
         const trail = await auditTrail();
         expect(trail).toEqual(
@@ -653,6 +785,7 @@ describe.skipIf(!DATABASE_URL)('release management, end to end', () => {
                 'release_build.restore:success',
                 'release.delete:success',
                 'release.restore:success',
+                'release_listing.update:success',
             ]),
         );
         expect(
