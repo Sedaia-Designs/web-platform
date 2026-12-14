@@ -104,6 +104,8 @@ CREATE TABLE releases (
     UNIQUE (project_id, branch_key, version),
     -- The target of release_status_labels' composite foreign key.
     UNIQUE (id, project_id, branch_key),
+    -- The target of release_listing_versions' composite foreign key.
+    UNIQUE (id, project_id),
     CHECK ((requires_version IS NULL) = (requires_version_basis IS NULL)),
     CONSTRAINT releases_undated_published CHECK (NOT undated OR publish_date IS NOT NULL)
 );
@@ -195,9 +197,14 @@ CREATE TABLE release_listings (
     -- The last failure, cleared on success.
     sync_error TEXT,
     hidden BOOLEAN NOT NULL DEFAULT FALSE,
+    -- When set, each release may record the listing's version for it in release_listing_versions;
+    -- otherwise the listing uses the release's own version. Turning it off keeps the rows.
+    per_release_versions BOOLEAN NOT NULL DEFAULT FALSE,
     display_order SMALLINT NOT NULL CHECK (display_order >= 0),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (platform, identity),
+    -- The target of release_listing_versions' composite foreign key.
+    UNIQUE (id, project_id),
     UNIQUE (project_id, display_order) DEFERRABLE INITIALLY IMMEDIATE,
     -- A snapshot comes with the page URL and state computed from it.
     CONSTRAINT release_listings_snapshot_has_state_and_page_url
@@ -205,6 +212,19 @@ CREATE TABLE release_listings (
     -- Only a failed sync leaves a state without a snapshot.
     CONSTRAINT release_listings_snapshotless_state_is_failure
         CHECK (snapshot IS NOT NULL OR state IS NULL OR state IN ('error', 'missing'))
+);
+
+-- The version a listing with per_release_versions has for a release, free text without spaces
+-- because platforms number versions their own way. The composite keys keep the release and the
+-- listing in the same project, and the row goes with either of them.
+CREATE TABLE release_listing_versions (
+    release_id UUID NOT NULL,
+    listing_id UUID NOT NULL,
+    project_id UUID NOT NULL,
+    version TEXT NOT NULL CHECK (version ~ '^\S+$' AND length(version) <= 64),
+    PRIMARY KEY (release_id, listing_id),
+    FOREIGN KEY (release_id, project_id) REFERENCES releases (id, project_id) ON DELETE CASCADE,
+    FOREIGN KEY (listing_id, project_id) REFERENCES release_listings (id, project_id) ON DELETE CASCADE
 );
 
 -- Row versions for optimistic locking. A failed purge isn't an edit, so an editor that has the
@@ -221,7 +241,7 @@ CREATE TRIGGER release_builds_updated_at BEFORE UPDATE ON release_builds
     EXECUTE FUNCTION set_updated_at();
 -- Only the admin's columns: a sync writes snapshot, page_url, state, synced_at and sync_error,
 -- which must not make an open form stale.
-CREATE TRIGGER release_listings_updated_at BEFORE UPDATE OF fields, hidden, display_order ON release_listings
+CREATE TRIGGER release_listings_updated_at BEFORE UPDATE OF fields, hidden, per_release_versions, display_order ON release_listings
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- A single-build project holds one build per release. The API checks first, for a clear 409;
@@ -281,8 +301,10 @@ CREATE CONSTRAINT TRIGGER release_projects_single_build AFTER UPDATE OF multi_bu
 -- relative to downloads/, as in the legacy catalogs. listings are the project's marketplace
 -- listings in display order that have a state and aren't hidden by the admin, whatever the state:
 -- an unavailable, missing or error listing shows its status, and snapshot and pageUrl are JSON
--- null for an error or missing listing that has none. The API adds each platform's name and
--- domain from the registry.
+-- null for an error or missing listing that has none. A release's listingVersions are the
+-- {platform, identity, version} rows recorded for it by those listings that have
+-- per_release_versions, in the listings' order; the API adds each listing's name and pageUrl,
+-- and each platform's name and domain from the registry.
 CREATE VIEW release_catalog AS
 SELECT p.slug AS project_slug,
        jsonb_build_object(
@@ -314,6 +336,19 @@ SELECT p.slug AS project_slug,
                                SELECT jsonb_agg(l.label ORDER BY l.label)
                                FROM release_status_labels l
                                WHERE l.release_id = r.id
+                           ), '[]'::jsonb),
+                           'listingVersions', COALESCE((
+                               SELECT jsonb_agg(jsonb_build_object(
+                                   'platform', m.platform,
+                                   'identity', m.identity,
+                                   'version', v.version
+                               ) ORDER BY m.display_order)
+                               FROM release_listing_versions v
+                               JOIN release_listings m ON m.id = v.listing_id
+                               WHERE v.release_id = r.id
+                                 AND m.per_release_versions
+                                 AND NOT m.hidden
+                                 AND m.state IS NOT NULL
                            ), '[]'::jsonb),
                            'builds', COALESCE((
                                SELECT jsonb_agg(jsonb_build_object(
@@ -385,12 +420,12 @@ WHERE p.slug = 'blender-development';
 
 -- The two marketplace listings, unsynced: the hourly sync fills in their snapshots on its first
 -- run. The identity is the listing's key on its platform, as listingIdentity computes it.
-INSERT INTO release_listings (project_id, platform, fields, identity, display_order)
-SELECT p.id, l.platform, l.fields::jsonb, l.identity, l.display_order
+INSERT INTO release_listings (project_id, platform, fields, identity, per_release_versions, display_order)
+SELECT p.id, l.platform, l.fields::jsonb, l.identity, l.per_release_versions, l.display_order
 FROM (VALUES
-    ('blender-development', 'jetbrains-marketplace', '{"pluginId": "33424", "channels": {"beta": "dev"}}', '33424', 0),
-    ('sakura-character-rig', 'blender-extensions', '{"extensionId": "Sakura_Rig_GUI"}', 'Sakura_Rig_GUI', 0)
-) AS l (slug, platform, fields, identity, display_order)
+    ('blender-development', 'jetbrains-marketplace', '{"pluginId": "33424", "channels": {"beta": "dev"}}', '33424', FALSE, 0),
+    ('sakura-character-rig', 'blender-extensions', '{"extensionId": "Sakura_Rig_GUI"}', 'Sakura_Rig_GUI', TRUE, 0)
+) AS l (slug, platform, fields, identity, per_release_versions, display_order)
 JOIN release_projects p ON p.slug = l.slug;
 
 -- A build's presigned upload declares its file's SHA-256 when it starts; finishing it compares the
@@ -404,6 +439,7 @@ CREATE INDEX storage_uploads_object ON admin.storage_uploads (bucket, key);
 -- The admin API edits the tables and reads the view. The public HYPERDRIVE binding connects as
 -- the database owner, like the legacy catalogs, and needs no grant.
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-    release_projects, release_branches, releases, release_builds, release_status_labels, release_listings
+    release_projects, release_branches, releases, release_builds, release_status_labels, release_listings,
+    release_listing_versions
     TO sedaia_admin_api;
 GRANT SELECT ON release_catalog TO sedaia_admin_api;

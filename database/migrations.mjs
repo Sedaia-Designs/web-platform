@@ -258,7 +258,22 @@ export const catalogChecks = [
     ],
     [
         'release fields',
-        "SELECT COALESCE(bool_and(r.value ?& ARRAY['version','displayVersion','major','publishDate','gitTag','changelog','notes','labels','builds']), true) AS ok FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r",
+        "SELECT COALESCE(bool_and(r.value ?& ARRAY['version','displayVersion','major','publishDate','gitTag','changelog','notes','labels','listingVersions','builds']), true) AS ok FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r",
+        true,
+    ],
+    [
+        'release listing versions are arrays',
+        "SELECT COALESCE(bool_and(jsonb_typeof(r.value->'listingVersions') = 'array'), true) AS ok FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r",
+        true,
+    ],
+    [
+        'release listing version fields',
+        "SELECT COALESCE(bool_and(v.value ?& ARRAY['platform','identity','version'] AND jsonb_typeof(v.value->'platform') = 'string' AND jsonb_typeof(v.value->'identity') = 'string' AND jsonb_typeof(v.value->'version') = 'string'), true) AS ok FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r, jsonb_array_elements(r.value->'listingVersions') v",
+        true,
+    ],
+    [
+        'release view lists every public listing version',
+        "SELECT (SELECT COALESCE(sum(jsonb_array_length(r.value->'listingVersions')), 0) FROM release_catalog, jsonb_array_elements(data->'branches') b, jsonb_array_elements(b.value->'releases') r) = (SELECT count(*) FROM release_listing_versions v JOIN release_listings m ON m.id = v.listing_id JOIN releases r ON r.id = v.release_id WHERE m.per_release_versions AND NOT m.hidden AND m.state IS NOT NULL AND r.publish_date <= catalog_today() AND NOT r.hidden AND r.delete_after IS NULL) AS ok",
         true,
     ],
     [

@@ -75,9 +75,9 @@ which leaves Blender listings out, goes away.
 
 ## 3. Schema
 
-Folded into `017_release_management.sql`, as the listings were. Neon has had
-no migration since this branch started (checked 2026-12-13 for the listings
-plan); check again before step 1.
+Folded into `017_release_management.sql`, as the listings were. Neon has
+`001`–`015` only (confirmed by the user 2026-12-13, before step 1), so `017`
+is still unapplied there.
 
 ```sql
 ALTER TABLE release_listings
@@ -161,11 +161,39 @@ until the `/v2` move.
 Each step is tested before the next and committed on its own.
 
 1. **Schema** in `017`, the seed switch, the catalog view's
-   `listingVersions`, the runner checks and the `@sedaia/types` changes.
+   `listingVersions` and the runner checks. (The `@sedaia/types` change moved
+   to step 2: `ProductReleaseSchema` `satisfies ProductRelease`, so the type
+   and the catalog parse change together.)
    Rehearsed on a throwaway PostgreSQL 18 (every migration, the runner's
    checks, the api-worker DB specs).
+   **Done 2026-12-13** in `database/017_release_management.sql`:
+   `releases` and `release_listings` gain `UNIQUE (id, project_id)`;
+   `release_listings.per_release_versions` (inline, in the trigger's
+   `UPDATE OF` list); `release_listing_versions` exactly as §3, created after
+   both tables; the grant; the seed sets the switch for `Sakura_Rig_GUI` only.
+   Each release in `release_catalog` has `listingVersions`
+   (`{platform, identity, version}`, `[]` when none, in the listings' display
+   order, only for listings switched on, not hidden and with a state). Runner
+   checks in `database/migrations.mjs`: `listingVersions` is in 'release
+   fields', is an array, its entries have string `platform`, `identity` and
+   `version`, and their count equals the public rows (switched-on, unhidden
+   listing with a state; published, unhidden, undeleted release). Rehearsed on
+   a throwaway PostgreSQL 18: every migration, `verify-catalog`, the dev
+   releases seed, and by hand the FK, CHECK, cascade, trigger and switch-off
+   behaviour, grants, and `api-worker`'s DB specs (26 passed, run as
+   `TEST_DATABASE_URL=… vitest run db.test`, because `test-db` migrates the dev
+   DB on 5432). Not yet on Neon; the dev DB is reset at the plan's end.
+   For step 2:
+    - The view has no `name` or `pageUrl`. Resolve each entry against the
+      project's parsed listings by `platform` + `identity` (`listingIdentity`
+      from `@sedaia/lib` on the stored `fields`; both snapshots carry
+      `name`), and drop an entry whose listing didn't parse, as
+      `productListing` drops the listing.
+    - `api-worker:typecheck` needs `--skipSync`: Nx reports the TypeScript
+      project references out of sync (not caused by this plan).
 2. **API**: the listing switch, the release reads and writes, the catalog
-   parse, with route specs (SQL mocked) and DB specs for the new queries.
+   parse with `ProductRelease.listingVersions` in `@sedaia/types`, with
+   route specs (SQL mocked) and DB specs for the new queries.
 3. **Panel**: the listing checkbox, the editor inputs and the list badge's
    matching rule, with Vitest specs.
 4. **Backfill**: the SACR release → Rig UI version mapping in
@@ -182,11 +210,14 @@ Each step is tested before the next and committed on its own.
 | Data model  | Per listing, per release: a listing switch and a version per release and listing. Not project components, nor a SACR-only column. |
 | Public site | The catalog carries each release's listing versions for the site's `/v2` move; the live site doesn't change now.                  |
 | Backfill    | A mapping in `database/dev/releases_seed.sql`, applied to production with the rest of that seed.                                  |
+| Migration   | Still folded into `017`: Neon has `001`–`015` only (user, before step 1).                                                         |
+| Rig UI map  | Rig UI 3.1.0: R7.2.0 through R7.4.1. Rig UI 4: C7.5 and newer. Its exact string is open (§9). |
 
 <a id="open"></a>
 
 ## 9. Open questions
 
-- **The Rig UI mapping** (step 4): which SACR releases ship which Rig UI
-  version, from about R7.1/R7.2 on, branch by branch. The user is to supply
-  it.
+- **The Rig UI 4 version string** (step 4): the user gave the mapping as
+  "V4" for C7.5 and newer; confirm the exact string (`4.0.0`, `4`, …) and
+  whether "newer" includes later beta/release 7.5+ builds. Releases before
+  R7.2.0 get no row.
