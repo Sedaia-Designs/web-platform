@@ -3,8 +3,7 @@ import type { ReleaseStatusLabel } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import { transaction, useAdminDatabase } from '~/v2/admin/lib';
 import { changedFields, releaseAudit } from './audit';
-import { planNewBuilds } from './builds';
-import { buildConflictMessage, conflictMessage, releaseError } from './errors';
+import { conflictMessage, releaseError } from './errors';
 import { guardProjectSlug, guardRelease } from './managers/guard';
 import { checkLabels, diffLabels } from './labels';
 import {
@@ -18,7 +17,6 @@ import {
     parse,
     purgeCatalog,
     readJson,
-    refuse,
     staleRow,
 } from './request';
 import {
@@ -30,9 +28,6 @@ import {
     type ReleaseEditInput,
 } from './schemas';
 import {
-    createRelease,
-    getProject,
-    insertBuilds,
     getRelease,
     listVersionedListings,
     lockProject,
@@ -45,6 +40,8 @@ import {
     type ReleaseColumns,
 } from './sql';
 import type { ReleaseListingVersion, ReleaseResponse } from './types';
+import { refusedResponse, userContext } from './respond';
+import { createDraft } from './service';
 import { normalizeVersion } from './versions';
 // endregion
 
@@ -96,11 +93,6 @@ release.get('/:id', async (c) => {
 // endregion
 
 // region Create
-type CreateOutcome =
-    | { status: 'missing' }
-    | { status: 'refused'; message: string }
-    | { status: 'created'; release: ReleaseResponse };
-
 release.post('/projects/:slug/releases', async (c) => {
     const slug = parse(projectSlug, c.req.param('slug'));
     if (!slug.ok) return notFound(c);
@@ -113,92 +105,13 @@ release.post('/projects/:slug/releases', async (c) => {
         return badRequest(c, audit, body.message, { project: slug.data });
     }
 
-    const db = await useAdminDatabase(c);
-    const project = await getProject(db, slug.data);
-    if (!project) return notFound(c);
-
-    const { branchKey, requires, builds, listingVersions, ...fields } =
-        body.data;
-    const details = { project: slug.data, branch: branchKey };
-    const plan = planNewBuilds(builds, project.multiBuild, 0, true);
-    if (!plan.ok) return refuse(c, audit, plan, details);
-    const branch = project.branches.find((b) => b.key === branchKey);
-    if (!branch) {
-        return badRequest(
-            c,
-            audit,
-            `branchKey: No branch is named ${branchKey}`,
-            details,
-        );
-    }
-    const version = normalizeVersion(fields.version, branch.prefix);
-    if (!version.ok) {
-        return badRequest(c, audit, `version: ${version.message}`, details);
-    }
-
-    let outcome: CreateOutcome;
-    try {
-        outcome = await transaction(db, async (): Promise<CreateOutcome> => {
-            let versions: ReleaseListingVersion[] = [];
-            if (listingVersions !== undefined) {
-                const locked = await lockProject(
-                    db,
-                    slug.data,
-                    project.updatedAt,
-                );
-                if (!locked) return { status: 'missing' };
-                const checked = checkListingVersions(
-                    listingVersions,
-                    await listVersionedListings(db, locked.project.id),
-                );
-                if (!checked.ok) {
-                    return { status: 'refused', message: checked.message };
-                }
-                versions = checked.versions;
-            }
-            const id = await createRelease(db, project.id, {
-                branch_key: branchKey,
-                version: version.version,
-                product_name: fields.productName,
-                requires_version: requires?.version ?? null,
-                requires_version_basis: requires?.basis ?? null,
-                license_name: fields.license,
-                changelog_md: fields.changelog,
-                notes_md: fields.notes,
-            });
-            await insertBuilds(db, id, plan.builds);
-            if (versions.length > 0) {
-                await replaceListingVersions(
-                    db,
-                    { id, projectId: project.id },
-                    versions,
-                );
-            }
-            await audit.success({
-                id,
-                ...details,
-                version: version.version,
-                builds: plan.builds.map((b) => b.build_key),
-                ...(versions.length > 0 && { listingVersions: versions }),
-            });
-            return { status: 'created', release: (await getRelease(db, id))! };
-        });
-    } catch (error) {
-        const message = buildConflictMessage(error);
-        if (!message) throw error;
-        return conflict(c, audit, 'conflict', message, {
-            ...details,
-            version: version.version,
-        });
-    }
-    switch (outcome.status) {
-        case 'missing':
-            return notFound(c);
-        case 'refused':
-            return badRequest(c, audit, outcome.message, details);
-        case 'created':
-            return c.json<ReleaseResponse>(outcome.release, 201);
-    }
+    const outcome = await createDraft(
+        await userContext(c, audit),
+        slug.data,
+        body.data,
+    );
+    if (!outcome.ok) return refusedResponse(c, outcome);
+    return c.json<ReleaseResponse>(outcome.release, 201);
 });
 // endregion
 
