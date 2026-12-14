@@ -2,35 +2,37 @@
 
 The public Sedaia API at `https://api.sedaia-designs.org`, running on Cloudflare Workers with [Hono](https://hono.dev), [`@hono/zod-openapi`](https://github.com/honojs/middleware/tree/main/packages/zod-openapi) and Postgres (Neon) through [Hyperdrive](https://developers.cloudflare.com/hyperdrive/).
 
-The `/v1` routes were ported from the retired Ktor API (archived under the `archive/ktor-api` Git tag) with the same paths, operation IDs, response bodies, errors and cache headers. `/v2` holds the admin app's routes (`/v2/health` and the `/v2/admin` auth routes, with credentialed CORS); it is not part of the public OpenAPI document.
+The `/v1` routes were ported from the retired Ktor API (archived under the `archive/ktor-api` Git tag) with the same paths, operation IDs, response bodies, errors and cache headers. `/v2` holds the admin app's routes (`/v2/health` and the `/v2/admin` auth routes, with credentialed CORS); it is not part of the public OpenAPI document. `/v2/ci` takes a project's CI key instead of a session, so a Forgejo Actions workflow can send releases; see [Publishing releases from CI](docs/ci-publishing.md).
 
 ## Layout
 
-| Path                        | Purpose                                                                                                               |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`              | Worker entry point                                                                                                    |
-| `src/app.ts`                | `createApp()`: logger, database cleanup, `/v1` CORS, the route trees and error handlers                               |
-| `src/env.ts`                | `AppEnv`, the Hono environment (bindings and per-request variables)                                                   |
-| `src/v1/index.ts`           | The public `/v1` router: health, products and creations                                                               |
-| `src/v1/routes/`            | `health.ts`, `products/sacr.ts`, `products/blender-development.ts` and `creations.ts`                                 |
-| `src/v1/schemas.ts`         | Zod response schemas; catalog rows are parsed through them                                                            |
-| `src/v1/catalogs/`          | Catalog source interfaces and the database-view implementation                                                        |
-| `src/v2/index.ts`           | The `/v2` router                                                                                                      |
-| `src/v2/admin/`             | `/v2/admin` routes, their credentialed CORS policy (`adminCors`), and the session guards and SQL in `lib/`            |
-| `src/lib/router.ts`         | `createRouter()`: an `OpenAPIHono` whose validation failures answer `invalid_request`                                 |
-| `src/lib/errors.ts`         | `ErrorResponseSchema` and the `ApiException` classes routes throw                                                     |
-| `src/lib/error-handler.ts`  | Maps exceptions and unknown routes to `ErrorResponse` JSON                                                            |
-| `src/lib/cors.ts`           | `allowOrigins(policy)` and `publicCors` (Sedaia sites and local dev servers)                                          |
-| `src/lib/cache-headers.ts`  | `publicCacheHeaders()`: `Cache-Control` and `CDN-Cache-Control` on successful GETs                                    |
-| `src/lib/database/`         | `useDatabase(c)`: a per-request `pg` client through Hyperdrive; `closeDatabase` middleware ends it after the response |
-| `src/lib/openapi.ts`        | `ApiTags` and the document served at `/v1/openapi.json`                                                               |
-| `src/lib/responses.ts`      | OpenAPI response helpers: JSON, `ErrorResponse`, plain text and redirects                                             |
-| `src/test/fixtures.ts`      | Test-only fake catalogs and sample data, mirroring the Kotlin tests                                                   |
-| `src/test/workers.ts`       | Test-only in-memory R2 bucket and `FixedLengthStream` / `crypto.DigestStream` stand-ins                               |
-| `scripts/smoke.py`          | Post-deployment contract check against a live URL                                                                     |
-| `openapi.json`              | Committed OpenAPI snapshot the docs app renders; regenerate with `nx run api-worker:openapi`                          |
-| `wrangler.jsonc`            | Worker configuration and bindings                                                                                     |
-| `worker-configuration.d.ts` | Generated binding and runtime types; regenerate with `nx run api-worker:types`                                        |
+| Path                        | Purpose                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/index.ts`              | Worker entry point                                                                                                       |
+| `src/app.ts`                | `createApp()`: logger, database cleanup, `/v1` CORS, the route trees and error handlers                                  |
+| `src/env.ts`                | `AppEnv`, the Hono environment (bindings and per-request variables)                                                      |
+| `src/v1/index.ts`           | The public `/v1` router: health, products and creations                                                                  |
+| `src/v1/routes/`            | `health.ts`, `products/sacr.ts`, `products/blender-development.ts` and `creations.ts`                                    |
+| `src/v1/schemas.ts`         | Zod response schemas; catalog rows are parsed through them                                                               |
+| `src/v1/catalogs/`          | Catalog source interfaces and the database-view implementation                                                           |
+| `src/v2/index.ts`           | The `/v2` router                                                                                                         |
+| `src/v2/admin/`             | `/v2/admin` routes, their credentialed CORS policy (`adminCors`), and the session guards and SQL in `lib/`               |
+| `src/v2/ci/`                | `/v2/ci` routes for CI keys (`whoami`, releases, uploads, publish), with the key checks, limits and target in `lib/`     |
+| `src/lib/router.ts`         | `createRouter()`: an `OpenAPIHono` whose validation failures answer `invalid_request`                                    |
+| `src/lib/errors.ts`         | `ErrorResponseSchema` and the `ApiException` classes routes throw                                                        |
+| `src/lib/error-handler.ts`  | Maps exceptions and unknown routes to `ErrorResponse` JSON                                                               |
+| `src/lib/cors.ts`           | `allowOrigins(policy)` and `publicCors` (Sedaia sites and local dev servers)                                             |
+| `src/lib/cache-headers.ts`  | `publicCacheHeaders()`: `Cache-Control` and `CDN-Cache-Control` on successful GETs                                       |
+| `src/lib/database/`         | `useDatabase(c)`: a per-request `pg` client through Hyperdrive; `closeDatabase` middleware ends it after the response    |
+| `src/lib/openapi.ts`        | `ApiTags` and the document served at `/v1/openapi.json`                                                                  |
+| `src/lib/responses.ts`      | OpenAPI response helpers: JSON, `ErrorResponse`, plain text and redirects                                                |
+| `src/test/fixtures.ts`      | Test-only fake catalogs and sample data, mirroring the Kotlin tests                                                      |
+| `src/test/workers.ts`       | Test-only in-memory R2 bucket and `FixedLengthStream` / `crypto.DigestStream` stand-ins                                  |
+| `scripts/smoke.py`          | Post-deployment contract check against a live URL                                                                        |
+| `scripts/ci-publish.mjs`    | Dependency-free Node script a CI job runs to send a release through `/v2/ci`; see [CI publishing](docs/ci-publishing.md) |
+| `openapi.json`              | Committed OpenAPI snapshot the docs app renders; regenerate with `nx run api-worker:openapi`                             |
+| `wrangler.jsonc`            | Worker configuration and bindings                                                                                        |
+| `worker-configuration.d.ts` | Generated binding and runtime types; regenerate with `nx run api-worker:types`                                           |
 
 ## Ported from Ktor
 
