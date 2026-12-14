@@ -87,8 +87,8 @@ async function settle() {
 }
 
 /** Opens the editor at `path`, under the routes it has in the app. */
-function setup(path: string, loaded?: ReleaseResponse) {
-    data.projects = [project()];
+function setup(path: string, loaded?: ReleaseResponse, canManage = true) {
+    data.projects = [project({ canManage })];
     data.release = loaded;
     data.releases = [
         release({ version: '7.4.0', labels: ['latest'] }),
@@ -292,6 +292,72 @@ describe('ReleaseEditor', () => {
         ).toHaveAttribute('readonly');
         expect(screen.getByRole('button', { name: 'LTS' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    });
+
+    it('opens a release read-only, without write controls, for a non-manager', async () => {
+        const loaded = releaseDetail({ state: 'draft', publishDate: null });
+        setup(`/${SLUG}/edit/${loaded.id}`, loaded, false);
+        expect(
+            await screen.findByText(
+                "You don't manage this project, so this release is read-only.",
+            ),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Details' })).toBeDisabled();
+        expect(
+            screen.getByRole('textbox', { name: 'Changelog' }),
+        ).toHaveAttribute('readonly');
+        for (const name of [
+            'Save',
+            'Save & Exit',
+            'Publish',
+            'Unschedule',
+            'Add build',
+            'Save build',
+            'Delete',
+        ]) {
+            expect(
+                screen.queryByRole('button', { name }),
+            ).not.toBeInTheDocument();
+        }
+        expect(screen.getByRole('link', { name: 'Back' })).toBeInTheDocument();
+    });
+
+    it('gives a deleted release the same non-manager note', async () => {
+        const loaded = releaseDetail({
+            state: 'deleting',
+            deleteAfter: new Date(Date.now() + 86_400_000).toISOString(),
+        });
+        setup(`/${SLUG}/edit/${loaded.id}`, loaded, false);
+        expect(
+            await screen.findByText(/so this release is read-only/),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(/scheduled for deletion on/),
+        ).not.toBeInTheDocument();
+    });
+
+    it('shows a note instead of the form when a non-manager opens the create route', async () => {
+        setup(`/${SLUG}/create`, undefined, false);
+        expect(
+            await screen.findByText(/so you can't create releases for it/),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'Save' }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('says which CI key sent a release', async () => {
+        const loaded = releaseDetail({
+            createdByApiKey: {
+                id: 'k1',
+                name: 'github-actions',
+                scope: 'draft',
+            },
+        });
+        setup(`/${SLUG}/edit/${loaded.id}`, loaded);
+        expect(
+            await screen.findByText('Sent by CI key github-actions'),
+        ).toBeInTheDocument();
     });
 
     it("answers another project's release as not found", async () => {

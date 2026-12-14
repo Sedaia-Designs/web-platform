@@ -273,6 +273,11 @@ const summaryFields = `
         JOIN release_listings m ON m.id = v.listing_id
         WHERE v.release_id = r.id
     ), '[]'::jsonb),
+    'createdByApiKey', (
+        SELECT jsonb_build_object('id', k.id, 'name', k.name, 'scope', k.scope)
+        FROM admin.api_keys k
+        WHERE k.id = r.created_by_api_key
+    ),
     'updatedAt', r.updated_at,
     'deleteAfter', r.delete_after`;
 

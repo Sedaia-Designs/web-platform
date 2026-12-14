@@ -33,6 +33,14 @@ vi.mock('~/api', async (importOriginal) => ({
         key: 'listListings',
         keyFor: (slug: string) => `listListings[${slug}]`,
     }),
+    listKeys: Object.assign(() => Promise.resolve([]), {
+        key: 'listKeys',
+        keyFor: (slug: string) => `listKeys[${slug}]`,
+    }),
+    listManagers: Object.assign(() => Promise.resolve([]), {
+        key: 'listManagers',
+        keyFor: (slug: string) => `listManagers[${slug}]`,
+    }),
     listReleases: Object.assign(() => Promise.resolve([]), {
         key: 'listReleases',
         keyFor: (slug: string) => `listReleases[${slug}]`,
@@ -136,12 +144,72 @@ function setup(
 const field = (name: string) => screen.getByLabelText(name, { exact: false });
 
 describe('ProjectSettings', () => {
-    it('shows a note in place of the form below sudoer', async () => {
-        setup(`/${SLUG}/settings`, { role: 'user' });
+    it('shows a note in place of the form to a user who does not manage the project', async () => {
+        setup(`/${SLUG}/settings`, {
+            role: 'user',
+            projects: [project({ canManage: false })],
+        });
         expect(
             await screen.findByText(/Only sudoers can create projects/),
         ).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+        expect(screen.queryByRole('group', { name: 'CI keys' })).toBeNull();
+    });
+
+    it('shows the whole page to a manager who is not a sudoer', async () => {
+        setup(`/${SLUG}/settings`, {
+            role: 'user',
+            projects: [project({ canManage: true })],
+        });
+        await screen.findByRole('heading', {
+            name: 'Sakura Character Rig Settings',
+        });
+        expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+        expect(
+            await screen.findByRole('group', { name: 'Marketplaces' }),
+        ).toBeInTheDocument();
+        expect(
+            await screen.findByRole('group', { name: 'CI keys' }),
+        ).toBeInTheDocument();
+        expect(
+            await screen.findByRole('group', { name: 'Managers' }),
+        ).toBeInTheDocument();
+    });
+
+    it('keeps the create route to sudoers, whatever the user manages', async () => {
+        setup('/create', { role: 'user' });
+        expect(
+            await screen.findByText(/Only sudoers can create projects/),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Create' })).toBeNull();
+    });
+
+    it('places the CI keys and Managers after the form, for an existing project only', async () => {
+        setup(`/${SLUG}/settings`);
+        await screen.findByRole('heading', {
+            name: 'Sakura Character Rig Settings',
+        });
+        const keys = await screen.findByRole('group', { name: 'CI keys' });
+        const managers = await screen.findByRole('group', {
+            name: 'Managers',
+        });
+        const form = document.querySelector('form.project-form')!;
+        expect(form.contains(keys)).toBe(false);
+        expect(form.contains(managers)).toBe(false);
+        expect(
+            form.compareDocumentPosition(keys) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            keys.compareDocumentPosition(managers) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        cleanup();
+
+        setup('/create');
+        await screen.findByRole('heading', { name: 'New Project' });
+        expect(screen.queryByRole('group', { name: 'CI keys' })).toBeNull();
+        expect(screen.queryByRole('group', { name: 'Managers' })).toBeNull();
     });
 
     it('creates a project, its slug following the name', async () => {

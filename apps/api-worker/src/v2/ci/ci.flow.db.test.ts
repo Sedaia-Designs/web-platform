@@ -316,6 +316,11 @@ describe.skipIf(!DATABASE_URL)('CI routes, end to end', () => {
             branchKey: 'beta',
             version: '1.0.0',
             state: 'draft',
+            createdByApiKey: {
+                id: keyIds.publisher,
+                name: KEY_NAMES.publisher,
+                scope: 'publish',
+            },
         });
         expect(created.uploads.map((u) => u.name).sort()).toEqual([
             'Lite',

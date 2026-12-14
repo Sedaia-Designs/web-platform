@@ -56,6 +56,7 @@ export function release(
         labels: [],
         listingVersions: [],
         builds: [build()],
+        createdByApiKey: null,
         updatedAt: '2026-11-01T12:00:00.000Z',
         deleteAfter: null,
         ...overrides,

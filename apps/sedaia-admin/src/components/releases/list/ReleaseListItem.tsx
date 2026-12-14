@@ -35,6 +35,8 @@ interface ReleaseListItemProps {
     highest: boolean;
     /** The marketplaces that have published its version; may still be loading. */
     marketplaces: readonly MarketplaceVersion[];
+    /** Whether the user manages the project; without it the menu only opens the release to view. */
+    canManage: boolean;
     /** Called after any change, so the list and the projects page revalidate. */
     onChanged: () => void;
 }
@@ -49,6 +51,11 @@ export default function ReleaseListItem(props: ReleaseListItemProps) {
     const restorable = () =>
         props.release.deleteAfter !== null &&
         Date.parse(props.release.deleteAfter) > now();
+
+    // A draft a `draft`-scope key sent waits for a person to publish it
+    const awaiting = () =>
+        props.release.state === 'draft' &&
+        props.release.createdByApiKey?.scope === 'draft';
 
     // Unschedule, hide, unhide and restore run from the menu without a dialog; a refusal shows
     // in the row's date cell, as the render list's restore does
@@ -121,7 +128,7 @@ export default function ReleaseListItem(props: ReleaseListItemProps) {
         },
     };
     const options = () =>
-        releaseActions(props.release.state, restorable()).map(
+        releaseActions(props.release.state, restorable(), props.canManage).map(
             (action) => ACTIONS[action],
         );
 
@@ -141,6 +148,21 @@ export default function ReleaseListItem(props: ReleaseListItemProps) {
             <div class={'status'} role={'cell'}>
                 <span class={'state'}>{STATE_NAMES[props.release.state]}</span>
                 <ReleaseLabelBadges labels={props.release.labels} />
+                <Show when={props.release.createdByApiKey}>
+                    {(key) => (
+                        <span
+                            class={'release-label ci-badge'}
+                            data-label={'ci'}
+                            title={
+                                awaiting()
+                                    ? 'Draft from CI, awaiting publish'
+                                    : `Sent by CI key ${key().name}`
+                            }
+                        >
+                            {`CI · ${key().name}${awaiting() ? ' · awaiting publish' : ''}`}
+                        </span>
+                    )}
+                </Show>
                 <MarketplaceBadges versions={props.marketplaces} />
             </div>
             <div class={'builds'} role={'cell'}>
@@ -215,17 +237,19 @@ export default function ReleaseListItem(props: ReleaseListItemProps) {
                     displayName={props.release.displayVersion}
                     options={options()}
                 />
-                <DeleteReleaseDialog
-                    release={props.release}
-                    bindOpen={(open) => (openDelete = open)}
-                    onDone={() => props.onChanged()}
-                />
-                <PublishReleaseDialog
-                    release={props.release}
-                    highest={props.highest}
-                    bindOpen={(open) => (openPublish = open)}
-                    onDone={() => props.onChanged()}
-                />
+                <Show when={props.canManage}>
+                    <DeleteReleaseDialog
+                        release={props.release}
+                        bindOpen={(open) => (openDelete = open)}
+                        onDone={() => props.onChanged()}
+                    />
+                    <PublishReleaseDialog
+                        release={props.release}
+                        highest={props.highest}
+                        bindOpen={(open) => (openPublish = open)}
+                        onDone={() => props.onChanged()}
+                    />
+                </Show>
             </div>
         </div>
     );

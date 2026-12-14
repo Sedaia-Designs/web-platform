@@ -1,13 +1,11 @@
 import { Title } from '@solidjs/meta';
 import { revalidate, useParams } from '@solidjs/router';
-import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { ApiError } from '@sedaia/api';
 import { IconBundle } from '@sedaia/icons/solid';
 import { Anchor } from '@sedaia/ui/solid';
 import { listListings, listReleaseProjects, listReleases } from '~/api';
 import { marketplaceVersions } from '~/lib/releases/marketplaces';
-import { canManageProjects } from '~/lib/releases/settings';
-import { SessionContext } from '~/lib/session';
 import { paths } from '~/router';
 import SortHeader from '~/components/renders/list/SortHeader';
 import ReleaseFilters from '~/components/releases/list/ReleaseFilters';
@@ -32,9 +30,6 @@ const COLUMNS = 8;
 export default function ReleaseList() {
     const params = useParams<{ project: string }>();
     const projects = createMemo(() => listReleaseProjects());
-    // Project settings are for sudoers and root, as the API allows
-    const session = useContext(SessionContext);
-    const manager = () => canManageProjects(session?.session().role);
     const project = createMemo(() => {
         const found = projects().find((p) => p.slug === params.project);
         // Answered as the API answers an unknown project, so the page reads as not found
@@ -111,7 +106,7 @@ export default function ReleaseList() {
                         <h2>{project().name}</h2>
                     </div>
                     <div class={'list-actions'}>
-                        <Show when={manager()}>
+                        <Show when={project().canManage}>
                             <a
                                 class={'button'}
                                 href={String(
@@ -123,18 +118,20 @@ export default function ReleaseList() {
                                 Settings
                             </a>
                         </Show>
-                        <a
-                            class={'create-release-button'}
-                            href={String(
-                                paths.dashboard
-                                    .releases(params.project)
-                                    .create(),
-                            )}
-                            aria-label={'Create release'}
-                            title={'Create release'}
-                        >
-                            +
-                        </a>
+                        <Show when={project().canManage}>
+                            <a
+                                class={'create-release-button'}
+                                href={String(
+                                    paths.dashboard
+                                        .releases(params.project)
+                                        .create(),
+                                )}
+                                aria-label={'Create release'}
+                                title={'Create release'}
+                            >
+                                +
+                            </a>
+                        </Show>
                         <button
                             type={'button'}
                             aria-expanded={hideFilters() ? 'false' : 'true'}
@@ -260,6 +257,7 @@ export default function ReleaseList() {
                                                 listings(),
                                                 release(),
                                             )}
+                                            canManage={project().canManage}
                                             onChanged={refresh}
                                         />
                                     )}

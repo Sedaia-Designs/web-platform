@@ -72,7 +72,8 @@ function notFound(what: string): ApiError {
  * starts a new draft with the same layout. Details, changelog, notes and status labels are saved
  * with Save, which never publishes: a draft is published from the publish dialog, which takes the
  * date and Latest. The branch and version lock once it's published or scheduled, and a release
- * scheduled for deletion opens read-only. Builds are saved, uploaded and published row by row,
+ * scheduled for deletion opens read-only, as does every release for someone who doesn't manage
+ * the project, which hides all its write controls. Builds are saved, uploaded and published row by row,
  * apart from Save.
  */
 export default function ReleaseEditorPage(props: RouteSectionProps) {
@@ -94,11 +95,31 @@ export default function ReleaseEditorPage(props: RouteSectionProps) {
         <Show
             when={props.params.id}
             fallback={
-                <ReleaseEditor
-                    project={project()}
-                    releases={releases()}
-                    listings={listings()}
-                />
+                <Show
+                    when={project().canManage}
+                    fallback={
+                        <article id={'release-editor'}>
+                            <Title>{`New Release - ${project().name} - Sedaia Admin`}</Title>
+                            <p class={'field-note'} role={'status'}>
+                                {`You don't manage ${project().name}, so you can't create releases for it.`}
+                            </p>
+                            <a
+                                href={String(
+                                    paths.dashboard.releases(slug())(),
+                                )}
+                                class={'button cancel'}
+                            >
+                                Back
+                            </a>
+                        </article>
+                    }
+                >
+                    <ReleaseEditor
+                        project={project()}
+                        releases={releases()}
+                        listings={listings()}
+                    />
+                </Show>
             }
         >
             {(id) => (
@@ -152,9 +173,12 @@ function ReleaseEditor(props: {
     const creating = () => props.release === undefined;
     const state = () => props.release?.state;
     // A release scheduled for deletion can't change until it's restored, which the list does
-    const readOnly = () => state() === 'deleting';
+    const deleted = () => state() === 'deleting';
+    // Writing is for the project's managers; everyone else sees the release read-only
+    const manager = () => props.project.canManage;
+    const readOnly = () => deleted() || !manager();
     const restorable = () =>
-        readOnly() && Date.parse(props.release!.deleteAfter!) > now();
+        deleted() && Date.parse(props.release!.deleteAfter!) > now();
 
     // The form's values; each starts from the loaded release and resets when it reloads,
     // including the refetch after a save, so "modified" always means "differs from what's saved"
@@ -427,6 +451,13 @@ function ReleaseEditor(props: {
                 <hgroup>
                     <p>{props.project.name}</p>
                     <h1>{heading()}</h1>
+                    <Show when={props.release?.createdByApiKey}>
+                        {(key) => (
+                            <p class={'ci-source'}>
+                                {`Sent by CI key ${key().name}`}
+                            </p>
+                        )}
+                    </Show>
                 </hgroup>
                 <Show when={state()}>
                     {(current) => (
@@ -481,6 +512,7 @@ function ReleaseEditor(props: {
                     release={props.release}
                     builds={builds()}
                     onRelease={buildsAnswered}
+                    readOnly={!manager()}
                 />
 
                 <MarkdownEditor
@@ -528,19 +560,34 @@ function ReleaseEditor(props: {
                                 </>
                             }
                         >
-                            <p
-                                id={'publish-note'}
-                                class={'publish-note'}
-                                data-deleted
+                            <Show
+                                when={manager()}
+                                fallback={
+                                    <p
+                                        id={'publish-note'}
+                                        class={'publish-note'}
+                                        role={'status'}
+                                    >
+                                        {
+                                            "You don't manage this project, so this release is read-only."
+                                        }
+                                    </p>
+                                }
                             >
-                                {restorable()
-                                    ? `Release is scheduled for deletion on ${localDateTime(props.release?.deleteAfter ?? '')}; restore it from the list to edit it`
-                                    : `Release was deleted on ${localDateTime(props.release?.deleteAfter ?? '')}; Saving disabled`}
-                            </p>
+                                <p
+                                    id={'publish-note'}
+                                    class={'publish-note'}
+                                    data-deleted
+                                >
+                                    {restorable()
+                                        ? `Release is scheduled for deletion on ${localDateTime(props.release?.deleteAfter ?? '')}; restore it from the list to edit it`
+                                        : `Release was deleted on ${localDateTime(props.release?.deleteAfter ?? '')}; Saving disabled`}
+                                </p>
+                            </Show>
                         </Show>
                     </div>
 
-                    <Show when={state() === 'draft'}>
+                    <Show when={manager() && state() === 'draft'}>
                         <button
                             type={'button'}
                             class={'button publish'}
@@ -553,7 +600,7 @@ function ReleaseEditor(props: {
                             Publish
                         </button>
                     </Show>
-                    <Show when={state() === 'scheduled'}>
+                    <Show when={manager() && state() === 'scheduled'}>
                         <button
                             type={'button'}
                             class={'button publish'}
@@ -568,22 +615,24 @@ function ReleaseEditor(props: {
                             Unschedule
                         </button>
                     </Show>
-                    <SaveButton
-                        disabled={saveDisabled()}
-                        busy={save.request.pending()}
-                    />
-                    <SaveButton
-                        exit={true}
-                        disabled={saveDisabled()}
-                        busy={save.request.pending()}
-                    />
+                    <Show when={manager()}>
+                        <SaveButton
+                            disabled={saveDisabled()}
+                            busy={save.request.pending()}
+                        />
+                        <SaveButton
+                            exit={true}
+                            disabled={saveDisabled()}
+                            busy={save.request.pending()}
+                        />
+                    </Show>
                     <a href={String(listPath())} class={'button cancel'}>
-                        Cancel
+                        {manager() ? 'Cancel' : 'Back'}
                     </a>
                 </div>
             </form>
 
-            <Show when={props.release}>
+            <Show when={manager() && props.release}>
                 {(release) => (
                     <>
                         <PublishReleaseDialog

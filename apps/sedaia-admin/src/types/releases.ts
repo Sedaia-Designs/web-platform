@@ -319,6 +319,8 @@ export interface ReleaseSummary {
     listingVersions: ReleaseListingVersion[];
     /** In display order, deleted ones included. */
     builds: ReleaseBuildSummary[];
+    /** The key that created the release from CI; null for one made in the panel, or once the key is deleted. */
+    createdByApiKey: { id: string; name: string; scope: ApiKeyScope } | null;
     updatedAt: string;
     deleteAfter: string | null;
 }

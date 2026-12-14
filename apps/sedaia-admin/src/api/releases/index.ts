@@ -40,3 +40,6 @@ export {
     patchListing,
     syncListing,
 } from './listings';
+export { createKey, getKeySetup, listKeys, revokeKey } from './keys';
+export type { ApiKeyCreate } from './keys';
+export { addManager, listManagers, removeManager } from './managers';

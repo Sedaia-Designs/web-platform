@@ -237,6 +237,7 @@ function release(overrides: Partial<ReleaseResponse> = {}): ReleaseResponse {
         labels: [],
         listingVersions: [],
         builds: [build(), lite()],
+        createdByApiKey: null,
         updatedAt: UPDATED_AT,
         deleteAfter: null,
         productName: null,

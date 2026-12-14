@@ -85,12 +85,14 @@ function setup(
     role: AccountRole = 'root',
     listings: unknown[] | Error = [],
     badgePlatform = 'jetbrains-marketplace',
+    canManage = true,
 ) {
     data.listings = listings;
     data.listingLoads = 0;
     // The project's badges say whether it has a listing, as the API answers them
     data.projects = [
         project({
+            canManage,
             listings:
                 listings instanceof Error || listings.length > 0
                     ? [
@@ -172,6 +174,20 @@ function jetBrainsListing(branchKey: string, version: string) {
 }
 
 describe('ReleaseList', () => {
+    it('shows the create link only to a project manager', async () => {
+        setup('sakura-character-rig', 'user', [], undefined, true);
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        expect(
+            screen.getByRole('link', { name: 'Create release' }),
+        ).toBeInTheDocument();
+        cleanup();
+        setup('sakura-character-rig', 'user', [], undefined, false);
+        await screen.findByRole('heading', { name: 'Sakura Character Rig' });
+        expect(
+            screen.queryByRole('link', { name: 'Create release' }),
+        ).not.toBeInTheDocument();
+    });
+
     it("groups releases by the project's branches, highest version first", async () => {
         setup();
         expect(
@@ -197,15 +213,15 @@ describe('ReleaseList', () => {
         );
     });
 
-    it('links to the settings for sudoers only', async () => {
-        setup();
+    it('links to the settings for anyone who manages the project', async () => {
+        setup('sakura-character-rig', 'user');
         await screen.findByRole('heading', { name: 'Sakura Character Rig' });
         expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
             'href',
             '/dashboard/releases/sakura-character-rig/settings',
         );
         cleanup();
-        setup('sakura-character-rig', 'user');
+        setup('sakura-character-rig', 'root', [], undefined, false);
         await screen.findByRole('heading', { name: 'Sakura Character Rig' });
         expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
     });

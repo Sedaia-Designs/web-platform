@@ -170,15 +170,38 @@ describe.each([
     ['PUT', 'release_project.manager_add'],
     ['DELETE', 'release_project.manager_remove'],
 ])('%s /projects/{slug}/managers/{username}', (method, action) => {
-    it('answers 403 to a user, even one who manages the project', async () => {
+    it('answers 403 to a user who does not manage the project, and audits it denied', async () => {
         role = 'user';
-        vi.mocked(isProjectManager).mockResolvedValue(true);
+        vi.mocked(isProjectManager).mockResolvedValue(false);
 
         const res = await send(method, `${PATH}/mika`);
 
         expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: 'Forbidden' });
         expect(addManager).not.toHaveBeenCalled();
         expect(removeManager).not.toHaveBeenCalled();
+        expect(audits()).toMatchObject([
+            {
+                action,
+                result: 'denied',
+                details: { reason: 'forbidden', project: SLUG },
+            },
+        ]);
+    });
+
+    it('lets a user who manages the project through', async () => {
+        role = 'user';
+        vi.mocked(isProjectManager).mockResolvedValue(true);
+        vi.mocked(findManagerCandidate).mockResolvedValue(candidate());
+        vi.mocked(addManager).mockResolvedValue(true);
+        vi.mocked(removeManager).mockResolvedValue(true);
+        vi.mocked(getManager).mockResolvedValue(MANAGER);
+        vi.mocked(listManagers).mockResolvedValue([]);
+
+        const res = await send(method, `${PATH}/mika`);
+
+        expect(res.status).toBe(method === 'PUT' ? 201 : 200);
+        expect(isProjectManager).toHaveBeenCalledWith(db, USER_ID, PROJECT_ID);
     });
 
     it('needs a passkey step-up, even from a sudoer', async () => {

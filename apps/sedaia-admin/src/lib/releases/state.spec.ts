@@ -39,6 +39,21 @@ describe('releaseActions', () => {
     });
 });
 
+describe('releaseActions for someone who does not manage the project', () => {
+    it('offers only View, in every state', () => {
+        for (const state of [
+            'draft',
+            'scheduled',
+            'published',
+            'hidden',
+            'deleting',
+        ] as const) {
+            expect(releaseActions(state, true, false)).toEqual(['view']);
+            expect(releaseActions(state, false, false)).toEqual(['view']);
+        }
+    });
+});
+
 describe('isHighestOnBranch', () => {
     const draft = release({
         version: '7.5.0',

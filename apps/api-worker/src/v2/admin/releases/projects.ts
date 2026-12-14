@@ -10,7 +10,7 @@ import {
 import { changedFields, releaseAudit } from './audit';
 import { conflictMessage } from './errors';
 import { mappedBranchKeys } from './listings/sql';
-import { withCanManage } from './managers/guard';
+import { guardProjectSlug, withCanManage } from './managers/guard';
 import { keyRoutes } from './keys/routes';
 import { managerRoutes } from './managers/routes';
 import {
@@ -53,7 +53,8 @@ import type {
  * - `POST /`: creates a project with its branches and answers 201 with it. Sudoers only. 409
  *   when another project has the slug or CDN folder. Audited as `release_project.create`.
  * - `PATCH /{slug}`: saves every setting and the branches (in display order; branches left out
- *   are removed) and answers the project. Sudoers only. 409 `stale_row` when it changed since the
+ *   are removed) and answers the project. Needs manage on the project (404 for an unknown
+ *   one first). 409 `stale_row` when it changed since the
  *   `updatedAt` sent; 409 `conflict` when a release has been published and the slug, CDN folder,
  *   version folders or a branch's key or prefix would change, since they form download URLs, or
  *   when a removed branch has releases or is mapped to a channel by a JetBrains Marketplace
@@ -62,8 +63,8 @@ import type {
  * - `GET /{slug}/releases`: the project's releases as {@link ReleaseSummary}s
  * - `GET`, `PUT /{username}` and `DELETE /{username}` under `/{slug}/managers`: who may change
  *   the project's releases and listings (managers/routes.ts). Release and listing writes need
- *   manage on the project, checked by managers/guard.ts; creating and editing projects stays
- *   sudoer-only.
+ *   manage on the project, checked by managers/guard.ts; creating projects stays sudoer-only;
+ *   editing one needs manage.
  */
 export const projects = createRouter();
 
@@ -164,11 +165,13 @@ type EditOutcome =
     | { status: 'unconfirmed'; fields: string[] }
     | { status: 'saved'; project: ReleaseProjectData };
 
-projects.patch('/:slug', requireRole('sudoer'), async (c) => {
+projects.patch('/:slug', async (c) => {
     const slug = parse(projectSlug, c.req.param('slug'));
     if (!slug.ok) return notFound(c);
 
     const audit = await releaseAudit(c, 'release_project.update');
+    const refused = await guardProjectSlug(c, audit, slug.data);
+    if (refused) return refused;
     const body = parse(projectEdit, await readJson(c));
     if (!body.ok) {
         return badRequest(c, audit, body.message, { slug: slug.data });

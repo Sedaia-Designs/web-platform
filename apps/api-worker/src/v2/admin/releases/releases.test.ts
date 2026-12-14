@@ -191,6 +191,7 @@ function release(overrides: Partial<ReleaseResponse> = {}): ReleaseResponse {
         labels: [],
         listingVersions: [],
         builds: [],
+        createdByApiKey: null,
         updatedAt: UPDATED_AT,
         deleteAfter: null,
         productName: null,
@@ -1247,6 +1248,57 @@ describe('PATCH /projects/{slug}', () => {
                 changed: { name: { old: 'Sakura Character Rig', new: 'SACR' } },
             },
         });
+    });
+
+    it('lets a user who manages the project save it', async () => {
+        role = 'user';
+        vi.mocked(isProjectManager).mockResolvedValue(true);
+        vi.mocked(lockProject).mockResolvedValue({
+            project: project(),
+            current: true,
+        });
+        vi.mocked(getProject).mockResolvedValue(project({ name: 'SACR' }));
+
+        const res = await send(
+            'PATCH',
+            '/projects/sakura-character-rig',
+            edit({ name: 'SACR' }),
+        );
+
+        expect(res.status).toBe(200);
+        expect(isProjectManager).toHaveBeenCalledWith(db, USER_ID, PROJECT_ID);
+        expect(updateProject).toHaveBeenCalledOnce();
+    });
+
+    it('answers 403 to a user who does not manage it, audited denied', async () => {
+        role = 'user';
+        vi.mocked(isProjectManager).mockResolvedValue(false);
+
+        const res = await send(
+            'PATCH',
+            '/projects/sakura-character-rig',
+            edit({ name: 'SACR' }),
+        );
+
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: 'Forbidden' });
+        expect(lockProject).not.toHaveBeenCalled();
+        expect(updateProject).not.toHaveBeenCalled();
+        expect(audits()[0]).toMatchObject({
+            action: 'release_project.update',
+            result: 'denied',
+            details: { reason: 'forbidden' },
+        });
+    });
+
+    it('answers 404 for an unknown project before any 403', async () => {
+        role = 'user';
+        vi.mocked(projectIdBySlug).mockResolvedValue(null);
+
+        const res = await send('PATCH', '/projects/nope', edit());
+
+        expect(res.status).toBe(404);
+        expect(updateProject).not.toHaveBeenCalled();
     });
 
     it('needs a password confirmation to change a path before publishing', async () => {

@@ -76,6 +76,7 @@ function setup(
     data: ReleaseSummary,
     highest = true,
     marketplaces: MarketplaceVersion[] = [],
+    canManage = true,
 ) {
     const onChanged = vi.fn();
     onPage(() => (
@@ -83,6 +84,7 @@ function setup(
             release={data}
             highest={highest}
             marketplaces={marketplaces}
+            canManage={canManage}
             onChanged={onChanged}
         />
     ));
@@ -98,6 +100,81 @@ function menuLabels(): string[] {
 }
 
 describe('ReleaseListItem', () => {
+    it('marks a release sent by CI with its key name', () => {
+        const { row } = setup(
+            release({
+                createdByApiKey: {
+                    id: 'k1',
+                    name: 'github-actions',
+                    scope: 'publish',
+                },
+            }),
+        );
+        const badge = within(row).getByText('CI · github-actions');
+        expect(badge).toHaveAttribute('title', 'Sent by CI key github-actions');
+    });
+
+    it('says a draft from a draft-scope key is awaiting publish', () => {
+        const { row } = setup(
+            release({
+                state: 'draft',
+                publishDate: null,
+                createdByApiKey: { id: 'k1', name: 'nightly', scope: 'draft' },
+            }),
+        );
+        const badge = within(row).getByText('CI · nightly · awaiting publish');
+        expect(badge).toHaveAttribute(
+            'title',
+            'Draft from CI, awaiting publish',
+        );
+    });
+
+    it('does not say awaiting publish for a publish-scope draft or a published release', () => {
+        const draft = setup(
+            release({
+                state: 'draft',
+                publishDate: null,
+                createdByApiKey: { id: 'k1', name: 'full', scope: 'publish' },
+            }),
+        );
+        expect(draft.row).not.toHaveTextContent('awaiting publish');
+        cleanup();
+        const live = setup(
+            release({
+                createdByApiKey: { id: 'k2', name: 'nightly', scope: 'draft' },
+            }),
+        );
+        expect(live.row).toHaveTextContent('CI · nightly');
+        expect(live.row).not.toHaveTextContent('awaiting publish');
+    });
+
+    it('shows no CI badge for a release made in the panel', () => {
+        const { row } = setup(release());
+        expect(row).not.toHaveTextContent('CI ·');
+    });
+
+    it('offers a non-manager only View, with no dialogs', () => {
+        for (const state of ['draft', 'published', 'deleting'] as const) {
+            const { row } = setup(
+                release({
+                    state,
+                    deleteAfter:
+                        state === 'deleting'
+                            ? new Date(Date.now() + 86_400_000).toISOString()
+                            : null,
+                }),
+                true,
+                [],
+                false,
+            );
+            expect(menuLabels()).toEqual(['View']);
+            expect(
+                row.querySelector('dialog') ?? document.querySelector('dialog'),
+            ).toBeNull();
+            cleanup();
+        }
+    });
+
     it('shows the version, state, labels, build count and total size', () => {
         const { row } = setup(
             release({

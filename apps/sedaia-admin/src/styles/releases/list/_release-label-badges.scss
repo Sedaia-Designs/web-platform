@@ -37,6 +37,11 @@
         --badge-color: var(--color-red-300);
     }
 
+    // A release sent from CI, with the key's name (ReleaseListItem.tsx)
+    &[data-label='ci'] {
+        --badge-color: var(--color-orange-300);
+    }
+
     &[data-label='marketplace'] {
         --badge-color: var(--color-teal-300);
 

@@ -36,14 +36,18 @@ export type ReleaseAction =
  * draft, Edit · Unschedule · Delete when scheduled, Edit · Hide (or Unhide) · Delete when live,
  * and View · Restore · Delete now when scheduled for deletion. The editor is read-only for a
  * deleted release, so it opens as View, and Restore goes once its time has passed, since the cron
- * trigger may already be removing it.
+ * trigger may already be removing it. Someone who doesn't manage the project only gets View,
+ * which opens the editor read-only.
  *
  * @param restorable Whether a release scheduled for deletion can still be restored.
+ * @param canManage Whether the user manages the release's project.
  */
 export function releaseActions(
     state: ReleaseState,
     restorable: boolean,
+    canManage = true,
 ): ReleaseAction[] {
+    if (!canManage) return ['view'];
     switch (state) {
         case 'draft':
             return ['edit', 'publish', 'delete'];

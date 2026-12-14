@@ -18,6 +18,8 @@ export default function BuildFile(props: {
     build: ReleaseBuild;
     /** Why the file can't be replaced now, shown in the drop zone's place, or `undefined`. */
     blocked?: string;
+    /** Whether the file only shows: no drop zone or upload. */
+    readOnly?: boolean;
     /** Called with the release once the upload is verified. */
     onRelease: (release: ReleaseResponse) => void;
     /** Called as an upload starts and ends, so the row can hold its other actions. */
@@ -33,7 +35,7 @@ export default function BuildFile(props: {
     const busy = () => progress() !== undefined;
 
     async function upload(file: File) {
-        if (busy() || props.blocked !== undefined) return;
+        if (busy() || props.blocked !== undefined || props.readOnly) return;
         controller = new AbortController();
         const signal = controller.signal;
         setError(undefined);
@@ -103,8 +105,12 @@ export default function BuildFile(props: {
                 when={progress()}
                 fallback={
                     <Show
-                        when={props.blocked === undefined}
-                        fallback={<p class={'field-note'}>{props.blocked}</p>}
+                        when={props.blocked === undefined && !props.readOnly}
+                        fallback={
+                            <Show when={!props.readOnly}>
+                                <p class={'field-note'}>{props.blocked}</p>
+                            </Show>
+                        }
                     >
                         <label
                             for={inputId}

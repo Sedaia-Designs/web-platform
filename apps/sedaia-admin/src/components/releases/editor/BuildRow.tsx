@@ -43,6 +43,8 @@ export default function BuildRow(props: {
     last: boolean;
     /** Whether a reorder is running; the arrows hold still meanwhile. */
     ordering: boolean;
+    /** Whether the row only shows: no fields to edit, file, order or actions. */
+    readOnly?: boolean;
     onMove: (delta: -1 | 1) => void;
     /** Called with the release each write answers. */
     onRelease: (release: ReleaseResponse) => void;
@@ -136,7 +138,7 @@ export default function BuildRow(props: {
                 <span class={'build-state'} data-state={state()}>
                     {BUILD_STATE_NAMES[state()]}
                 </span>
-                <Show when={props.multiBuild}>
+                <Show when={props.multiBuild && !props.readOnly}>
                     <div class={'build-order'}>
                         <button
                             type={'button'}
@@ -167,13 +169,14 @@ export default function BuildRow(props: {
                 onEnter={save}
                 multiBuild={props.multiBuild}
                 locked={locked()}
-                disabled={frozen() || busy()}
+                disabled={frozen() || busy() || props.readOnly === true}
                 inputRef={(el) => inputs.push(el)}
             />
 
             <BuildFile
                 releaseId={props.releaseId}
                 build={props.build}
+                readOnly={props.readOnly}
                 blocked={fileBlocked()}
                 onRelease={props.onRelease}
                 onBusy={setUploading}
@@ -191,118 +194,120 @@ export default function BuildRow(props: {
                 {(cause) => <RefusalMessage error={cause()} />}
             </Show>
 
-            <Show
-                when={confirming()}
-                fallback={
-                    <div class={'build-actions'}>
-                        <Show when={!frozen()}>
-                            <button
-                                type={'button'}
-                                class={'button'}
-                                disabled={!modified() || busy()}
-                                aria-busy={
-                                    action.pending() ? 'true' : undefined
-                                }
-                                onClick={save}
-                            >
-                                Save build
-                            </button>
-                            <Show when={modified()}>
-                                <button
-                                    type={'button'}
-                                    class={'button cancel'}
-                                    disabled={busy()}
-                                    onClick={() => setForm(saved())}
-                                >
-                                    Reset
-                                </button>
-                            </Show>
-                        </Show>
-                        <Show
-                            when={canPublishBuild(
-                                props.build,
-                                props.releaseState,
-                            )}
-                        >
-                            <button
-                                type={'button'}
-                                class={'button publish'}
-                                disabled={
-                                    !props.build.uploaded ||
-                                    modified() ||
-                                    busy()
-                                }
-                                title={
-                                    props.build.uploaded
-                                        ? undefined
-                                        : 'Upload its file first'
-                                }
-                                onClick={() => setConfirming('publish')}
-                            >
-                                Publish build
-                            </button>
-                        </Show>
-                        <Show
-                            when={props.build.deleteAfter === null}
-                            fallback={
+            <Show when={!props.readOnly}>
+                <Show
+                    when={confirming()}
+                    fallback={
+                        <div class={'build-actions'}>
+                            <Show when={!frozen()}>
                                 <button
                                     type={'button'}
                                     class={'button'}
-                                    disabled={
-                                        busy() ||
-                                        props.releaseState === 'deleting' ||
-                                        !canRestoreBuild(props.build, now())
+                                    disabled={!modified() || busy()}
+                                    aria-busy={
+                                        action.pending() ? 'true' : undefined
                                     }
-                                    onClick={() =>
-                                        void run(() =>
-                                            restoreBuild(
-                                                props.releaseId,
-                                                props.build.id,
-                                                props.build.updatedAt,
-                                            ),
-                                        )
-                                    }
+                                    onClick={save}
                                 >
-                                    Restore
+                                    Save build
                                 </button>
-                            }
-                        >
+                                <Show when={modified()}>
+                                    <button
+                                        type={'button'}
+                                        class={'button cancel'}
+                                        disabled={busy()}
+                                        onClick={() => setForm(saved())}
+                                    >
+                                        Reset
+                                    </button>
+                                </Show>
+                            </Show>
+                            <Show
+                                when={canPublishBuild(
+                                    props.build,
+                                    props.releaseState,
+                                )}
+                            >
+                                <button
+                                    type={'button'}
+                                    class={'button publish'}
+                                    disabled={
+                                        !props.build.uploaded ||
+                                        modified() ||
+                                        busy()
+                                    }
+                                    title={
+                                        props.build.uploaded
+                                            ? undefined
+                                            : 'Upload its file first'
+                                    }
+                                    onClick={() => setConfirming('publish')}
+                                >
+                                    Publish build
+                                </button>
+                            </Show>
+                            <Show
+                                when={props.build.deleteAfter === null}
+                                fallback={
+                                    <button
+                                        type={'button'}
+                                        class={'button'}
+                                        disabled={
+                                            busy() ||
+                                            props.releaseState === 'deleting' ||
+                                            !canRestoreBuild(props.build, now())
+                                        }
+                                        onClick={() =>
+                                            void run(() =>
+                                                restoreBuild(
+                                                    props.releaseId,
+                                                    props.build.id,
+                                                    props.build.updatedAt,
+                                                ),
+                                            )
+                                        }
+                                    >
+                                        Restore
+                                    </button>
+                                }
+                            >
+                                <button
+                                    type={'button'}
+                                    class={'button danger'}
+                                    disabled={busy() || frozen()}
+                                    onClick={() => setConfirming('delete')}
+                                >
+                                    Delete
+                                </button>
+                            </Show>
+                        </div>
+                    }
+                >
+                    {(which) => (
+                        <div class={'build-confirm'} role={'group'}>
+                            <p>{confirmText(which(), props.build)}</p>
                             <button
                                 type={'button'}
-                                class={'button danger'}
-                                disabled={busy() || frozen()}
-                                onClick={() => setConfirming('delete')}
+                                class={
+                                    which() === 'delete'
+                                        ? 'button danger'
+                                        : 'button publish'
+                                }
+                                disabled={busy()}
+                                onClick={confirm}
                             >
-                                Delete
+                                {which() === 'delete' ? 'Delete' : 'Publish'}
                             </button>
-                        </Show>
-                    </div>
-                }
-            >
-                {(which) => (
-                    <div class={'build-confirm'} role={'group'}>
-                        <p>{confirmText(which(), props.build)}</p>
-                        <button
-                            type={'button'}
-                            class={
-                                which() === 'delete'
-                                    ? 'button danger'
-                                    : 'button publish'
-                            }
-                            disabled={busy()}
-                            onClick={confirm}
-                        >
-                            {which() === 'delete' ? 'Delete' : 'Publish'}
-                        </button>
-                        <button
-                            type={'button'}
-                            class={'button cancel'}
-                            onClick={() => setConfirming(undefined)}
-                        >
-                            Cancel
-                        </button>
-                    </div>
-                )}
+                            <button
+                                type={'button'}
+                                class={'button cancel'}
+                                onClick={() => setConfirming(undefined)}
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    )}
+                </Show>
             </Show>
         </li>
     );

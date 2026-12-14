@@ -37,3 +37,28 @@ export async function sendRelease<T = ReleaseResponse>(
         throw withReleaseMessage(error);
     }
 }
+
+/**
+ * Sends `body` (none, when `undefined`) as JSON and answers the response. Failures stay
+ * `ApiError`s, unlike {@link sendRelease}, so a step-up wrapper can read a 403 `Elevation
+ * required` or `Confirmation required`.
+ */
+export function sendRaw<T>(
+    url: string,
+    method: string,
+    body: unknown,
+    failure: string,
+): Promise<T> {
+    return guardSession(
+        fetchJson<T>(url, failure, {
+            method,
+            ...(body === undefined
+                ? {}
+                : {
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(body),
+                  }),
+            cache: 'no-store',
+        }),
+    );
+}

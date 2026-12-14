@@ -25,6 +25,8 @@ export default function BuildsFieldset(props: {
     builds: readonly ReleaseBuild[];
     /** Called with the release each build write answers. */
     onRelease: (release: ReleaseResponse) => void;
+    /** Whether the builds only show: no adding, moving, saving, uploading, publishing or deleting. */
+    readOnly?: boolean;
 }) {
     const [adding, setAdding] = createSignal(false);
     const reorder = createRequest((id: string, ids: string[]) =>
@@ -32,7 +34,8 @@ export default function BuildsFieldset(props: {
     );
 
     const state = () => props.release?.state ?? 'draft';
-    const canAdd = () => props.release !== undefined && canAddBuild(state());
+    const canAdd = () =>
+        props.release !== undefined && !props.readOnly && canAddBuild(state());
     // A single-build release with no build shows the row to add it without being asked
     const showNew = () =>
         canAdd() &&
@@ -65,7 +68,9 @@ export default function BuildsFieldset(props: {
                 when={props.release}
                 fallback={
                     <p class={'field-note'}>
-                        Builds can be added once the release is saved.
+                        {props.readOnly
+                            ? 'This release has no builds.'
+                            : 'Builds can be added once the release is saved.'}
                     </p>
                 }
             >
@@ -90,6 +95,7 @@ export default function BuildsFieldset(props: {
                                             index() === props.builds.length - 1
                                         }
                                         ordering={reorder.pending()}
+                                        readOnly={props.readOnly}
                                         onMove={(delta) =>
                                             void move(index(), delta)
                                         }
@@ -139,7 +145,7 @@ export default function BuildsFieldset(props: {
                                 Add build
                             </button>
                         </Show>
-                        <Show when={state() === 'scheduled'}>
+                        <Show when={state() === 'scheduled' && !props.readOnly}>
                             <p class={'field-note'}>
                                 Unschedule the release to add builds or replace
                                 their files.

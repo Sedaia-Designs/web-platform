@@ -1,17 +1,12 @@
 // region Imports
 import { createRouter } from '~/lib/router.ts';
-import {
-    requireElevated,
-    requireRole,
-    transaction,
-    useAdminDatabase,
-} from '~/v2/admin/lib';
+import { requireElevated, transaction, useAdminDatabase } from '~/v2/admin/lib';
 import { releaseAudit } from '../audit';
 import { releaseError } from '../errors';
 import { conflict, badRequest, notFound, parse } from '../request';
 import { managerUsername, projectSlug } from '../schemas';
 import type { ReleaseProjectManager } from '../types';
-import { guardProject } from './guard';
+import { guardProject, guardProjectSlug } from './guard';
 import {
     addManager,
     findManagerCandidate,
@@ -31,7 +26,7 @@ import {
  *   project.
  * - `PUT /{username}`: makes the user a manager and answers them: 201 when new, 200 when they
  *   already were (nothing changes; the original grant is kept, and the request is still audited
- *   as a success with `created: false`). Sudoers only, with a passkey step-up. 404 for an
+ *   as a success with `created: false`). Needs manage on the project, with a passkey step-up. 404 for an
  *   unknown or disabled user; 409 when it's the caller's own account; 400 for a root or sudoer,
  *   who already manage every project. Audited as `release_project.manager_add`.
  * - `DELETE /{username}`: removes the user and answers the remaining managers. Same guards. 404
@@ -63,77 +58,73 @@ managerRoutes.get('/:slug/managers', async (c) => {
 // endregion
 
 // region Add
-managerRoutes.put(
-    '/:slug/managers/:username',
-    requireRole('sudoer'),
-    requireElevated(),
-    async (c) => {
-        const slug = parse(projectSlug, c.req.param('slug'));
-        const username = parse(managerUsername, c.req.param('username'));
-        if (!slug.ok) return notFound(c);
+managerRoutes.put('/:slug/managers/:username', requireElevated(), async (c) => {
+    const slug = parse(projectSlug, c.req.param('slug'));
+    const username = parse(managerUsername, c.req.param('username'));
+    if (!slug.ok) return notFound(c);
 
-        const audit = await releaseAudit(c, 'release_project.manager_add');
-        if (!username.ok) {
-            return badRequest(c, audit, username.message, {
-                project: slug.data,
-            });
-        }
-        const { session } = c.get('adminSession')!;
-        const db = await useAdminDatabase(c);
-        const projectId = await projectIdBySlug(db, slug.data);
-        if (projectId === null) return notFound(c);
-
-        const details = { project: slug.data, username: username.data };
-        const target = await findManagerCandidate(db, username.data);
-        if (!target || target.disabled) {
-            await audit.record('failure', {
-                reason: target ? 'user_disabled' : 'unknown_user',
-                ...details,
-            });
-            return releaseError(c, 404, 'not_found', 'Unknown user');
-        }
-        if (target.id === session.user_id) {
-            return conflict(
-                c,
-                audit,
-                'self_change',
-                "You can't change your own access.",
-                details,
-            );
-        }
-        if (target.role !== 'user') {
-            return badRequest(c, audit, ALREADY_MANAGES, {
-                ...details,
-                reason: 'already_manages',
-            });
-        }
-
-        const created = await transaction(db, async () => {
-            const added = await addManager(
-                db,
-                projectId,
-                target.id,
-                session.user_id,
-            );
-            await audit.success({
-                ...details,
-                userId: target.id,
-                created: added,
-            });
-            return added;
+    const audit = await releaseAudit(c, 'release_project.manager_add');
+    const refused = await guardProjectSlug(c, audit, slug.data);
+    if (refused) return refused;
+    if (!username.ok) {
+        return badRequest(c, audit, username.message, {
+            project: slug.data,
         });
-        return c.json<ReleaseProjectManager>(
-            (await getManager(db, projectId, target.id))!,
-            created ? 201 : 200,
+    }
+    const { session } = c.get('adminSession')!;
+    const db = await useAdminDatabase(c);
+    const projectId = await projectIdBySlug(db, slug.data);
+    if (projectId === null) return notFound(c);
+
+    const details = { project: slug.data, username: username.data };
+    const target = await findManagerCandidate(db, username.data);
+    if (!target || target.disabled) {
+        await audit.record('failure', {
+            reason: target ? 'user_disabled' : 'unknown_user',
+            ...details,
+        });
+        return releaseError(c, 404, 'not_found', 'Unknown user');
+    }
+    if (target.id === session.user_id) {
+        return conflict(
+            c,
+            audit,
+            'self_change',
+            "You can't change your own access.",
+            details,
         );
-    },
-);
+    }
+    if (target.role !== 'user') {
+        return badRequest(c, audit, ALREADY_MANAGES, {
+            ...details,
+            reason: 'already_manages',
+        });
+    }
+
+    const created = await transaction(db, async () => {
+        const added = await addManager(
+            db,
+            projectId,
+            target.id,
+            session.user_id,
+        );
+        await audit.success({
+            ...details,
+            userId: target.id,
+            created: added,
+        });
+        return added;
+    });
+    return c.json<ReleaseProjectManager>(
+        (await getManager(db, projectId, target.id))!,
+        created ? 201 : 200,
+    );
+});
 // endregion
 
 // region Remove
 managerRoutes.delete(
     '/:slug/managers/:username',
-    requireRole('sudoer'),
     requireElevated(),
     async (c) => {
         const slug = parse(projectSlug, c.req.param('slug'));
@@ -141,6 +132,8 @@ managerRoutes.delete(
         if (!slug.ok) return notFound(c);
 
         const audit = await releaseAudit(c, 'release_project.manager_remove');
+        const refused = await guardProjectSlug(c, audit, slug.data);
+        if (refused) return refused;
         if (!username.ok) {
             return badRequest(c, audit, username.message, {
                 project: slug.data,

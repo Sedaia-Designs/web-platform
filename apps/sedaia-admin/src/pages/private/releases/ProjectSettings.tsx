@@ -30,6 +30,8 @@ import { paths } from '~/router';
 import type { ReleaseProjectInput, ReleaseProjectResponse } from '~/types';
 import UnsavedWarningDialog from '~/components/renders/editor/UnsavedWarningDialog';
 import BranchesFieldset from '~/components/releases/settings/BranchesFieldset';
+import CiKeysSection from '~/components/releases/settings/CiKeysSection';
+import ManagersSection from '~/components/releases/settings/ManagersSection';
 import MarketplacesFieldset from '~/components/releases/settings/MarketplacesFieldset';
 import ProjectFieldset from '~/components/releases/settings/ProjectFieldset';
 
@@ -39,12 +41,13 @@ const sameForm = (a: ProjectForm, b: ProjectForm) =>
 
 /**
  * A release project's settings. /releases/:project/settings edits that project; /releases/create,
- * which has no project, creates one. Sudoers and root only: anyone else gets a note in the
- * form's place, as the API would refuse them.
+ * which has no project, creates one. Editing is for anyone who manages the project (`canManage`);
+ * creating is for sudoers and root. Anyone else gets a note in the form's place, as the API would
+ * refuse them.
  */
 export default function ProjectSettingsPage(props: RouteSectionProps) {
     const session = useContext(SessionContext);
-    const allowed = () => canManageProjects(session?.session().role);
+    const creator = () => canManageProjects(session?.session().role);
     const projects = createMemo(() => listReleaseProjects());
     const project = createMemo(() => {
         const slug = props.params.project;
@@ -59,6 +62,11 @@ export default function ProjectSettingsPage(props: RouteSectionProps) {
         return found;
     });
 
+    const allowed = () =>
+        props.params.project === undefined
+            ? creator()
+            : project()?.canManage === true;
+
     return (
         <Show
             when={allowed()}
@@ -66,8 +74,8 @@ export default function ProjectSettingsPage(props: RouteSectionProps) {
                 <article id={'project-settings'}>
                     <Title>Project Settings - Sedaia Admin</Title>
                     <p class={'field-note'}>
-                        Only sudoers can create projects or change their
-                        settings.
+                        Only sudoers can create projects. Changing a project's
+                        settings takes manage access to it.
                     </p>
                 </article>
             }
@@ -280,6 +288,15 @@ function ProjectSettings(props: {
                     </a>
                 </div>
             </form>
+
+            <Show when={props.project}>
+                {(project) => (
+                    <>
+                        <CiKeysSection project={project()} />
+                        <ManagersSection project={project()} />
+                    </>
+                )}
+            </Show>
 
             <UnsavedWarningDialog
                 dialogRef={guard.dialogRef}
