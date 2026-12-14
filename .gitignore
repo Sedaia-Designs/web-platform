@@ -62,3 +62,4 @@ vitest.config.*.timestamp*
 *~lock~
 /.mcp.json
 .mcp.json
+/.scratchbook/
