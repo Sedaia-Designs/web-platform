@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { HASH_DELAY_MAX_MS, HASH_DELAY_MIN_MS } from '~/v2/admin/constants.ts';
 
 /**
@@ -26,4 +27,17 @@ export function sleepLikeHash(): Promise<void> {
     return sleep(
         HASH_DELAY_MIN_MS + fraction * (HASH_DELAY_MAX_MS - HASH_DELAY_MIN_MS),
     );
+}
+
+/**
+ * Compares two byte strings in constant time, so the time taken doesn't reveal how many
+ * leading bytes matched.
+ *
+ * @param a One byte string, such as a stored hash.
+ * @param b The other, such as a hash just computed.
+ * @return `true` when they are the same length and equal; `false` on any difference.
+ */
+export function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
 }

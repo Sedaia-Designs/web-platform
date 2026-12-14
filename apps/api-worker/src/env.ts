@@ -1,6 +1,7 @@
 import type { Client } from 'pg';
 import type { Catalogs } from './v1/catalogs/types.ts';
 import type { SessionRow } from './v2/admin/lib/sql.ts';
+import type { VerifiedApiKey } from './v2/ci/lib/middleware';
 
 /**
  * Hono environment shared by every router.
@@ -53,5 +54,10 @@ export interface AppEnv {
          * is the row `getSession` loaded. Unset on routes without a guard.
          */
         adminSession?: { hash: Uint8Array; session: SessionRow };
+        /**
+         * The CI API key `requireApiKey` verified: its id, project, name, scope, branch
+         * limits and expiry, never its hash. Unset on routes without that guard.
+         */
+        apiKey?: VerifiedApiKey;
     };
 }

@@ -67,6 +67,25 @@
             "namespace_id": "1001",
             "simple": { "limit": 10, "period": 60 },
         },
+        {
+            // Requests per CI API key, keyed `ci-key:<key id>`; checked once a key verifies.
+            "name": "CI_KEY_RATE_LIMIT",
+            "namespace_id": "1002",
+            "simple": { "limit": 60, "period": 60 },
+        },
+        {
+            // Failed key checks per client IP, keyed `ci-key-fail:<ip>`; counted only on
+            // failures, so a valid key is never blocked by its IP.
+            "name": "CI_KEY_FAIL_RATE_LIMIT",
+            "namespace_id": "1003",
+            "simple": { "limit": 10, "period": 60 },
+        },
+        {
+            // One `api_key.denied` audit entry per IP per minute, keyed `ci-key-denied:<ip>`.
+            "name": "CI_KEY_DENIED_AUDIT_LIMIT",
+            "namespace_id": "1004",
+            "simple": { "limit": 1, "period": 60 },
+        },
     ],
     // The frontends' dev proxies target port 8080, as they did for the Ktor API.
     "dev": {
