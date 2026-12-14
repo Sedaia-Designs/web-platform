@@ -69,3 +69,21 @@ export async function touchApiKey(
         values: [id, ip],
     });
 }
+
+/**
+ * Finds a project's slug from its id, for the key's audit username.
+ *
+ * @param db The admin database client.
+ * @param projectId The project's id.
+ * @return The slug, or `null` when there is no such project.
+ */
+export async function getProjectSlug(
+    db: Client,
+    projectId: string,
+): Promise<string | null> {
+    const { rows } = await db.query<{ slug: string }>({
+        text: `SELECT slug FROM release_projects WHERE id = $1`,
+        values: [projectId],
+    });
+    return rows[0]?.slug ?? null;
+}

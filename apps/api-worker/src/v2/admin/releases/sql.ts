@@ -9,6 +9,7 @@ import {
 } from '~/v2/admin/constants.ts';
 import type { VersionedListing } from './listing-versions';
 import type { ProjectInput } from './schemas';
+import type { UploadOwner } from './service/actor';
 import type {
     ReleaseBuild,
     ReleaseBranch,
@@ -439,11 +440,15 @@ export interface ReleaseColumns {
     hidden: boolean;
 }
 
-/** Inserts a draft release. @return Its id. */
+/**
+ * Inserts a draft release; `created_by_api_key` is the key that made it, left out for a user's.
+ *
+ * @return Its id.
+ */
 export async function createRelease(
     db: Client,
     projectId: string,
-    columns: Omit<ReleaseColumns, 'hidden'>,
+    columns: Omit<ReleaseColumns, 'hidden'> & { created_by_api_key?: string },
 ): Promise<string> {
     const names = Object.keys(columns) as (keyof typeof columns)[];
     const { rows } = await db.query<{ id: string }>({
@@ -745,8 +750,7 @@ export async function startUpload(
         size: number;
         contentType: string;
         sha256: string;
-        userId: string;
-    },
+    } & UploadOwner,
     window: string,
 ): Promise<string> {
     await db.query({
@@ -761,15 +765,16 @@ export async function startUpload(
     });
     const { rows } = await db.query<{ id: string }>({
         text: `INSERT INTO admin.storage_uploads
-                   (bucket, key, expected_size, content_type, overwrite, user_id, expires_at, sha256)
-               VALUES ($1, $2, $3, $4, false, $5, now() + $6::interval, $7)
+                   (bucket, key, expected_size, content_type, overwrite, user_id, api_key_id, expires_at, sha256)
+               VALUES ($1, $2, $3, $4, false, $5, $6, now() + $7::interval, $8)
                RETURNING id`,
         values: [
             STORAGE_BUCKET,
             upload.key,
             upload.size,
             upload.contentType,
-            upload.userId,
+            'userId' in upload ? upload.userId : null,
+            'apiKeyId' in upload ? upload.apiKeyId : null,
             window,
             upload.sha256,
         ],
@@ -778,22 +783,27 @@ export async function startUpload(
 }
 
 /**
- * Loads a build upload the user started. Another user's reads as missing, as does one of the
- * storage panel's (no hash).
+ * Loads a build upload its owner started: a user, given by id, or a key, given as `{ apiKeyId }`.
+ * Another owner's reads as missing, as does one of the storage panel's (no hash).
  *
  * @return The upload, expired or not, or `null`.
  */
 export async function getUpload(
     db: Client,
     uploadId: string,
-    userId: string,
+    owner: string | { apiKeyId: string },
 ): Promise<BuildUpload | null> {
     const { rows } = await db.query<BuildUpload>({
         text: `SELECT id, key, expected_size::float8 AS "expectedSize", content_type AS "contentType",
                       sha256, expires_at <= now() AS expired
                FROM admin.storage_uploads
-               WHERE id = $1 AND user_id = $2 AND bucket = $3 AND sha256 IS NOT NULL`,
-        values: [uploadId, userId, STORAGE_BUCKET],
+               WHERE id = $1 AND bucket = $3 AND sha256 IS NOT NULL
+                 AND ${typeof owner === 'string' ? 'user_id' : 'api_key_id'} = $2`,
+        values: [
+            uploadId,
+            typeof owner === 'string' ? owner : owner.apiKeyId,
+            STORAGE_BUCKET,
+        ],
     });
     return rows[0] ?? null;
 }

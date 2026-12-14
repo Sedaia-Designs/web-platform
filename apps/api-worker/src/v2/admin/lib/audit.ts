@@ -12,6 +12,8 @@ export interface AuditConfig {
     db: Client;
     /** The acting user's id, when known. */
     userId?: string | null;
+    /** The CI API key that acted, when a key and not a person did. */
+    apiKeyId?: string | null;
     /** The username, as typed or from the session; cut to `AUDIT_USERNAME_MAX_LENGTH`. */
     username?: string | null;
     /** Dotted lowercase name such as `auth.login`; the table rejects anything else. */
@@ -36,6 +38,7 @@ export interface AuditConfig {
 export class Audit {
     private readonly db: Client;
     private userId: string | null;
+    private readonly apiKeyId: string | null;
     private username: string | null;
     private readonly action: string;
     private ip: string | null;
@@ -45,6 +48,7 @@ export class Audit {
         this.db = config.db;
 
         this.userId = config.userId ?? null;
+        this.apiKeyId = config.apiKeyId ?? null;
         this.username =
             typeof config.username === 'string'
                 ? config.username.slice(0, AUDIT_USERNAME_MAX_LENGTH)
@@ -89,6 +93,7 @@ export class Audit {
             result,
             ip: this.ip,
             userAgent: this.userAgent,
+            ...(this.apiKeyId !== null && { apiKeyId: this.apiKeyId }),
             details,
         };
     }

@@ -27,19 +27,22 @@ type CreateOutcome =
  * listing versions, and records `release.create` as a `success` inside the transaction.
  *
  * @param input The parsed request body.
+ * @param extraDetails Added to the details of every audit entry the call writes, such as a CI
+ *     request's `Idempotency-Key`.
  * @return The release as stored, or the refusal, audited as a `failure` unless it's a 404.
  */
 export async function createDraft(
     ctx: ReleaseContext,
     slug: string,
     input: ReleaseCreateInput,
+    extraDetails: Record<string, unknown> = {},
 ): Promise<Outcome<{ release: ReleaseResponse }>> {
     const { db, audit } = ctx;
     const project = await getProject(db, slug);
     if (!project) return missing();
 
     const { branchKey, requires, builds, listingVersions, ...fields } = input;
-    const details = { project: slug, branch: branchKey };
+    const details = { project: slug, branch: branchKey, ...extraDetails };
     const plan = planNewBuilds(builds, project.multiBuild, 0, true);
     if (!plan.ok) return refuse(audit, plan, details);
     const branch = project.branches.find((b) => b.key === branchKey);
@@ -80,6 +83,9 @@ export async function createDraft(
                 license_name: fields.license,
                 changelog_md: fields.changelog,
                 notes_md: fields.notes,
+                ...(ctx.actor.kind === 'key' && {
+                    created_by_api_key: ctx.actor.key.id,
+                }),
             });
             await insertBuilds(db, id, plan.builds);
             if (versions.length > 0) {

@@ -6,7 +6,7 @@ import type { AppEnv } from '~/env.ts';
 import { catalogReleasesTag, purgeCache } from '~/lib/cache-purge.ts';
 import { RELEASE_BODY_MAX_BYTES } from '~/v2/admin/constants.ts';
 import type { Audit } from '~/v2/admin/lib';
-import { releaseAudit } from './audit';
+import { releaseAudit, type ReleaseAction } from './audit';
 import { releaseError } from './errors';
 import type { ReleaseErrorCode } from './types';
 // endregion
@@ -157,14 +157,25 @@ export async function r2Failure(
  * Purges a project's public release catalog after a change to one of its published or
  * scheduled releases, and the CDN URLs of any R2 `keys` removed. A failed purge doesn't undo the change; it's audited as
  * `catalog.cache.purge`, and the catalog's own expiry catches up.
+ *
+ * @param auditFor Makes the audit for a failed purge; a session's by default, so a request
+ *     without a session (a CI key's) passes its own.
  */
 export async function purgeCatalog(
     c: Context<AppEnv>,
     projectSlug: string,
     releaseId: string,
     keys: string[] = [],
+    auditFor: (action: ReleaseAction) => Promise<Audit> = (action) =>
+        releaseAudit(c, action),
 ): Promise<void> {
-    await purgeProjectCatalog(c, projectSlug, { id: releaseId }, keys);
+    await purgeProjectCatalog(
+        c,
+        projectSlug,
+        { id: releaseId },
+        keys,
+        auditFor,
+    );
 }
 
 /**
@@ -184,11 +195,13 @@ async function purgeProjectCatalog(
     projectSlug: string,
     details: Record<string, unknown>,
     keys: string[] = [],
+    auditFor: (action: ReleaseAction) => Promise<Audit> = (action) =>
+        releaseAudit(c, action),
 ): Promise<void> {
     const tags = [catalogReleasesTag(projectSlug)];
     const result = await purgeCache(c.env, { tags, keys });
     if (result.status !== 'failed') return;
-    const audit = await releaseAudit(c, 'catalog.cache.purge');
+    const audit = await auditFor('catalog.cache.purge');
     await audit.record('failure', {
         ...details,
         tags,

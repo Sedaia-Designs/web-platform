@@ -211,7 +211,7 @@ export interface UploadRow {
 
 /**
  * Loads one of the user's started uploads. Another user's upload isn't returned, so
- * it reads the same as a missing one.
+ * it reads the same as a missing one, as does a CI key's, which has no user.
  *
  * @param db The admin database client.
  * @param id The upload's id; must already be a valid UUID.

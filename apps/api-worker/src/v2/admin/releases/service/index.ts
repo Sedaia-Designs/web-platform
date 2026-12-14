@@ -1,4 +1,10 @@
-export { actorUserId, type Actor, type SessionRow } from './actor';
+export {
+    actorUserId,
+    uploadOwner,
+    type Actor,
+    type SessionRow,
+    type UploadOwner,
+} from './actor';
 export { createDraft } from './create';
 export type { Outcome, Refused, ReleaseContext } from './outcome';
 export { finishUpload, startUpload, verifyUpload } from './uploads';

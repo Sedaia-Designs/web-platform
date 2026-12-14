@@ -12,13 +12,21 @@ export type Actor =
     | { kind: 'key'; key: VerifiedApiKey };
 
 /**
- * The user id an actor's writes are recorded under, such as an upload's owner or a label's
- * setter. A key has none: columns like `admin.storage_uploads.user_id` are `NOT NULL`, so
- * key-backed writes of them wait for the schema change.
+ * The user id an actor's writes are recorded under, such as a label's setter. A key has none.
  *
  * @throws Error For a key actor.
  */
 export function actorUserId(actor: Actor): string {
     if (actor.kind === 'user') return actor.session.user_id;
-    throw new Error('API keys have no user id yet');
+    throw new Error('API keys have no user id');
+}
+
+/** Who owns an upload: the user who started it, or the key that did. */
+export type UploadOwner = { userId: string } | { apiKeyId: string };
+
+/** The owner an actor's uploads are recorded under, and the only one that can finish them. */
+export function uploadOwner(actor: Actor): UploadOwner {
+    return actor.kind === 'user'
+        ? { userId: actor.session.user_id }
+        : { apiKeyId: actor.key.id };
 }

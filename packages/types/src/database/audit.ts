@@ -10,5 +10,7 @@ export interface AuditEntry {
     result: AuditResult;
     ip: string | null;
     userAgent: string | null;
+    /** The CI API key that acted, when a key and not a person did. */
+    apiKeyId?: string | null;
     details?: Record<string, unknown>;
 }

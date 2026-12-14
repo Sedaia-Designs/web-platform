@@ -48,5 +48,14 @@ ALTER TABLE releases
 CREATE INDEX releases_created_by_api_key ON releases (created_by_api_key)
     WHERE created_by_api_key IS NOT NULL;
 
+-- A key's uploads have no user: each upload belongs to exactly one of the two, and only its
+-- owner can finish it.
+ALTER TABLE admin.storage_uploads
+    ADD COLUMN api_key_id uuid REFERENCES admin.api_keys (id) ON DELETE CASCADE,
+    ALTER COLUMN user_id DROP NOT NULL,
+    ADD CONSTRAINT storage_uploads_one_owner CHECK (num_nonnulls(user_id, api_key_id) = 1);
+CREATE INDEX storage_uploads_api_key_id ON admin.storage_uploads (api_key_id)
+    WHERE api_key_id IS NOT NULL;
+
 GRANT SELECT, INSERT, UPDATE, DELETE ON admin.release_project_managers, admin.api_keys
     TO sedaia_admin_api;

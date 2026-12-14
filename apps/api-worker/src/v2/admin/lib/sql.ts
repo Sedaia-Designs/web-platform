@@ -510,8 +510,8 @@ export async function revokeOtherSessions(
 /** Writes an audit log entry. */
 export async function writeAudit(db: Client, entry: AuditEntry): Promise<void> {
     await db.query({
-        text: `INSERT INTO admin.audit_log (user_id, username, action, result, ip, user_agent, details)
-               VALUES ($1, $2, $3, $4, $5::inet, $6, $7::jsonb)`,
+        text: `INSERT INTO admin.audit_log (user_id, username, action, result, ip, user_agent, details, api_key_id)
+               VALUES ($1, $2, $3, $4, $5::inet, $6, $7::jsonb, $8)`,
         values: [
             entry.userId,
             entry.username,
@@ -520,6 +520,7 @@ export async function writeAudit(db: Client, entry: AuditEntry): Promise<void> {
             entry.ip,
             entry.userAgent,
             JSON.stringify(entry.details ?? {}),
+            entry.apiKeyId ?? null,
         ],
     });
 }

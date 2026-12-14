@@ -3,6 +3,7 @@ import { changelogSections } from '@sedaia/lib';
 import type { Context } from 'hono';
 import type { AppEnv } from '~/env.ts';
 import { Audit, requestMeta, useAdminDatabase } from '~/v2/admin/lib';
+import type { VerifiedApiKey } from '~/v2/ci/lib';
 // endregion
 
 /**
@@ -52,6 +53,28 @@ export async function releaseAudit(
         db: await useAdminDatabase(c),
         userId: session.user_id,
         username: session.username,
+        action,
+        ...requestMeta(c),
+    });
+    requestAudits.set(c, audit);
+    return audit;
+}
+
+/**
+ * Sets up a release audit under a verified CI API key: no user, the key's id, and the username
+ * `ci:<project slug>/<key name>`.
+ */
+export async function keyReleaseAudit(
+    c: Context<AppEnv>,
+    action: ReleaseAction,
+    key: VerifiedApiKey,
+    projectSlug: string,
+): Promise<Audit> {
+    const audit = new Audit({
+        db: await useAdminDatabase(c),
+        userId: null,
+        apiKeyId: key.id,
+        username: `ci:${projectSlug}/${key.name}`,
         action,
         ...requestMeta(c),
     });

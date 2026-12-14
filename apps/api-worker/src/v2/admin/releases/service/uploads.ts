@@ -23,7 +23,7 @@ import type {
     ReleaseResponse,
     ReleaseUploadResponse,
 } from '../types';
-import { actorUserId } from './actor';
+import { uploadOwner } from './actor';
 import {
     missing,
     type Outcome,
@@ -83,7 +83,7 @@ export async function startUpload(
 ): Promise<Outcome<{ answer: ReleaseUploadResponse }>> {
     const { db, env, audit } = ctx;
     const { size, contentType, sha256 } = input;
-    const userId = actorUserId(ctx.actor);
+    const owner = uploadOwner(ctx.actor);
     const outcome = await transaction(db, async (): Promise<StartOutcome> => {
         const locked = await lockRelease(db, releaseId);
         if (!locked) return { status: 'missing' };
@@ -100,7 +100,7 @@ export async function startUpload(
         );
         const uploadId = await insertUpload(
             db,
-            { buildId, key, size, contentType, sha256, userId },
+            { buildId, key, size, contentType, sha256, ...owner },
             RELEASE_UPLOAD_FINISH_WINDOW,
         );
         await audit.success({
@@ -247,7 +247,7 @@ export async function finishUpload(
 
     // region Check
     // Without a lock: verifying a large file takes a while. What it found is checked again below.
-    const userId = actorUserId(ctx.actor);
+    const owner = uploadOwner(ctx.actor);
     const release = await getRelease(db, releaseId);
     if (!release) return missing();
     const found = uploadable(release, buildId);
@@ -256,7 +256,11 @@ export async function finishUpload(
         return refuse(audit, found.refusal, details);
     }
 
-    const upload = await getUpload(db, uploadId, userId);
+    const upload = await getUpload(
+        db,
+        uploadId,
+        'userId' in owner ? owner.userId : owner,
+    );
     if (!upload || upload.expired) {
         if (upload) await discardUpload(ctx, upload);
         await audit.record('failure', {
