@@ -8,7 +8,7 @@ builds bundle. The Rig UI was started around SACR R7.1–R7.2 and is numbered
 on its own.
 
 It extends the finished
-[marketplace listings plan](archive/marketplace-listings-plan.md), whose
+[marketplace listings plan](marketplace-listings-plan.md), whose
 schema, registry and sync it builds on.
 
 Written 2026-12-13; last checked against the code 2026-12-13 (after
