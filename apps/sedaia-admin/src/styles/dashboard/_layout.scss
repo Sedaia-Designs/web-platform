@@ -9,7 +9,7 @@ main.route-container {
             text-align: left;
             padding-top: 1rem;
             padding-inline: 1rem;
-            position: absolute;
+            position: fixed;
             bottom: 0;
             left: 0;
             top: 3rem;
@@ -25,7 +25,10 @@ main.route-container {
 div.page-ribbon {
     background-color: var(--surface-color-page-ribbon);
     z-index: 999;
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
     height: 3rem;
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
