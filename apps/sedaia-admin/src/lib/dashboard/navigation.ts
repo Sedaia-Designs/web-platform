@@ -18,26 +18,17 @@ export function sections(): NavSection[] {
     return [
         {
             heading: 'Asset Management',
-            items: [
+            groups: [],
+            routes: [
                 {
-                    name: 'Media',
+                    name: 'Render Manager',
                     icon: 'image-management',
-                    routes: [
-                        {
-                            name: 'Renders',
-                            path: String(paths.dashboard.renders()),
-                        },
-                    ],
+                    path: String(paths.dashboard.renders()),
                 },
                 {
-                    name: 'Downloads',
+                    name: 'Release Dashboard',
                     icon: 'git',
-                    routes: [
-                        {
-                            name: 'Releases',
-                            path: String(paths.dashboard.releases()),
-                        },
-                    ],
+                    path: String(paths.dashboard.releases()),
                 },
             ],
         },

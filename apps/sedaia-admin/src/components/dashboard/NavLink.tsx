@@ -17,7 +17,7 @@ export function ItemIcon(props: { name?: IconName }) {
 
 export default function NavLink(props: {
     route: NavRoute;
-    icon?: IconName;
+    /** Show the route's icon, or an empty slot that keeps the label aligned when it has none. */
     showIcon?: boolean;
     /** Mark the link active only on its own page, not on the pages under it. */
     end?: boolean;
@@ -35,7 +35,7 @@ export default function NavLink(props: {
             aria-current={link.current() ? 'page' : undefined}
         >
             <Show when={props.showIcon}>
-                <ItemIcon name={props.icon} />
+                <ItemIcon name={props.route.icon} />
             </Show>
             <span class={'nav-label'}>{props.route.name}</span>
         </Anchor>

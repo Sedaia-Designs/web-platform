@@ -3,6 +3,7 @@ import type { IconName } from '@sedaia/icons/solid';
 /** A route the shelf links to. */
 export interface NavRoute {
     name: string;
+    icon?: IconName;
     path: string;
 }
 
@@ -23,5 +24,6 @@ export type NavItem = NavLinkItem | NavGroupItem;
 /** A run of items under a heading. The heading only labels the section; it is not a link. */
 export interface NavSection {
     heading?: string;
-    items: NavItem[];
+    groups?: NavItem[];
+    routes?: NavRoute[];
 }

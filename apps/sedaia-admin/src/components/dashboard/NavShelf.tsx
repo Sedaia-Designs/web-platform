@@ -1,12 +1,10 @@
-import { For, Show, useContext } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { asGroup, home, sections } from '~/lib/dashboard';
-import { ToolHistoryContext } from '~/lib/tool-history';
 import type { NavLinkItem } from '~/types';
 import NavGroup from '~/components/dashboard/NavGroup';
 import NavLink from '~/components/dashboard/NavLink';
 
 export default function NavShelf(props: { isOpen: boolean }) {
-    const toolHistory = useContext(ToolHistoryContext);
     const homeLink = home();
     const shelfSections = sections();
 
@@ -21,20 +19,7 @@ export default function NavShelf(props: { isOpen: boolean }) {
                 <ul class={'nav-section'}>
                     <li>
                         {/* Every page sits under the dashboard, so only its own page marks it */}
-                        <NavLink
-                            route={homeLink}
-                            icon={homeLink.icon}
-                            showIcon
-                            end
-                        />
-                    </li>
-                    <li>
-                        {/* The placeholder is display-only; it is never stored as a record */}
-                        <NavGroup
-                            name={'Recent Tools'}
-                            routes={toolHistory.history()}
-                            fallback={'No History'}
-                        />
+                        <NavLink route={homeLink} showIcon end />
                     </li>
                 </ul>
                 <For each={shelfSections}>
@@ -46,7 +31,7 @@ export default function NavShelf(props: { isOpen: boolean }) {
                                 )}
                             </Show>
                             <ul>
-                                <For each={section.items}>
+                                <For each={section.groups}>
                                     {(item) => (
                                         <li>
                                             <Show
@@ -56,7 +41,6 @@ export default function NavShelf(props: { isOpen: boolean }) {
                                                         route={
                                                             item as NavLinkItem
                                                         }
-                                                        icon={item.icon}
                                                         showIcon
                                                     />
                                                 }
@@ -69,6 +53,18 @@ export default function NavShelf(props: { isOpen: boolean }) {
                                                     />
                                                 )}
                                             </Show>
+                                        </li>
+                                    )}
+                                </For>
+                            </ul>
+                            <ul>
+                                <For
+                                    each={section.routes}
+                                    keyed={(route) => route.path}
+                                >
+                                    {(route) => (
+                                        <li>
+                                            <NavLink route={route()} showIcon />
                                         </li>
                                     )}
                                 </For>
