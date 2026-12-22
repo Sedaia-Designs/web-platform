@@ -71,7 +71,10 @@ export default function Dashboard(props: RouteSectionProps) {
                 />
                 <main class={'route-container'}>
                     {/* inert while closed: off-screen links can't be tabbed to, selected, or read out */}
-                    <NavShelf isOpen={isNavShelfOpen()} />
+                    <NavShelf
+                        isOpen={isNavShelfOpen()}
+                        onClose={() => toggleNavShelf(false)}
+                    />
                     <StepUp>
                         {/* A page that fails, such as one whose data didn't load, shows why
                             here, keeping the ribbon and shelf to move on with */}
