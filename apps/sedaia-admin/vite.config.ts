@@ -49,9 +49,9 @@ export default defineConfig({
         environment: 'jsdom',
         globals: false,
         setupFiles: ['./vitest-setup.ts'],
-        // if you have few tests, try commenting this
-        // out to improve performance:
-        isolate: false,
+        // Each spec file needs its own modules: with `isolate: false`, files on one worker share
+        // them, and vi.mock does nothing to a module an earlier file already loaded
+        isolate: true,
     },
     build: {
         target: 'esnext',
