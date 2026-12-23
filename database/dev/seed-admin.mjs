@@ -10,14 +10,8 @@
 // `publish` key and a revoked `draft` key restricted to `beta`) and prints their fixed dev-only
 // tokens. Rerunning restores each key's state. The secret_hash is the SHA-256 of the whole token
 // as UTF-8, like `hashToken` in apps/api-worker/src/v2/admin/lib/tokens.ts.
-//
-// The hash matches `hashPassword` in apps/api-worker/src/v2/admin/lib/password.ts:
-// scrypt (N=2^16, r=8, p=2, 16-byte salt, 64-byte key) over the NFKC-normalized password,
-//     $scrypt$ln=16,r=8,p=2$<salt>$<hash>      (salt and hash are padded base64)
-// Keep the settings in step with the SCRYPT_* constants in apps/api-worker/src/v2/admin/constants.ts.
-// The API refuses to verify hashes that need more than SCRYPT_MAX_MEMORY (96 MiB).
-import { createHash, randomBytes, scrypt } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHash, randomBytes } from 'node:crypto';
+import { hashPassword } from '../passwords.mjs';
 import { connectDatabase } from '../pg-client.mjs';
 
 const LOCAL_URL = 'postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia';
@@ -59,21 +53,6 @@ if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host)) {
     throw new Error(`Refusing to seed a non-local database (${host})`);
 }
 const temporary = process.argv.includes('--temporary');
-
-async function hashPassword(password) {
-    const ln = 16; // SCRYPT_LOG_N
-    const r = 8; // SCRYPT_R
-    const p = 2; // SCRYPT_P
-    const salt = randomBytes(16); // SCRYPT_SALT_LENGTH
-    // scrypt needs about 128 * N * r bytes (64 MiB here), above Node's 32 MiB default.
-    const key = await promisify(scrypt)(password.normalize('NFKC'), salt, 64, {
-        N: 2 ** ln,
-        r,
-        p,
-        maxmem: 96 * 1024 * 1024, // SCRYPT_MAX_MEMORY
-    });
-    return `$scrypt$ln=${ln},r=${r},p=${p}$${salt.toString('base64')}$${key.toString('base64')}`;
-}
 
 const sql = await connectDatabase(url);
 try {

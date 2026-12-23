@@ -10,7 +10,9 @@ Hyperdrive. Changing rows does not require a site or API deployment.
 | `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin panel and `/v2` renders, `017_release_management.sql` the `/v2` release tables, `018_ci_keys.sql` CI keys and project managers |
 | `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                                                                                                                               |
 | `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                                                                                                                              |
-| `pg-client.mjs`     | Minimal `pg` wrapper used by the runner                                                                                                                                                             |
+| `pg-client.mjs`     | Minimal `pg` wrapper used by the scripts                                                                                                                                                            |
+| `create-root.mjs`   | Creates the admin panel's root account                                                                                                                                                              |
+| `passwords.mjs`     | Admin password hashing, matching the API's (`passwords.test.mjs`)                                                                                                                                   |
 | `dev/compose.yaml`  | Disposable local PostgreSQL                                                                                                                                                                         |
 | `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                                                                                                                     |
 
@@ -133,6 +135,26 @@ release.
    `apply --approved apply` and `verify-catalog`.
 4. Apply schema changes before deploying API code that depends on them.
    Deployment workflows never run the runner.
+
+## Creating the root account
+
+The admin panel's first account is made by hand, once per database, after the
+migrations:
+
+```sh
+DATABASE_URL=... node database/create-root.mjs --username NAME --display-name "NAME" --approved create
+```
+
+It prints a random temporary password once. Sign in with it within 24 hours to
+choose a password and enroll a passkey. The script refuses when a root account
+already exists; the database allows only one.
+
+If the temporary password expires or is lost first, replace it with
+`node database/create-root.mjs --reissue --approved create`. That works only until
+the account's password has been changed. Both are recorded in `admin.audit_log`.
+
+Connect as the database owner, not `sedaia_admin_api`. For local development use
+`dev/seed-admin.mjs` instead.
 
 ## Backups
 
