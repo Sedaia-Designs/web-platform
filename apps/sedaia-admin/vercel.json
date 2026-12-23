@@ -30,7 +30,7 @@
                 },
                 {
                     "key": "Content-Security-Policy",
-                    "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.sedaia-designs.org; font-src 'self'; connect-src 'self' https://api.sedaia-designs.org; form-action 'self' https://api.sedaia-designs.org; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+                    "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://assets.sedaia-designs.org; font-src 'self'; connect-src 'self' https://api.sedaia-designs.org https://741eb46feb97a75115f92735e8f9e6fd.r2.cloudflarestorage.com; form-action 'self' https://api.sedaia-designs.org; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
                 }
             ]
         },

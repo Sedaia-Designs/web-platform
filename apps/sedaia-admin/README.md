@@ -202,4 +202,8 @@ The panel is its own Vercel project, configured in `vercel.json`:
 - Vercel builds with `npx nx run @sedaia/sedaia-admin:build` and serves `dist/client`. Every path without a file falls back to `index.html`, so the client router handles it.
 - `scripts/vercel-ignore-build.sh` skips the deployment unless `apps/sedaia-admin` or `packages/icons`, or their lockfile entries, changed since the last one. Add a package to that list when the app starts depending on it.
 - Every response sends a strict Content-Security-Policy, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex`; `Document.tsx` repeats the noindex rule as a meta tag. Hashed files under `/assets/` are cached for a year.
+- The Content-Security-Policy allows three things beyond the panel's own files, the API and the CDN. Keep them if the hosting changes:
+    - `'wasm-unsafe-eval'` in `script-src`, for the WebAssembly that makes a render's preview and thumbnail. It doesn't allow JavaScript `eval`.
+    - `blob:` in `img-src`, for the preview of a picked image.
+    - The Cloudflare account's R2 origin in `connect-src`, where release builds are uploaded. It must match the API's `R2_ACCOUNT_ID`. Don't widen it to `*.r2.cloudflarestorage.com`, which would allow uploads to anyone's account.
 - The build is client-only. Passing `ssr: true` to the Solid plugin in `vite.config.ts` switches to streaming SSR, which needs a server runtime instead of static hosting.
