@@ -8,8 +8,9 @@
         "dev": "vite --port 3004",
         "build": "vite build",
         "serve": "vite preview",
+        "deploy": "wrangler deploy",
         "test": "vitest --run",
-        "lint": "oxlint src",
+        "lint": "oxlint src worker",
         "typecheck": "tsc --noEmit"
     },
     "license": "MIT",
@@ -24,7 +25,8 @@
         "sass": "^1.107.1",
         "typescript": "^7.0.2",
         "vite": "^8.3.5",
-        "vitest": "^5.1.0"
+        "vitest": "^5.1.0",
+        "wrangler": "^4.162.0"
     },
     "dependencies": {
         "@jsquash/resize": "^2.1.1",
@@ -46,6 +48,15 @@
                 "outputs": [
                     "{projectRoot}/dist"
                 ]
+            },
+            "deploy": {
+                "dependsOn": [
+                    "build",
+                    "test",
+                    "typecheck",
+                    "lint"
+                ],
+                "cache": false
             }
         }
     }

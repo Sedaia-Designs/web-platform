@@ -1,0 +1,32 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "sedaia-admin",
+    "main": "worker/index.ts",
+    "compatibility_date": "2026-10-01",
+    "observability": {
+        "enabled": true,
+    },
+    // Served only from the custom domain: passkeys and the API's origin checks are tied to it.
+    // Wrangler manages its DNS record and certificate; an existing `admin` record in the zone
+    // blocks the deploy.
+    "workers_dev": false,
+    "preview_urls": false,
+    "routes": [
+        { "pattern": "admin.sedaia-designs.org", "custom_domain": true },
+    ],
+    // The built panel. Its response headers are in public/_headers.
+    "assets": {
+        "directory": "dist/client",
+        "binding": "ASSETS",
+        // Navigations to a path without a file get index.html, for the client router
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/v1/*", "/v2/*", "/creations/*", "/assets/*"],
+    },
+    // apps/api-worker, called directly instead of over the internet, so it sees the visitor's IP
+    // in CF-Connecting-IP. It must be deployed first.
+    "services": [{ "binding": "API", "service": "sedaia-api" }],
+    "vars": {
+        // Origin of the asset CDN that /creations/* is fetched from.
+        "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",
+    },
+}

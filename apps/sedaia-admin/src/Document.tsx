@@ -15,7 +15,7 @@ export default function Document(props: ParentProps) {
                     name="viewport"
                     content="width=device-width, initial-scale=1"
                 />
-                {/* Private app: no page may be indexed. vercel.json sends the same rule as X-Robots-Tag */}
+                {/* Private app: no page may be indexed. public/_headers sends the same rule as X-Robots-Tag */}
                 <meta
                     name="robots"
                     content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate"

@@ -1,0 +1,12 @@
+# Response headers for the panel's static files, read by Cloudflare. What the Worker passes
+# through (/v1, /v2, /creations) gets its headers in worker/index.ts.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://assets.sedaia-designs.org; font-src 'self'; connect-src 'self' https://api.sedaia-designs.org https://741eb46feb97a75115f92735e8f9e6fd.r2.cloudflarestorage.com; form-action 'self' https://api.sedaia-designs.org; frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

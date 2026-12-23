@@ -9,7 +9,7 @@ The Sedaia admin panel (`@sedaia/sedaia-admin`): a private, signed-in-only app f
 | Styles    | Sass, with shared tokens and fonts from `@sedaia/ui`                                                                        |
 | Tests     | Vitest with jsdom and `@solidjs/testing-library`                                                                            |
 | Lint      | oxlint with `eslint-plugin-solid`'s `v2` rules                                                                              |
-| Hosting   | Vercel, as a static site                                                                                                    |
+| Hosting   | Cloudflare Workers: static assets and a small Worker (`worker/index.ts`)                                                    |
 | Local URL | http://localhost:3004                                                                                                       |
 
 Solid 2 differs from both Solid 1.x and React. Read [AGENTS.md](AGENTS.md) (the Solid 2 primer) and the docs at https://v2.solidjs.com before writing components.
@@ -47,10 +47,10 @@ To check only what a change touches, use `npx nx affected -t lint test typecheck
 
 The browser calls the API on the panel's own origin, so the session cookie stays first-party and no API URL is built into the app:
 
-| Path             | Development (`vite.config.ts`)             | Production (`vercel.json`)          |
-| ---------------- | ------------------------------------------ | ----------------------------------- |
-| `/v1/*`, `/v2/*` | `http://localhost:8080` (the local Worker) | `https://api.sedaia-designs.org`    |
-| `/creations/*`   | `https://assets.sedaia-designs.org`        | `https://assets.sedaia-designs.org` |
+| Path             | Development (`vite.config.ts`)             | Production (`worker/index.ts`)                     |
+| ---------------- | ------------------------------------------ | -------------------------------------------------- |
+| `/v1/*`, `/v2/*` | `http://localhost:8080` (the local Worker) | The `sedaia-api` Worker, through a service binding |
+| `/creations/*`   | `https://assets.sedaia-designs.org`        | `https://assets.sedaia-designs.org`                |
 
 The client for these routes is in `src/api`, built on `@sedaia/api`. Response types shared with the Worker come from `@sedaia/types`.
 
@@ -197,11 +197,17 @@ When changing routes:
 
 ## Deployment
 
-The panel is its own Vercel project, configured in `vercel.json`:
+The panel is the Cloudflare Worker `sedaia-admin`, configured in `wrangler.jsonc` and served only from `admin.sedaia-designs.org`. Deploy it from the repository root, after the API (`npx nx run api-worker:deploy`), which it is bound to:
 
-- Vercel builds with `npx nx run @sedaia/sedaia-admin:build` and serves `dist/client`. Every path without a file falls back to `index.html`, so the client router handles it.
-- `scripts/vercel-ignore-build.sh` skips the deployment unless `apps/sedaia-admin` or `packages/icons`, or their lockfile entries, changed since the last one. Add a package to that list when the app starts depending on it.
-- Every response sends a strict Content-Security-Policy, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex`; `Document.tsx` repeats the noindex rule as a meta tag. Hashed files under `/assets/` are cached for a year.
+```sh
+npx nx run @sedaia/sedaia-admin:deploy   # builds, tests, typechecks and lints first
+```
+
+- **Domain:** Wrangler creates the DNS record and certificate. Before the first deploy, delete the `admin` record that still points at Vercel, which would block it.
+- **Files:** Cloudflare serves `dist/client`. Every page path without a file falls back to `index.html`, so the client router handles it. A missing file under `/assets/` answers 404 instead, so a page from an earlier deployment can't cache `index.html` as a script.
+- **Worker:** `worker/index.ts` runs only for the `run_worker_first` paths. It passes `/v1` and `/v2` to the API and `/creations` to the CDN, without the session cookie, and sets their security headers.
+- **Headers:** `public/_headers` sets them for the static files.
+- Every page and static file sends a strict Content-Security-Policy, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex`; `Document.tsx` repeats the noindex rule as a meta tag. Hashed files under `/assets/` are cached for a year.
 - The Content-Security-Policy allows three things beyond the panel's own files, the API and the CDN. Keep them if the hosting changes:
     - `'wasm-unsafe-eval'` in `script-src`, for the WebAssembly that makes a render's preview and thumbnail. It doesn't allow JavaScript `eval`.
     - `blob:` in `img-src`, for the preview of a picked image.

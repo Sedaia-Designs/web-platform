@@ -19,7 +19,7 @@ export default defineConfig({
         port: 3004,
         proxy: {
             // The public (/v1) and admin (/v2) APIs on the local Worker (`npx nx run api-worker:dev`),
-            // matching the rewrites in vercel.json
+            // matching worker/index.ts
             '/v1/': {
                 target: 'http://localhost:8080',
                 changeOrigin: true,
