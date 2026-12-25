@@ -49,6 +49,8 @@ export {
 } from './tokens';
 export type { SessionToken } from './tokens';
 export {
+    emailAddedEmail,
+    emailChangedEmail,
     inviteEmail,
     inviteLink,
     passkeyAddedEmail,

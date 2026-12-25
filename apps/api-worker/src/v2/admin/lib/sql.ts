@@ -534,6 +534,41 @@ export async function getNoticeRecipient(
     return rows[0] ?? null;
 }
 
+/**
+ * Like {@link getNoticeRecipient}, and locks the user's row until the transaction ends, so two
+ * email changes can't both read the same old address. Call it inside `transaction`.
+ */
+export async function lockNoticeRecipient(
+    db: Client,
+    userId: string,
+): Promise<NoticeRecipient | null> {
+    const { rows } = await db.query<NoticeRecipient>({
+        text: `SELECT username, email FROM admin.users WHERE id = $1 FOR UPDATE`,
+        values: [userId],
+    });
+    return rows[0] ?? null;
+}
+
+/**
+ * Sets the user's email address, already lowercased, and answers the updated profile, or `null`
+ * when the user is gone.
+ *
+ * @throws A unique violation on `users_email_key` when another account has the address.
+ */
+export async function updateEmail(
+    db: Client,
+    userId: string,
+    email: string,
+): Promise<AccountRow | null> {
+    const { rows } = await db.query<AccountRow>({
+        text: `UPDATE admin.users SET email = $2
+               WHERE id = $1
+               RETURNING username, display_name, email, role, avatar_key, created_at`,
+        values: [userId, email],
+    });
+    return rows[0] ?? null;
+}
+
 /** Sets the user's display name and answers the updated profile, or `null` when the user is gone. */
 export async function updateDisplayName(
     db: Client,

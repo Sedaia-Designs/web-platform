@@ -30,9 +30,12 @@ import {
 import {
     auditAccount,
     limitBody,
+    readEmail,
     readFields,
     readName,
     refuse,
+    takenField,
+    UNPRINTABLE,
 } from '../account/shared';
 import {
     extendTemporaryPassword,
@@ -74,12 +77,9 @@ users.use('*', adminAuthRateLimit, requireSession(), requireRole('sudoer'));
 // region Helpers
 const userId = z.uuid();
 
-/** Control characters and lone surrogates, which no display name or address may have. */
-const UNPRINTABLE = /[\p{Cc}\p{Cs}]/u;
 const USERNAME_MAX_LENGTH = 64;
 /** No dots, so a username in a security notice can't look like a domain and get linked. */
 const USERNAME_PATTERN = /^[a-z0-9_-]+$/;
-const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+$/;
 
 /**
  * A row of `listUsers` as the API answers it.
@@ -138,17 +138,8 @@ function readInvite(
         };
     }
 
-    const email =
-        typeof fields.email === 'string'
-            ? fields.email.trim().toLowerCase()
-            : '';
-    const emailLength = [...email].length;
-    if (
-        emailLength < 3 ||
-        emailLength > 254 ||
-        !EMAIL_PATTERN.test(email) ||
-        UNPRINTABLE.test(email)
-    ) {
+    const email = readEmail(fields.email);
+    if (email === undefined) {
         return {
             reason: 'invalid_email',
             error: 'Enter a valid email address',
@@ -164,18 +155,6 @@ function readInvite(
     }
 
     return { username, displayName, email, role };
-}
-
-/** Which field a failed insert found taken, or `null` for any other error. */
-function takenField(error: unknown): 'username' | 'email' | null {
-    const { code, constraint } = error as {
-        code?: unknown;
-        constraint?: unknown;
-    };
-    if (code !== '23505') return null;
-    if (constraint === 'users_username_key') return 'username';
-    if (constraint === 'users_email_key') return 'email';
-    return null;
 }
 
 /**

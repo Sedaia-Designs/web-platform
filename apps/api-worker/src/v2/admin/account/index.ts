@@ -2,23 +2,29 @@
 import type { AccountResponse } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
+    type AccountRow,
     adminAuthRateLimit,
     changePassword,
     checkPassword,
+    emailAddedEmail,
+    emailChangedEmail,
     getAccount,
     getNoticeRecipient,
     getUser,
     hashPassword,
     InvalidAttempt,
+    lockNoticeRecipient,
     newSessionToken,
     passwordChangedEmail,
     requireSession,
+    requireDangerConfirmed,
     resetFailedLogins,
     revokeOtherSessions,
     rotateSessionToken,
     setSessionCookie,
     transaction,
     updateDisplayName,
+    updateEmail,
     useAdminDatabase,
     verifyPassword,
 } from '~/v2/admin/lib';
@@ -33,9 +39,11 @@ import {
     auditAccount,
     limitBody,
     notifyAccount,
+    readEmail,
     readFields,
     readName,
     refuse,
+    takenField,
     toAccount,
 } from './shared';
 // endregion
@@ -46,13 +54,16 @@ import {
  *
  * - `GET /`: the profile, as {@link AccountResponse}
  * - `PATCH /`: `{ displayName }`; answers the updated profile
+ * - `POST /email`: `{ email }`, behind a password confirmation; answers the updated profile.
+ *   400 for an invalid or unchanged address, 409 for one another account has
  * - `POST /password`: `{ currentPassword, newPassword }`; answers 204, signs out every other
  *   session and moves this one to a new token
  * - `/passkeys`: list, register, rename and remove passkeys
  * - `/sessions`: list the signed-in sessions and sign them out
  *
- * Changing the password, adding or removing a passkey and signing out the other sessions each
- * email the user a notice ({@link notifyAccount}).
+ * Changing the password or email address, adding or removing a passkey and signing out the other
+ * sessions each email the user a notice ({@link notifyAccount}). An email change notifies both the
+ * old address and the new one.
  */
 export const account = createRouter();
 
@@ -104,6 +115,79 @@ account.patch('/', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
     if (row === null) return new InvalidAttempt(c).respond();
     return c.json<AccountResponse>(toAccount(row, c.env.ASSETS_ORIGIN));
 });
+// endregion
+
+// region Email
+// Behind a password confirmation, as adding a passkey is: the address receives the security
+// notices, so a stolen session alone mustn't be able to redirect them. The body limit runs
+// first, so an oversized body doesn't use the confirmation up
+account.post(
+    '/email',
+    limitBody(ACCOUNT_BODY_MAX_BYTES),
+    requireDangerConfirmed(),
+    async (c) => {
+        const { session } = c.get('adminSession')!;
+        const fields = await readFields(c);
+        const db = await useAdminDatabase(c);
+        const audit = await auditAccount(c, 'account.email.change');
+
+        const email = readEmail(fields.email);
+        if (email === undefined) {
+            await audit.record('failure', { reason: 'invalid_email' });
+            return refuse(c, 'Enter a valid email address', 400);
+        }
+
+        // Neither address goes in the audit log
+        type Outcome =
+            | { refused: 'unknown_user' | 'same_email' }
+            | {
+                  refused: null;
+                  previous: string | null;
+                  row: AccountRow;
+              };
+        let outcome: Outcome;
+        try {
+            outcome = await transaction(db, async (): Promise<Outcome> => {
+                const current = await lockNoticeRecipient(db, session.user_id);
+                if (current === null) return { refused: 'unknown_user' };
+                if (current.email === email) return { refused: 'same_email' };
+
+                const row = await updateEmail(db, session.user_id, email);
+                if (row === null) return { refused: 'unknown_user' };
+                await audit.success({ hadEmail: current.email !== null });
+                return { refused: null, previous: current.email, row };
+            });
+        } catch (error) {
+            if (takenField(error) !== 'email') throw error;
+            await audit.record('failure', { reason: 'email_taken' });
+            return refuse(c, 'That email is already taken', 409);
+        }
+
+        if (outcome.refused === 'unknown_user') {
+            return new InvalidAttempt(c).respond();
+        }
+        if (outcome.refused !== null) {
+            await audit.record('failure', { reason: outcome.refused });
+            return refuse(c, 'That is already your email address', 400);
+        }
+
+        const { previous, row } = outcome;
+        const at = new Date();
+        notifyAccount(
+            c,
+            { username: row.username, email: previous },
+            'email-changed',
+            (username) => emailChangedEmail({ username, at }),
+        );
+        notifyAccount(
+            c,
+            { username: row.username, email: row.email },
+            'email-added',
+            (username) => emailAddedEmail({ username, at }),
+        );
+        return c.json<AccountResponse>(toAccount(row, c.env.ASSETS_ORIGIN));
+    },
+);
 // endregion
 
 // region Password

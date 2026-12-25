@@ -68,7 +68,8 @@ The `/v2/admin/account` routes email the user a security notice when:
 
 - the password changes (one email, which also says the other sessions were signed out);
 - a passkey is added or removed;
-- the other sessions are signed out, if there were any.
+- the other sessions are signed out, if there were any;
+- the email address changes (`POST /v2/admin/account/email`, `{ email }`, behind a password confirmation): one notice to the old address, if there was one, and one to the new address. Neither email names an address.
 
 Accounts without an email address, such as root, get none, and account setup sends none. A notice that fails to send is logged by kind and error code, and never fails the request.
 

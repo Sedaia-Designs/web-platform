@@ -11,6 +11,7 @@ import {
 } from '~/api';
 import { formatTime } from '~/lib/dates';
 import { requestError } from '~/lib/request';
+import EmailForm from './EmailForm';
 
 /** Longest display name, matching `DISPLAY_NAME_MAX_LENGTH` in the API. */
 const DISPLAY_NAME_MAX_LENGTH = 100;
@@ -22,7 +23,7 @@ const ROLE_NAMES: Record<AccountRole, string> = {
 };
 
 /**
- * The account's details, with its display name editable. Saving refreshes the session too, so
+ * The account's details, with its display name and email address editable. Saving refreshes the session too, so
  * the ribbon shows the new name.
  */
 export default function ProfileSection(props: { account: AccountResponse }) {
@@ -54,10 +55,6 @@ export default function ProfileSection(props: { account: AccountResponse }) {
                 <div>
                     <dt>Username</dt>
                     <dd>{props.account.username}</dd>
-                </div>
-                <div>
-                    <dt>Email</dt>
-                    <dd>{props.account.email ?? 'None'}</dd>
                 </div>
                 <div>
                     <dt>Role</dt>
@@ -108,6 +105,7 @@ export default function ProfileSection(props: { account: AccountResponse }) {
                     </p>
                 </Show>
             </form>
+            <EmailForm email={props.account.email} />
         </section>
     );
 }

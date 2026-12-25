@@ -11,6 +11,8 @@ const SENDER_NAME = 'Sedaia Designs Admin';
 
 /** Which account email is being sent. The only thing about it that is logged. */
 export type AccountEmailKind =
+    | 'email-added'
+    | 'email-changed'
     | 'invite'
     | 'passkey-added'
     | 'passkey-removed'
@@ -169,6 +171,29 @@ export function passwordChangedEmail(details: NoticeDetails): AccountEmail {
         details.at,
         (value) =>
             `The password for your account ${value(details.username)} was changed, and its other sessions were signed out.`,
+    );
+}
+
+/**
+ * Sent to the old address when the account's email changes. Neither address is in it: the old
+ * one already knows itself, and mail clients link anything that looks like an address.
+ */
+export function emailChangedEmail(details: NoticeDetails): AccountEmail {
+    return notice(
+        'Your email address was changed',
+        details.at,
+        (value) =>
+            `The email address for your account ${value(details.username)} was changed. Security notices now go to the new address, not this one.`,
+    );
+}
+
+/** Sent to the new address when the account's email changes, so a mistyped one is noticed. */
+export function emailAddedEmail(details: NoticeDetails): AccountEmail {
+    return notice(
+        'This is now the email address for your account',
+        details.at,
+        (value) =>
+            `This address now gets the security notices for your account ${value(details.username)}.`,
     );
 }
 

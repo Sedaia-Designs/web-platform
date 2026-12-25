@@ -74,6 +74,8 @@ export default function Privacy() {
                     <p>
                         In the panel, you see it on your account page, and
                         sudoers and the root account see it on the Users page.
+                        You can change it on your account page, after entering
+                        your password.
                     </p>
                     <p>
                         It is used only to send your invite link and a security
@@ -84,7 +86,11 @@ export default function Privacy() {
                         <li>
                             a passkey is added to or removed from your account;
                         </li>
-                        <li>your other sessions are signed out.</li>
+                        <li>your other sessions are signed out;</li>
+                        <li>
+                            your email address changes, in which case both the
+                            old and the new address are told.
+                        </li>
                     </ul>
                     <p>
                         The invite link sets up a new account. It works once and

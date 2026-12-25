@@ -110,6 +110,23 @@ export function updateDisplayName(
 }
 
 /**
+ * POST /v2/admin/account/email — sets the email address that security notices go to. Needs a
+ * password confirmation: wrap it in `withConfirmation`. The API emails a notice to the old
+ * address and the new one. Answers the updated profile.
+ *
+ * @throws {ApiError} 403 `Confirmation required`, 400 for an invalid or unchanged address, or
+ *     409 for one another account has.
+ */
+export function changeEmail(email: string): Promise<AccountResponse> {
+    return sendJson<AccountResponse>(
+        accountRoute('/email'),
+        'POST',
+        { email },
+        'Could not change your email address',
+    );
+}
+
+/**
  * POST /v2/admin/account/password — replaces the password. The API signs out every other session
  * and gives this one a new cookie.
  *

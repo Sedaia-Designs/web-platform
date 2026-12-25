@@ -102,6 +102,44 @@ export function readName(
     return [...trimmed].length > maxLength ? undefined : trimmed;
 }
 
+/** Control characters and lone surrogates, which no display name or address may have. */
+export const UNPRINTABLE = /[\p{Cc}\p{Cs}]/u;
+/** One `@`, with something on each side and no spaces. Matches the `admin.users.email` check. */
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+$/;
+/** Longest email address, in characters. Matches the `admin.users.email` check. */
+const EMAIL_MAX_LENGTH = 254;
+
+/**
+ * An email address typed by the user, trimmed and lowercased as `admin.users` stores it.
+ * `undefined` when it isn't a string or isn't an address the column would accept.
+ */
+export function readEmail(value: unknown): string | undefined {
+    if (typeof value !== 'string') return undefined;
+    const email = value.trim().toLowerCase();
+    const length = [...email].length;
+    if (
+        length < 3 ||
+        length > EMAIL_MAX_LENGTH ||
+        !EMAIL_PATTERN.test(email) ||
+        UNPRINTABLE.test(email)
+    ) {
+        return undefined;
+    }
+    return email;
+}
+
+/** Which field a failed insert or update of `admin.users` found taken, or `null` for any other error. */
+export function takenField(error: unknown): 'username' | 'email' | null {
+    const { code, constraint } = error as {
+        code?: unknown;
+        constraint?: unknown;
+    };
+    if (code !== '23505') return null;
+    if (constraint === 'users_username_key') return 'username';
+    if (constraint === 'users_email_key') return 'email';
+    return null;
+}
+
 /**
  * An `admin.users` row as the account routes answer it.
  *

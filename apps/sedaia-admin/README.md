@@ -146,7 +146,7 @@ Every page that needs a signed-in user goes under `/dashboard`. The `Dashboard` 
 
 | Section  | What it does                                                                                       | Asks for                                     |
 | -------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Profile  | Shows the username, email ("None" without one), role and creation date; changes the display name   | Nothing                                      |
+| Profile  | Shows the username, role and creation date; changes the display name and the email address         | A password confirmation to change the email  |
 | Password | Changes the password, signing out every other session and moving this one to a new cookie          | The current password, in the form            |
 | Passkeys | Lists the passkeys with when each was added and last used; adds, renames and removes them          | A password confirmation to add or remove one |
 | Sessions | Lists where the account is signed in, by browser, IP and activity; signs out one or all the others | Nothing: it only takes access away           |
@@ -175,7 +175,7 @@ The account cannot be used for anything else until both steps are complete.
 
 The Users page can also **Resend** an invite to an account that isn't set up, **Revoke** an open one, and **Disable** or **Enable** an account. Each of these, and inviting, asks for the security key step-up. Nobody can disable root or their own account.
 
-The API emails the account's address when its password changes, a passkey is added or removed, or its other sessions are signed out; accounts without an address, such as root, get nothing. Email never signs anyone in to a set-up account or recovers one. [`/privacy`](src/pages/public/Privacy.tsx) tells account holders what is stored; update it when that changes.
+The API emails the account's address when its password changes, a passkey is added or removed, or its other sessions are signed out. Users change their own address on the account page, after a password confirmation; the old address and the new one each get a notice. Accounts without an address, such as root, get nothing until they add one. Email never signs anyone in to a set-up account or recovers one. [`/privacy`](src/pages/public/Privacy.tsx) tells account holders what is stored; update it when that changes.
 
 Locally, `wrangler dev` sends nothing: it logs each email and saves its text and HTML to local files, and prints their paths in the API's terminal. Open the invite's text file for the link.
 

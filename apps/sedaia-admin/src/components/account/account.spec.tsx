@@ -9,6 +9,7 @@ import type {
     AccountResponse,
     AccountSession,
 } from '@sedaia/types/api/v2/responses';
+import { ApiError } from '@sedaia/api';
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -31,6 +32,7 @@ const api = vi.hoisted(() => ({
     removePasskey: vi.fn(),
     renamePasskey: vi.fn(),
     changePassword: vi.fn(),
+    changeEmail: vi.fn(),
     revokeAccountSession: vi.fn(),
     revokeOtherSessions: vi.fn(),
 }));
@@ -338,16 +340,78 @@ describe('ProfileSection email', () => {
         avatarUrl: null,
         createdAt: '2026-12-01T00:00:00.000Z',
     };
-    const value = () => screen.getByText('Email').nextElementSibling;
+    const field = () => screen.getByLabelText('Email') as HTMLInputElement;
+    const saveButton = () =>
+        screen.getAllByRole('button', { name: 'Save' })[1]!;
 
-    it('shows the address as text', () => {
-        render(() => <ProfileSection account={account} />);
-        expect(value()).toHaveTextContent('sakura@example.test');
-        expect(screen.queryByDisplayValue('sakura@example.test')).toBeNull();
+    function setup(value: AccountResponse = account, guard = stepUp()) {
+        render(() => (
+            <StepUpContext value={guard.state}>
+                <ProfileSection account={value} />
+            </StepUpContext>
+        ));
+        return guard;
+    }
+
+    it('shows the address in an email field, with Save off until it changes', () => {
+        setup();
+        expect(field()).toHaveValue('sakura@example.test');
+        expect(field()).toHaveAttribute('type', 'email');
+        expect(saveButton()).toBeDisabled();
+
+        fireEvent.input(field(), ' SAKURA@example.test ');
+        expect(saveButton()).toBeDisabled();
     });
 
-    it('says None for an account without one', () => {
-        render(() => <ProfileSection account={{ ...account, email: null }} />);
-        expect(value()).toHaveTextContent('None');
+    it('starts empty for an account without one', () => {
+        setup({ ...account, email: null });
+        expect(field()).toHaveValue('');
+        expect(field()).toHaveAttribute('placeholder', 'None');
+    });
+
+    it('confirms the password, then saves the trimmed, lowercased address', async () => {
+        api.changeEmail.mockResolvedValue({
+            ...account,
+            email: 'new@example.test',
+        });
+        const guard = setup();
+
+        fireEvent.input(field(), '  New@Example.test ');
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText('Email saved.')).toBeInTheDocument();
+        expect(guard.confirmations).toHaveBeenCalledOnce();
+        expect(api.changeEmail).toHaveBeenCalledWith('new@example.test');
+    });
+
+    it('shows nothing when the password dialog is cancelled', async () => {
+        setup(
+            account,
+            stepUp(() => Promise.reject(new StepUpCancelled())),
+        );
+
+        fireEvent.input(field(), 'new@example.test');
+        fireEvent.click(saveButton());
+
+        await vi.waitFor(() => expect(saveButton()).toBeEnabled());
+        expect(api.changeEmail).not.toHaveBeenCalled();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.queryByText('Email saved.')).toBeNull();
+    });
+
+    it("shows the API's refusal", async () => {
+        api.changeEmail.mockRejectedValue(
+            new ApiError('Could not change your email address', 409, {
+                error: 'That email is already taken',
+            }),
+        );
+        setup();
+
+        fireEvent.input(field(), 'taken@example.test');
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'That email is already taken.',
+        );
     });
 });

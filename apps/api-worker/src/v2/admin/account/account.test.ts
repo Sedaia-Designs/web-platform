@@ -27,6 +27,7 @@ import {
     listAccountPasskeys,
     listAccountSessions,
     lockAccountPasskeys,
+    lockNoticeRecipient,
     recordFailedLogin,
     renamePasskey,
     resetFailedLogins,
@@ -37,6 +38,7 @@ import {
     touchSession,
     transaction,
     updateDisplayName,
+    updateEmail,
     writeAudit,
     type AccountRow,
     type AuditEntry,
@@ -63,6 +65,8 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     getUser: vi.fn(),
     getAccount: vi.fn(),
     updateDisplayName: vi.fn(),
+    lockNoticeRecipient: vi.fn(),
+    updateEmail: vi.fn(),
     changePassword: vi.fn(),
     rotateSessionToken: vi.fn(),
     revokeOtherSessions: vi.fn(),
@@ -328,6 +332,151 @@ describe('PATCH /account', () => {
         const res = await call('PATCH', '', body);
         expect(res.status).toBe(400);
         expect(updateDisplayName).not.toHaveBeenCalled();
+    });
+});
+
+describe('POST /account/email', () => {
+    const NEW = 'new@example.test';
+
+    beforeEach(() => {
+        vi.mocked(lockNoticeRecipient).mockResolvedValue({
+            username: 'sakura',
+            email: TO,
+        });
+        vi.mocked(updateEmail).mockResolvedValue(account({ email: NEW }));
+    });
+
+    /** The messages handed to `EMAIL.send`, as `[to, subject, text]`. */
+    function messages() {
+        return send.mock.calls.map(([message]) => {
+            const { to, subject, text } = message as {
+                to: string;
+                subject: string;
+                text: string;
+            };
+            return [to, subject, text];
+        });
+    }
+
+    it('needs a password confirmation', async () => {
+        vi.mocked(consumeDanger).mockResolvedValue(false);
+        const res = await call('POST', '/email', { email: NEW });
+        expect(res.status).toBe(403);
+        expect(await json(res)).toEqual({ error: 'Confirmation required' });
+        expect(updateEmail).not.toHaveBeenCalled();
+    });
+
+    it('trims, lowercases and saves the address, and audits without it', async () => {
+        const res = await call('POST', '/email', {
+            email: '  New@Example.TEST ',
+        });
+        expect(res.status).toBe(200);
+        expect((await json(res)).email).toBe(NEW);
+        expect(lockNoticeRecipient).toHaveBeenCalledWith(db, USER_ID);
+        expect(updateEmail).toHaveBeenCalledWith(db, USER_ID, NEW);
+        expect(audits()).toEqual([
+            ['account.email.change', 'success', { hadEmail: true }],
+        ]);
+    });
+
+    it('tells the old address and the new one', async () => {
+        await call('POST', '/email', { email: NEW });
+        expect(messages()).toEqual([
+            [
+                TO,
+                'Your email address was changed',
+                expect.stringContaining(
+                    'The email address for your account sakura was changed.',
+                ),
+            ],
+            [
+                NEW,
+                'This is now the email address for your account',
+                expect.stringContaining(
+                    'This address now gets the security notices for your account sakura.',
+                ),
+            ],
+        ]);
+        // Neither notice names an address
+        for (const [, subject, text] of messages()) {
+            expect(`${subject} ${text}`).not.toMatch(/@/);
+        }
+    });
+
+    it('tells only the new address when the account had none', async () => {
+        vi.mocked(lockNoticeRecipient).mockResolvedValue({
+            username: 'sakura',
+            email: null,
+        });
+        expect((await call('POST', '/email', { email: NEW })).status).toBe(200);
+        expect(messages().map(([to]) => to)).toEqual([NEW]);
+        expect(audits()).toEqual([
+            ['account.email.change', 'success', { hadEmail: false }],
+        ]);
+    });
+
+    it.each([
+        ['missing', {}],
+        ['not a string', { email: 42 }],
+        ['without an @', { email: 'sakura.example.test' }],
+        ['with a space', { email: 'sa kura@example.test' }],
+        ['too long', { email: `${'x'.repeat(251)}@a.b` }],
+        ['with a control character', { email: 'sakura\u0000@example.test' }],
+    ])('answers 400 when the address is %s', async (_, body) => {
+        const res = await call('POST', '/email', body);
+        expect(res.status).toBe(400);
+        expect(await json(res)).toEqual({
+            error: 'Enter a valid email address',
+        });
+        expect(updateEmail).not.toHaveBeenCalled();
+        expect(send).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 when the address is the current one', async () => {
+        const res = await call('POST', '/email', { email: TO.toUpperCase() });
+        expect(res.status).toBe(400);
+        expect(updateEmail).not.toHaveBeenCalled();
+        expect(send).not.toHaveBeenCalled();
+        expect(audits()).toEqual([
+            ['account.email.change', 'failure', { reason: 'same_email' }],
+        ]);
+    });
+
+    it('answers 409 when another account has the address', async () => {
+        vi.mocked(updateEmail).mockRejectedValue(
+            Object.assign(new Error('duplicate key'), {
+                code: '23505',
+                constraint: 'users_email_key',
+            }),
+        );
+        const res = await call('POST', '/email', { email: NEW });
+        expect(res.status).toBe(409);
+        expect(await json(res)).toEqual({
+            error: 'That email is already taken',
+        });
+        expect(send).not.toHaveBeenCalled();
+        expect(audits()).toEqual([
+            ['account.email.change', 'failure', { reason: 'email_taken' }],
+        ]);
+    });
+
+    it('answers 401 when the user is gone', async () => {
+        vi.mocked(lockNoticeRecipient).mockResolvedValue(null);
+        expect((await call('POST', '/email', { email: NEW })).status).toBe(401);
+        expect(updateEmail).not.toHaveBeenCalled();
+    });
+
+    it('still succeeds when a notice fails to send, logging only the kind', async () => {
+        send.mockRejectedValue(new Error(`refused ${TO}`));
+        expect((await call('POST', '/email', { email: NEW })).status).toBe(200);
+        await vi.waitFor(() => {
+            expect(console.error).toHaveBeenCalledWith(
+                'Could not send the email-changed email (unknown)',
+            );
+            expect(console.error).toHaveBeenCalledWith(
+                'Could not send the email-added email (unknown)',
+            );
+        });
     });
 });
 
