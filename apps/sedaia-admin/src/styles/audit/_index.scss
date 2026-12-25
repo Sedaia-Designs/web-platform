@@ -1,4 +1,5 @@
 @use '@sedaia/ui/styles/mixins';
+@use '../shared/fields';
 
 // The activity page (pages/private/Audit.tsx), its filters, table and entry dialog
 // (components/audit/). Laid out like the users page: one column with a panel.
@@ -8,6 +9,8 @@ article#audit {
     // Clear of the fixed page ribbon
     padding-block: 4rem 3rem;
     text-align: left;
+    // Glass fields (styles/shared/_fields.scss), as in the dialogs
+    @include fields.glass;
 
     h1,
     h2,
@@ -76,17 +79,7 @@ article#audit {
 
         select,
         input {
-            @include mixins.glass();
-
-            box-sizing: border-box;
-            height: 30px;
             max-width: 16rem;
-            padding-inline: 10px;
-            border: none;
-            border-radius: var(--radius-control);
-            background-color: var(--surface-color-input);
-            font: inherit;
-            color: var(--text-color-0);
         }
 
         option,
@@ -221,18 +214,9 @@ dialog.audit-entry-dialog {
         }
 
         textarea {
-            @include mixins.glass();
-
-            box-sizing: border-box;
             width: 100%;
             min-height: 4rem;
             padding: 0.4rem 0.6rem;
-            border: none;
-            border-radius: var(--radius-control);
-            background-color: var(--surface-color-input);
-            font: inherit;
-            color: var(--text-color-0);
-            resize: vertical;
         }
     }
 

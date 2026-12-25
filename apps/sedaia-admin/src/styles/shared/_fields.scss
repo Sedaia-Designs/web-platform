@@ -1,0 +1,89 @@
+// Every form field in the app: text-like inputs, selects and textareas. Checkboxes and radios
+// (styled by @sedaia/ui's checkbox, or left native), files, and the submit, reset and button
+// types keep their own looks.
+//
+// Fields draw everything from the --field-* custom properties below, so a page, panel or dialog
+// restyles every field inside it by setting them: change a default here for the whole app, set
+// one on a container for its fields, or include `glass` to switch a container to the glass look.
+// The rules sit in :where(), which adds no specificity, so a page's own field rules still win.
+
+// The text-like input types; use it as `#{fields.$text-inputs}` to target them elsewhere
+$text-inputs: "input:is(:not([type]), [type='text'], [type='search'], [type='url'], [type='email'], [type='tel'], [type='password'], [type='number'], [type='date'], [type='datetime-local'], [type='month'], [type='week'], [type='time'])";
+
+:root {
+    // The default, bordered look: the editors, forms and filter panes
+    --field-height: auto;
+    --field-padding: 0.3rem 0.5rem;
+    --field-border: 1px solid var(--color-mauve-500);
+    --field-radius: var(--radius-control);
+    --field-background: var(--surface-color-2);
+    --field-gloss: none;
+    --field-shadow: none;
+    --field-backdrop: none;
+    --field-color: var(--text-color-0);
+
+    // States
+    --field-focus-color: var(--accent-color-0);
+    --field-invalid-color: var(--accent-color-0);
+    --field-disabled-opacity: 0.5;
+
+    // A textarea's least height, as it's resized
+    --field-textarea-min-height: auto;
+}
+
+// The glass look from @sedaia/ui's glass mixin, as fields only: the dialogs, the account and
+// activity pages, and the login form. Include it on the container.
+@mixin glass {
+    --field-height: 30px;
+    --field-padding: 0 10px;
+    --field-border: none;
+    --field-background: var(--surface-color-input);
+    --field-gloss: linear-gradient(
+        to top,
+        hsl(302 100% 90% / 0.1) 0%,
+        transparent 50%,
+        hsl(302 100% 90% / 0.1) 100%
+    );
+    --field-shadow:
+        0 -0.5px inset hsl(302 93% 78% / 50%), 0 0.5px inset hsl(302 93% 78% / 50%);
+    --field-backdrop: blur(2px);
+}
+
+:where(#{$text-inputs}, select, textarea) {
+    box-sizing: border-box;
+    height: var(--field-height);
+    padding: var(--field-padding);
+    border: var(--field-border);
+    border-radius: var(--field-radius);
+    background-color: var(--field-background);
+    background-image: var(--field-gloss);
+    box-shadow: var(--field-shadow);
+    backdrop-filter: var(--field-backdrop);
+    font: inherit;
+    color: var(--field-color);
+    // Dark date pickers, select menus and spin buttons
+    color-scheme: dark;
+
+    &:focus-visible {
+        outline: 0.125rem solid var(--field-focus-color);
+        outline-offset: 0.125rem;
+    }
+
+    &[aria-invalid='true'] {
+        border-color: var(--field-invalid-color);
+    }
+
+    &:disabled {
+        opacity: var(--field-disabled-opacity);
+    }
+}
+
+:where(select) {
+    cursor: pointer;
+}
+
+:where(textarea) {
+    height: auto;
+    min-height: var(--field-textarea-min-height);
+    resize: vertical;
+}

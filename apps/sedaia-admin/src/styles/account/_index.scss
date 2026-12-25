@@ -1,4 +1,5 @@
 @use '@sedaia/ui/styles/mixins';
+@use '../shared/fields';
 
 // The account page (pages/private/Account.tsx) and its sections and dialogs
 // (components/account/). Laid out like the dashboard's home page: one column of panels.
@@ -8,6 +9,8 @@ article#account {
     // Clear of the fixed page ribbon
     padding-block: 4rem 3rem;
     text-align: left;
+    // Glass fields (styles/shared/_fields.scss), as in the dialogs
+    @include fields.glass;
 
     h1,
     h2,
@@ -92,22 +95,8 @@ article#account {
         }
 
         input {
-            @include mixins.glass();
-
-            box-sizing: border-box;
             width: 100%;
             max-width: 24rem;
-            height: 30px;
-            padding-inline: 10px;
-            border: none;
-            border-radius: var(--radius-control);
-            background-color: var(--surface-color-input);
-            font: inherit;
-            color: var(--text-color-0);
-
-            &:disabled {
-                opacity: 0.5;
-            }
         }
     }
 

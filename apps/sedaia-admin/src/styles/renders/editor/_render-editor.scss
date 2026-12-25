@@ -426,40 +426,7 @@ $panel-padding: 1rem;
         }
     }
 
-    // Every input typed into takes the standard field's look, an input with no type (a text field)
-    // included; checkboxes, files and buttons keep their own. :is() keeps the specificity of
-    // input[type='text'], so the fields' own rules still win.
-    input:is(
-        :not([type]),
-        [type='text'],
-        [type='search'],
-        [type='url'],
-        [type='email'],
-        [type='tel'],
-        [type='password'],
-        [type='number'],
-        [type='date'],
-        [type='datetime-local'],
-        [type='month'],
-        [type='week'],
-        [type='time']
-    ),
-    textarea {
-        padding: 0.3rem 0.5rem;
-        border: 1px solid var(--color-mauve-500);
-        border-radius: var(--radius-control);
-        background-color: var(--surface-color-2);
-        font: inherit;
-        color: var(--text-color-0);
-
-        &:disabled {
-            opacity: 0.5;
-        }
-    }
-
-    textarea {
-        resize: vertical;
-    }
+    // The fields take the default look from styles/shared/_fields.scss
 
     // A text field with its reset button tucked inside its right edge (the top, for a textarea)
     .field {

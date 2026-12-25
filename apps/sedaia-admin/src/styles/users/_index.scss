@@ -147,11 +147,5 @@ dialog.invite-user-dialog {
             align-items: center;
             gap: 0.4rem;
         }
-
-        // The dialog's field look stretches every input; radios keep their size
-        input {
-            width: auto;
-            height: auto;
-        }
     }
 }

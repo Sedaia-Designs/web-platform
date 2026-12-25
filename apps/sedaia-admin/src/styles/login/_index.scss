@@ -1,5 +1,6 @@
 @use '@sedaia/ui/styles/mixins';
 @use 'privacy';
+@use '../shared/fields';
 
 main#login {
     min-height: 100dvh;
@@ -42,16 +43,11 @@ main#login {
                 padding-bottom: 1rem;
                 text-align: center;
 
-                input {
-                    @include mixins.glass();
-                    $inline-pad: 10px;
+                // Glass fields (styles/shared/_fields.scss), the form's width
+                @include fields.glass;
 
-                    background-color: var(--surface-color-input);
-                    width: calc($inner-width - ($inline-pad * 2));
-                    padding-inline: calc($inline-pad);
-                    height: 30px;
-                    border: none;
-                    border-radius: var(--radius-control);
+                #{fields.$text-inputs} {
+                    width: $inner-width;
                 }
             }
 
