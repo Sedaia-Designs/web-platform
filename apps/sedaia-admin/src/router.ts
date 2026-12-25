@@ -62,6 +62,12 @@ export const Router = createRouter({
                     info: { breadcrumb: 'Account' },
                 },
                 {
+                    path: '/users',
+                    // No preload: only sudoers and root may list users
+                    component: lazy(() => import('./pages/private/Users')),
+                    info: { breadcrumb: 'Users' },
+                },
+                {
                     path: '/renders',
                     children: [
                         {

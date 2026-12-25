@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sessionState } from '~/lib/releases/fixtures';
+import { SessionContext } from '~/lib/session';
 import NavShelf from './NavShelf';
 
 // Vitest globals are off, so the testing library can't register its own cleanup
@@ -40,7 +42,11 @@ describe('NavShelf', () => {
             history: memoryHistory('/'),
             routes: [{ path: '*all', component: () => <p>Page</p> }],
         });
-        render(() => <Router>{() => <Layout />}</Router>);
+        render(() => (
+            <SessionContext value={sessionState('user')}>
+                <Router>{() => <Layout />}</Router>
+            </SessionContext>
+        ));
         fireEvent.click(await screen.findByRole('button', { name: 'Toggle' }));
         expect(isOpen()).toBe(true);
     });
@@ -82,5 +88,28 @@ describe('NavShelf', () => {
         expect(isOpen()).toBe(true);
         fireEvent.click(toggle());
         expect(isOpen()).toBe(false);
+    });
+});
+
+describe('NavShelf sections', () => {
+    it.each([
+        ['root', true],
+        ['sudoer', true],
+        ['user', false],
+    ] as const)('links to Users for %s: %s', async (role, shown) => {
+        const Router = createRouter({
+            history: memoryHistory('/'),
+            routes: [{ path: '*all', component: () => <p>Page</p> }],
+        });
+        render(() => (
+            <SessionContext value={sessionState(role)}>
+                <Router>{() => <NavShelf isOpen onClose={() => {}} />}</Router>
+            </SessionContext>
+        ));
+        await screen.findByRole('link', { name: 'Render Manager' });
+        expect(screen.queryByRole('link', { name: 'Users' }) !== null).toBe(
+            shown,
+        );
+        expect(screen.queryByText('Administration') !== null).toBe(shown);
     });
 });

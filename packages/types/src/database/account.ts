@@ -36,6 +36,8 @@ export interface NewUser {
 export interface AccountRow {
     username: string;
     display_name: string;
+    /** `null` for an account without one, such as root. */
+    email: string | null;
     role: AccountRole;
     created_at: Date;
 }

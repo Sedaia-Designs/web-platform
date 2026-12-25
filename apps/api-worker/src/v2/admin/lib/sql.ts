@@ -507,7 +507,7 @@ export async function getAccount(
     userId: string,
 ): Promise<AccountRow | null> {
     const { rows } = await db.query<AccountRow>({
-        text: `SELECT username, display_name, role, created_at
+        text: `SELECT username, display_name, email, role, created_at
                FROM admin.users
                WHERE id = $1`,
         values: [userId],
@@ -543,7 +543,7 @@ export async function updateDisplayName(
     const { rows } = await db.query<AccountRow>({
         text: `UPDATE admin.users SET display_name = $2
                WHERE id = $1
-               RETURNING username, display_name, role, created_at`,
+               RETURNING username, display_name, email, role, created_at`,
         values: [userId, displayName],
     });
     return rows[0] ?? null;

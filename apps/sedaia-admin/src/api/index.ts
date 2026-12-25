@@ -6,3 +6,4 @@ export * from './session';
 export * from './step-up';
 export * from './renders';
 export * from './releases';
+export * from './users';

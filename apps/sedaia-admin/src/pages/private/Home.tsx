@@ -10,7 +10,10 @@ import StatPlaceholders from '~/components/home/StatPlaceholders';
 /** The dashboard's own page: who is signed in, the panel's tools and the projects they manage. */
 export default function DashboardHome() {
     const session = useContext(SessionContext);
-    const applications = sections().flatMap((section) => section.routes ?? []);
+    const applications = () =>
+        sections(session?.session().role).flatMap(
+            (section) => section.routes ?? [],
+        );
 
     return (
         <article id={'dashboardHome'}>
@@ -30,10 +33,10 @@ export default function DashboardHome() {
             <section aria-labelledby={'home-applications'}>
                 <h2 id={'home-applications'}>Applications</h2>
                 <ul class={'application-grid'}>
-                    <For each={applications}>
+                    <For each={applications()} keyed={(route) => route.path}>
                         {(route) => (
                             <li>
-                                <ApplicationCard route={route} />
+                                <ApplicationCard route={route()} />
                             </li>
                         )}
                     </For>

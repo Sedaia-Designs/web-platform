@@ -1,5 +1,6 @@
-import { createEffect, For, Show } from 'solid-js';
+import { createEffect, createMemo, For, Show, useContext } from 'solid-js';
 import { asGroup, home, sections } from '~/lib/dashboard';
+import { SessionContext } from '~/lib/session';
 import type { NavLinkItem } from '~/types';
 import NavGroup from '~/components/dashboard/NavGroup';
 import NavLink from '~/components/dashboard/NavLink';
@@ -20,7 +21,10 @@ export default function NavShelf(props: {
     onClose: () => void;
 }) {
     const homeLink = home();
-    const shelfSections = sections();
+    const session = useContext(SessionContext);
+    // By role alone, so a keepalive doesn't rebuild the shelf
+    const role = createMemo(() => session?.session().role);
+    const shelfSections = createMemo(() => sections(role()));
 
     // A press outside closes it even when focus was never in the shelf, as after opening it
     createEffect(
@@ -67,7 +71,7 @@ export default function NavShelf(props: {
                         <NavLink route={homeLink} showIcon end />
                     </li>
                 </ul>
-                <For each={shelfSections}>
+                <For each={shelfSections()}>
                     {(section) => (
                         <section class={'nav-section'}>
                             <Show when={section.heading}>

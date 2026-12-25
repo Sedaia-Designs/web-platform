@@ -1,0 +1,157 @@
+@use '@sedaia/ui/styles/mixins';
+
+// The users page (pages/private/Users.tsx) and its table and dialogs (components/users/). Laid
+// out like the account page: one column with a panel.
+article#users {
+    max-width: min(72rem, 95%);
+    margin: 0 auto;
+    // Clear of the fixed page ribbon
+    padding-block: 4rem 3rem;
+    text-align: left;
+
+    h1,
+    h2,
+    p {
+        margin: 0;
+    }
+
+    > header p {
+        margin-top: 0.25rem;
+        color: var(--color-mauve-400);
+    }
+
+    button {
+        @include mixins.glass-button;
+
+        // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+        color: var(--text-color-0);
+        min-height: initial;
+        height: 30px;
+    }
+
+    // Not the dialogs' buttons, which take theirs from .confirm-dialog
+    button.danger:enabled {
+        color: hsl(0 85% 72%);
+    }
+
+    .field-note {
+        color: var(--color-mauve-300);
+        font-size: 0.875rem;
+    }
+
+    .form-error {
+        color: var(--accent-color-0);
+    }
+
+    .form-status {
+        color: var(--color-lime-300);
+    }
+
+    .users-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        padding: 1.25rem;
+        border-radius: var(--radius-surface);
+        background-color: var(--surface-color-1);
+    }
+
+    .users-panel-header,
+    .users-notice {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .users-panel-header {
+        justify-content: space-between;
+    }
+
+    .users-table-scroll {
+        overflow-x: auto;
+    }
+
+    .users-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+
+        th,
+        td {
+            padding: 0.4rem 0.5rem;
+            text-align: left;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--color-mauve-200);
+        }
+
+        tbody tr {
+            border-top: 1px solid
+                color-mix(in oklch, var(--color-mauve-400) 25%, transparent);
+        }
+
+        tr[data-disabled] > td:not(:last-child) {
+            opacity: 0.55;
+        }
+    }
+
+    .users-name {
+        display: block;
+        font-weight: 600;
+    }
+
+    .users-username {
+        font-size: 0.8rem;
+        color: var(--color-mauve-300);
+    }
+
+    .users-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.4rem;
+    }
+}
+
+// The invite dialog. The look comes from .confirm-dialog.
+dialog.invite-user-dialog {
+    width: min(26rem, calc(100vw - 2rem));
+    max-width: none;
+    text-align: left;
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    label {
+        font-size: 0.875rem;
+    }
+
+    fieldset {
+        display: flex;
+        gap: 1rem;
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid
+            color-mix(in oklch, var(--color-mauve-400) 30%, transparent);
+        border-radius: var(--radius-nested);
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        // The dialog's field look stretches every input; radios keep their size
+        input {
+            width: auto;
+            height: auto;
+        }
+    }
+}

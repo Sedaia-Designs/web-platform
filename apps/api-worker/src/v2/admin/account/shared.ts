@@ -106,6 +106,7 @@ export function toAccount(row: AccountRow): AccountResponse {
     return {
         username: row.username,
         displayName: row.display_name,
+        email: row.email,
         role: row.role,
         createdAt: row.created_at.toISOString(),
     };

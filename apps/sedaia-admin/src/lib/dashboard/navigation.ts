@@ -1,3 +1,4 @@
+import type { AccountRole } from '@sedaia/types/database';
 import { paths } from '~/router';
 import type { NavGroupItem, NavItem, NavLinkItem, NavSection } from '~/types';
 
@@ -13,9 +14,14 @@ export function home(): NavLinkItem {
     };
 }
 
-/** The shelf's sections, below the dashboard link and the recent tools. */
-export function sections(): NavSection[] {
-    return [
+/** Whether the role may open the Users page. The API checks again. */
+export function canManageUsers(role: AccountRole | undefined): boolean {
+    return role === 'sudoer' || role === 'root';
+}
+
+/** The shelf's sections, below the dashboard link and the recent tools, that `role` may see. */
+export function sections(role?: AccountRole): NavSection[] {
+    const all: NavSection[] = [
         {
             heading: 'Asset Management',
             groups: [],
@@ -36,6 +42,21 @@ export function sections(): NavSection[] {
             ],
         },
     ];
+    if (canManageUsers(role)) {
+        all.push({
+            heading: 'Administration',
+            groups: [],
+            routes: [
+                {
+                    name: 'Users',
+                    icon: 'envelope',
+                    path: String(paths.dashboard.users()),
+                    description: 'Invite people and manage who can sign in.',
+                },
+            ],
+        });
+    }
+    return all;
 }
 
 export function asGroup(item: NavItem): NavGroupItem | undefined {

@@ -56,6 +56,10 @@ export default function ProfileSection(props: { account: AccountResponse }) {
                     <dd>{props.account.username}</dd>
                 </div>
                 <div>
+                    <dt>Email</dt>
+                    <dd>{props.account.email ?? 'None'}</dd>
+                </div>
+                <div>
                     <dt>Role</dt>
                     <dd>{ROLE_NAMES[props.account.role]}</dd>
                 </div>

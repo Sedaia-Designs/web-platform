@@ -6,6 +6,7 @@ import {
 } from '@solidjs/testing-library';
 import type {
     AccountPasskey,
+    AccountResponse,
     AccountSession,
 } from '@sedaia/types/api/v2/responses';
 import { flush } from 'solid-js';
@@ -18,6 +19,7 @@ import {
 import AddPasskeyDialog from './AddPasskeyDialog';
 import PasskeysSection from './PasskeysSection';
 import PasswordSection from './PasswordSection';
+import ProfileSection from './ProfileSection';
 import SessionsSection from './SessionsSection';
 
 const api = vi.hoisted(() => ({
@@ -324,5 +326,27 @@ describe('SessionsSection', () => {
         expect(
             screen.queryByRole('button', { name: 'Sign out other sessions' }),
         ).toBeNull();
+    });
+});
+
+describe('ProfileSection email', () => {
+    const account: AccountResponse = {
+        username: 'sakura',
+        displayName: 'Sakura',
+        email: 'sakura@example.test',
+        role: 'sudoer',
+        createdAt: '2026-12-01T00:00:00.000Z',
+    };
+    const value = () => screen.getByText('Email').nextElementSibling;
+
+    it('shows the address as text', () => {
+        render(() => <ProfileSection account={account} />);
+        expect(value()).toHaveTextContent('sakura@example.test');
+        expect(screen.queryByDisplayValue('sakura@example.test')).toBeNull();
+    });
+
+    it('says None for an account without one', () => {
+        render(() => <ProfileSection account={{ ...account, email: null }} />);
+        expect(value()).toHaveTextContent('None');
     });
 });

@@ -4,6 +4,8 @@ import type { AccountRole } from '../../../database/index.js';
 export interface AccountResponse {
     username: string;
     displayName: string;
+    /** `null` for an account without one, such as root. */
+    email: string | null;
     role: AccountRole;
     /** ISO time the account was created. */
     createdAt: string;

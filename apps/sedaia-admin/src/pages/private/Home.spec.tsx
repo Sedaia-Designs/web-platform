@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from '@solidjs/testing-library';
+import type { AccountRole } from '@sedaia/types/database';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { project, sessionState } from '~/lib/releases/fixtures';
 import { SessionContext } from '~/lib/session';
@@ -17,6 +18,7 @@ vi.mock('~/router', () => ({
     paths: {
         dashboard: Object.assign(() => '/dashboard', {
             renders: () => '/dashboard/renders',
+            users: () => '/dashboard/users',
             releases: (slug?: string) =>
                 slug
                     ? () => `/dashboard/releases/${slug}`
@@ -32,10 +34,13 @@ beforeEach(() => {
     api.listReleaseProjects.mockReset();
 });
 
-function renderHome(projects: Promise<ReleaseProjectResponse[]>) {
+function renderHome(
+    projects: Promise<ReleaseProjectResponse[]>,
+    role: AccountRole = 'sudoer',
+) {
     api.listReleaseProjects.mockReturnValue(projects);
     render(() => (
-        <SessionContext value={sessionState('sudoer')}>
+        <SessionContext value={sessionState(role)}>
             <Home />
         </SessionContext>
     ));
@@ -53,7 +58,24 @@ describe('Home', () => {
             region('Applications')
                 .getAllByRole('link')
                 .map((link) => link.getAttribute('href')),
-        ).toEqual(['/dashboard/renders', '/dashboard/releases']);
+        ).toEqual([
+            '/dashboard/renders',
+            '/dashboard/releases',
+            '/dashboard/users',
+        ]);
+    });
+
+    it.each([
+        ['root', true],
+        ['sudoer', true],
+        ['user', false],
+    ] as const)('offers the Users card to %s: %s', async (role, shown) => {
+        renderHome(Promise.resolve([]), role);
+        await screen.findByText("You don't manage any projects yet.");
+        expect(
+            region('Applications').queryByRole('link', { name: /Users/ }) !==
+                null,
+        ).toBe(shown);
     });
 
     it('lists only the projects the user can manage', async () => {
@@ -74,6 +96,6 @@ describe('Home', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'No connection',
         );
-        expect(region('Applications').getAllByRole('link')).toHaveLength(2);
+        expect(region('Applications').getAllByRole('link')).toHaveLength(3);
     });
 });

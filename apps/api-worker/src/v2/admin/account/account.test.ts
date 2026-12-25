@@ -176,6 +176,7 @@ function account(overrides: Partial<AccountRow> = {}): AccountRow {
     return {
         username: 'sakura',
         display_name: 'Sakura',
+        email: 'sakura@example.test',
         role: 'sudoer',
         created_at: CREATED_AT,
         ...overrides,
@@ -267,10 +268,17 @@ describe('GET /account', () => {
         expect(await json(res)).toEqual({
             username: 'sakura',
             displayName: 'Sakura',
+            email: 'sakura@example.test',
             role: 'sudoer',
             createdAt: CREATED_AT.toISOString(),
         });
         expect(getAccount).toHaveBeenCalledWith(db, USER_ID);
+    });
+
+    it('answers a null email for an account without one', async () => {
+        vi.mocked(getAccount).mockResolvedValue(account({ email: null }));
+        const res = await call('GET', '');
+        expect((await json(res)).email).toBeNull();
     });
 });
 
@@ -281,7 +289,9 @@ describe('PATCH /account', () => {
         );
         const res = await call('PATCH', '', { displayName: '  Sakura S.  ' });
         expect(res.status).toBe(200);
-        expect((await json(res)).displayName).toBe('Sakura S.');
+        const body = await json(res);
+        expect(body.displayName).toBe('Sakura S.');
+        expect(body.email).toBe('sakura@example.test');
         expect(updateDisplayName).toHaveBeenCalledWith(
             db,
             USER_ID,

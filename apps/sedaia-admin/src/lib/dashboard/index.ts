@@ -1,2 +1,8 @@
 export { toCrumbs, type Crumb } from './crumbs';
-export { asGroup, home, isWithin, sections } from './navigation';
+export {
+    asGroup,
+    canManageUsers,
+    home,
+    isWithin,
+    sections,
+} from './navigation';
