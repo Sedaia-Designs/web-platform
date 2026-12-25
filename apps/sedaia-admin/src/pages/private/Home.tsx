@@ -33,7 +33,7 @@ export default function DashboardHome() {
             <section aria-labelledby={'home-applications'}>
                 <h2 id={'home-applications'}>Applications</h2>
                 <ul class={'application-grid'}>
-                    <For each={applications()} keyed={(route) => route.path}>
+                    <For each={applications()} keyed={(route) => route.name}>
                         {(route) => (
                             <li>
                                 <ApplicationCard route={route()} />

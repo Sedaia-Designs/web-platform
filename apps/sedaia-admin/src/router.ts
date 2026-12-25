@@ -73,6 +73,13 @@ export const Router = createRouter({
                     info: { breadcrumb: 'Users' },
                 },
                 {
+                    path: '/audit',
+                    // No preload: the filters a role may use come from the session, which only
+                    // the layout has
+                    component: lazy(() => import('./pages/private/Audit')),
+                    info: { breadcrumb: 'Activity' },
+                },
+                {
                     path: '/renders',
                     children: [
                         {

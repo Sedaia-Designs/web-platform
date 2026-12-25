@@ -49,6 +49,13 @@
                     "{projectRoot}/dist"
                 ]
             },
+            "test": {
+                "inputs": [
+                    "default",
+                    "^production",
+                    "{workspaceRoot}/apps/api-worker/src/**/*.ts"
+                ]
+            },
             "deploy": {
                 "dependsOn": [
                     "build",

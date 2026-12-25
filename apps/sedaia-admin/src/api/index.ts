@@ -7,3 +7,4 @@ export * from './step-up';
 export * from './renders';
 export * from './releases';
 export * from './users';
+export * from './audit';

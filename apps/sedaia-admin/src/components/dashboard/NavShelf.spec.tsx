@@ -96,20 +96,31 @@ describe('NavShelf sections', () => {
         ['root', true],
         ['sudoer', true],
         ['user', false],
-    ] as const)('links to Users for %s: %s', async (role, shown) => {
-        const Router = createRouter({
-            history: memoryHistory('/'),
-            routes: [{ path: '*all', component: () => <p>Page</p> }],
-        });
-        render(() => (
-            <SessionContext value={sessionState(role)}>
-                <Router>{() => <NavShelf isOpen onClose={() => {}} />}</Router>
-            </SessionContext>
-        ));
-        await screen.findByRole('link', { name: 'Render Manager' });
-        expect(screen.queryByRole('link', { name: 'Users' }) !== null).toBe(
-            shown,
-        );
-        expect(screen.queryByText('Administration') !== null).toBe(shown);
-    });
+    ] as const)(
+        'links to Users and the audit log for %s: %s',
+        async (role, shown) => {
+            const Router = createRouter({
+                history: memoryHistory('/'),
+                routes: [{ path: '*all', component: () => <p>Page</p> }],
+            });
+            render(() => (
+                <SessionContext value={sessionState(role)}>
+                    <Router>
+                        {() => <NavShelf isOpen onClose={() => {}} />}
+                    </Router>
+                </SessionContext>
+            ));
+            await screen.findByRole('link', { name: 'Render Manager' });
+            expect(screen.queryByRole('link', { name: 'Users' }) !== null).toBe(
+                shown,
+            );
+            expect(screen.queryByText('Administration') !== null).toBe(shown);
+            expect(
+                screen.queryByRole('link', { name: 'Audit log' }) !== null,
+            ).toBe(shown);
+            expect(
+                screen.getByRole('link', { name: 'Activity' }),
+            ).toHaveAttribute('href', '/dashboard/audit');
+        },
+    );
 });

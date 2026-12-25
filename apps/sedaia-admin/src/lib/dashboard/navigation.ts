@@ -41,6 +41,18 @@ export function sections(role?: AccountRole): NavSection[] {
                 },
             ],
         },
+        {
+            heading: 'Your account',
+            groups: [],
+            routes: [
+                {
+                    name: 'Activity',
+                    icon: 'stopwatch',
+                    path: String(paths.dashboard.audit()),
+                    description: 'See recent sign-ins and changes.',
+                },
+            ],
+        },
     ];
     if (canManageUsers(role)) {
         all.push({
@@ -52,6 +64,12 @@ export function sections(role?: AccountRole): NavSection[] {
                     icon: 'envelope',
                     path: String(paths.dashboard.users()),
                     description: 'Invite people and manage who can sign in.',
+                },
+                {
+                    name: 'Audit log',
+                    icon: 'heart-book',
+                    path: String(paths.dashboard.audit()),
+                    description: "Review every account's activity.",
                 },
             ],
         });

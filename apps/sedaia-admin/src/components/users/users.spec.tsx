@@ -211,6 +211,13 @@ describe('UsersPage', () => {
         expect(actions('sakura')).toEqual([]);
     });
 
+    it("links each row to that account's activity", async () => {
+        await mount([user()]);
+        expect(
+            screen.getByRole('link', { name: 'Activity of mika' }),
+        ).toHaveAttribute('href', '/dashboard/audit?user=id-mika');
+    });
+
     it.each([
         ['has a dot', 'aoi.example'],
         ['has a capital', 'Aoi'],

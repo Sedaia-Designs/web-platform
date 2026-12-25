@@ -19,6 +19,7 @@ vi.mock('~/router', () => ({
         dashboard: Object.assign(() => '/dashboard', {
             renders: () => '/dashboard/renders',
             users: () => '/dashboard/users',
+            audit: () => '/dashboard/audit',
             releases: (slug?: string) =>
                 slug
                     ? () => `/dashboard/releases/${slug}`
@@ -61,7 +62,9 @@ describe('Home', () => {
         ).toEqual([
             '/dashboard/renders',
             '/dashboard/releases',
+            '/dashboard/audit',
             '/dashboard/users',
+            '/dashboard/audit',
         ]);
     });
 
@@ -69,14 +72,26 @@ describe('Home', () => {
         ['root', true],
         ['sudoer', true],
         ['user', false],
-    ] as const)('offers the Users card to %s: %s', async (role, shown) => {
-        renderHome(Promise.resolve([]), role);
-        await screen.findByText("You don't manage any projects yet.");
-        expect(
-            region('Applications').queryByRole('link', { name: /Users/ }) !==
-                null,
-        ).toBe(shown);
-    });
+    ] as const)(
+        'offers the Users and Audit log cards to %s: %s',
+        async (role, shown) => {
+            renderHome(Promise.resolve([]), role);
+            await screen.findByText("You don't manage any projects yet.");
+            expect(
+                region('Applications').queryByRole('link', {
+                    name: /Users/,
+                }) !== null,
+            ).toBe(shown);
+            expect(
+                region('Applications').queryByRole('link', {
+                    name: /Audit log/,
+                }) !== null,
+            ).toBe(shown);
+            expect(
+                region('Applications').getByRole('link', { name: /^Activity/ }),
+            ).toHaveAttribute('href', '/dashboard/audit');
+        },
+    );
 
     it('lists only the projects the user can manage', async () => {
         renderHome(
@@ -96,6 +111,6 @@ describe('Home', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'No connection',
         );
-        expect(region('Applications').getAllByRole('link')).toHaveLength(3);
+        expect(region('Applications').getAllByRole('link')).toHaveLength(5);
     });
 });

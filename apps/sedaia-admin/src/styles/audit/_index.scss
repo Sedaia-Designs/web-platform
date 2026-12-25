@@ -1,0 +1,257 @@
+@use '@sedaia/ui/styles/mixins';
+
+// The activity page (pages/private/Audit.tsx), its filters, table and entry dialog
+// (components/audit/). Laid out like the users page: one column with a panel.
+article#audit {
+    max-width: min(72rem, 95%);
+    margin: 0 auto;
+    // Clear of the fixed page ribbon
+    padding-block: 4rem 3rem;
+    text-align: left;
+
+    h1,
+    h2,
+    p {
+        margin: 0;
+    }
+
+    > header p {
+        margin-top: 0.25rem;
+        color: var(--color-mauve-400);
+    }
+
+    button {
+        @include mixins.glass-button;
+
+        // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+        color: var(--text-color-0);
+        min-height: initial;
+        height: 30px;
+    }
+
+    // Not the dialogs' buttons, which take theirs from .confirm-dialog
+    button.danger:enabled {
+        color: hsl(0 85% 72%);
+    }
+
+    .field-note {
+        color: var(--color-mauve-300);
+        font-size: 0.875rem;
+    }
+
+    .form-error {
+        color: var(--accent-color-0);
+    }
+
+    .form-status {
+        color: var(--color-lime-300);
+    }
+
+    .audit-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        padding: 1.25rem;
+        border-radius: var(--radius-surface);
+        background-color: var(--surface-color-1);
+
+        > button {
+            align-self: center;
+        }
+    }
+
+    .audit-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.75rem;
+    }
+
+    .audit-filter {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.875rem;
+
+        select,
+        input {
+            @include mixins.glass();
+
+            box-sizing: border-box;
+            height: 30px;
+            max-width: 16rem;
+            padding-inline: 10px;
+            border: none;
+            border-radius: var(--radius-control);
+            background-color: var(--surface-color-input);
+            font: inherit;
+            color: var(--text-color-0);
+        }
+
+        option,
+        optgroup {
+            background-color: var(--surface-color-2);
+        }
+    }
+
+    .audit-table-scroll {
+        overflow-x: auto;
+    }
+
+    .audit-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+
+        th,
+        td {
+            padding: 0.4rem 0.5rem;
+            text-align: left;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--color-mauve-200);
+        }
+
+        tbody tr {
+            border-top: 1px solid
+                color-mix(in oklch, var(--color-mauve-400) 25%, transparent);
+            cursor: pointer;
+
+            &:hover {
+                background-color: var(--surface-color-2);
+            }
+        }
+    }
+
+    .audit-badge {
+        padding: 0.1rem 0.5rem;
+        border-radius: var(--radius-capsule);
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: color-mix(
+            in oklch,
+            var(--color-mauve-400) 30%,
+            transparent
+        );
+
+        &[data-result='success'] {
+            color: var(--color-lime-300);
+        }
+
+        &[data-result='failure'],
+        &[data-review='flagged'] {
+            color: var(--color-orange-300);
+        }
+
+        &[data-result='denied'],
+        &[data-review='reported'] {
+            color: var(--accent-color-0);
+        }
+    }
+}
+
+// The entry dialog. The look comes from .confirm-dialog.
+dialog.audit-entry-dialog {
+    width: min(36rem, calc(100vw - 2rem));
+    max-width: none;
+    text-align: left;
+
+    h3 {
+        margin: 1rem 0 0.5rem;
+        font-size: 1rem;
+    }
+
+    .audit-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        margin: 0;
+        font-size: 0.875rem;
+
+        > div {
+            display: grid;
+            grid-template-columns: 9rem 1fr;
+            gap: 0.5rem;
+        }
+
+        dt {
+            color: var(--color-mauve-400);
+        }
+
+        dd {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .audit-details {
+        max-height: 14rem;
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        overflow: auto;
+        border-radius: var(--radius-nested);
+        background-color: var(--surface-color-0);
+        font-size: 0.8rem;
+    }
+
+    .audit-reviews {
+        margin: 0;
+        padding-left: 1.25rem;
+        font-size: 0.875rem;
+
+        p {
+            margin: 0.25rem 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .audit-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-block: 1rem;
+        font-size: 0.875rem;
+
+        p {
+            margin: 0;
+        }
+
+        textarea {
+            @include mixins.glass();
+
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 4rem;
+            padding: 0.4rem 0.6rem;
+            border: none;
+            border-radius: var(--radius-control);
+            background-color: var(--surface-color-input);
+            font: inherit;
+            color: var(--text-color-0);
+            resize: vertical;
+        }
+    }
+
+    .audit-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-error {
+        color: var(--accent-color-0);
+    }
+
+    .form-status {
+        color: var(--color-lime-300);
+    }
+
+    .field-note {
+        color: var(--color-mauve-300);
+    }
+}

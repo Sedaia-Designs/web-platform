@@ -1,4 +1,5 @@
 import { createRequest } from '@sedaia/api/solid';
+import { Anchor } from '@sedaia/ui/solid';
 import { Show, useContext } from 'solid-js';
 import type {
     AdminInviteResponse,
@@ -15,6 +16,7 @@ import {
 } from '~/api';
 import { formatTime } from '~/lib/dates';
 import { isStepUpCancelled, StepUpContext } from '~/lib/step-up';
+import { paths } from '~/router';
 import ConfirmUserDialog from './ConfirmUserDialog';
 
 const ROLE_NAMES: Record<AccountRole, string> = {
@@ -119,6 +121,14 @@ export default function UserRow(props: {
             </td>
             <td>
                 <div class={'users-actions'}>
+                    <Anchor
+                        href={String(
+                            paths.dashboard.audit({ user: props.user.id }),
+                        )}
+                        aria-label={`Activity of ${props.user.username}`}
+                    >
+                        Activity
+                    </Anchor>
                     <Show when={resendable()}>
                         <button
                             type={'button'}
