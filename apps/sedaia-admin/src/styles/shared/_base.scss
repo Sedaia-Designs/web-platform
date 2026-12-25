@@ -38,6 +38,16 @@ Shared Variables used by both apps.
     --radius-control: 0.75rem; // text fields, menus and callouts inside a surface
     --radius-nested: 0.5rem; // rows and buttons in a control or menu, images in an editor card
     --radius-capsule: 9999px; // buttons, pills, badges, the address bar, progress bars
+
+    // Page layout: the fixed page ribbon, and the space between it and each page's header
+    --page-ribbon-height: 3rem;
+    --page-top-gap: 2.5rem;
+    --page-bottom-gap: 3rem;
+
+    // The page header (.page-header): the space under it, its title's size and the subheading
+    --page-header-gap: 1.5rem;
+    --page-title-size: 2rem;
+    --page-subtitle-color: var(--color-mauve-400);
 }
 
 * {
@@ -97,6 +107,36 @@ a.link:focus-visible {
     outline: 3px solid var(--color-accent-0);
     outline-offset: 3px;
     border-radius: var(--radius-nested);
+}
+
+// A page's header: the title, with any subheading under it in an hgroup, on the left, and the
+// page's actions on the right. Tune it through the --page-* variables above.
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin: 0 0 var(--page-header-gap);
+    text-align: left;
+
+    hgroup {
+        min-width: 0;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: var(--page-title-size);
+        overflow-wrap: anywhere;
+    }
+
+    hgroup p {
+        margin: 0.25rem 0 0;
+        color: var(--page-subtitle-color);
+    }
+
+    > :not(hgroup) {
+        flex-shrink: 0;
+    }
 }
 
 // The app's button: every <button>, and a link with the button class. The glass look from

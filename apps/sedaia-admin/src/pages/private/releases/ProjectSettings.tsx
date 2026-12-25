@@ -203,7 +203,7 @@ function ProjectSettings(props: {
         <article id={'project-settings'}>
             <Title>{`${creating() ? 'New Project' : `${heading()} Settings`} - Releases - Sedaia Admin`}</Title>
 
-            <header class={'editor-header'}>
+            <header class={'page-header editor-header'}>
                 <hgroup>
                     <p>Releases</p>
                     <h1>{creating() ? heading() : `${heading()} Settings`}</h1>

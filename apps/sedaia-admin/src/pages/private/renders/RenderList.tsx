@@ -61,6 +61,12 @@ export default function Renders() {
     return (
         <article id={'renderDashboard'}>
             <Title>Renders - Sedaia Admin</Title>
+            <header class={'page-header'}>
+                <hgroup>
+                    <h1>Renders</h1>
+                    <p>Every render, with its state and where it's published.</p>
+                </hgroup>
+            </header>
             <div
                 class={'render-list'}
                 style={{

@@ -16,13 +16,15 @@ export default function AuditPage() {
         <article id={'audit'}>
             <Title>Activity - Sedaia Admin</Title>
 
-            <header>
-                <h1>Activity</h1>
-                <p>
-                    {full()
-                        ? "Every account's sign-ins and changes."
-                        : 'Sign-ins and changes on your account.'}
-                </p>
+            <header class={'page-header'}>
+                <hgroup>
+                    <h1>Activity</h1>
+                    <p>
+                        {full()
+                            ? "Every account's sign-ins and changes."
+                            : 'Sign-ins and changes on your account.'}
+                    </p>
+                </hgroup>
             </header>
 
             <AuditLog />

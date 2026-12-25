@@ -13,9 +13,11 @@ export default function UsersPage() {
         <article id={'users'}>
             <Title>Users - Sedaia Admin</Title>
 
-            <header>
-                <h1>Users</h1>
-                <p>Invite people and manage who can sign in.</p>
+            <header class={'page-header'}>
+                <hgroup>
+                    <h1>Users</h1>
+                    <p>Invite people and manage who can sign in.</p>
+                </hgroup>
             </header>
 
             <Show

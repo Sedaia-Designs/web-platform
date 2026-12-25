@@ -353,7 +353,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 {`${props.render === undefined ? 'New Render' : `Edit ${props.render.displayName}`} - Sedaia Admin`}
             </Title>
 
-            <header class={'editor-header'}>
+            <header class={'page-header editor-header'}>
                 <hgroup>
                     <p>Render Information</p>
                     <h1>{props.render?.displayName ?? 'New Render'}</h1>

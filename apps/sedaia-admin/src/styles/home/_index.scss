@@ -2,8 +2,6 @@
 article#dashboardHome {
     max-width: 80%;
     margin: 0 auto;
-    // Clear of the fixed page ribbon
-    padding-block: 4rem 3rem;
     text-align: left;
 
     h1,
@@ -13,11 +11,6 @@ article#dashboardHome {
     dl,
     dd {
         margin: 0;
-    }
-
-    > header p {
-        margin-top: 0.25rem;
-        color: var(--color-mauve-400);
     }
 
     > section {

@@ -1,7 +1,11 @@
 @use '@sedaia/ui/styles/mixins';
 @use '../shared/base';
 
+// Every dashboard page starts clear of the fixed page ribbon (--page-* in styles/shared/_base.scss)
 main.route-container {
+    padding-top: calc(var(--page-ribbon-height) + var(--page-top-gap));
+    padding-bottom: var(--page-bottom-gap);
+
     nav {
         aside.navigation-shelf {
             transform: translateX(-100%);
@@ -13,7 +17,7 @@ main.route-container {
             position: fixed;
             bottom: 0;
             left: 0;
-            top: 3rem;
+            top: var(--page-ribbon-height);
             box-shadow: 5px 0 10px black;
             z-index: 998;
         }
@@ -30,7 +34,7 @@ div.page-ribbon {
     top: 0;
     left: 0;
     right: 0;
-    height: 3rem;
+    height: var(--page-ribbon-height);
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
     // Centre each cell in the row, which the 2rem breadcrumb bar makes taller than a text line

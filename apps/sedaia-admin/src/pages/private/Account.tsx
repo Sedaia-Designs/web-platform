@@ -19,9 +19,11 @@ export default function AccountPage() {
         <article id={'account'}>
             <Title>Account - Sedaia Admin</Title>
 
-            <header>
-                <h1>Your account</h1>
-                <p>Manage how you sign in and where you're signed in.</p>
+            <header class={'page-header'}>
+                <hgroup>
+                    <h1>Your account</h1>
+                    <p>Manage how you sign in and where you're signed in.</p>
+                </hgroup>
             </header>
 
             <Errored

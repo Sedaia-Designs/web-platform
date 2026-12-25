@@ -1,11 +1,8 @@
 // The Releases page's project cards (components/releases/projects/ProjectCard.tsx).
-article#releaseDashboard {
-    margin-top: 3rem;
-}
-
+// The page header (.page-header), as wide as the cards under it
 .release-projects-header {
     max-width: 80%;
-    margin: 0 auto 1rem;
+    margin-inline: auto;
 }
 
 .release-projects {

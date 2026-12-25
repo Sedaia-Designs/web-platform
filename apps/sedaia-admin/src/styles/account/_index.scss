@@ -5,8 +5,6 @@
 article#account {
     max-width: min(48rem, 90%);
     margin: 0 auto;
-    // Clear of the fixed page ribbon
-    padding-block: 4rem 3rem;
     text-align: left;
     // Glass fields (styles/shared/_fields.scss), as in the dialogs
     @include fields.glass;
@@ -17,11 +15,6 @@ article#account {
     dl,
     dd {
         margin: 0;
-    }
-
-    > header p {
-        margin-top: 0.25rem;
-        color: var(--color-mauve-400);
     }
 
     // The shared button (styles/shared/_base.scss), a little shorter on this page

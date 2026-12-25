@@ -447,7 +447,7 @@ function ReleaseEditor(props: {
                 {`${creating() ? 'New Release' : `Edit ${heading()}`} - ${props.project.name} - Sedaia Admin`}
             </Title>
 
-            <header class={'editor-header'}>
+            <header class={'page-header editor-header'}>
                 <hgroup>
                     <p>{props.project.name}</p>
                     <h1>{heading()}</h1>

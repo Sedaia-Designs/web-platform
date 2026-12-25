@@ -19,11 +19,13 @@ export default function DashboardHome() {
         <article id={'dashboardHome'}>
             <Title>Home - Sedaia Admin</Title>
 
-            <header>
-                <h1>Management Panel</h1>
-                <Show when={session?.session()}>
-                    {(user) => <p>Welcome back, {user().displayName}.</p>}
-                </Show>
+            <header class={'page-header'}>
+                <hgroup>
+                    <h1>Management Panel</h1>
+                    <Show when={session?.session()}>
+                        {(user) => <p>Welcome back, {user().displayName}.</p>}
+                    </Show>
+                </hgroup>
             </header>
 
             <Show when={session?.session()}>
