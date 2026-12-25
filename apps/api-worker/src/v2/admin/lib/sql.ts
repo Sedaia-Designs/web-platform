@@ -498,6 +498,7 @@ const PASSKEY_SUMMARY_COLUMNS = `credential_id, nickname, transports, backup_eli
 /**
  * A session's id on the account page: the first 32 hex digits of SHA-256 over its token hash.
  * Stable for the session's token, and tells nothing about the hash it came from.
+ * `sessionPublicId` in tokens.ts computes the same id in JS.
  */
 const SESSION_ID_SQL = `substr(encode(sha256(token_hash), 'hex'), 1, 32)`;
 
@@ -884,8 +885,8 @@ export async function revokeOtherSessions(
 /** Writes an audit log entry. */
 export async function writeAudit(db: Client, entry: AuditEntry): Promise<void> {
     await db.query({
-        text: `INSERT INTO admin.audit_log (user_id, username, action, result, ip, user_agent, details, api_key_id)
-               VALUES ($1, $2, $3, $4, $5::inet, $6, $7::jsonb, $8)`,
+        text: `INSERT INTO admin.audit_log (user_id, username, action, result, ip, user_agent, details, api_key_id, session_id, subject_user_id)
+               VALUES ($1, $2, $3, $4, $5::inet, $6, $7::jsonb, $8, $9, $10)`,
         values: [
             entry.userId,
             entry.username,
@@ -895,6 +896,8 @@ export async function writeAudit(db: Client, entry: AuditEntry): Promise<void> {
             entry.userAgent,
             JSON.stringify(entry.details ?? {}),
             entry.apiKeyId ?? null,
+            entry.sessionId ?? null,
+            entry.subjectUserId ?? null,
         ],
     });
 }

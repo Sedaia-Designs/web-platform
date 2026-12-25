@@ -17,6 +17,7 @@ import {
     readSessionHash,
     requestMeta,
     revokeSession,
+    sessionPublicId,
     setSessionCookie,
     TOKEN_PATTERN,
     transaction,
@@ -118,6 +119,7 @@ invite.post(
                 metadata.ip,
                 metadata.userAgent,
             );
+            audit.setSessionId(await sessionPublicId(session.hash));
 
             await audit.success({
                 replacedSession: previousSession !== null,

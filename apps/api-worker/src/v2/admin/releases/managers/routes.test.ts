@@ -1,4 +1,5 @@
 // Specs for /v2/admin/releases/projects/{slug}/managers.
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
 import { SESSION_COOKIE_NAME } from '~/v2/admin/constants.ts';
@@ -227,6 +228,25 @@ describe.each([
         expect(audits()).toEqual([]);
     });
 
+    it('records the manager as the subject, and the session', async () => {
+        vi.mocked(findManagerCandidate).mockResolvedValue(candidate());
+        vi.mocked(addManager).mockResolvedValue(true);
+        vi.mocked(removeManager).mockResolvedValue(true);
+        vi.mocked(getManager).mockResolvedValue(MANAGER);
+        vi.mocked(listManagers).mockResolvedValue([]);
+
+        await send(method, `${PATH}/mika`);
+
+        expect(audits()).toMatchObject([
+            {
+                action,
+                result: 'success',
+                subjectUserId: MEMBER_ID,
+                sessionId: publicId(token),
+            },
+        ]);
+    });
+
     it('refuses the caller changing their own access with 409', async () => {
         vi.mocked(findManagerCandidate).mockResolvedValue(
             candidate({ id: USER_ID, username: 'sakura', role: 'sudoer' }),
@@ -240,6 +260,7 @@ describe.each([
         expect(audits()).toMatchObject([
             { action, result: 'failure', details: { reason: 'self_change' } },
         ]);
+        expect(audits()[0]!.subjectUserId).toBeUndefined();
     });
 });
 
@@ -377,3 +398,10 @@ describe('DELETE /projects/{slug}/managers/{username}', () => {
         expect(removeManager).not.toHaveBeenCalled();
     });
 });
+
+/** A session's public id for a cookie token, worked out as `SESSION_ID_SQL` does. */
+function publicId(cookie: string): string {
+    const sha256 = (value: string | Buffer) =>
+        createHash('sha256').update(value).digest();
+    return sha256(sha256(cookie)).toString('hex').slice(0, 32);
+}

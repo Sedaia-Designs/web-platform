@@ -1,6 +1,7 @@
 // Specs for POST /v2/admin/login/passkey/options
 // and /v2/admin/login/passkey/verify.
 import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { createApp } from '~/app';
@@ -459,6 +460,11 @@ describe('POST /login/passkey/verify', () => {
             expect(getPendingChallenge).not.toHaveBeenCalled();
         });
 
+        it('records no session id without a session cookie', async () => {
+            await verify({ cookie: null });
+            expect(auditEntry().sessionId).toBeUndefined();
+        });
+
         it('answers 401 without a session cookie', async () => {
             const res = await verify({ cookie: null });
             expect(res.status).toBe(401);
@@ -675,6 +681,17 @@ describe('POST /login/passkey/verify', () => {
             });
         });
 
+        it('records the id of the token the session continues under', async () => {
+            const res = await verify();
+            expect(auditEntry().sessionId).toBe(publicId(cookieToken(res)!));
+        });
+
+        it('records the stage 1 session when the challenge was used first', async () => {
+            vi.mocked(promoteSession).mockResolvedValue(null);
+            await verify();
+            expect(auditEntry().sessionId).toBe(publicId(token));
+        });
+
         it('promotes, stores the counter and logs in one transaction', async () => {
             vi.mocked(transaction).mockImplementation((async (
                 _db: unknown,
@@ -753,3 +770,10 @@ describe('POST /login/passkey/verify', () => {
         });
     });
 });
+
+/** A session's public id for a cookie token, worked out as `SESSION_ID_SQL` does. */
+function publicId(cookie: string): string {
+    const sha256 = (value: string | Buffer) =>
+        createHash('sha256').update(value).digest();
+    return sha256(sha256(cookie)).toString('hex').slice(0, 32);
+}

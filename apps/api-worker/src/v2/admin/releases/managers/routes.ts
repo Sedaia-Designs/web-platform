@@ -78,6 +78,7 @@ managerRoutes.put('/:slug/managers/:username', requireElevated(), async (c) => {
 
     const details = { project: slug.data, username: username.data };
     const target = await findManagerCandidate(db, username.data);
+    if (target && target.id !== session.user_id) audit.setSubject(target.id);
     if (!target || target.disabled) {
         await audit.record('failure', {
             reason: target ? 'user_disabled' : 'unknown_user',
@@ -146,6 +147,9 @@ managerRoutes.delete(
 
         const details = { project: slug.data, username: username.data };
         const target = await findManagerCandidate(db, username.data);
+        if (target && target.id !== session.user_id) {
+            audit.setSubject(target.id);
+        }
         if (target?.id === session.user_id) {
             return conflict(
                 c,

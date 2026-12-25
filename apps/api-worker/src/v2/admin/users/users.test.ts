@@ -721,3 +721,92 @@ describe('disabling and enabling', () => {
         ]);
     });
 });
+
+describe('the audit subject and session', () => {
+    /** The entries written, as `[action, result, subjectUserId, sessionId]`. */
+    const subjects = () =>
+        vi
+            .mocked(writeAudit)
+            .mock.calls.map(([, entry]) => [
+                entry.action,
+                entry.result,
+                entry.subjectUserId,
+                entry.sessionId,
+            ]);
+
+    it.each([
+        ['users.invite', 'POST', ''],
+        ['users.invite.resend', 'POST', `/${TARGET_ID}/invite`],
+        ['users.invite.revoke', 'DELETE', `/${TARGET_ID}/invite`],
+        ['users.disable', 'POST', `/${TARGET_ID}/disable`],
+        ['users.enable', 'POST', `/${TARGET_ID}/enable`],
+    ])('records the target of %s', async (action, method, path) => {
+        await call(method, path, path === '' ? INVITE : undefined);
+
+        expect(subjects()).toEqual([
+            [action, 'success', TARGET_ID, publicId(token)],
+        ]);
+    });
+
+    it('records it on a failed invite email', async () => {
+        send.mockRejectedValue(new Error('nope'));
+
+        await call('POST', '', INVITE);
+
+        expect(subjects()[1]).toEqual([
+            'users.invite.email',
+            'failure',
+            TARGET_ID,
+            publicId(token),
+        ]);
+    });
+
+    it.each([
+        ['POST', 'invite', { disabled: true }],
+        ['DELETE', 'invite', { has_passkey: true }],
+        ['POST', 'disable', { role: 'root' as const }],
+    ])(
+        'records it when %s %s is refused for that account',
+        async (method, action, overrides) => {
+            vi.mocked(lockTargetUser).mockResolvedValue(target(overrides));
+
+            await call(method, `/${TARGET_ID}/${action}`);
+
+            expect(subjects()).toEqual([
+                [
+                    expect.any(String),
+                    expect.not.stringContaining('success'),
+                    TARGET_ID,
+                    publicId(token),
+                ],
+            ]);
+        },
+    );
+
+    it('records none for an account no one has', async () => {
+        vi.mocked(lockTargetUser).mockResolvedValue(null);
+
+        await call('POST', `/${TARGET_ID}/disable`);
+
+        expect(subjects()).toEqual([
+            ['users.disable', 'failure', undefined, publicId(token)],
+        ]);
+    });
+
+    it('records none when the target is the actor', async () => {
+        vi.mocked(lockTargetUser).mockResolvedValue(target({ id: SELF_ID }));
+
+        await call('POST', `/${SELF_ID}/disable`);
+
+        expect(subjects()).toEqual([
+            ['users.disable', 'denied', undefined, publicId(token)],
+        ]);
+    });
+});
+
+/** A session's public id for a cookie token, worked out as `SESSION_ID_SQL` does. */
+function publicId(cookie: string): string {
+    const sha256 = (value: string | Buffer) =>
+        createHash('sha256').update(value).digest();
+    return sha256(sha256(cookie)).toString('hex').slice(0, 32);
+}

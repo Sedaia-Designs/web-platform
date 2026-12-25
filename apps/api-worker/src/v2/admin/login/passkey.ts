@@ -19,6 +19,7 @@ import {
     readSessionHash,
     requestMeta,
     saveChallenge,
+    sessionPublicId,
     setSessionCookie,
     transaction,
     updatePasskeyCounter,
@@ -83,6 +84,7 @@ passkey.post('/options', async (c) => {
 
     // Every entry from here on belongs to the session's user
     audit.setUserId(session.user_id);
+    audit.setSessionId(await sessionPublicId(sessionHash));
 
     // A bad session isn't a wrong password, so none of these
     // count toward the account lockout (no `withProfile`)
@@ -230,6 +232,7 @@ passkey.post(
 
         // Every entry from here on belongs to the challenge's user
         audit.setUserId(challenge.user_id);
+        audit.setSessionId(await sessionPublicId(sessionHash));
 
         // GetPasskey filters on the challenge's user, so the passkey
         // must belong to whoever passed the password step
@@ -283,6 +286,8 @@ passkey.post(
             if (promote === null) return null;
 
             await updatePasskeyCounter(db, credentialId, authInfo.newCounter);
+            // The session continues under the new token
+            audit.setSessionId(await sessionPublicId(newToken.hash));
             await audit.success({ credentialId });
             return promote;
         });

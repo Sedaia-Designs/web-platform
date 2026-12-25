@@ -9,6 +9,7 @@ import type { AppEnv } from '~/env';
 import { createRouter } from '~/lib/router.ts';
 import {
     adminAuthRateLimit,
+    type Audit,
     avatarUrl,
     createUser,
     hashPassword,
@@ -179,6 +180,7 @@ async function sendInvite(
     const db = await useAdminDatabase(c);
     if (!sent.sent) {
         const audit = await auditAccount(c, 'users.invite.email');
+        audit.setSubject(target.id);
         await audit.record('failure', {
             userId: target.id,
             username: target.username,
@@ -210,6 +212,14 @@ type ResendOutcome =
           target: { id: string; username: string; email: string };
           expiresAt: Date;
       };
+
+/**
+ * Records `targetId` as the audit's subject, unless it is the actor's own account. Only pass
+ * the id of an account that was found, as the column references `admin.users`.
+ */
+function setSubject(audit: Audit, actorId: string, targetId: string): void {
+    if (targetId !== actorId) audit.setSubject(targetId);
+}
 
 /** Whether the account has never been set up, so an invite still applies to it. */
 function isUnset(target: TargetUserRow): boolean {
@@ -271,6 +281,7 @@ users.post(
                     id,
                     session.user_id,
                 );
+                audit.setSubject(id);
                 await audit.success({ userId: id, username, role });
                 return { id, expiresAt };
             });
@@ -309,6 +320,7 @@ users.post('/:id/invite', requireElevated(), async (c) => {
     const outcome = await transaction(db, async (): Promise<ResendOutcome> => {
         const target = await lockTargetUser(db, id.data);
         if (target === null) return { refused: 'unknown_user' };
+        setSubject(audit, session.user_id, target.id);
         if (target.disabled) return { refused: 'user_disabled' };
         if (!isUnset(target)) return { refused: 'already_set_up' };
         const { email, username, role } = target;
@@ -347,6 +359,7 @@ users.post('/:id/invite', requireElevated(), async (c) => {
 });
 
 users.delete('/:id/invite', requireElevated(), async (c) => {
+    const { session } = c.get('adminSession')!;
     const id = userId.safeParse(c.req.param('id'));
     const db = await useAdminDatabase(c);
     const audit = await auditAccount(c, 'users.invite.revoke');
@@ -358,6 +371,7 @@ users.delete('/:id/invite', requireElevated(), async (c) => {
     const refused = await transaction(db, async () => {
         const target = await lockTargetUser(db, id.data);
         if (target === null) return 'unknown_user';
+        setSubject(audit, session.user_id, target.id);
         if (!isUnset(target)) return 'already_set_up';
         if (!(await revokeOpenInvite(db, target.id))) return 'no_open_invite';
 
@@ -402,6 +416,7 @@ async function setDisabled(c: Context<AppEnv>, disabled: boolean) {
     const refused = await transaction(db, async () => {
         const target = await lockTargetUser(db, id.data);
         if (target === null) return 'unknown_user';
+        setSubject(audit, session.user_id, target.id);
         if (target.role === 'root') return 'root_target';
         // The row's id, not the path's, which could be in another case
         if (target.id === session.user_id) return 'self_change';

@@ -12,5 +12,9 @@ export interface AuditEntry {
     userAgent: string | null;
     /** The CI API key that acted, when a key and not a person did. */
     apiKeyId?: string | null;
+    /** The acting session's public id, when a session made the request. */
+    sessionId?: string | null;
+    /** The account the action was done to, when that is another account. */
+    subjectUserId?: string | null;
     details?: Record<string, unknown>;
 }

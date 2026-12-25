@@ -19,6 +19,7 @@ import {
     requestMeta,
     requireStage,
     saveChallenge,
+    sessionPublicId,
     setSessionCookie,
     transaction,
     useAdminDatabase,
@@ -61,6 +62,7 @@ enroll.post('/options', async (c) => {
         action: 'auth.enroll.options',
         ip: metadata.ip,
         userAgent: metadata.userAgent,
+        sessionId: await sessionPublicId(hash),
     });
     // endregion
     // region Load User
@@ -146,6 +148,7 @@ enroll.post(
             action: 'auth.enroll',
             ip: metadata.ip,
             userAgent: metadata.userAgent,
+            sessionId: await sessionPublicId(hash),
         });
         // endregion
         // region Check Credentials
@@ -242,6 +245,8 @@ enroll.post(
                     backupEligible,
                     nickname: null,
                 });
+                // The session continues under the new token
+                audit.setSessionId(await sessionPublicId(newToken.hash));
                 await audit.success({ credentialId, backupEligible });
                 return promote;
             });

@@ -209,6 +209,17 @@ describe('POST /login/invite', () => {
             });
         });
 
+        it('records the id of the session it creates', async () => {
+            const res = await accept();
+
+            expect(auditEntry().sessionId).toBe(
+                createHash('sha256')
+                    .update(sha256(cookieToken(res)!))
+                    .digest('hex')
+                    .slice(0, 32),
+            );
+        });
+
         it('revokes the session the browser already holds', async () => {
             await accept(undefined, { cookie: OLD_SESSION });
 

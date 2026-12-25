@@ -21,6 +21,7 @@ import {
     resetFailedLogins,
     revokeOtherSessions,
     rotateSessionToken,
+    sessionPublicId,
     setSessionCookie,
     transaction,
     updateDisplayName,
@@ -279,6 +280,8 @@ account.post('/password', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
             }
             const expires = await rotateSessionToken(db, hash, newToken.hash);
             if (expires === null) throw new PasswordRollback('session_invalid');
+            // The session continues under the new token
+            audit.setSessionId(await sessionPublicId(newToken.hash));
 
             const revoked = await revokeOtherSessions(
                 db,

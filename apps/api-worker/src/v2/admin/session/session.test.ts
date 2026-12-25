@@ -1,5 +1,6 @@
 // Specs for GET /v2/admin/session and
 // POST /v2/admin/session/keepalive.
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
 import {
@@ -262,6 +263,13 @@ describe('POST /session/keepalive', () => {
         });
     });
 
+    it('records the public id of the session that acted, and no subject', async () => {
+        await keepalive();
+        const [, entry] = vi.mocked(writeAudit).mock.calls[0]!;
+        expect(entry.sessionId).toBe(publicId(token));
+        expect(entry.subjectUserId).toBeUndefined();
+    });
+
     it('answers 401 when the session is revoked while its activity is recorded', async () => {
         vi.mocked(touchSession).mockResolvedValue(null);
         const res = await keepalive();
@@ -290,3 +298,10 @@ describe('POST /session/keepalive', () => {
         expect(res.status).toBe(404);
     });
 });
+
+/** A session's public id for a cookie token, worked out as `SESSION_ID_SQL` does. */
+function publicId(cookie: string): string {
+    const sha256 = (value: string | Buffer) =>
+        createHash('sha256').update(value).digest();
+    return sha256(sha256(cookie)).toString('hex').slice(0, 32);
+}

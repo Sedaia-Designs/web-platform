@@ -1,5 +1,6 @@
 // Specs for the /v2/admin/account routes: the profile, password, passkeys and sessions.
 import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { verifyRegistrationResponse } from '@simplewebauthn/server';
 import { createApp } from '~/app';
@@ -515,6 +516,15 @@ describe('POST /account/password', () => {
         expect(audits()).toEqual([
             ['account.password.change', 'success', { revokedSessions: 2 }],
         ]);
+    });
+
+    it('records the id of the token the session continues under', async () => {
+        const res = await call('POST', '/password', body);
+        const cookie = new RegExp(`${COOKIE}=([^;]+)`).exec(
+            res.headers.get('Set-Cookie')!,
+        )![1]!;
+        const [, entry] = vi.mocked(writeAudit).mock.calls[0]!;
+        expect(entry.sessionId).toBe(publicId(cookie));
     });
 
     it('answers 400 to a wrong current password and counts it toward the lockout', async () => {
@@ -1201,3 +1211,10 @@ describe('security notices', () => {
         expect(send).not.toHaveBeenCalled();
     });
 });
+
+/** A session's public id for a cookie token, worked out as `SESSION_ID_SQL` does. */
+function publicId(cookie: string): string {
+    const sha256 = (value: string | Buffer) =>
+        createHash('sha256').update(value).digest();
+    return sha256(sha256(cookie)).toString('hex').slice(0, 32);
+}

@@ -1,6 +1,7 @@
 // Specs for the shared setup of the /v2/admin/storage routes: request validation,
 // access checks, audit entries and the lookups of other users and rows. The R2 work
 // behind each route isn't written yet and answers 501.
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
 import { SESSION_COOKIE_NAME, STORAGE_BUCKET } from '~/v2/admin/constants.ts';
@@ -443,6 +444,33 @@ describe('grants', () => {
             expect(statements()).toEqual(['BEGIN', 'COMMIT']);
         });
 
+        it('records the grantee as the subject, and the session', async () => {
+            asManager();
+            vi.mocked(getStorageUser).mockResolvedValue(BOB);
+            vi.mocked(upsertGrant).mockResolvedValue({
+                id: GRANT_ID,
+                granted_at: GRANTED_AT,
+                previous_level: null,
+            });
+            await send('PUT', '/grants', body);
+            expect(vi.mocked(writeAudit).mock.calls[0]![1]).toMatchObject({
+                subjectUserId: 'bob-id',
+                sessionId: publicId(token),
+            });
+        });
+
+        it('records no subject for a grant to oneself', async () => {
+            asManager();
+            vi.mocked(getStorageUser).mockResolvedValue({
+                ...BOB,
+                id: USER_ID,
+            });
+            await send('PUT', '/grants', body);
+            expect(
+                vi.mocked(writeAudit).mock.calls[0]![1].subjectUserId,
+            ).toBeUndefined();
+        });
+
         it('answers 200 when it replaces a level', async () => {
             asManager();
             vi.mocked(getStorageUser).mockResolvedValue(BOB);
@@ -516,6 +544,17 @@ describe('grants', () => {
             });
         });
 
+        it("records the grant's holder as the subject, and the session", async () => {
+            asManager();
+            vi.mocked(getGrant).mockResolvedValue(bobsGrant('users/alice/x/'));
+            vi.mocked(deleteGrant).mockResolvedValue(true);
+            await send('DELETE', `/grants/${GRANT_ID}`);
+            expect(vi.mocked(writeAudit).mock.calls[0]![1]).toMatchObject({
+                subjectUserId: 'bob-id',
+                sessionId: publicId(token),
+            });
+        });
+
         it('revokes with 204, auditing inside the transaction', async () => {
             asManager();
             vi.mocked(getGrant).mockResolvedValue(bobsGrant('users/alice/x/'));
@@ -575,3 +614,10 @@ describe('GET /analytics', () => {
         expect((await send('GET', '/analytics')).status).toBe(501);
     });
 });
+
+/** A session's public id for a cookie token, worked out as `SESSION_ID_SQL` does. */
+function publicId(cookie: string): string {
+    const sha256 = (value: string | Buffer) =>
+        createHash('sha256').update(value).digest();
+    return sha256(sha256(cookie)).toString('hex').slice(0, 32);
+}

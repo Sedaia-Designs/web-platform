@@ -15,6 +15,7 @@ import {
     Audit,
     avatarUrl,
     requestMeta,
+    sessionPublicId,
     sendAccountEmail,
     useAdminDatabase,
     type AccountEmail,
@@ -47,7 +48,7 @@ export async function readFields(
 
 /** An {@link Audit} of `action` under the session's user, with the request's IP and user agent. */
 export async function auditAccount(c: Context<AppEnv>, action: string) {
-    const { session } = c.get('adminSession')!;
+    const { session, hash } = c.get('adminSession')!;
     const { ip, userAgent } = requestMeta(c);
     const db = await useAdminDatabase(c);
     return new Audit({
@@ -57,6 +58,7 @@ export async function auditAccount(c: Context<AppEnv>, action: string) {
         action,
         ip,
         userAgent,
+        sessionId: await sessionPublicId(hash),
     });
 }
 

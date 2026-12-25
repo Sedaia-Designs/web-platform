@@ -16,6 +16,7 @@ import {
     InvalidAttempt,
     listPasskeys,
     requestMeta,
+    sessionPublicId,
     saveChallenge,
     transaction,
     updatePasskeyCounter,
@@ -58,6 +59,7 @@ elevate.post('/options', async (c) => {
         action: 'auth.elevate.options',
         ip: metadata.ip,
         userAgent: metadata.userAgent,
+        sessionId: await sessionPublicId(hash),
     });
     // endregion
     // region Load Passkeys
@@ -132,6 +134,7 @@ elevate.post(
             action: 'auth.elevate',
             ip: metadata.ip,
             userAgent: metadata.userAgent,
+            sessionId: await sessionPublicId(hash),
         });
         // endregion
         // region Validate Request

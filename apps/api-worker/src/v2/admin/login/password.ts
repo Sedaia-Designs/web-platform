@@ -27,6 +27,7 @@ import {
     resetFailedLogins,
     revokeOtherSessions,
     revokeSession,
+    sessionPublicId,
     setSessionCookie,
     transaction,
     useAdminDatabase,
@@ -177,6 +178,7 @@ password.post(
                 metadata.ip,
                 metadata.userAgent,
             );
+            audit.setSessionId(await sessionPublicId(tokenHash.hash));
 
             await resetFailedLogins(db, user.id);
 
@@ -232,6 +234,7 @@ password.post(
             action: 'auth.password.reset',
             ip: metadata.ip,
             userAgent: metadata.userAgent,
+            sessionId: await sessionPublicId(hash),
         });
         // endregion
         // region Set New Password
@@ -314,6 +317,9 @@ password.post(
                 reason: 'session_invalid',
             });
         }
+
+        // The session now continues under the new token
+        audit.setSessionId(await sessionPublicId(newToken.hash));
 
         const revokedSessions = await revokeOtherSessions(
             db,

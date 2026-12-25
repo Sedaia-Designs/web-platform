@@ -22,6 +22,10 @@ export interface AuditConfig {
     ip?: string | null;
     /** The client's user agent, from `requestMeta`. */
     userAgent?: string | null;
+    /** The acting session's public id, from `sessionPublicId`; unset without a session. */
+    sessionId?: string | null;
+    /** The account the action is done to, when that is another account. */
+    subjectUserId?: string | null;
 }
 
 /**
@@ -43,6 +47,8 @@ export class Audit {
     private readonly action: string;
     private ip: string | null;
     private userAgent: string | null;
+    private sessionId: string | null;
+    private subjectUserId: string | null;
 
     constructor(config: AuditConfig) {
         this.db = config.db;
@@ -56,6 +62,8 @@ export class Audit {
         this.action = config.action;
         this.ip = config.ip ?? null;
         this.userAgent = config.userAgent ?? null;
+        this.sessionId = config.sessionId ?? null;
+        this.subjectUserId = config.subjectUserId ?? null;
     }
 
     /** Sets the user later entries are recorded under; returns this audit, for chaining. */
@@ -81,6 +89,16 @@ export class Audit {
         this.userAgent = userAgent;
         return this;
     }
+    /** Sets the acting session's public id; returns this audit, for chaining. */
+    setSessionId(sessionId: string | null) {
+        this.sessionId = sessionId;
+        return this;
+    }
+    /** Sets the account acted on; returns this audit, for chaining. */
+    setSubject(subjectUserId: string | null) {
+        this.subjectUserId = subjectUserId;
+        return this;
+    }
 
     private assembleEntry(
         result: AuditResult,
@@ -94,6 +112,10 @@ export class Audit {
             ip: this.ip,
             userAgent: this.userAgent,
             ...(this.apiKeyId !== null && { apiKeyId: this.apiKeyId }),
+            ...(this.sessionId !== null && { sessionId: this.sessionId }),
+            ...(this.subjectUserId !== null && {
+                subjectUserId: this.subjectUserId,
+            }),
             details,
         };
     }

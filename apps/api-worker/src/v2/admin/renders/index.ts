@@ -27,6 +27,7 @@ import {
 import {
     Audit,
     requestMeta,
+    sessionPublicId,
     requireDangerConfirmed,
     requireSession,
     useAdminDatabase,
@@ -248,13 +249,14 @@ async function renderAudit(
         | 'render.unschedule'
         | 'catalog.cache.purge',
 ): Promise<Audit> {
-    const { session } = c.get('adminSession')!;
+    const { session, hash } = c.get('adminSession')!;
     const audit = new Audit({
         db: await useAdminDatabase(c),
         userId: session.user_id,
         username: session.username,
         action,
         ...requestMeta(c),
+        sessionId: await sessionPublicId(hash),
     });
     requestAudits.set(c, audit);
     return audit;

@@ -44,6 +44,7 @@ export {
     hashToken,
     newSessionToken,
     readSessionHash,
+    sessionPublicId,
     setSessionCookie,
     TOKEN_PATTERN,
 } from './tokens';

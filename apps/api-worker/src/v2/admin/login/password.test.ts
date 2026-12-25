@@ -1,5 +1,6 @@
 // Specs for POST /v2/admin/login/password/reset.
 import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppEnv } from '~/env';
@@ -8,11 +9,14 @@ import { SESSION_COOKIE_NAME } from '~/v2/admin/constants.ts';
 import { useAdminDatabase } from '../lib/client.ts';
 import { hashPassword, verifyPassword } from '../lib/password.ts';
 import {
+    createSession,
     getSession,
     getUser,
     hasPasskey,
     replaceTemporaryPassword,
+    resetFailedLogins,
     revokeOtherSessions,
+    transaction,
     writeAudit,
     type AuditEntry,
     type SessionRow,
@@ -42,6 +46,9 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     revokeOtherSessions: vi.fn(),
     writeAudit: vi.fn(),
     recordFailedLogin: vi.fn(),
+    createSession: vi.fn(),
+    resetFailedLogins: vi.fn(),
+    transaction: vi.fn(),
 }));
 
 const db = { fake: 'client' };
@@ -319,6 +326,11 @@ describe('POST /login/password/reset', () => {
             expect(await hashToken(newToken!)).toEqual(newHash);
         });
 
+        it('records the id of the token the session continues under', async () => {
+            const res = await reset();
+            expect(auditEntry().sessionId).toBe(publicId(cookieToken(res)!));
+        });
+
         it('sends no notice, as only account setup reaches this route', async () => {
             expect((await reset()).status).toBe(200);
             expect(send).not.toHaveBeenCalled();
@@ -382,3 +394,54 @@ describe('POST /login/password/reset', () => {
         });
     });
 });
+
+describe('POST /login/password', () => {
+    const signIn = () =>
+        app().request(
+            '/',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: 'sakura',
+                    password: 'temporary',
+                }),
+            },
+            env,
+        );
+
+    beforeEach(() => {
+        vi.mocked(transaction).mockImplementation((_db, work) => work());
+        vi.mocked(createSession).mockResolvedValue(undefined as never);
+        vi.mocked(resetFailedLogins).mockResolvedValue(undefined);
+    });
+
+    it('records the id of the session it creates', async () => {
+        vi.mocked(verifyPassword).mockResolvedValue(true);
+
+        const res = await signIn();
+
+        expect(res.status).toBe(200);
+        expect(auditEntry()).toMatchObject({
+            action: 'auth.login',
+            result: 'success',
+            sessionId: publicId(cookieToken(res)!),
+        });
+    });
+
+    it('records no session id for a refused attempt', async () => {
+        vi.mocked(getUser).mockResolvedValue(null);
+
+        await signIn();
+
+        expect(createSession).not.toHaveBeenCalled();
+        expect(auditEntry().sessionId).toBeUndefined();
+    });
+});
+
+/** A session's public id for a cookie token, worked out as `SESSION_ID_SQL` does. */
+function publicId(cookie: string): string {
+    const sha256 = (value: string | Buffer) =>
+        createHash('sha256').update(value).digest();
+    return sha256(sha256(cookie)).toString('hex').slice(0, 32);
+}

@@ -152,6 +152,9 @@ grants.put('/', requireElevated(), storageBodyLimit, async (c) => {
     // region Load Grantee
     const grantee = await getStorageUser(db, username);
     if (!grantee || grantee.disabled) {
+        if (grantee && grantee.id !== session.user_id) {
+            audit.setSubject(grantee.id);
+        }
         return audit.fail(
             'failure',
             new InvalidAttempt(c, 'Unknown user', 404),
@@ -161,6 +164,8 @@ grants.put('/', requireElevated(), storageBodyLimit, async (c) => {
             },
         );
     }
+    // Every entry from here on is about the grantee, unless that is the caller
+    if (grantee.id !== session.user_id) audit.setSubject(grantee.id);
     // Root already holds manage on everything; a row would add nothing
     if (grantee.role === 'root') {
         return audit.fail(
@@ -252,6 +257,8 @@ grants.delete('/:id', requireElevated(), async (c) => {
     // endregion
 
     // region Access
+    // Every entry from here on is about the grant's holder, unless that is the caller
+    if (grant.user_id !== session.user_id) audit.setSubject(grant.user_id);
     const access = checkAccess(grants, grant.bucket, grant.prefix, 'manage');
     if (!access.ok) return refuse(c, audit, access, target);
 

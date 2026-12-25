@@ -59,6 +59,20 @@ export async function hashToken(token: string): Promise<Uint8Array> {
 }
 
 /**
+ * A session's public id: the first 32 hex digits of SHA-256 over its token hash. The same
+ * value `SESSION_ID_SQL` in sql.ts computes, for the audit log's `session_id` column.
+ *
+ * @param hash The session's `token_hash`, as from {@link hashToken}.
+ * @return 32 lowercase hex digits.
+ */
+export async function sessionPublicId(hash: Uint8Array): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(hash));
+    return Array.from(new Uint8Array(digest, 0, 16), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+    ).join('');
+}
+
+/**
  * Sets the session cookie: `__Host-` prefixed (so Secure, Path=/ and no Domain),
  * HttpOnly and SameSite=Strict.
  *

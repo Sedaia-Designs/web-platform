@@ -9,6 +9,7 @@ import {
     avatarUrl,
     requestMeta,
     requireSession,
+    sessionPublicId,
     useAdminDatabase,
 } from '~/v2/admin/lib';
 
@@ -40,7 +41,7 @@ session.get('/', async (c) => {
 
 // requireSession() already reset the idle timer, as it does for every POST
 session.post('/keepalive', async (c) => {
-    const { session } = c.get('adminSession')!;
+    const { session, hash } = c.get('adminSession')!;
     const { ip, userAgent } = requestMeta(c);
     const db = await useAdminDatabase(c);
 
@@ -51,6 +52,7 @@ session.post('/keepalive', async (c) => {
         action: 'session.keepalive',
         ip,
         userAgent,
+        sessionId: await sessionPublicId(hash),
     }).success();
 
     return c.json<KeepaliveResponse>({

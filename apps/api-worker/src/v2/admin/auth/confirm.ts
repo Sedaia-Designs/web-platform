@@ -12,6 +12,7 @@ import {
     getUser,
     InvalidAttempt,
     requestMeta,
+    sessionPublicId,
     resetFailedLogins,
     transaction,
     useAdminDatabase,
@@ -62,6 +63,7 @@ confirm.post(
             action: 'auth.verify',
             ip: metadata.ip,
             userAgent: metadata.userAgent,
+            sessionId: await sessionPublicId(hash),
         });
         // endregion
         // region Validate Request

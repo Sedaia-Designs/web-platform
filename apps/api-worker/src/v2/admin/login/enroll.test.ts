@@ -1,6 +1,7 @@
 // Specs for POST /v2/admin/login/enroll/options
 // and /v2/admin/login/enroll/verify.
 import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { verifyRegistrationResponse } from '@simplewebauthn/server';
 import { createApp } from '~/app';
@@ -616,6 +617,14 @@ describe('POST /login/enroll/verify', () => {
             expect(call[3]).not.toEqual(hash);
         });
 
+        it('records the id of the token the session continues under', async () => {
+            const res = await verify();
+            const cookie = new RegExp(`${COOKIE}=([^;]+)`).exec(
+                res.headers.get('Set-Cookie')!,
+            )![1]!;
+            expect(auditEntry().sessionId).toBe(publicId(cookie));
+        });
+
         it('stores the verified credential for the session user', async () => {
             await verify();
             expect(insertPasskey).toHaveBeenCalledWith(db, {
@@ -836,3 +845,10 @@ describe('POST /login/enroll/verify', () => {
     });
 });
 // endregion
+
+/** A session's public id for a cookie token, worked out as `SESSION_ID_SQL` does. */
+function publicId(cookie: string): string {
+    const sha256 = (value: string | Buffer) =>
+        createHash('sha256').update(value).digest();
+    return sha256(sha256(cookie)).toString('hex').slice(0, 32);
+}

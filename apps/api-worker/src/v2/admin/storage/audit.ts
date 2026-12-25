@@ -1,7 +1,12 @@
 // region Imports
 import type { Context } from 'hono';
 import type { AppEnv } from '~/env.ts';
-import { Audit, requestMeta, useAdminDatabase } from '~/v2/admin/lib';
+import {
+    Audit,
+    requestMeta,
+    sessionPublicId,
+    useAdminDatabase,
+} from '~/v2/admin/lib';
 // endregion
 
 /**
@@ -40,7 +45,7 @@ export async function storageAudit(
     c: Context<AppEnv>,
     action: StorageAction,
 ): Promise<Audit> {
-    const { session } = c.get('adminSession')!;
+    const { session, hash } = c.get('adminSession')!;
     const { ip, userAgent } = requestMeta(c);
 
     return new Audit({
@@ -50,5 +55,6 @@ export async function storageAudit(
         action,
         ip,
         userAgent,
+        sessionId: await sessionPublicId(hash),
     });
 }

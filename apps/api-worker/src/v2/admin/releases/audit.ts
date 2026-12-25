@@ -2,7 +2,12 @@
 import { changelogSections } from '@sedaia/lib';
 import type { Context } from 'hono';
 import type { AppEnv } from '~/env.ts';
-import { Audit, requestMeta, useAdminDatabase } from '~/v2/admin/lib';
+import {
+    Audit,
+    requestMeta,
+    sessionPublicId,
+    useAdminDatabase,
+} from '~/v2/admin/lib';
 import type { VerifiedApiKey } from '~/v2/ci/lib';
 // endregion
 
@@ -48,13 +53,14 @@ export async function releaseAudit(
     c: Context<AppEnv>,
     action: ReleaseAction,
 ): Promise<Audit> {
-    const { session } = c.get('adminSession')!;
+    const { session, hash } = c.get('adminSession')!;
     const audit = new Audit({
         db: await useAdminDatabase(c),
         userId: session.user_id,
         username: session.username,
         action,
         ...requestMeta(c),
+        sessionId: await sessionPublicId(hash),
     });
     requestAudits.set(c, audit);
     return audit;
