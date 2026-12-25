@@ -1,3 +1,4 @@
+import { invite } from './invite.ts';
 import { passkey } from './passkey.ts';
 import { password } from './password.ts';
 import { adminAuthRateLimit } from '~/v2/admin/lib';
@@ -11,6 +12,7 @@ import { enroll } from '~/v2/admin/login/enroll.ts';
  * - `/password`: the password step, and the temporary password reset
  * - `/passkey`: the passkey step
  * - `/enroll`: first passkey registration
+ * - `/invite`: accepting an emailed invite
  */
 const login = createRouter();
 
@@ -22,5 +24,6 @@ login.use('*', adminAuthRateLimit);
 login.route('/password', password);
 login.route('/passkey', passkey);
 login.route('/enroll', enroll);
+login.route('/invite', invite);
 
 export { login };

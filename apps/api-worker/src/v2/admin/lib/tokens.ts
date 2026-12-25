@@ -24,7 +24,7 @@ export interface SessionToken {
 /** Base64url length of {@link SESSION_TOKEN_BYTES} bytes, without padding. */
 const TOKEN_LENGTH = Math.ceil((SESSION_TOKEN_BYTES * 4) / 3);
 /** A well-formed cookie value: exactly {@link TOKEN_LENGTH} base64url characters. */
-const TOKEN_PATTERN = new RegExp(`^[A-Za-z0-9_-]{${TOKEN_LENGTH}}$`);
+export const TOKEN_PATTERN = new RegExp(`^[A-Za-z0-9_-]{${TOKEN_LENGTH}}$`);
 
 /**
  * Makes a new random session token and its hash.

@@ -54,8 +54,9 @@ main#login {
                 }
             }
 
-            // A step's explanation: keep it to the form's width
-            form > p {
+            // A step's explanation or the invite page's message: keep it to the form's width
+            form > p,
+            .message {
                 max-width: $inner-width;
                 margin: 0 auto 1rem;
             }

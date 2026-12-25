@@ -39,6 +39,7 @@ export {
     newSessionToken,
     readSessionHash,
     setSessionCookie,
+    TOKEN_PATTERN,
 } from './tokens';
 export type { SessionToken } from './tokens';
 export {

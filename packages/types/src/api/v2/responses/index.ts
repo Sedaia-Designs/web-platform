@@ -25,6 +25,7 @@ export type {
 export type {
     LoginNext,
     LoginResponse,
+    InviteAcceptResponse,
     PasskeyResponse,
     PasswordResetResponse,
 } from './login.js';

@@ -29,6 +29,11 @@ export const Router = createRouter({
             path: '/login',
             component: lazy(() => import('./pages/public/Login')),
         },
+        // Where an emailed invite link lands; the token is in the fragment
+        {
+            path: '/invite',
+            component: lazy(() => import('./pages/public/Invite')),
+        },
         {
             path: '/dashboard',
             component: lazy(() => import('./layouts/Dashboard')),

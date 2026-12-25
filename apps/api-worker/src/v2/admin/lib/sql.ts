@@ -159,6 +159,70 @@ export async function hasPasskey(db: Client, userId: string): Promise<boolean> {
 }
 // endregion
 
+// region Invite: POST /login/invite
+
+/** An invite and the state of its account, as `lockInvite` returns it. */
+export interface LockedInvite {
+    id: string;
+    user_id: string;
+    username: string;
+    used: boolean;
+    revoked: boolean;
+    expired: boolean;
+    disabled: boolean;
+    password_reset_required: boolean;
+    has_passkey: boolean;
+}
+
+/**
+ * Loads the invite with this token hash and locks it and its account until the transaction
+ * ends, so it can only be accepted once. `null` when there is no such invite. Call it inside
+ * `transaction`.
+ */
+export async function lockInvite(
+    db: Client,
+    tokenHash: Uint8Array,
+): Promise<LockedInvite | null> {
+    // The account first, then the invite: the order the users routes lock them in, so an
+    // accept racing a disable, resend or revoke waits for it instead of deadlocking
+    await db.query({
+        text: `SELECT u.id
+               FROM admin.users u
+               JOIN admin.invites i ON i.user_id = u.id
+               WHERE i.token_hash = $1
+               FOR UPDATE OF u`,
+        values: [tokenHash],
+    });
+    // A second statement, so it sees what committed while the first one waited
+    const { rows } = await db.query<LockedInvite>({
+        text: `SELECT i.id, i.user_id, u.username,
+                      i.used_at IS NOT NULL AS used,
+                      i.revoked_at IS NOT NULL AS revoked,
+                      i.expires_at <= now() AS expired,
+                      u.disabled_at IS NOT NULL AS disabled,
+                      u.password_reset_required,
+                      EXISTS (SELECT 1 FROM admin.passkeys p WHERE p.user_id = u.id) AS has_passkey
+               FROM admin.invites i
+               JOIN admin.users u ON u.id = i.user_id
+               WHERE i.token_hash = $1
+               FOR UPDATE OF i`,
+        values: [tokenHash],
+    });
+    return rows[0] ?? null;
+}
+
+/** Uses up an invite. */
+export async function markInviteUsed(
+    db: Client,
+    inviteId: string,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE admin.invites SET used_at = now() WHERE id = $1`,
+        values: [inviteId],
+    });
+}
+// endregion
+
 // region Passkey: /login/passkey/*, /login/enroll/*, /auth/elevate/*
 
 /**

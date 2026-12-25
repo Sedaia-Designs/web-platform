@@ -1,22 +1,14 @@
 import { Title } from '@solidjs/meta';
-import { createSignal, Match, onSettled, Switch } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 import { createRequest } from '@sedaia/api/solid';
-import {
-    getSession,
-    postEnrollPasskey,
-    postLogin,
-    postPasskeyLogin,
-    postPasswordReset,
-    requireUser,
-} from '~/api';
+import { getSession, postLogin, requireUser } from '~/api';
 import type { LoginNext } from '@sedaia/types/api/v2/responses';
 import { paths } from '~/router';
 import { revalidate, useNavigate, useSearchParams } from '@solidjs/router';
 import { safeRedirect } from '~/lib/redirect';
 import { requestError } from '~/lib/request';
 import PasswordStep from '~/components/login/PasswordStep';
-import PasswordResetStep from '~/components/login/PasswordResetStep';
-import PasskeyStep from '~/components/login/PasskeyStep';
+import SetupSteps from '~/components/login/SetupSteps';
 import LoginNotice from '~/components/login/LoginNotice';
 
 export default function Login() {
@@ -26,6 +18,10 @@ export default function Login() {
 
     // The current sign-in step: the password form, then whatever the API says is next
     const [step, setStep] = createSignal<'password' | LoginNext>('password');
+    const setupStep = () => {
+        const current = step();
+        return current === 'password' ? undefined : current;
+    };
 
     // Navigation: back to the page that sent the user here, when it is on this site
     const navigate = useNavigate();
@@ -45,23 +41,6 @@ export default function Login() {
     // Password step
     const auth = createRequest(postLogin);
     const error = requestError(auth);
-
-    // Temporary password reset step
-    const [newPassword, setNewPassword] = createSignal<string>('');
-    const [confirmPassword, setConfirmPassword] = createSignal<string>('');
-    const [mismatch, setMismatch] = createSignal(false);
-    const reset = createRequest(postPasswordReset);
-    const resetRequestError = requestError(reset);
-    const resetError = () =>
-        mismatch() ? 'The passwords do not match.' : resetRequestError();
-
-    // Passkey step
-    const passkeyAuth = createRequest(postPasskeyLogin);
-    const passkeyError = requestError(passkeyAuth);
-
-    // First passkey enrollment step
-    const enroll = createRequest(postEnrollPasskey);
-    const enrollError = requestError(enroll);
 
     /** Finishes signing in once a passkey step has answered the signed-in session. */
     function signedIn(): void {
@@ -87,27 +66,6 @@ export default function Login() {
     }
 
     /**
-     * Replaces the temporary password with the one typed twice, then moves to the
-     * step the API returns. Both fields are cleared once the API has accepted it.
-     *
-     * @param e The submit event triggered by the password reset form.
-     * @return A promise that resolves when the reset has finished.
-     */
-    async function submitReset(e: SubmitEvent): Promise<void> {
-        e.preventDefault();
-        if (newPassword() !== confirmPassword()) {
-            setMismatch(true);
-            return;
-        }
-        setMismatch(false);
-        const result = await reset.run(newPassword());
-        if (!result) return;
-        setNewPassword('');
-        setConfirmPassword('');
-        setStep(() => result.next);
-    }
-
-    /**
      * Returns to the password form, for steps this panel can't complete yet or a
      * passkey step whose pre-login session ran out. That session simply expires
      * after five minutes.
@@ -119,34 +77,6 @@ export default function Login() {
         setStep(() => 'password');
     }
 
-    /**
-     * Runs the passkey step: fetches a challenge, opens the browser's passkey
-     * prompt and sends its answer back. Started from a button, because Safari
-     * only opens the prompt after a user gesture.
-     *
-     * @param e The submit event triggered by the passkey form.
-     * @return A promise that resolves when the passkey sign-in has finished.
-     */
-    async function submitPasskey(e: SubmitEvent): Promise<void> {
-        e.preventDefault();
-        const result = await passkeyAuth.run();
-        if (result) signedIn();
-    }
-
-    /**
-     * Runs the first passkey enrollment: fetches registration options, opens the
-     * browser's passkey creation prompt and sends its answer back. Started from a
-     * button, because Safari only opens the prompt after a user gesture.
-     *
-     * @param e The submit event triggered by the enrollment form.
-     * @return A promise that resolves when the enrollment has finished.
-     */
-    async function submitEnroll(e: SubmitEvent): Promise<void> {
-        e.preventDefault();
-        const result = await enroll.run();
-        if (result) signedIn();
-    }
-
     return (
         <main id={'login'}>
             <Title>Sedaia Designs - Management</Title>
@@ -155,49 +85,23 @@ export default function Login() {
                 <div class={'container'}>
                     <h1>Sedaia Designs - Login</h1>
 
-                    <Switch>
-                        <Match when={step() === 'password'}>
-                            <PasswordStep
-                                username={username()}
-                                onUsername={setUsername}
-                                password={password()}
-                                onPassword={setPassword}
-                                error={error()}
-                                onSubmit={submitPass}
-                            />
-                        </Match>
-                        <Match when={step() === 'password-reset'}>
-                            <PasswordResetStep
-                                username={username()}
-                                newPassword={newPassword()}
-                                onNewPassword={setNewPassword}
-                                confirmPassword={confirmPassword()}
-                                onConfirmPassword={setConfirmPassword}
-                                pending={reset.pending()}
-                                error={resetError()}
-                                onSubmit={submitReset}
-                                onStartOver={startOver}
-                            />
-                        </Match>
-                        <Match when={step() === 'enroll-passkey'}>
-                            <PasskeyStep
-                                mode={'enroll'}
-                                pending={enroll.pending()}
-                                error={enrollError()}
-                                onSubmit={submitEnroll}
-                                onStartOver={startOver}
-                            />
-                        </Match>
-                        <Match when={step() === 'check-passkey'}>
-                            <PasskeyStep
-                                mode={'check'}
-                                pending={passkeyAuth.pending()}
-                                error={passkeyError()}
-                                onSubmit={submitPasskey}
-                                onStartOver={startOver}
-                            />
-                        </Match>
-                    </Switch>
+                    <Show when={step() === 'password'}>
+                        <PasswordStep
+                            username={username()}
+                            onUsername={setUsername}
+                            password={password()}
+                            onPassword={setPassword}
+                            error={error()}
+                            onSubmit={submitPass}
+                        />
+                    </Show>
+                    <SetupSteps
+                        step={setupStep()}
+                        username={username()}
+                        onStep={setStep}
+                        onSignedIn={signedIn}
+                        onStartOver={startOver}
+                    />
                 </div>
 
                 <LoginNotice />

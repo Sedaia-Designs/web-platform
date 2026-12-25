@@ -17,6 +17,15 @@ export interface PasswordResetResponse {
 }
 
 /**
+ * Body of a successful `POST /v2/admin/login/invite`: the invited account, which
+ * chooses its password next.
+ */
+export interface InviteAcceptResponse {
+    next: 'password-reset';
+    username: string;
+}
+
+/**
  * Body of a successful `POST /v2/admin/login/passkey/verify` or
  * `POST /v2/admin/login/enroll/verify`: the signed-in session.
  */

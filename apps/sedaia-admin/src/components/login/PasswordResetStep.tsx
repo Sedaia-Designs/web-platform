@@ -6,6 +6,8 @@ import StartOver from '~/components/login/StartOver';
 export default function PasswordResetStep(props: {
     /** The account being reset, so password managers save the new password under it. */
     username: string;
+    /** Replaces the explanation, for an account that had no temporary password to give. */
+    intro?: string;
     newPassword: string;
     onNewPassword: (value: string) => void;
     confirmPassword: string;
@@ -19,9 +21,8 @@ export default function PasswordResetStep(props: {
         <>
             <form onSubmit={(e) => props.onSubmit(e)}>
                 <p>
-                    Your temporary password must be changed before you can
-                    continue. Choose a new one of {PASSWORD_MIN_LENGTH} to{' '}
-                    {PASSWORD_MAX_LENGTH} characters.
+                    {props.intro ??
+                        `Your temporary password must be changed before you can continue. Choose a new one of ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters.`}
                 </p>
 
                 {/* Lets password managers save the new password under the right account */}
