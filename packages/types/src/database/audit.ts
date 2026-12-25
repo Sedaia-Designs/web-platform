@@ -1,6 +1,10 @@
 /** Allowed values of `admin.audit_log.result`. */
 export type AuditResult = 'success' | 'failure' | 'denied';
 
+/** Allowed values of `admin.audit_review_status`, an `admin.audit_reviews` row's status. */
+export type AuditReviewStatus =
+    'reported' | 'flagged' | 'acknowledged' | 'resolved';
+
 /** One `admin.audit_log` row, as `writeAudit` inserts it. */
 export interface AuditEntry {
     userId: string | null;

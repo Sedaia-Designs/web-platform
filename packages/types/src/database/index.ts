@@ -12,4 +12,4 @@ export type {
     PasskeyDescriptor,
     PasskeySummaryRow,
 } from './passkey.js';
-export type { AuditEntry, AuditResult } from './audit.js';
+export type { AuditEntry, AuditResult, AuditReviewStatus } from './audit.js';

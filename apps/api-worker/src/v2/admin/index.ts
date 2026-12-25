@@ -11,6 +11,7 @@ import { storage } from '~/v2/admin/storage';
 import { renders } from '~/v2/admin/renders';
 import { releases } from '~/v2/admin/releases';
 import { users } from '~/v2/admin/users';
+import { audit } from '~/v2/admin/audit';
 // endregion
 
 // region Origins, CORS and CSRF
@@ -50,6 +51,7 @@ export const adminCsrf = requireOrigins(adminOrigins);
  * - `/renders`: the render catalog
  * - `/releases`: downloadable projects, their releases and labels
  * - `/users`: invite, list, disable and enable accounts, for sudoers
+ * - `/audit`: reading the audit log
  */
 export const admin = createRouter();
 
@@ -66,6 +68,7 @@ admin.route('/storage', storage);
 admin.route('/renders', renders);
 admin.route('/releases', releases);
 admin.route('/users', users);
+admin.route('/audit', audit);
 // endregion
 
 // region Planned Routes
