@@ -41,3 +41,20 @@ export {
     setSessionCookie,
 } from './tokens';
 export type { SessionToken } from './tokens';
+export {
+    inviteEmail,
+    inviteLink,
+    passkeyAddedEmail,
+    passkeyRemovedEmail,
+    passwordChangedEmail,
+    sendAccountEmail,
+    sessionsSignedOutEmail,
+} from './email';
+export type {
+    AccountEmail,
+    AccountEmailKind,
+    InviteDetails,
+    NoticeDetails,
+    PasskeyNoticeDetails,
+    SendResult,
+} from './email';
