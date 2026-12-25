@@ -1,4 +1,5 @@
 @use '@sedaia/ui/styles/mixins';
+@use '../../shared/base';
 
 // The render list's catalog and its items (components/renders/list/RenderListItem.tsx).
 .render-list {
@@ -18,7 +19,7 @@
         grid-area: header;
         height: fit-content;
 
-        button,
+        // The header's links look like its buttons, the shared glass button
         a {
             @include mixins.glass-button;
 
@@ -26,10 +27,10 @@
             color: var(--text-color-0);
             min-height: initial;
             height: 2.125rem;
+        }
 
-            &[aria-expanded='true'] {
-                background-color: hsl(220 100% 90% / 25%);
-            }
+        button[aria-expanded='true'] {
+            background-color: hsl(220 100% 90% / 25%);
         }
 
         .list-actions {
@@ -92,6 +93,8 @@
         // Header cells that sort their column. Unlike the plain labels beside them they carry a
         // stacked up/down arrow pair, dimmed until the column is sorted, and highlight on hover.
         .sort-header {
+            @include base.plain-button;
+
             display: inline-flex;
             align-items: center;
             gap: 0.375rem;
@@ -319,6 +322,8 @@
         justify-content: flex-end;
 
         > button {
+            @include base.plain-button;
+
             --color: hsl(314 100% 92%);
             --hover-color: hsl(220 100% 90%);
             display: inline-block;
@@ -390,6 +395,9 @@
     }
 
     button {
+        @include base.plain-button;
+
+        display: block;
         padding: 0.4rem 0.75rem;
         border: 0;
         border-radius: var(--radius-nested);

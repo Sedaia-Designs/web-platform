@@ -1,3 +1,5 @@
+@use '../../shared/base';
+
 // The release editor's status labels (components/releases/editor/StatusLabelsFieldset.tsx): toggle
 // chips in the release list's badge colours, and the labels a change would move.
 .release-form {
@@ -15,6 +17,8 @@
     }
 
     .label-chip {
+        @include base.plain-button;
+
         --badge-color: var(--color-mauve-300);
         padding: 0.3rem 0.85rem;
         border: 0;

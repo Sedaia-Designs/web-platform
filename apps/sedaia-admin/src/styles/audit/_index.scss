@@ -1,4 +1,3 @@
-@use '@sedaia/ui/styles/mixins';
 @use '../shared/fields';
 
 // The activity page (pages/private/Audit.tsx), its filters, table and entry dialog
@@ -23,12 +22,8 @@ article#audit {
         color: var(--color-mauve-400);
     }
 
+    // The shared button (styles/shared/_base.scss), a little shorter on this page
     button {
-        @include mixins.glass-button;
-
-        // The mixin reads the sites' --color-text-0, which this app names --text-color-0
-        color: var(--text-color-0);
-        min-height: initial;
         height: 30px;
     }
 

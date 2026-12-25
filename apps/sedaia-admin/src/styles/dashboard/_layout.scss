@@ -1,4 +1,5 @@
 @use '@sedaia/ui/styles/mixins';
+@use '../shared/base';
 
 main.route-container {
     nav {
@@ -50,6 +51,8 @@ div.page-ribbon {
     .left {
         justify-content: flex-start;
         button {
+            @include base.plain-button;
+
             background-color: transparent;
             border: none;
             color: inherit;
@@ -89,6 +92,8 @@ div.page-ribbon {
         }
 
         button.sign-out {
+            @include base.plain-button;
+
             background-color: transparent;
             border: none;
             color: inherit;

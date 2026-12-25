@@ -137,6 +137,7 @@ export default function FilterPane(props: FilterPaneProps) {
             <div class={'filter-actions'}>
                 <button
                     type={'reset'}
+                    class={'cancel'}
                     disabled={countActiveFilters(props.filters) === 0}
                 >
                     Clear filters

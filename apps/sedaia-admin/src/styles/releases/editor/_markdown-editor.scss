@@ -1,3 +1,5 @@
+@use '../../shared/base';
+
 // The release editor's changelog and notes (components/releases/editor/MarkdownEditor.tsx): Write
 // and Preview tabs, preset headings, the text or its preview, and the size against the limit.
 .release-form {
@@ -33,6 +35,8 @@
         gap: 0.25rem;
 
         button {
+            @include base.plain-button;
+
             padding: 0.2rem 0.7rem;
             border: 1px solid var(--color-mauve-500);
             border-radius: var(--radius-control);

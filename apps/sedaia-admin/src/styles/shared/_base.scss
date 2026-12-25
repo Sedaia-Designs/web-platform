@@ -3,6 +3,7 @@ Shared Variables used by both apps.
  */
 
 @use '@sedaia/ui/styles/tailwind';
+@use '@sedaia/ui/styles/mixins';
 
 :root {
     --surface-color-0: var(--color-zinc-900);
@@ -65,8 +66,9 @@ main {
     height: 100%;
 }
 
-// IconBundle from @sedaia/icons/solid renders unstyled; this matches the Svelte component's size
-.icon {
+// IconBundle from @sedaia/icons/solid renders unstyled; this matches the Svelte component's size.
+// Only its span: `.icon` on a button is the narrow icon-button modifier.
+span.icon {
     display: inline-flex;
     width: 1.25em;
     height: 1.25em;
@@ -95,4 +97,50 @@ a.link:focus-visible {
     outline: 3px solid var(--color-accent-0);
     outline-offset: 3px;
     border-radius: var(--radius-nested);
+}
+
+// The app's button: every <button>, and a link with the button class. The glass look from
+// @sedaia/ui sits on a.button and on a bare `button` wrapped in :where(), which adds no
+// specificity, so any page's class or element rule outranks it, its hover state included. Pages
+// keep only their own placement and sizing rules.
+a.button,
+:where(button) {
+    @include mixins.glass-button;
+
+    // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+    color: var(--text-color-0);
+    min-height: initial;
+    height: 2.125rem;
+
+    // Cancel and back-out actions, tinted red
+    &.cancel {
+        @include mixins.glass-button(
+            $color: hsl(0 100% 85%),
+            $hover-color: hsl(0 100% 70%)
+        );
+
+        color: var(--text-color-0);
+        min-height: initial;
+    }
+}
+
+// Only a <button> can be disabled
+:where(button):disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+
+    // Disabled only while something runs, so it's waiting, not refused
+    &[aria-busy='true'] {
+        cursor: progress;
+    }
+}
+
+// For a <button> that draws its own look (a chip, a menu row, a toolbar tab): takes back the
+// parts of the glass button its own rules don't set. Include it before them.
+@mixin plain-button {
+    height: auto;
+    padding-inline: revert;
+    font: revert;
+    background-image: none;
+    box-shadow: none;
 }

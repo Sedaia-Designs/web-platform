@@ -1,5 +1,3 @@
-@use '@sedaia/ui/styles/mixins';
-
 // The render list's header toggle and its filter pane (components/renders/list/FilterPane.tsx).
 // The grid that places the header, pane and list lives in the render-list stylesheet.
 
@@ -162,16 +160,8 @@ $pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
         display: flex;
         justify-content: flex-end;
 
+        // A red `.cancel` button (styles/shared/_base.scss), out of reach while no filter is set
         button {
-            @include mixins.glass-button(
-                $color: hsl(0 100% 85%),
-                $hover-color: hsl(0 100% 70%)
-            );
-
-            color: var(--text-color-0);
-            min-height: initial;
-            height: 2.125rem;
-
             &:disabled {
                 opacity: 0.5;
                 cursor: default;

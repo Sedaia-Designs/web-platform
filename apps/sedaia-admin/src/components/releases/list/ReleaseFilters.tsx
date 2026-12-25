@@ -89,6 +89,7 @@ export default function ReleaseFilters(props: {
             <div class={'filter-actions'}>
                 <button
                     type={'reset'}
+                    class={'cancel'}
                     disabled={countReleaseFilters(props.filters) === 0}
                 >
                     Clear filters

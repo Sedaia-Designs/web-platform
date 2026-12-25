@@ -1,3 +1,5 @@
+@use '../shared/base';
+
 // The navigation shelf's contents, laid out like Cloudflare's dashboard pane: section headings
 // that only label, top-level rows with an icon, and collapsible groups whose routes hang off a
 // rail. The shelf's position and slide-in live in _layout.scss.
@@ -37,6 +39,8 @@ aside.navigation-shelf {
 
     // Shared by the links and the group toggles
     .nav-row {
+        @include base.plain-button;
+
         display: flex;
         align-items: center;
         gap: 0.625rem;

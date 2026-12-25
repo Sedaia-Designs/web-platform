@@ -1,4 +1,3 @@
-@use '@sedaia/ui/styles/mixins';
 @use 'fields';
 
 // The look every modal dialog shares, for the session dialogs (styles/session) and the
@@ -26,12 +25,8 @@
         margin: 0 0 1rem;
     }
 
+    // The shared button (styles/shared/_base.scss), a little shorter in a dialog
     button {
-        @include mixins.glass-button;
-
-        // The mixin reads the sites' --color-text-0, which this app names --text-color-0
-        color: var(--text-color-0);
-        min-height: initial;
         height: 30px;
     }
 }
