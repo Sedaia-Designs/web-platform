@@ -60,7 +60,9 @@ beforeAll(async () => {
         ])
     ).rows[0].id;
     userId = (
-        await owner.query(`SELECT id FROM admin.users WHERE username = 'test'`)
+        await owner.query(
+            `SELECT id FROM admin.users WHERE username = 'sakurasedaia'`,
+        )
     ).rows[0].id;
     keyId = (
         await owner.query(

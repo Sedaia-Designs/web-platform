@@ -3,9 +3,9 @@
 //     node database/dev/seed-admin.mjs              # ready to sign in: no password reset pending
 //     node database/dev/seed-admin.mjs --temporary  # forces the account-setup flow (reset, then enroll)
 //
-// Username `test`, password `password`, role `sudoer`, email `test@example.com`. Rerunning resets
-// the password, the email, the failed-attempt counter and any lock, and revokes the account's
-// sessions; passkeys are kept.
+// Username `sakurasedaia`, password `password`, role `sudoer`, display name `Sakura Sedaia`, email
+// `email@sakura-sedaia.com`. Rerunning resets the password, the display name, the email, the
+// failed-attempt counter and any lock, and revokes the account's sessions; passkeys are kept.
 //
 // It also upserts three CI keys on project `sakura-character-rig` (an unused `draft` key, a used
 // `publish` key and a revoked `draft` key restricted to `beta`) and prints their fixed dev-only
@@ -16,10 +16,10 @@ import { hashPassword } from '../passwords.mjs';
 import { connectDatabase } from '../pg-client.mjs';
 
 const LOCAL_URL = 'postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia';
-const USERNAME = 'test';
+const USERNAME = 'sakurasedaia';
 const PASSWORD = 'password';
-const DISPLAY_NAME = 'Test User';
-const EMAIL = 'test@example.com';
+const DISPLAY_NAME = 'Sakura Sedaia';
+const EMAIL = 'email@sakura-sedaia.com';
 const ROLE = 'sudoer';
 
 const KEY_PROJECT = 'sakura-character-rig';
@@ -68,6 +68,7 @@ try {
                      CASE WHEN $6 THEN now() + interval '24 hours' END, $7)
              ON CONFLICT (username) DO UPDATE
              SET password_hash = EXCLUDED.password_hash,
+                 display_name = EXCLUDED.display_name,
                  password_reset_required = EXCLUDED.password_reset_required,
                  password_expires_at = EXCLUDED.password_expires_at,
                  email = EXCLUDED.email,

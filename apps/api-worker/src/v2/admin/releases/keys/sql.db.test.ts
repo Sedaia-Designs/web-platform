@@ -169,7 +169,7 @@ describe.skipIf(!DATABASE_URL)('CI key queries', () => {
         expect(used).toMatchObject({
             scope: 'publish',
             branches: [],
-            createdBy: 'test',
+            createdBy: 'sakurasedaia',
             lastUsedIp: '127.0.0.1',
             revokedAt: null,
         });

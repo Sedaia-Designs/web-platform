@@ -43,7 +43,7 @@ SELECT 'builds', count(*) FROM release_builds"
 ```
 
 A table that doesn't exist yet means it's missing, not empty. Passkeys,
-sessions, any account other than `test`, and anything made by hand in the
+sessions, any account other than `sakurasedaia`, and anything made by hand in the
 admin panel are **not** restored. If the counts show more than the seeds
 create, or the user didn't ask for the reset, say what will go and ask before
 step 3. The run-plan skill's final-step reset counts as asked.
@@ -54,7 +54,7 @@ Run in order, from the repository root, each to completion:
 
 ```sh
 npx nx run database:dev-reset                                # down -v: deletes the data volume
-npx nx run database:dev-seed --output-style=static           # up, every migration, sudoer test / password
+npx nx run database:dev-seed --output-style=static           # up, every migration, sudoer sakurasedaia / password
 npx nx run database:dev-seed-renders --output-style=static   # 58 renders from /v1 + four in fixed states (needs network)
 npx nx run database:dev-seed-releases --output-style=static  # legacy SACR + Blender Development releases, then the check
 ```
@@ -70,7 +70,7 @@ carry on and report it.
   branch.
 - Run `DATABASE_URL=… node database/migrate.mjs verify-catalog` with the same
   local URL. Every check must pass.
-- Count again as in step 2: users 1 (`test`), passkeys 0, and renders,
+- Count again as in step 2: users 1 (`sakurasedaia`), passkeys 0, and renders,
   releases and builds back to their earlier numbers or more.
 - When the trigger was a failing admin page, ask the user to reload it. Don't
   start `wrangler dev` or the admin app yourself, and never `pkill workerd`.
@@ -79,5 +79,5 @@ carry on and report it.
 
 Report what was stale (the file the runner named), the counts before and
 after, the check results, and what the user has to redo: sign in as
-`test` / `password` and enroll a passkey again, and recreate anything made by
+`sakurasedaia` / `password` and enroll a passkey again, and recreate anything made by
 hand. Don't commit anything: the reset changes no tracked files.

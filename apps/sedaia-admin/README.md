@@ -21,7 +21,7 @@ Run everything from the repository root. Install dependencies once with `pnpm in
 The panel needs the API Worker, and the API needs a database with an admin account in it:
 
 ```sh
-npx nx run database:dev-seed            # local Postgres, migrations, and the `test` account (Docker must be running)
+npx nx run database:dev-seed            # local Postgres, migrations, and the `sakurasedaia` account (Docker must be running)
 npx nx run api-worker:dev               # the API on http://localhost:8080 (needs apps/api-worker/.env)
 npx nx run @sedaia/sedaia-admin:dev     # the panel on http://localhost:3004
 ```
@@ -183,9 +183,9 @@ Locally, `wrangler dev` sends nothing: it logs each email and saves its text and
 
 For working on the sign-in flow against the local development database:
 
-| Username | Password   | Role     |
-| -------- | ---------- | -------- |
-| `test`   | `password` | `sudoer` |
+| Username       | Password   | Role     | Display name    | Email                     |
+| -------------- | ---------- | -------- | --------------- | ------------------------- |
+| `sakurasedaia` | `password` | `sudoer` | `Sakura Sedaia` | `email@sakura-sedaia.com` |
 
 It exists only in the local database. Create or reset it from the repository root (see [database/README.md](../../database/README.md#local-development-database) for starting the database):
 
