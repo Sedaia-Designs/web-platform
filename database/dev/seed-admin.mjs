@@ -3,8 +3,9 @@
 //     node database/dev/seed-admin.mjs              # ready to sign in: no password reset pending
 //     node database/dev/seed-admin.mjs --temporary  # forces the account-setup flow (reset, then enroll)
 //
-// Username `test`, password `password`, role `sudoer`. Rerunning resets the password, the
-// failed-attempt counter and any lock, and revokes the account's sessions; passkeys are kept.
+// Username `test`, password `password`, role `sudoer`, email `test@example.com`. Rerunning resets
+// the password, the email, the failed-attempt counter and any lock, and revokes the account's
+// sessions; passkeys are kept.
 //
 // It also upserts three CI keys on project `sakura-character-rig` (an unused `draft` key, a used
 // `publish` key and a revoked `draft` key restricted to `beta`) and prints their fixed dev-only
@@ -18,6 +19,7 @@ const LOCAL_URL = 'postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia';
 const USERNAME = 'test';
 const PASSWORD = 'password';
 const DISPLAY_NAME = 'Test User';
+const EMAIL = 'test@example.com';
 const ROLE = 'sudoer';
 
 const KEY_PROJECT = 'sakura-character-rig';
@@ -61,13 +63,14 @@ try {
         const rows = await query(
             `INSERT INTO admin.users
                  (username, display_name, password_hash, role, webauthn_user_handle,
-                  password_reset_required, password_expires_at)
+                  password_reset_required, password_expires_at, email)
              VALUES ($1, $2, $3, $4::admin.role, $5, $6,
-                     CASE WHEN $6 THEN now() + interval '24 hours' END)
+                     CASE WHEN $6 THEN now() + interval '24 hours' END, $7)
              ON CONFLICT (username) DO UPDATE
              SET password_hash = EXCLUDED.password_hash,
                  password_reset_required = EXCLUDED.password_reset_required,
                  password_expires_at = EXCLUDED.password_expires_at,
+                 email = EXCLUDED.email,
                  failed_attempts = 0,
                  locked_until = NULL,
                  disabled_at = NULL
@@ -79,6 +82,7 @@ try {
                 ROLE,
                 randomBytes(64),
                 temporary,
+                EMAIL,
             ],
         );
         await query(

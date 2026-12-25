@@ -57,5 +57,31 @@ ALTER TABLE admin.storage_uploads
 CREATE INDEX storage_uploads_api_key_id ON admin.storage_uploads (api_key_id)
     WHERE api_key_id IS NOT NULL;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON admin.release_project_managers, admin.api_keys
+-- Email invites: a sudoer invites someone by address, and the invite's token lets them set up the
+-- account. Email never signs anyone in or recovers an account.
+
+-- Stored lowercase. Empty for accounts without one, such as root.
+ALTER TABLE admin.users
+    ADD COLUMN email text UNIQUE
+        CHECK (email = lower(email) AND char_length(email) BETWEEN 3 AND 254 AND email ~ '^[^@\s]+@[^@\s]+$');
+
+-- Only the SHA-256 of an invite's token is stored.
+CREATE TABLE admin.invites (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    token_hash bytea NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
+    user_id uuid NOT NULL REFERENCES admin.users (id) ON DELETE CASCADE,
+    invited_by uuid REFERENCES admin.users (id) ON DELETE SET NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL,
+    used_at timestamptz,
+    revoked_at timestamptz,
+    CONSTRAINT invites_expires_after_creation CHECK (expires_at > created_at),
+    CONSTRAINT invites_not_used_and_revoked CHECK (used_at IS NULL OR revoked_at IS NULL)
+);
+CREATE INDEX invites_user_id ON admin.invites (user_id);
+-- An account has at most one open invite, so sending another first revokes it.
+CREATE UNIQUE INDEX invites_one_open_per_user ON admin.invites (user_id)
+    WHERE used_at IS NULL AND revoked_at IS NULL;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON admin.release_project_managers, admin.api_keys, admin.invites
     TO sedaia_admin_api;
