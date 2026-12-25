@@ -37,7 +37,7 @@
         "WEBAUTHN_RP_NAME": "Sedaia Designs Admin",
         // Sender of the account emails (invites and security notices). It must match the
         // binding's allowed_sender_addresses below.
-        "EMAIL_FROM": "no-reply@sedaia-designs.org",
+        "EMAIL_FROM": "no-reply@admin.sedaia-designs.org",
     },
     "hyperdrive": [
         {
@@ -59,14 +59,15 @@
             "bucket_name": "sedaia-web-platform-storage",
         },
     ],
-    // Sends account emails from no-reply@sedaia-designs.org through Cloudflare Email Sending.
-    // The sending domain must be onboarded in the Email Sending dashboard first, which adds
-    // its SPF and DKIM records. There is no `remote` flag, so `wrangler dev` only simulates
-    // sends: it logs each email and saves its text and HTML to local files, and never delivers.
+    // Sends account emails from no-reply@admin.sedaia-designs.org through Cloudflare Email
+    // Sending. The admin subdomain sends, so the apex domain's mail stays with Proton Mail; it
+    // must be onboarded in the Email Sending dashboard first, which adds its SPF and DKIM
+    // records. There is no `remote` flag, so `wrangler dev` only simulates sends: it logs each
+    // email and saves its text and HTML to local files, and never delivers.
     "send_email": [
         {
             "name": "EMAIL",
-            "allowed_sender_addresses": ["no-reply@sedaia-designs.org"],
+            "allowed_sender_addresses": ["no-reply@admin.sedaia-designs.org"],
         },
     ],
     // Coarse per-IP filter for /v2/admin/login/* writes. Counts are kept per Cloudflare
