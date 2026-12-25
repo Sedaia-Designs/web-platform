@@ -41,6 +41,8 @@ export const Router = createRouter({
                 {
                     path: '/',
                     component: lazy(() => import('./pages/private/Home')),
+                    // Not returned: the page shows its project list's own loading state
+                    preload: () => void listReleaseProjects(),
                     info: { breadcrumb: 'Dashboard' },
                 },
                 {

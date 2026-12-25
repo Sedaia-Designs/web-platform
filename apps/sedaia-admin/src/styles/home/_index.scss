@@ -1,0 +1,160 @@
+// The dashboard's home page (pages/private/Home.tsx).
+article#dashboardHome {
+    max-width: 80%;
+    margin: 0 auto;
+    // Clear of the fixed page ribbon
+    padding-block: 4rem 3rem;
+    text-align: left;
+
+    h1,
+    h2,
+    h3,
+    p,
+    dl,
+    dd {
+        margin: 0;
+    }
+
+    > header p {
+        margin-top: 0.25rem;
+        color: var(--color-mauve-400);
+    }
+
+    > section {
+        margin-top: 2rem;
+    }
+
+    h2 {
+        margin-bottom: 0.75rem;
+    }
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    a:focus-visible {
+        outline: 0.125rem solid var(--accent-color-0);
+        outline-offset: 0.125rem;
+    }
+
+    .account-summary,
+    .application-grid,
+    .stat-placeholders {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .account-summary {
+        grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+        padding: 1rem 1.25rem;
+        border-radius: var(--radius-surface);
+        background-color: var(--surface-color-1);
+
+        dd {
+            overflow-wrap: anywhere;
+        }
+    }
+
+    dt {
+        color: var(--color-mauve-400);
+        font-size: 0.875rem;
+    }
+
+    .application-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    }
+
+    .application-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        height: 100%;
+        box-sizing: border-box;
+        padding: 1.25rem;
+        border-radius: var(--radius-surface);
+        background-color: var(--surface-color-2);
+        color: inherit;
+        text-decoration: none;
+        transition-property: background-color;
+
+        &:hover {
+            background-color: var(--surface-color-1);
+        }
+
+        .icon {
+            width: 2rem;
+            height: 2rem;
+            color: var(--accent-color-0);
+        }
+
+        p {
+            font-size: 0.875rem;
+        }
+    }
+
+    .home-projects {
+        overflow: hidden;
+        border-radius: var(--radius-surface);
+        background-color: var(--surface-color-1);
+
+        li + li {
+            border-top: 1px solid var(--surface-color-2);
+        }
+
+        a {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 1rem;
+            padding: 0.75rem 1.25rem;
+            color: inherit;
+            text-decoration: none;
+            transition-property: background-color;
+
+            &:hover {
+                background-color: var(--surface-color-2);
+            }
+
+            // Inside the row, since the list clips what overflows it
+            &:focus-visible {
+                outline-offset: -0.25rem;
+                border-radius: var(--radius-surface);
+            }
+        }
+
+        .project-name {
+            font-weight: 600;
+        }
+
+        .project-software {
+            color: var(--color-mauve-300);
+            font-size: 0.875rem;
+        }
+    }
+
+    .home-note {
+        color: var(--color-mauve-400);
+
+        .button {
+            margin-top: 0.75rem;
+        }
+    }
+
+    .stat-placeholders {
+        grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+
+        > div {
+            padding: 1rem 1.25rem;
+            border: 1px dashed var(--color-mauve-600);
+            border-radius: var(--radius-surface);
+        }
+
+        dd {
+            margin-top: 0.25rem;
+            color: var(--color-mauve-400);
+            font-style: italic;
+        }
+    }
+}

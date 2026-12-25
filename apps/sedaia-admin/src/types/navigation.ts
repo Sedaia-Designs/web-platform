@@ -5,6 +5,8 @@ export interface NavRoute {
     name: string;
     icon?: IconName;
     path: string;
+    /** What the tool is for, shown on its card on the home page. */
+    description?: string;
 }
 
 /** A top-level link, shown beside the groups with its own icon. */

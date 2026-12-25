@@ -24,11 +24,14 @@ export function sections(): NavSection[] {
                     name: 'Render Manager',
                     icon: 'image-management',
                     path: String(paths.dashboard.renders()),
+                    description: 'Upload, edit and publish renders.',
                 },
                 {
                     name: 'Release Dashboard',
                     icon: 'git',
                     path: String(paths.dashboard.releases()),
+                    description:
+                        'Manage project releases, builds and marketplace listings.',
                 },
             ],
         },

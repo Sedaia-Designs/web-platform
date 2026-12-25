@@ -2,7 +2,7 @@
 // a single time. Each partial keeps to its own layout through its selectors (main#login,
 // div.navbar, …): every rule here applies on every page.
 //
-// styles/ uses the same area folders as components/ (shared, login, dashboard, renders,
+// styles/ uses the same area folders as components/ (shared, login, dashboard, home, renders,
 // releases, account, session), and each area is loaded here once. Shared styles come first, then layouts,
 // pages and components, so later areas win the cascade.
 //
@@ -16,6 +16,7 @@
 @use 'styles/dashboard';
 
 // Pages
+@use 'styles/home';
 @use 'styles/renders';
 @use 'styles/releases';
 @use 'styles/account';
