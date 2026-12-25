@@ -62,7 +62,6 @@ describe('Home', () => {
         ).toEqual([
             '/dashboard/renders',
             '/dashboard/releases',
-            '/dashboard/audit',
             '/dashboard/users',
             '/dashboard/audit',
         ]);
@@ -87,9 +86,25 @@ describe('Home', () => {
                     name: /Audit log/,
                 }) !== null,
             ).toBe(shown);
-            expect(
-                region('Applications').getByRole('link', { name: /^Activity/ }),
-            ).toHaveAttribute('href', '/dashboard/audit');
+        },
+    );
+
+    it.each([
+        ['root', false],
+        ['sudoer', false],
+        ['user', true],
+    ] as const)(
+        'offers the Activity card to %s only: %s',
+        async (role, shown) => {
+            renderHome(Promise.resolve([]), role);
+            await screen.findByText("You don't manage any projects yet.");
+            const activity = region('Applications').queryByRole('link', {
+                name: /^Activity/,
+            });
+            expect(activity !== null).toBe(shown);
+            if (activity) {
+                expect(activity).toHaveAttribute('href', '/dashboard/audit');
+            }
         },
     );
 
@@ -111,6 +126,6 @@ describe('Home', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'No connection',
         );
-        expect(region('Applications').getAllByRole('link')).toHaveLength(5);
+        expect(region('Applications').getAllByRole('link')).toHaveLength(4);
     });
 });

@@ -88,6 +88,101 @@ Each upload gets a new random name, so the CDN never needs a purge. Update the p
 
 Email goes through [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/), using the `EMAIL` `send_email` binding and the `EMAIL_FROM` var (`no-reply@admin.sedaia-designs.org`) in `wrangler.jsonc`. Before real emails can be sent, `admin.sedaia-designs.org` must be onboarded in the Email Sending dashboard. `wrangler dev` only simulates sends: it logs each email and saves its text and HTML to local files.
 
+## Audit log
+
+`/v2/admin/audit` lists the entries in `admin.audit_log`, for every signed-in account. Entries never change. Acting on one adds a row to `admin.audit_reviews`. Both tables are append-only for the API's database role: UPDATE and DELETE are revoked.
+
+| Route                                     | What it does                                                                                                                                                                                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v2/admin/audit`                     | Entries, newest first. Filters: `user` and `ip` (sudoers and root only), `action` (a name, or a `prefix.`), `result`, `from`, `to`, `review`. Paged by entry id with `before` and `limit` (1 to 100, default 50)                              |
+| `GET /v2/admin/audit/:id`                 | One entry with its review history. 404 for an entry out of the reader's scope                                                                                                                                                                 |
+| `POST /v2/admin/audit/:id/reviews`        | `{ status, note? }`, a note of up to 1,000 characters. Sudoers and root set `flagged`, `acknowledged` or `resolved` on any entry. A user sets `reported` on an entry they made, once. 201; 403 and 409 as refused                             |
+| `POST /v2/admin/audit/:id/revoke-session` | Signs out the session that made the entry. Sudoers and root, with a passkey step-up; only root may sign out root's session. 204; 409 when the entry has no session, the session has ended or changed token, or it is the caller's own session |
+
+Sudoers and root see every entry, with IP addresses, user agents and reviews. A `user` sees the entries they made, with every outcome, and the successful entries about them. On an entry someone else made, the actor's IP and user agent are hidden. A `user` sees review states and notes only on their own reports, and never another user's `audit.review` entries. Reads aren't audited.
+
+Reporting an entry emails each sudoer and root account that isn't disabled and has an email address, after the response. The email holds the action, its time and a link to the entry, and never the IP address, user agent or details. A failed send is logged and doesn't fail the request.
+
+The worker writes these action names. [`actions.ts`](../sedaia-admin/src/lib/audit/actions.ts) gives each a label, and its spec fails when the worker writes a name without one, so a new action needs a label there and a line here.
+
+| Action                           | Label                                   |
+| -------------------------------- | --------------------------------------- |
+| `account.email.change`           | Changed email                           |
+| `account.passkey.add`            | Added a passkey                         |
+| `account.passkey.options`        | Started adding a passkey                |
+| `account.passkey.remove`         | Removed a passkey                       |
+| `account.passkey.rename`         | Renamed a passkey                       |
+| `account.password.change`        | Changed password                        |
+| `account.profile.update`         | Updated profile                         |
+| `account.session.revoke`         | Signed out a session                    |
+| `account.session.revoke_others`  | Signed out other sessions               |
+| `api_key.create`                 | Created a CI key                        |
+| `api_key.denied`                 | CI key refused                          |
+| `api_key.revoke`                 | Revoked a CI key                        |
+| `audit.review`                   | Reviewed an audit entry                 |
+| `audit.revoke_session`           | Signed out a session from the audit log |
+| `auth.elevate`                   | Confirmed with a passkey                |
+| `auth.elevate.options`           | Started passkey confirmation            |
+| `auth.enroll`                    | Enrolled a passkey                      |
+| `auth.enroll.options`            | Started passkey enrollment              |
+| `auth.invite`                    | Accepted an invite                      |
+| `auth.login`                     | Signed in                               |
+| `auth.passkey`                   | Signed in with a passkey                |
+| `auth.passkey.options`           | Started passkey sign-in                 |
+| `auth.password.reset`            | Reset password                          |
+| `auth.verify`                    | Confirmed password                      |
+| `catalog.cache.purge`            | Purged the catalog cache                |
+| `release.create`                 | Created a release                       |
+| `release.delete`                 | Deleted a release                       |
+| `release.publish`                | Published a release                     |
+| `release.purge`                  | Permanently removed a release or build  |
+| `release.restore`                | Restored a release                      |
+| `release.schedule`               | Scheduled a release                     |
+| `release.unschedule`             | Unscheduled a release                   |
+| `release.update`                 | Updated a release                       |
+| `release_build.create`           | Added a build                           |
+| `release_build.delete`           | Deleted a build                         |
+| `release_build.publish`          | Published a build                       |
+| `release_build.restore`          | Restored a build                        |
+| `release_build.update`           | Updated a build                         |
+| `release_build.upload`           | Uploaded a build file                   |
+| `release_label.set`              | Set a release label                     |
+| `release_listing.create`         | Added a marketplace listing             |
+| `release_listing.delete`         | Deleted a marketplace listing           |
+| `release_listing.sync`           | Synced a marketplace listing            |
+| `release_listing.update`         | Updated a marketplace listing           |
+| `release_project.create`         | Created a project                       |
+| `release_project.manager_add`    | Added a project manager                 |
+| `release_project.manager_remove` | Removed a project manager               |
+| `release_project.update`         | Updated a project                       |
+| `render.create`                  | Created a render                        |
+| `render.delete`                  | Deleted a render                        |
+| `render.image`                   | Uploaded a render image                 |
+| `render.publish`                 | Published a render                      |
+| `render.purge`                   | Permanently removed a render            |
+| `render.reschedule`              | Rescheduled a render                    |
+| `render.restore`                 | Restored a render                       |
+| `render.unschedule`              | Unscheduled a render                    |
+| `render.update`                  | Updated a render                        |
+| `session.keepalive`              | Kept the session alive                  |
+| `storage.analytics`              | Viewed storage analytics                |
+| `storage.delete`                 | Deleted a file                          |
+| `storage.grant`                  | Granted storage access                  |
+| `storage.list`                   | Listed files                            |
+| `storage.list_grants`            | Listed storage access                   |
+| `storage.move`                   | Moved a file                            |
+| `storage.overwrite`              | Replaced a file                         |
+| `storage.revoke`                 | Removed storage access                  |
+| `storage.upload`                 | Uploaded a file                         |
+| `storage.usage`                  | Viewed storage usage                    |
+| `storage.view`                   | Viewed a file                           |
+| `users.disable`                  | Disabled an account                     |
+| `users.enable`                   | Enabled an account                      |
+| `users.invite`                   | Invited a user                          |
+| `users.invite.email`             | Sent an invite email                    |
+| `users.invite.resend`            | Resent an invite                        |
+| `users.invite.revoke`            | Revoked an invite                       |
+
 ## Writing a route
 
 Register routes with `openapi()` on a router from `createRouter()` so they are validated and documented, and mount that router from `src/v1/index.ts`. `src/v1/routes/creations.ts` is the shortest complete example. The pattern:

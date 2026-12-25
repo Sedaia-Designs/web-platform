@@ -19,7 +19,11 @@ export function canManageUsers(role: AccountRole | undefined): boolean {
     return role === 'sudoer' || role === 'root';
 }
 
-/** The shelf's sections, below the dashboard link and the recent tools, that `role` may see. */
+/**
+ * The shelf's sections, below the dashboard link and the recent tools, that `role` may see.
+ * Sudoers and root get the audit log under Administration instead of Activity under "Your
+ * account", since both open the same page.
+ */
 export function sections(role?: AccountRole): NavSection[] {
     const all: NavSection[] = [
         {
@@ -41,7 +45,9 @@ export function sections(role?: AccountRole): NavSection[] {
                 },
             ],
         },
-        {
+    ];
+    if (!canManageUsers(role)) {
+        all.push({
             heading: 'Your account',
             groups: [],
             routes: [
@@ -52,8 +58,8 @@ export function sections(role?: AccountRole): NavSection[] {
                     description: 'See recent sign-ins and changes.',
                 },
             ],
-        },
-    ];
+        });
+    }
     if (canManageUsers(role)) {
         all.push({
             heading: 'Administration',

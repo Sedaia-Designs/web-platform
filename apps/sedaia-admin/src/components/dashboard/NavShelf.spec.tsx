@@ -119,8 +119,11 @@ describe('NavShelf sections', () => {
                 screen.queryByRole('link', { name: 'Audit log' }) !== null,
             ).toBe(shown);
             expect(
-                screen.getByRole('link', { name: 'Activity' }),
-            ).toHaveAttribute('href', '/dashboard/audit');
+                screen.queryByRole('link', { name: 'Activity' }) !== null,
+            ).toBe(!shown);
+            expect(
+                shelf().querySelectorAll('a[href="/dashboard/audit"]'),
+            ).toHaveLength(1);
         },
     );
 });

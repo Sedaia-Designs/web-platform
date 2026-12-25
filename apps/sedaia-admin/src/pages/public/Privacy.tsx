@@ -53,8 +53,16 @@ export default function Privacy() {
                         <li>
                             An audit log of sign-in attempts, including failed
                             ones, and of account and admin actions: the
-                            username, time, IP address, user agent, result and
-                            details of the action.
+                            username, time, IP address, user agent, the session
+                            that acted, result and details of the action. On the
+                            Activity page you can see your own entries and the
+                            successful ones about your account, and you can
+                            report an entry you don't recognise.
+                        </li>
+                        <li>
+                            Reviews of audit-log entries: your report of one, or
+                            a sudoer's or the root account's status and note on
+                            one, and who made each review.
                         </li>
                         <li>
                             What you do in the panel may be recorded against
@@ -78,8 +86,8 @@ export default function Privacy() {
                         your password.
                     </p>
                     <p>
-                        It is used only to send your invite link and a security
-                        notice when:
+                        It is used only to send your invite link and security
+                        notices, when:
                     </p>
                     <ul>
                         <li>your password changes;</li>
@@ -92,6 +100,13 @@ export default function Privacy() {
                             old and the new address are told.
                         </li>
                     </ul>
+                    <p>
+                        If you are a sudoer, or the root account and it has an
+                        email address, you are also emailed when a user reports
+                        an audit-log entry. That email gives only the action,
+                        when it happened and a link to the entry, never an IP
+                        address, user agent or details.
+                    </p>
                     <p>
                         The invite link sets up a new account. It works once and
                         expires after 24 hours. Email is never used to sign in
@@ -123,7 +138,9 @@ export default function Privacy() {
                         while it is disabled. A passkey you remove is deleted.
                         Session records, invite records and the audit log are
                         not deleted automatically, even after a session or
-                        invite has ended.
+                        invite has ended. Reviews of audit-log entries are kept
+                        the same way. If the account that made a review is ever
+                        removed, the review stays without naming it.
                     </p>
                     <p>
                         The panel has no way to delete an account. You can ask a

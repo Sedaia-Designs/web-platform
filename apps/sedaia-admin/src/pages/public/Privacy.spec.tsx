@@ -60,6 +60,40 @@ describe('Privacy', () => {
         ).toBeInTheDocument();
     });
 
+    it('says what users can see and report in the audit log, and what reviews hold', () => {
+        open('/privacy', Privacy);
+
+        expect(
+            screen.getByText(
+                /On the Activity page you can see your own entries/,
+            ),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                /and you can\s+report an entry you don't recognise/,
+            ),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                /Reviews of audit-log entries: your report of one/,
+            ),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(/Reviews of audit-log entries are kept/),
+        ).toBeInTheDocument();
+    });
+
+    it('says sudoers and root are emailed about a report, with no IP, user agent or details', () => {
+        open('/privacy', Privacy);
+
+        expect(
+            screen.getByText(/you are also emailed when a user reports/),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(/never an IP\s+address, user agent or details/),
+        ).toBeInTheDocument();
+    });
+
     it.each([
         ['/login', Login],
         ['/invite', Invite],
