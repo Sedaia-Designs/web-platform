@@ -500,7 +500,7 @@ const PASSKEY_SUMMARY_COLUMNS = `credential_id, nickname, transports, backup_eli
  * Stable for the session's token, and tells nothing about the hash it came from.
  * `sessionPublicId` in tokens.ts computes the same id in JS.
  */
-const SESSION_ID_SQL = `substr(encode(sha256(token_hash), 'hex'), 1, 32)`;
+export const SESSION_ID_SQL = `substr(encode(sha256(token_hash), 'hex'), 1, 32)`;
 
 /** Loads the user's own profile by id. `null` when the user is gone. */
 export async function getAccount(

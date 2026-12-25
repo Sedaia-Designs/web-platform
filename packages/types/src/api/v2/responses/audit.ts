@@ -69,3 +69,9 @@ export interface AdminAuditEntryResponse {
     /** The reviews the reader may see, oldest first. */
     reviews: AdminAuditReview[];
 }
+
+/** Body of `POST /v2/admin/audit/{id}/reviews`, answered 201. */
+export interface AdminAuditReviewResponse {
+    /** The review just made. */
+    review: AdminAuditReview;
+}

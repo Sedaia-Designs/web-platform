@@ -50,8 +50,10 @@ export {
 } from './tokens';
 export type { SessionToken } from './tokens';
 export {
+    auditEntryLink,
     emailAddedEmail,
     emailChangedEmail,
+    entryReportedEmail,
     inviteEmail,
     inviteLink,
     passkeyAddedEmail,
@@ -63,6 +65,7 @@ export {
 export type {
     AccountEmail,
     AccountEmailKind,
+    EntryReportedDetails,
     InviteDetails,
     NoticeDetails,
     PasskeyNoticeDetails,

@@ -1,4 +1,4 @@
-// The account emails: their templates, the invite link and the one way to send them.
+// The account emails: their templates, their links and the one way to send them.
 //
 //     const message = passkeyAddedEmail({ username, deviceBound, at: new Date() });
 //     await sendAccountEmail(c.env, email, 'passkey-added', message);
@@ -13,6 +13,7 @@ const SENDER_NAME = 'Sedaia Designs Admin';
 export type AccountEmailKind =
     | 'email-added'
     | 'email-changed'
+    | 'entry-reported'
     | 'invite'
     | 'passkey-added'
     | 'passkey-removed'
@@ -39,6 +40,16 @@ export interface InviteDetails {
     /** From {@link inviteLink}. */
     link: string;
     expiresAt: Date;
+}
+
+/** What {@link entryReportedEmail} shows. Nothing else about the entry is emailed. */
+export interface EntryReportedDetails {
+    /** The reported entry's action, such as `auth.login`. */
+    action: string;
+    /** When the reported action happened. */
+    at: Date;
+    /** From {@link auditEntryLink}. */
+    link: string;
 }
 
 /** What every security notice shows. */
@@ -85,6 +96,20 @@ export function inviteLink(
     return `${getWebAuthnConfig(env).origin}/invite#${token}`;
 }
 
+/**
+ * Builds the link to one audit log entry in the admin panel.
+ *
+ * @param env The Worker's bindings, `c.env`.
+ * @param id The entry's id.
+ * @throws Error When the admin origin is misconfigured, see `getWebAuthnConfig`.
+ */
+export function auditEntryLink(
+    env: Parameters<typeof getWebAuthnConfig>[0],
+    id: number,
+): string {
+    return `${getWebAuthnConfig(env).origin}/dashboard/audit?entry=${id}`;
+}
+
 /** The HTML for paragraphs that are already escaped. */
 function htmlDocument(paragraphs: string[]): string {
     const body = paragraphs
@@ -93,7 +118,7 @@ function htmlDocument(paragraphs: string[]): string {
     return `<!doctype html>\n<html lang="en">\n<body>\n${body}\n</body>\n</html>\n`;
 }
 
-/** The invitation to set up a new account. The only email with a link. */
+/** The invitation to set up a new account. */
 export function inviteEmail(details: InviteDetails): AccountEmail {
     const { username, inviter, link } = details;
     const expires = details.expiresAt.toUTCString();
@@ -204,6 +229,34 @@ export function sessionsSignedOutEmail(details: NoticeDetails): AccountEmail {
         (value) =>
             `The other sessions on your account ${value(details.username)} were signed out.`,
     );
+}
+
+/**
+ * Tells a sudoer or root that someone reported an audit log entry as not theirs. It carries no
+ * IP, user agent, details, note or session id: the panel shows those, behind sign-in.
+ */
+export function entryReportedEmail(
+    details: EntryReportedDetails,
+): AccountEmail {
+    const { action, link } = details;
+    const intro = 'A user reported an activity entry as not theirs.';
+    const when = `When: ${details.at.toUTCString()}`;
+
+    return {
+        subject: 'An activity entry was reported',
+        text: [
+            intro,
+            `Action: ${action}`,
+            when,
+            `Review the entry:\n${link}`,
+        ].join('\n\n'),
+        html: htmlDocument([
+            intro,
+            `Action: ${escapeHtml(action)}`,
+            when,
+            `<a href="${escapeHtml(link)}">Review the entry</a>`,
+        ]),
+    };
 }
 
 /** An Email Sending error code, such as `E_RATE_LIMIT_EXCEEDED`. */

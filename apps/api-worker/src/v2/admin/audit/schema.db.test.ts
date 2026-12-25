@@ -17,6 +17,7 @@ const suffix = randomBytes(4).toString('hex');
 const PREFIX = `e2e-audit-${suffix}`;
 
 const FOREIGN_KEY_VIOLATION = '23503';
+const UNIQUE_VIOLATION = '23505';
 const CHECK_VIOLATION = '23514';
 const INVALID_TEXT_REPRESENTATION = '22P02';
 const INSUFFICIENT_PRIVILEGE = '42501';
@@ -224,6 +225,44 @@ describe.skipIf(!DATABASE_URL)('admin.audit_reviews', () => {
         await expect(addReview(entryId, { note })).resolves.toEqual(
             expect.any(String),
         );
+    });
+
+    it('refuses a second report of an entry', async () => {
+        const entryId = await addEntry();
+        await addReview(entryId, { status: 'reported' });
+
+        await expect(
+            addReview(entryId, { status: 'reported' }),
+        ).rejects.toMatchObject({
+            code: UNIQUE_VIOLATION,
+            constraint: 'audit_reviews_one_report',
+        });
+    });
+
+    it('takes any number of other reviews beside a report', async () => {
+        const entryId = await addEntry();
+        await addReview(entryId, { status: 'reported' });
+
+        for (const status of [
+            'flagged',
+            'flagged',
+            'acknowledged',
+            'acknowledged',
+            'resolved',
+            'resolved',
+        ]) {
+            await expect(addReview(entryId, { status })).resolves.toEqual(
+                expect.any(String),
+            );
+        }
+    });
+
+    it('takes a report of each entry', async () => {
+        await addReview(await addEntry(), { status: 'reported' });
+
+        await expect(
+            addReview(await addEntry(), { status: 'reported' }),
+        ).resolves.toEqual(expect.any(String));
     });
 
     it('rejects an unknown status', async () => {

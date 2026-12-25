@@ -3,7 +3,12 @@
 // Every query takes the reader as `$1` (whether they read the whole log) and `$2` (their user
 // id), which decide the entries, columns and reviews they get.
 import type { Client } from 'pg';
-import type { AuditResult, AuditReviewStatus } from '@sedaia/types/database';
+import type {
+    AccountRole,
+    AuditResult,
+    AuditReviewStatus,
+} from '@sedaia/types/database';
+import { SESSION_ID_SQL } from '../lib/sql';
 
 /** Who is reading the log. Make it from the session, never from the request. */
 export interface AuditViewer {
@@ -75,7 +80,8 @@ const VISIBLE_REVIEW = `($1::boolean OR (r.status <> 'flagged' AND EXISTS (
 
 /**
  * The entries in the reader's scope. A `user` gets the entries they made, and the successful
- * ones about them. The actor's IP, user agent and session are `null` on those they didn't
+ * ones about them except `audit.review`, which would show them sudoers' flags and reviews of
+ * entries they didn't report. The actor's IP, user agent and session are `null` on those they didn't
  * make. Never match an entry by `username`, which is whatever was typed at sign-in.
  */
 const SELECT_ENTRIES = `SELECT a.id, a.occurred_at, a.user_id,
@@ -101,7 +107,8 @@ const SELECT_ENTRIES = `SELECT a.id, a.occurred_at, a.user_id,
         LIMIT 1
     ) latest ON true
     WHERE ($1::boolean OR a.user_id = $2::uuid
-        OR (a.subject_user_id = $2::uuid AND a.result = 'success'))`;
+        OR (a.subject_user_id = $2::uuid AND a.result = 'success'
+            AND a.action <> 'audit.review'))`;
 
 /** Up to `limit` of the reader's entries that match every filter, newest first. */
 export async function listAuditEntries(
@@ -185,3 +192,125 @@ export async function listAuditReviews(
     });
     return rows;
 }
+
+// region Actions
+/** The partial unique index that allows one `reported` review per entry. */
+export const ONE_REPORT_CONSTRAINT = 'audit_reviews_one_report';
+
+/** Whether anyone has reported the entry. */
+export async function hasAuditReport(
+    db: Client,
+    entryId: number,
+): Promise<boolean> {
+    const { rows } = await db.query<{ reported: boolean }>({
+        text: `SELECT EXISTS (
+                   SELECT 1 FROM admin.audit_reviews
+                   WHERE entry_id = $1::bigint AND status = 'reported'
+               ) AS reported`,
+        values: [entryId],
+    });
+    return rows[0]!.reported;
+}
+
+/** A review to store. */
+export interface NewAuditReview {
+    entryId: number;
+    status: AuditReviewStatus;
+    note: string | null;
+    reviewerId: string;
+}
+
+/**
+ * Stores a review and answers it with its reviewer. It checks neither scope nor role.
+ *
+ * @throws A unique violation on {@link ONE_REPORT_CONSTRAINT} for an entry's second report.
+ */
+export async function insertAuditReview(
+    db: Client,
+    review: NewAuditReview,
+): Promise<AuditReviewRow> {
+    const { rows } = await db.query<AuditReviewRow>({
+        text: `WITH r AS (
+                   INSERT INTO admin.audit_reviews (entry_id, status, note, reviewer_id)
+                   VALUES ($1::bigint, $2::admin.audit_review_status, $3, $4::uuid)
+                   RETURNING id, status, note, reviewer_id, created_at
+               )
+               SELECT r.id, r.status, r.note, r.reviewer_id,
+                      u.username AS reviewer_username,
+                      u.display_name AS reviewer_display_name,
+                      r.created_at
+               FROM r
+               LEFT JOIN admin.users u ON u.id = r.reviewer_id`,
+        values: [review.entryId, review.status, review.note, review.reviewerId],
+    });
+    return rows[0]!;
+}
+
+/** Who is told of a report. */
+export interface ReviewRecipient {
+    username: string;
+    email: string;
+}
+
+/** The sudoers and root that aren't disabled and have an email address. */
+export async function listReviewRecipients(
+    db: Client,
+): Promise<ReviewRecipient[]> {
+    const { rows } = await db.query<ReviewRecipient>({
+        text: `SELECT username, email FROM admin.users
+               WHERE role IN ('sudoer', 'root')
+                 AND disabled_at IS NULL
+                 AND email IS NOT NULL
+               ORDER BY username`,
+    });
+    return rows;
+}
+
+/** A live session found by its public id. */
+export interface LiveSessionRow {
+    token_hash: Uint8Array;
+    /** Whether it is the session of `currentTokenHash`. */
+    current: boolean;
+    /** The role of the session's account. */
+    role: AccountRole;
+}
+
+/**
+ * The account's session with that public id, in any stage, that isn't revoked or past its
+ * absolute or idle expiry. `null` when there is none, which includes a session that has moved
+ * to a new token since the id was recorded.
+ */
+export async function findLiveSession(
+    db: Client,
+    userId: string,
+    sessionId: string,
+    idleMinutes: number,
+    currentTokenHash: Uint8Array,
+): Promise<LiveSessionRow | null> {
+    const { rows } = await db.query<LiveSessionRow>({
+        text: `SELECT s.token_hash, s.token_hash = $4 AS current, u.role
+               FROM admin.sessions s
+               JOIN admin.users u ON u.id = s.user_id
+               WHERE s.user_id = $1
+                 AND ${SESSION_ID_SQL} = $2
+                 AND s.revoked_at IS NULL
+                 AND s.absolute_expires_at > now()
+                 AND s.last_activity_at > now() - make_interval(mins => $3)`,
+        values: [userId, sessionId, idleMinutes, currentTokenHash],
+    });
+    return rows[0] ?? null;
+}
+
+/** Revokes a session. `false` when it was already revoked, so only one caller revokes it. */
+export async function revokeLiveSession(
+    db: Client,
+    tokenHash: Uint8Array,
+): Promise<boolean> {
+    const result = await db.query({
+        text: `UPDATE admin.sessions SET revoked_at = now()
+               WHERE token_hash = $1 AND revoked_at IS NULL`,
+        values: [tokenHash],
+    });
+    return result.rowCount === 1;
+}
+// endregion

@@ -9,6 +9,7 @@ export type {
     AdminAuditEntryResponse,
     AdminAuditListResponse,
     AdminAuditReview,
+    AdminAuditReviewResponse,
 } from './audit.js';
 export type { ElevateResponse } from './auth.js';
 export type { RenderCatalogEntry } from './creations.js';

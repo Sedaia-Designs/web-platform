@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type AccountEmail,
+    auditEntryLink,
+    entryReportedEmail,
     escapeHtml,
     inviteEmail,
     inviteLink,
@@ -264,5 +266,37 @@ describe('templates', () => {
         expect(invite.html.split(escaped)).toHaveLength(3);
         expect(invite.html).not.toContain('<script>');
         expect(invite.text.split(hostile)).toHaveLength(3);
+    });
+});
+
+describe('entryReportedEmail', () => {
+    const link = 'https://admin.sedaia-designs.org/dashboard/audit?entry=42';
+    const email = entryReportedEmail({
+        action: 'auth.login',
+        at: new Date('2026-12-25T15:04:00Z'),
+        link,
+    });
+
+    it('carries the action, the time and the link', () => {
+        for (const body of [email.text, email.html]) {
+            expect(body).toContain('Action: auth.login');
+            expect(body).toContain('When: Fri, 25 Dec 2026 15:04:00 GMT');
+        }
+        expect(email.text).toContain(link);
+        expect(email.html).toContain(`<a href="${link}">`);
+        expect(email.subject).not.toContain('auth.login');
+    });
+
+    it('links to the entry on the admin origin', () => {
+        expect(
+            auditEntryLink(
+                {
+                    WEBAUTHN_RP_ID: 'localhost',
+                    WEBAUTHN_ORIGIN: 'http://localhost:3004',
+                    WEBAUTHN_RP_NAME: 'Sedaia Designs Admin',
+                },
+                42,
+            ),
+        ).toBe('http://localhost:3004/dashboard/audit?entry=42');
     });
 });

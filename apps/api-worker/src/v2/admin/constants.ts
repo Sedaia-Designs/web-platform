@@ -142,6 +142,15 @@ export const DUMMY_PASSWORD_HASH =
  */
 export const ACCOUNT_BODY_MAX_BYTES = 4 * 1024;
 
+/**
+ * Largest request body the audit routes read, in bytes. A 1,000-character note fits even with
+ * every character escaped in the JSON.
+ */
+export const AUDIT_BODY_MAX_BYTES = 16 * 1024;
+
+/** Longest review note, in characters once its ends are trimmed. Matches `admin.audit_reviews`. */
+export const AUDIT_NOTE_MAX_LENGTH = 1000;
+
 /** Largest request body the user management routes read, in bytes. An invite fits easily. */
 export const USERS_BODY_MAX_BYTES = 4 * 1024;
 
