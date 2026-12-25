@@ -6,10 +6,12 @@ import {
     changePassword,
     checkPassword,
     getAccount,
+    getNoticeRecipient,
     getUser,
     hashPassword,
     InvalidAttempt,
     newSessionToken,
+    passwordChangedEmail,
     requireSession,
     resetFailedLogins,
     revokeOtherSessions,
@@ -30,6 +32,7 @@ import { sessions } from './sessions';
 import {
     auditAccount,
     limitBody,
+    notifyAccount,
     readFields,
     readName,
     refuse,
@@ -47,6 +50,9 @@ import {
  *   session and moves this one to a new token
  * - `/passkeys`: list, register, rename and remove passkeys
  * - `/sessions`: list the signed-in sessions and sign them out
+ *
+ * Changing the password, adding or removing a passkey and signing out the other sessions each
+ * email the user a notice ({@link notifyAccount}).
  */
 export const account = createRouter();
 
@@ -176,6 +182,8 @@ account.post('/password', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
     // region Replace Password
     const passwordHash = await hashPassword(newPassword);
     const newToken = await newSessionToken();
+    // Read before the change, so a failed read can't fail a request that changed something
+    const recipient = await getNoticeRecipient(db, user.id);
 
     // The password, this session's new token, the other sessions and the audit entry change
     // together or not at all
@@ -204,6 +212,9 @@ account.post('/password', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
         });
     }
 
+    notifyAccount(c, recipient, 'password-changed', (username) =>
+        passwordChangedEmail({ username, at: new Date() }),
+    );
     setSessionCookie(c, newToken.token, expiresAt);
     return c.body(null, 204);
     // endregion

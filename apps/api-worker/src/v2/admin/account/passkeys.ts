@@ -13,6 +13,7 @@ import {
     consumeChallenge,
     deletePasskey,
     getAccountPasskey,
+    getNoticeRecipient,
     getPendingChallenge,
     getUser,
     getWebAuthnConfig,
@@ -20,6 +21,8 @@ import {
     InvalidAttempt,
     listAccountPasskeys,
     lockAccountPasskeys,
+    passkeyAddedEmail,
+    passkeyRemovedEmail,
     renamePasskey,
     requireDangerConfirmed,
     saveChallenge,
@@ -37,6 +40,7 @@ import {
 import {
     auditAccount,
     limitBody,
+    notifyAccount,
     readFields,
     readName,
     refuse,
@@ -207,6 +211,7 @@ passkeys.post(
         // (multiDevice), not BS (credentialBackedUp), which can change.
         const credentialId = info.credential.id;
         const backupEligible = info.credentialDeviceType === 'multiDevice';
+        const recipient = await getNoticeRecipient(db, session.user_id);
 
         let saved: PasskeySummaryRow | 'full' | null;
         try {
@@ -266,6 +271,13 @@ passkeys.post(
             });
         }
 
+        notifyAccount(c, recipient, 'passkey-added', (username) =>
+            passkeyAddedEmail({
+                username,
+                deviceBound: !backupEligible,
+                at: new Date(),
+            }),
+        );
         return c.json<AccountPasskey>(toPasskey(saved), 201);
         // endregion
     },
@@ -313,9 +325,11 @@ passkeys.delete('/:id', requireDangerConfirmed(), async (c) => {
     const id = c.req.param('id');
     const db = await useAdminDatabase(c);
     const audit = await auditAccount(c, 'account.passkey.remove');
+    const recipient = await getNoticeRecipient(db, session.user_id);
 
+    let deviceBound: boolean;
     try {
-        await transaction(db, async () => {
+        deviceBound = await transaction(db, async () => {
             // Locked, so two removals at once can't both pass the checks below
             const keys = await lockAccountPasskeys(db, session.user_id);
             const target = keys.find((key) => key.credential_id === id);
@@ -350,6 +364,7 @@ passkeys.delete('/:id', requireDangerConfirmed(), async (c) => {
 
             await deletePasskey(db, session.user_id, id);
             await audit.success({ credentialId: id });
+            return !target.backup_eligible;
         });
     } catch (error) {
         if (!(error instanceof RemovalRefused)) throw error;
@@ -360,6 +375,9 @@ passkeys.delete('/:id', requireDangerConfirmed(), async (c) => {
         return refuse(c, error.message, error.status);
     }
 
+    notifyAccount(c, recipient, 'passkey-removed', (username) =>
+        passkeyRemovedEmail({ username, deviceBound, at: new Date() }),
+    );
     return c.body(null, 204);
 });
 // endregion

@@ -6,14 +6,16 @@ import type {
 } from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
+    getNoticeRecipient,
     listAccountSessions,
     revokeAccountSession,
     revokeOtherSessions,
+    sessionsSignedOutEmail,
     transaction,
     useAdminDatabase,
 } from '~/v2/admin/lib';
 import { IDLE_TIMEOUT_MINUTES } from '~/v2/admin/constants.ts';
-import { auditAccount, refuse, toSession } from './shared';
+import { auditAccount, notifyAccount, refuse, toSession } from './shared';
 // endregion
 
 /**
@@ -43,12 +45,18 @@ sessions.post('/revoke-others', async (c) => {
     const { session, hash } = c.get('adminSession')!;
     const db = await useAdminDatabase(c);
     const audit = await auditAccount(c, 'account.session.revoke_others');
+    const recipient = await getNoticeRecipient(db, session.user_id);
 
     const revoked = await transaction(db, async () => {
         const count = await revokeOtherSessions(db, session.user_id, hash);
         await audit.success({ revokedSessions: count });
         return count;
     });
+    if (revoked > 0) {
+        notifyAccount(c, recipient, 'sessions-signed-out', (username) =>
+            sessionsSignedOutEmail({ username, at: new Date() }),
+        );
+    }
     return c.json<RevokeSessionsResponse>({ revoked });
 });
 

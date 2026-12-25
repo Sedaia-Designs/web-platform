@@ -73,9 +73,11 @@ users.use('*', adminAuthRateLimit, requireSession(), requireRole('sudoer'));
 // region Helpers
 const userId = z.uuid();
 
-/** Control characters and lone surrogates, which no username, name or address may have. */
+/** Control characters and lone surrogates, which no display name or address may have. */
 const UNPRINTABLE = /[\p{Cc}\p{Cs}]/u;
 const USERNAME_MAX_LENGTH = 64;
+/** No dots, so a username in a security notice can't look like a domain and get linked. */
+const USERNAME_PATTERN = /^[a-z0-9_-]+$/;
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+$/;
 
 /** A row of `listUsers` as the API answers it. */
@@ -115,14 +117,10 @@ function readInvite(
     fields: Record<string, unknown>,
 ): InviteFields | InvalidField {
     const username = readName(fields.username, USERNAME_MAX_LENGTH);
-    if (
-        !username ||
-        username !== username.toLowerCase() ||
-        UNPRINTABLE.test(username)
-    ) {
+    if (!username || !USERNAME_PATTERN.test(username)) {
         return {
             reason: 'invalid_username',
-            error: `The username takes 1 to ${USERNAME_MAX_LENGTH} lowercase characters`,
+            error: `The username takes 1 to ${USERNAME_MAX_LENGTH} lowercase letters, digits, - and _`,
         };
     }
 

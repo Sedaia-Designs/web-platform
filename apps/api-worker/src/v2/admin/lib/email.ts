@@ -1,6 +1,6 @@
 // The account emails: their templates, the invite link and the one way to send them.
 //
-//     const message = passkeyAddedEmail({ username, passkeyName, at: new Date() });
+//     const message = passkeyAddedEmail({ username, deviceBound, at: new Date() });
 //     await sendAccountEmail(c.env, email, 'passkey-added', message);
 //
 // Nothing here may log a token, a link, a recipient or message content.
@@ -46,9 +46,13 @@ export interface NoticeDetails {
     at: Date;
 }
 
-/** A notice about one passkey. */
+/**
+ * A notice about one passkey. It names the passkey by kind, never by its nickname:
+ * mail clients link anything that looks like a URL, and the nickname is free text.
+ */
 export interface PasskeyNoticeDetails extends NoticeDetails {
-    passkeyName: string;
+    /** A security key, rather than a synced passkey. */
+    deviceBound: boolean;
 }
 
 const HTML_ESCAPES: Record<string, string> = {
@@ -134,12 +138,17 @@ function notice(
     };
 }
 
+/** What a passkey notice calls the passkey. */
+function passkeyKind({ deviceBound }: PasskeyNoticeDetails): string {
+    return deviceBound ? 'A security key' : 'A synced passkey';
+}
+
 export function passkeyAddedEmail(details: PasskeyNoticeDetails): AccountEmail {
     return notice(
         'A passkey was added to your account',
         details.at,
         (value) =>
-            `The passkey "${value(details.passkeyName)}" was added to your account ${value(details.username)}.`,
+            `${passkeyKind(details)} was added to your account ${value(details.username)}.`,
     );
 }
 
@@ -150,7 +159,7 @@ export function passkeyRemovedEmail(
         'A passkey was removed from your account',
         details.at,
         (value) =>
-            `The passkey "${value(details.passkeyName)}" was removed from your account ${value(details.username)}.`,
+            `${passkeyKind(details)} was removed from your account ${value(details.username)}.`,
     );
 }
 
@@ -159,7 +168,7 @@ export function passwordChangedEmail(details: NoticeDetails): AccountEmail {
         'Your password was changed',
         details.at,
         (value) =>
-            `The password for your account ${value(details.username)} was changed.`,
+            `The password for your account ${value(details.username)} was changed, and its other sessions were signed out.`,
     );
 }
 

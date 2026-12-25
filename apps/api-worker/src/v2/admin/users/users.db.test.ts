@@ -8,7 +8,7 @@
 import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { createUser, transaction } from '../lib/sql';
+import { createUser, getNoticeRecipient, transaction } from '../lib/sql';
 import {
     extendTemporaryPassword,
     insertInvite,
@@ -169,6 +169,30 @@ describe.skipIf(!DATABASE_URL)('listUsers', () => {
             [first, false],
             [second, true],
         ]);
+    });
+});
+
+describe.skipIf(!DATABASE_URL)('getNoticeRecipient', () => {
+    it("reads the account's username and address", async () => {
+        const id = await addUser();
+        const name = `${PREFIX}-${users}`;
+
+        expect(await getNoticeRecipient(admin, id)).toEqual({
+            username: name,
+            email: `${name}@example.com`,
+        });
+    });
+
+    it('answers a NULL address for an account without one', async () => {
+        const id = await addUser();
+        await owner.query('UPDATE admin.users SET email = NULL WHERE id = $1', [
+            id,
+        ]);
+
+        expect(await getNoticeRecipient(admin, id)).toEqual({
+            username: `${PREFIX}-${users}`,
+            email: null,
+        });
     });
 });
 

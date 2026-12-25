@@ -45,7 +45,8 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
 }));
 
 const db = { fake: 'client' };
-const env = {} as Env;
+const send = vi.fn();
+const env = { EMAIL: { send } } as unknown as Env;
 const COOKIE = `__Host-${SESSION_COOKIE_NAME}`;
 const USER_ID = '11111111-1111-1111-1111-111111111111';
 const NEW_PASSWORD = 'a new passphrase';
@@ -315,6 +316,11 @@ describe('POST /login/password/reset', () => {
             expect(newToken).not.toBeNull();
             expect(newToken).not.toBe(token);
             expect(await hashToken(newToken!)).toEqual(newHash);
+        });
+
+        it('sends no notice, as only account setup reaches this route', async () => {
+            expect((await reset()).status).toBe(200);
+            expect(send).not.toHaveBeenCalled();
         });
 
         it("revokes the user's other sessions, keeping the new one", async () => {

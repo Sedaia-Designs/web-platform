@@ -515,6 +515,25 @@ export async function getAccount(
     return rows[0] ?? null;
 }
 
+/** Who a security notice about an account goes to. */
+export interface NoticeRecipient {
+    username: string;
+    /** `null` for an account without one, such as root. */
+    email: string | null;
+}
+
+/** Loads where the user's security notices go. `null` when the user is gone. */
+export async function getNoticeRecipient(
+    db: Client,
+    userId: string,
+): Promise<NoticeRecipient | null> {
+    const { rows } = await db.query<NoticeRecipient>({
+        text: `SELECT username, email FROM admin.users WHERE id = $1`,
+        values: [userId],
+    });
+    return rows[0] ?? null;
+}
+
 /** Sets the user's display name and answers the updated profile, or `null` when the user is gone. */
 export async function updateDisplayName(
     db: Client,

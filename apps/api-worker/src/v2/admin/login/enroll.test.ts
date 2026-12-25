@@ -60,7 +60,9 @@ const HANDLE = Buffer.alloc(64, 7);
 const IP = '203.0.113.7';
 
 /** The dev WebAuthn settings from .env.example, and a rate limit that always allows. */
+const send = vi.fn();
 const env = {
+    EMAIL: { send },
     WEBAUTHN_RP_ID: 'localhost',
     WEBAUTHN_ORIGIN: ORIGIN,
     WEBAUTHN_RP_NAME: 'Sedaia Designs Admin',
@@ -774,6 +776,11 @@ describe('POST /login/enroll/verify', () => {
         it('does nothing without a session cookie', async () => {
             await verify({ cookie: null });
             expect(clearChallenge).not.toHaveBeenCalled();
+        });
+
+        it('sends no notice, as only account setup reaches this route', async () => {
+            expect((await verify()).status).toBe(200);
+            expect(send).not.toHaveBeenCalled();
         });
 
         it('leaves a successful enrollment alone', async () => {

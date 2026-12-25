@@ -411,8 +411,20 @@ describe('POST /users', () => {
         expectTokenKeptPrivate(emailedToken(), body);
     });
 
+    it('accepts a username of lowercase letters, digits, - and _', async () => {
+        const res = await call('POST', '', { ...INVITE, username: 'a_b-1' });
+
+        expect(res.status).toBe(201);
+        expect(vi.mocked(createUser).mock.calls[0]![1]).toMatchObject({
+            username: 'a_b-1',
+        });
+    });
+
     it.each([
         ['an uppercase username', { username: 'Mika' }],
+        ['a username with a dot', { username: 'evil.com' }],
+        ['a username with a space', { username: 'mi ka' }],
+        ['a username with a slash', { username: 'mi/ka' }],
         ['an empty username', { username: '  ' }],
         ['a username of 65 characters', { username: 'a'.repeat(65) }],
         ['a username with a control character', { username: 'mi\u0000ka' }],

@@ -1,5 +1,5 @@
-// Helpers the account routers share: reading a body, auditing under the session's user, and the
-// rows as the API answers them.
+// Helpers the account routers share: reading a body, auditing under the session's user, sending
+// security notices, and the rows as the API answers them.
 // region Imports
 import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -10,12 +10,17 @@ import type {
     ErrorResponse,
 } from '@sedaia/types/api/v2/responses';
 import type { AppEnv } from '~/env';
+import { waitUntil } from '~/lib/database';
 import {
     Audit,
     requestMeta,
+    sendAccountEmail,
     useAdminDatabase,
+    type AccountEmail,
+    type AccountEmailKind,
     type AccountRow,
     type AccountSessionRow,
+    type NoticeRecipient,
     type PasskeySummaryRow,
 } from '~/v2/admin/lib';
 // endregion
@@ -52,6 +57,26 @@ export async function auditAccount(c: Context<AppEnv>, action: string) {
         ip,
         userAgent,
     });
+}
+
+/**
+ * Emails a security notice after the response, so the request never waits on the send. An
+ * account without an address, such as root, gets none.
+ *
+ * Call it only once the change has committed. `recipient` is read beforehand, as the database
+ * client closes after the response.
+ *
+ * @param build Renders the notice for the recipient's username.
+ */
+export function notifyAccount(
+    c: Context<AppEnv>,
+    recipient: NoticeRecipient | null,
+    kind: AccountEmailKind,
+    build: (username: string) => AccountEmail,
+): void {
+    if (!recipient?.email) return;
+    const message = build(recipient.username);
+    waitUntil(c, sendAccountEmail(c.env, recipient.email, kind, message));
 }
 
 /** Answers `status` with `{ error }`. */

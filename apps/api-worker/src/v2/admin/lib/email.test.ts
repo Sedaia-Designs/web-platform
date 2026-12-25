@@ -151,19 +151,19 @@ describe('templates', () => {
     const notices = [
         [
             'passkey added',
-            passkeyAddedEmail({ username: hostile, passkeyName: hostile, at }),
+            passkeyAddedEmail({ username: hostile, deviceBound: true, at }),
             'added',
-            2,
+            1,
         ],
         [
             'passkey removed',
             passkeyRemovedEmail({
                 username: hostile,
-                passkeyName: hostile,
+                deviceBound: false,
                 at,
             }),
             'removed',
-            2,
+            1,
         ],
         [
             'password changed',
@@ -210,6 +210,45 @@ describe('templates', () => {
         for (const part of [email.subject, email.text, email.html]) {
             expect(part).not.toMatch(/https?:|href|<a\s|www\./i);
         }
+    });
+
+    it.each([
+        [
+            passkeyAddedEmail,
+            true,
+            'A security key was added to your account mika.',
+        ],
+        [
+            passkeyAddedEmail,
+            false,
+            'A synced passkey was added to your account mika.',
+        ],
+        [
+            passkeyRemovedEmail,
+            true,
+            'A security key was removed from your account mika.',
+        ],
+        [
+            passkeyRemovedEmail,
+            false,
+            'A synced passkey was removed from your account mika.',
+        ],
+    ])(
+        'a passkey notice names the passkey by kind',
+        (template, deviceBound, sentence) => {
+            const email = template({ username: 'mika', deviceBound, at });
+
+            expect(email.text).toContain(sentence);
+            expect(email.html).toContain(`<p>${sentence}</p>`);
+        },
+    );
+
+    it('the password notice says the other sessions were signed out', () => {
+        const email = passwordChangedEmail({ username: 'mika', at });
+
+        expect(email.text).toContain(
+            'The password for your account mika was changed, and its other sessions were signed out.',
+        );
     });
 
     it('the invite carries the link and states the expiry', () => {

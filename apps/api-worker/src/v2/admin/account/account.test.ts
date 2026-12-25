@@ -19,6 +19,7 @@ import {
     deletePasskey,
     getAccount,
     getAccountPasskey,
+    getNoticeRecipient,
     getPendingChallenge,
     getSession,
     getUser,
@@ -69,6 +70,7 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     recordFailedLogin: vi.fn(),
     listAccountPasskeys: vi.fn(),
     getAccountPasskey: vi.fn(),
+    getNoticeRecipient: vi.fn(),
     lockAccountPasskeys: vi.fn(),
     renamePasskey: vi.fn(),
     deletePasskey: vi.fn(),
@@ -98,8 +100,12 @@ const USER_ID = '11111111-1111-1111-1111-111111111111';
 const CREATED_AT = new Date('2026-12-01T10:00:00.000Z');
 const CHALLENGE = 'registration-challenge';
 const MARKED = `${REGISTRATION_CHALLENGE_PREFIX}${CHALLENGE}`;
+const TO = 'sakura@example.com';
 
+const send = vi.fn();
 const env = {
+    EMAIL: { send },
+    EMAIL_FROM: 'no-reply@admin.sedaia-designs.org',
     WEBAUTHN_RP_ID: 'localhost',
     WEBAUTHN_ORIGIN: ORIGIN,
     WEBAUTHN_RP_NAME: 'Sedaia Designs Admin',
@@ -123,6 +129,11 @@ beforeEach(async () => {
     vi.mocked(clearChallenge).mockResolvedValue(undefined);
     vi.mocked(consumeDanger).mockResolvedValue(true);
     vi.mocked(getUser).mockResolvedValue(user());
+    vi.mocked(getNoticeRecipient).mockResolvedValue({
+        username: 'sakura',
+        email: TO,
+    });
+    send.mockResolvedValue({ messageId: 'message-1' });
     ({ token, hash } = await newSessionToken());
 });
 
@@ -190,7 +201,13 @@ function call(
     method: string,
     path: string,
     body?: unknown,
-    { cookie = token }: { cookie?: string | null } = {},
+    {
+        cookie = token,
+        executionCtx,
+    }: {
+        cookie?: string | null;
+        executionCtx?: Parameters<ReturnType<typeof createApp>['request']>[3];
+    } = {},
 ) {
     const headers: Record<string, string> = {
         Origin: ORIGIN,
@@ -207,6 +224,7 @@ function call(
             ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         },
         env,
+        executionCtx,
     );
 }
 
@@ -695,5 +713,319 @@ describe('/account/sessions', () => {
     it('answers 404 for an unknown session or this one', async () => {
         vi.mocked(revokeAccountSession).mockResolvedValue(false);
         expect((await call('DELETE', '/sessions/abc')).status).toBe(404);
+    });
+});
+
+describe('security notices', () => {
+    const NICKNAME = 'Not you? Go to evil.com';
+
+    interface Notice {
+        name: string;
+        /** Mocks what the request needs to succeed. */
+        arrange: () => void;
+        request: (
+            options?: Parameters<typeof call>[3],
+        ) => ReturnType<typeof call>;
+        status: number;
+        kind: string;
+        subject: string;
+        sentence: string;
+    }
+
+    function arrangePassword() {
+        vi.mocked(verifyPassword).mockImplementation(
+            async (password) => password === 'old password',
+        );
+        vi.mocked(hashPassword).mockResolvedValue('$scrypt$new');
+        vi.mocked(changePassword).mockResolvedValue(true);
+        vi.mocked(rotateSessionToken).mockResolvedValue(
+            new Date('2026-12-24T16:00:00.000Z'),
+        );
+        vi.mocked(revokeOtherSessions).mockResolvedValue(2);
+        vi.mocked(recordFailedLogin).mockResolvedValue(null as never);
+    }
+
+    function arrangeAdd(
+        deviceType: 'singleDevice' | 'multiDevice' = 'singleDevice',
+    ) {
+        vi.mocked(getPendingChallenge).mockResolvedValue({
+            user_id: USER_ID,
+            pending_challenge: MARKED,
+            webauthn_user_handle: Buffer.alloc(64, 7),
+        });
+        vi.mocked(verifyRegistrationResponse).mockResolvedValue({
+            verified: true,
+            registrationInfo: {
+                credential: {
+                    id: 'new-key',
+                    publicKey: new Uint8Array([1, 2, 3]),
+                    counter: 0,
+                },
+                credentialDeviceType: deviceType,
+            },
+        } as never);
+        vi.mocked(consumeChallenge).mockResolvedValue(true);
+        vi.mocked(lockAccountPasskeys).mockResolvedValue([passkey()]);
+        vi.mocked(getAccountPasskey).mockResolvedValue(
+            passkey({ credential_id: 'new-key', nickname: NICKNAME }),
+        );
+    }
+
+    function arrangeRemove(backupEligible = false) {
+        vi.mocked(lockAccountPasskeys).mockResolvedValue([
+            passkey({ nickname: NICKNAME, backup_eligible: backupEligible }),
+            passkey({ credential_id: 'key-2' }),
+        ]);
+        vi.mocked(deletePasskey).mockResolvedValue(true);
+    }
+
+    const changeBody = {
+        currentPassword: 'old password',
+        newPassword: 'new password',
+    };
+    const addBody = {
+        credential: { id: 'new-key', response: {} },
+        nickname: NICKNAME,
+    };
+
+    const notices: Notice[] = [
+        {
+            name: 'a password change',
+            arrange: arrangePassword,
+            request: (options) =>
+                call('POST', '/password', changeBody, options),
+            status: 204,
+            kind: 'password-changed',
+            subject: 'Your password was changed',
+            sentence:
+                'The password for your account sakura was changed, and its other sessions were signed out.',
+        },
+        {
+            name: 'an added passkey',
+            arrange: arrangeAdd,
+            request: (options) =>
+                call('POST', '/passkeys/verify', addBody, options),
+            status: 201,
+            kind: 'passkey-added',
+            subject: 'A passkey was added to your account',
+            sentence: 'A security key was added to your account sakura.',
+        },
+        {
+            name: 'a removed passkey',
+            arrange: arrangeRemove,
+            request: (options) =>
+                call('DELETE', '/passkeys/key-1', undefined, options),
+            status: 204,
+            kind: 'passkey-removed',
+            subject: 'A passkey was removed from your account',
+            sentence: 'A security key was removed from your account sakura.',
+        },
+        {
+            name: 'signing out the other sessions',
+            arrange: () => {
+                vi.mocked(revokeOtherSessions).mockResolvedValue(3);
+            },
+            request: (options) =>
+                call('POST', '/sessions/revoke-others', undefined, options),
+            status: 200,
+            kind: 'sessions-signed-out',
+            subject: 'Your other sessions were signed out',
+            sentence:
+                'The other sessions on your account sakura were signed out.',
+        },
+    ];
+
+    /** The one message handed to `EMAIL.send`. */
+    function sent() {
+        expect(send).toHaveBeenCalledTimes(1);
+        return send.mock.calls[0]![0] as {
+            to: string;
+            subject: string;
+            text: string;
+            html: string;
+        };
+    }
+
+    describe.each(notices)(
+        'after $name',
+        ({ arrange, request, status, kind, subject, sentence }) => {
+            beforeEach(() => arrange());
+
+            it('emails the user once', async () => {
+                expect((await request()).status).toBe(status);
+
+                const message = sent();
+                expect(message.to).toBe(TO);
+                expect(message.subject).toBe(subject);
+                expect(message.text).toContain(sentence);
+                expect(message.html).toContain(sentence);
+                expect(getNoticeRecipient).toHaveBeenCalledWith(db, USER_ID);
+            });
+
+            it('never puts the passkey nickname in the email', async () => {
+                await request();
+
+                const { subject, text, html } = sent();
+                for (const part of [subject, text, html]) {
+                    expect(part).not.toContain('evil.com');
+                }
+            });
+
+            it('leaves the send to waitUntil, without waiting on it', async () => {
+                send.mockReturnValue(new Promise(() => {}));
+                const waitUntil = vi.fn();
+
+                const res = await request({
+                    executionCtx: {
+                        waitUntil,
+                        passThroughOnException: vi.fn(),
+                        props: {},
+                    },
+                });
+
+                expect(res.status).toBe(status);
+                expect(send).toHaveBeenCalledTimes(1);
+                expect(waitUntil).toHaveBeenCalledTimes(1);
+            });
+
+            it('still succeeds when the send fails, logging only the kind', async () => {
+                send.mockRejectedValue(new Error(`refused ${TO}`));
+
+                expect((await request()).status).toBe(status);
+                await vi.waitFor(() =>
+                    expect(console.error).toHaveBeenCalledWith(
+                        `Could not send the ${kind} email (unknown)`,
+                    ),
+                );
+            });
+
+            it('sends nothing to an account without an address', async () => {
+                vi.mocked(getNoticeRecipient).mockResolvedValue({
+                    username: 'sakura',
+                    email: null,
+                });
+
+                expect((await request()).status).toBe(status);
+                expect(send).not.toHaveBeenCalled();
+            });
+        },
+    );
+
+    it.each([
+        [
+            'added',
+            () => arrangeAdd('multiDevice'),
+            () => call('POST', '/passkeys/verify', addBody),
+            'A synced passkey was added to your account sakura.',
+        ],
+        [
+            'removed',
+            () => arrangeRemove(true),
+            () => call('DELETE', '/passkeys/key-1'),
+            'A synced passkey was removed from your account sakura.',
+        ],
+    ])(
+        'names a synced passkey that was %s',
+        async (_, arrange, request, sentence) => {
+            arrange();
+            await request();
+            expect(sent().text).toContain(sentence);
+        },
+    );
+
+    it.each([
+        [
+            'a wrong current password',
+            arrangePassword,
+            () =>
+                call('POST', '/password', {
+                    ...changeBody,
+                    currentPassword: 'wrong',
+                }),
+            400,
+        ],
+        [
+            'a password change that rolls back',
+            () => {
+                arrangePassword();
+                vi.mocked(rotateSessionToken).mockResolvedValue(null);
+            },
+            () => call('POST', '/password', changeBody),
+            401,
+        ],
+        [
+            'a registration that does not verify',
+            () => {
+                arrangeAdd();
+                vi.mocked(verifyRegistrationResponse).mockRejectedValue(
+                    new Error('Unexpected origin'),
+                );
+            },
+            () => call('POST', '/passkeys/verify', addBody),
+            401,
+        ],
+        [
+            'a key that is already registered',
+            () => {
+                arrangeAdd();
+                vi.mocked(insertPasskey).mockRejectedValue(
+                    Object.assign(new Error('duplicate key'), {
+                        code: '23505',
+                    }),
+                );
+            },
+            () => call('POST', '/passkeys/verify', addBody),
+            409,
+        ],
+        [
+            'a passkey over the limit',
+            () => {
+                arrangeAdd();
+                vi.mocked(lockAccountPasskeys).mockResolvedValue(
+                    Array.from({ length: ACCOUNT_PASSKEYS_MAX }, () =>
+                        passkey(),
+                    ),
+                );
+            },
+            () => call('POST', '/passkeys/verify', addBody),
+            409,
+        ],
+        [
+            'a used challenge',
+            () => {
+                arrangeAdd();
+                vi.mocked(consumeChallenge).mockResolvedValue(false);
+            },
+            () => call('POST', '/passkeys/verify', addBody),
+            401,
+        ],
+        [
+            'removing the last passkey',
+            () => {
+                vi.mocked(lockAccountPasskeys).mockResolvedValue([passkey()]);
+            },
+            () => call('DELETE', '/passkeys/key-1'),
+            409,
+        ],
+        [
+            'signing out when there are no other sessions',
+            () => {
+                vi.mocked(revokeOtherSessions).mockResolvedValue(0);
+            },
+            () => call('POST', '/sessions/revoke-others'),
+            200,
+        ],
+        [
+            'signing out one session',
+            () => {
+                vi.mocked(revokeAccountSession).mockResolvedValue(true);
+            },
+            () => call('DELETE', '/sessions/abc'),
+            204,
+        ],
+    ])('sends nothing after %s', async (_, arrange, request, status) => {
+        arrange();
+        expect((await request()).status).toBe(status);
+        expect(send).not.toHaveBeenCalled();
     });
 });
