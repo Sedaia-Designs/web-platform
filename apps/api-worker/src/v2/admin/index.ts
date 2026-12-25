@@ -10,6 +10,7 @@ import { account } from '~/v2/admin/account';
 import { storage } from '~/v2/admin/storage';
 import { renders } from '~/v2/admin/renders';
 import { releases } from '~/v2/admin/releases';
+import { users } from '~/v2/admin/users';
 // endregion
 
 // region Origins, CORS and CSRF
@@ -48,6 +49,7 @@ export const adminCsrf = requireOrigins(adminOrigins);
  * - `/storage`: R2 file management and per-folder access grants
  * - `/renders`: the render catalog
  * - `/releases`: downloadable projects, their releases and labels
+ * - `/users`: invite, list, disable and enable accounts, for sudoers
  */
 export const admin = createRouter();
 
@@ -63,16 +65,13 @@ admin.route('/account', account);
 admin.route('/storage', storage);
 admin.route('/renders', renders);
 admin.route('/releases', releases);
+admin.route('/users', users);
 // endregion
 
 // region Planned Routes
 /*
  * The routes still to build, from
  * .scratchbook/archive/docs/plans/admin-auth-plan.md (section 6, "Routes and middleware").
- *
- * App routes:
- *   TODO: user management for sudoers (createUser, revokeOtherSessions), behind
- *         requireRole('sudoer') and requireElevated()
  *
  * Hardening:
  *   TODO: audit entry for logout

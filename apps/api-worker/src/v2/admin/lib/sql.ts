@@ -759,11 +759,14 @@ export async function writeAudit(db: Client, entry: AuditEntry): Promise<void> {
 }
 
 /** Creates an account whose temporary password lasts `TEMPORARY_PASSWORD_LIFETIME_MINUTES`. Returns the new user id. */
-export async function createUser(db: Client, user: NewUser): Promise<string> {
+export async function createUser(
+    db: Client,
+    user: NewUser & { email: string },
+): Promise<string> {
     const { rows } = await db.query<{ id: string }>({
         text: `INSERT INTO admin.users
-                   (username, display_name, password_hash, role, webauthn_user_handle, password_expires_at)
-               VALUES (lower($1), $2, $3, $4::admin.role, $5, now() + make_interval(mins => $6))
+                   (username, display_name, password_hash, role, webauthn_user_handle, password_expires_at, email)
+               VALUES (lower($1), $2, $3, $4::admin.role, $5, now() + make_interval(mins => $6), $7)
                RETURNING id`,
         values: [
             user.username,
@@ -772,6 +775,7 @@ export async function createUser(db: Client, user: NewUser): Promise<string> {
             user.role,
             user.webauthnUserHandle,
             TEMPORARY_PASSWORD_LIFETIME_MINUTES,
+            user.email,
         ],
     });
     return rows[0]!.id;

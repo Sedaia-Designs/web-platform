@@ -44,7 +44,10 @@ export const SESSION_TOKEN_BYTES = 32;
 /** How long a sudo elevation lasts. `elevateSession`. */
 export const ELEVATION_DURATION_MINUTES = 5;
 
-/** How long a temporary password from a sudoer works. `createUser`. */
+/**
+ * How long an invite works, and the temporary password `createUser` gives the invited account.
+ * `createUser`, `insertInvite`.
+ */
 export const TEMPORARY_PASSWORD_LIFETIME_MINUTES = 24 * 60;
 
 /** Expired or revoked sessions are kept this long before `deleteStaleSessions` removes them. */
@@ -138,6 +141,9 @@ export const DUMMY_PASSWORD_HASH =
  * fit with plenty of room.
  */
 export const ACCOUNT_BODY_MAX_BYTES = 4 * 1024;
+
+/** Largest request body the user management routes read, in bytes. An invite fits easily. */
+export const USERS_BODY_MAX_BYTES = 4 * 1024;
 
 /** Longest display name, in characters once its ends are trimmed. Matches `admin.users`. */
 export const DISPLAY_NAME_MAX_LENGTH = 100;
