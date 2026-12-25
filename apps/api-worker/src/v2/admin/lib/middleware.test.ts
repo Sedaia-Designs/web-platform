@@ -66,6 +66,7 @@ function row(overrides: Partial<SessionRow> = {}): SessionRow {
         username: 'sakura',
         display_name: 'Sakura',
         role: 'sudoer',
+        avatar_key: null,
         revoked: false,
         stage: 'authenticated',
         expired: false,

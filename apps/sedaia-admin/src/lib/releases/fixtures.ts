@@ -171,6 +171,7 @@ export function sessionState(role: AccountRole = 'root'): SessionState {
         username: 'sakura',
         displayName: 'Sakura',
         role,
+        avatarUrl: null,
         idleExpiresAt: '2999-01-01T00:00:00.000Z',
         absoluteExpiresAt: '2999-01-01T00:00:00.000Z',
         elevatedUntil: null,

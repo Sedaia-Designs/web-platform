@@ -103,6 +103,7 @@ function session(): SessionRow {
         username: 'sakura',
         display_name: 'Sakura',
         role: 'user',
+        avatar_key: null,
         revoked: false,
         stage: 'authenticated',
         expired: false,

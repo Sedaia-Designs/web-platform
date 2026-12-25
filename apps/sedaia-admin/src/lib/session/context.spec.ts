@@ -7,6 +7,7 @@ const session: SessionResponse = {
     username: 'sakura',
     displayName: 'Sakura',
     role: 'root',
+    avatarUrl: null,
     idleExpiresAt: '2026-11-18T12:15:00.000Z',
     absoluteExpiresAt: '2026-11-18T16:00:00.000Z',
     elevatedUntil: null,

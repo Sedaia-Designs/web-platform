@@ -14,6 +14,8 @@ export interface AdminUser {
     /** `null` for an account without one, such as root. */
     email: string | null;
     role: AccountRole;
+    /** Public URL of the account's profile picture, or `null` when it has none. */
+    avatarUrl: string | null;
     disabled: boolean;
     /** ISO time the account was created. */
     createdAt: string;

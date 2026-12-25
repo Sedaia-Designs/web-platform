@@ -151,6 +151,26 @@ export const DISPLAY_NAME_MAX_LENGTH = 100;
 /** Longest passkey nickname, in characters once its ends are trimmed. Matches `admin.passkeys`. */
 export const PASSKEY_NICKNAME_MAX_LENGTH = 64;
 
+/**
+ * The R2 folder profile pictures live in, as `<user id>/<name>.<ext>`. `admin.users.avatar_key`
+ * must match that shape; see `avatarKey`.
+ */
+export const AVATAR_PREFIX = 'avatars/';
+
+/**
+ * The image types a profile picture can have, by content type, with the extension each is saved
+ * as. The same as `admin.users.avatar_key` allows.
+ */
+export const AVATAR_IMAGE_TYPES = {
+    'image/avif': 'avif',
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+} as const;
+
+/** Largest profile picture, in bytes. */
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
 /** Most passkeys one account can register. */
 export const ACCOUNT_PASSKEYS_MAX = 10;
 

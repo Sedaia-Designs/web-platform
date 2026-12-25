@@ -14,6 +14,7 @@ export interface AdminUserRow {
     display_name: string;
     email: string | null;
     role: AccountRole;
+    avatar_key: string | null;
     disabled: boolean;
     created_at: Date;
     has_passkey: boolean;
@@ -42,7 +43,7 @@ export async function listUsers(
     userId: string | null = null,
 ): Promise<AdminUserRow[]> {
     const { rows } = await db.query<AdminUserRow>({
-        text: `SELECT u.id, u.username, u.display_name, u.email, u.role,
+        text: `SELECT u.id, u.username, u.display_name, u.email, u.role, u.avatar_key,
                       u.disabled_at IS NOT NULL AS disabled,
                       u.created_at,
                       EXISTS (SELECT 1 FROM admin.passkeys p WHERE p.user_id = u.id) AS has_passkey,

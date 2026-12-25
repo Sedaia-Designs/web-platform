@@ -106,6 +106,7 @@ const send = vi.fn();
 const env = {
     EMAIL: { send },
     EMAIL_FROM: 'no-reply@admin.sedaia-designs.org',
+    ASSETS_ORIGIN: 'https://assets.sedaia-designs.org',
     WEBAUTHN_RP_ID: 'localhost',
     WEBAUTHN_ORIGIN: ORIGIN,
     WEBAUTHN_RP_NAME: 'Sedaia Designs Admin',
@@ -143,6 +144,7 @@ function session(overrides: Partial<SessionRow> = {}): SessionRow {
         username: 'sakura',
         display_name: 'Sakura',
         role: 'sudoer',
+        avatar_key: null,
         revoked: false,
         stage: 'authenticated',
         expired: false,
@@ -178,6 +180,7 @@ function account(overrides: Partial<AccountRow> = {}): AccountRow {
         display_name: 'Sakura',
         email: 'sakura@example.test',
         role: 'sudoer',
+        avatar_key: null,
         created_at: CREATED_AT,
         ...overrides,
     };
@@ -270,9 +273,19 @@ describe('GET /account', () => {
             displayName: 'Sakura',
             email: 'sakura@example.test',
             role: 'sudoer',
+            avatarUrl: null,
             createdAt: CREATED_AT.toISOString(),
         });
         expect(getAccount).toHaveBeenCalledWith(db, USER_ID);
+    });
+
+    it("answers the avatar's URL on the asset CDN", async () => {
+        const key = `avatars/${USER_ID}/0123456789abcdef0123456789abcdef.webp`;
+        vi.mocked(getAccount).mockResolvedValue(account({ avatar_key: key }));
+        const res = await call('GET', '');
+        expect((await json(res)).avatarUrl).toBe(
+            `https://assets.sedaia-designs.org/${key}`,
+        );
     });
 
     it('answers a null email for an account without one', async () => {

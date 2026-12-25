@@ -5,6 +5,8 @@ export interface SessionResponse {
     username: string;
     displayName: string;
     role: AccountRole;
+    /** Public URL of the account's profile picture, or `null` when it has none. */
+    avatarUrl: string | null;
     /** ISO time the session signs out without activity. */
     idleExpiresAt: string;
     /** ISO time the session ends however active it is. */

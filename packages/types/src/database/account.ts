@@ -39,6 +39,8 @@ export interface AccountRow {
     /** `null` for an account without one, such as root. */
     email: string | null;
     role: AccountRole;
+    /** R2 key of the profile picture in the asset bucket, or `null` when it has none. */
+    avatar_key: string | null;
     created_at: Date;
 }
 

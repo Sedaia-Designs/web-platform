@@ -39,7 +39,10 @@ const TOUCHED_UNTIL = new Date('2026-11-23T12:30:00.000Z');
 const ABSOLUTE_EXPIRES_AT = new Date('2026-11-23T16:00:00.000Z');
 
 const limit = vi.fn();
-const env = { ADMIN_AUTH_RATE_LIMIT: { limit } } as unknown as Env;
+const env = {
+    ADMIN_AUTH_RATE_LIMIT: { limit },
+    ASSETS_ORIGIN: 'https://assets.sedaia-designs.org',
+} as unknown as Env;
 
 let token: string;
 let hash: Uint8Array;
@@ -65,6 +68,7 @@ function session(overrides: Partial<SessionRow> = {}): SessionRow {
         username: 'sakura',
         display_name: 'Sakura',
         role: 'sudoer',
+        avatar_key: null,
         revoked: false,
         stage: 'authenticated',
         expired: false,
@@ -166,9 +170,19 @@ describe('GET /session', () => {
             username: 'sakura',
             displayName: 'Sakura',
             role: 'sudoer',
+            avatarUrl: null,
             idleExpiresAt: IDLE_EXPIRES_AT.toISOString(),
             absoluteExpiresAt: ABSOLUTE_EXPIRES_AT.toISOString(),
             elevatedUntil: null,
+        });
+    });
+
+    it("answers the avatar's URL, for the ribbon", async () => {
+        const key = `avatars/${USER_ID}/0123456789abcdef0123456789abcdef.webp`;
+        vi.mocked(getSession).mockResolvedValue(session({ avatar_key: key }));
+        const res = await get();
+        expect(await res.json()).toMatchObject({
+            avatarUrl: `https://assets.sedaia-designs.org/${key}`,
         });
     });
 

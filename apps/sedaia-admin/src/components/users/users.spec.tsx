@@ -85,6 +85,7 @@ function user(overrides: Partial<AdminUser> = {}): AdminUser {
         displayName: `${username} name`,
         email: `${username}@example.test`,
         role: 'user',
+        avatarUrl: null,
         disabled: false,
         createdAt: '2026-12-01T00:00:00.000Z',
         hasPasskey: false,

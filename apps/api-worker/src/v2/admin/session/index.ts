@@ -6,6 +6,7 @@ import { createRouter } from '~/lib/router.ts';
 import {
     adminAuthRateLimit,
     Audit,
+    avatarUrl,
     requestMeta,
     requireSession,
     useAdminDatabase,
@@ -30,6 +31,7 @@ session.get('/', async (c) => {
         username: session.username,
         displayName: session.display_name,
         role: session.role,
+        avatarUrl: avatarUrl(c.env.ASSETS_ORIGIN, session.avatar_key),
         idleExpiresAt: session.idle_expires_at.toISOString(),
         absoluteExpiresAt: session.absolute_expires_at.toISOString(),
         elevatedUntil: session.elevated_until?.toISOString() ?? null,

@@ -19,6 +19,12 @@ export { getWebAuthnConfig } from './webauthn';
 export type { WebAuthnConfig } from './webauthn';
 export { sleep, sleepLikeHash } from './timing.ts';
 export { InvalidAttempt } from './invalid.ts';
+export {
+    avatarKey,
+    avatarUrl,
+    isAvatarImageType,
+    type AvatarImageType,
+} from './avatars.ts';
 export { Audit } from './audit.ts';
 export type { AuditConfig } from './audit.ts';
 export { adminAuthRateLimit } from './rate-limit';

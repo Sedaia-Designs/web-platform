@@ -13,6 +13,7 @@ import type { AppEnv } from '~/env';
 import { waitUntil } from '~/lib/database';
 import {
     Audit,
+    avatarUrl,
     requestMeta,
     sendAccountEmail,
     useAdminDatabase,
@@ -101,13 +102,18 @@ export function readName(
     return [...trimmed].length > maxLength ? undefined : trimmed;
 }
 
-/** An `admin.users` row as the account routes answer it. */
-export function toAccount(row: AccountRow): AccountResponse {
+/**
+ * An `admin.users` row as the account routes answer it.
+ *
+ * @param origin The asset CDN's origin, `c.env.ASSETS_ORIGIN`, for the avatar's URL.
+ */
+export function toAccount(row: AccountRow, origin: string): AccountResponse {
     return {
         username: row.username,
         displayName: row.display_name,
         email: row.email,
         role: row.role,
+        avatarUrl: avatarUrl(origin, row.avatar_key),
         createdAt: row.created_at.toISOString(),
     };
 }

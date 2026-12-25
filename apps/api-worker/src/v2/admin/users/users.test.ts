@@ -72,6 +72,7 @@ const env = {
     ADMIN_AUTH_RATE_LIMIT: { limit: async () => ({ success: true }) },
     EMAIL: { send },
     EMAIL_FROM: 'no-reply@admin.example.com',
+    ASSETS_ORIGIN: 'https://assets.sedaia-designs.org',
 } as unknown as Env;
 
 let token: string;
@@ -142,6 +143,7 @@ function session(overrides: Partial<SessionRow> = {}): SessionRow {
         username: 'sakura',
         display_name: 'Sakura',
         role: 'sudoer',
+        avatar_key: null,
         revoked: false,
         stage: 'authenticated',
         expired: false,
@@ -175,6 +177,7 @@ function row(overrides: Partial<AdminUserRow> = {}): AdminUserRow {
         display_name: 'Mika',
         email: 'mika@example.com',
         role: 'user',
+        avatar_key: null,
         disabled: false,
         created_at: CREATED_AT,
         has_passkey: false,
@@ -190,6 +193,7 @@ const LISTED = {
     displayName: 'Mika',
     email: 'mika@example.com',
     role: 'user',
+    avatarUrl: null,
     disabled: false,
     createdAt: '2026-12-01T10:00:00.000Z',
     hasPasskey: false,
@@ -325,6 +329,17 @@ describe('GET /users', () => {
         expect(await res.json()).toEqual([
             LISTED,
             { ...LISTED, invite: { state: 'none', expiresAt: null } },
+        ]);
+    });
+
+    it("answers each avatar's URL on the asset CDN", async () => {
+        const key = `avatars/${TARGET_ID}/0123456789abcdef0123456789abcdef.webp`;
+        vi.mocked(listUsers).mockResolvedValue([row({ avatar_key: key })]);
+
+        const res = await call('GET', '');
+
+        expect(await res.json()).toMatchObject([
+            { avatarUrl: `https://assets.sedaia-designs.org/${key}` },
         ]);
     });
 });

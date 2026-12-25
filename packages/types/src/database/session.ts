@@ -61,6 +61,8 @@ export interface SessionRow {
     username: string;
     display_name: string;
     role: AccountRole;
+    /** R2 key of the profile picture in the asset bucket, or `null` when it has none. */
+    avatar_key: string | null;
     /** `revoked_at` is set. */
     revoked: boolean;
     stage: Stage;

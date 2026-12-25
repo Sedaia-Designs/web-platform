@@ -9,6 +9,7 @@ import type { AppEnv } from '~/env';
 import { createRouter } from '~/lib/router.ts';
 import {
     adminAuthRateLimit,
+    avatarUrl,
     createUser,
     hashPassword,
     InvalidAttempt,
@@ -80,14 +81,19 @@ const USERNAME_MAX_LENGTH = 64;
 const USERNAME_PATTERN = /^[a-z0-9_-]+$/;
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+$/;
 
-/** A row of `listUsers` as the API answers it. */
-function toAdminUser(row: AdminUserRow): AdminUser {
+/**
+ * A row of `listUsers` as the API answers it.
+ *
+ * @param origin The asset CDN's origin, `c.env.ASSETS_ORIGIN`, for the avatar's URL.
+ */
+function toAdminUser(row: AdminUserRow, origin: string): AdminUser {
     return {
         id: row.id,
         username: row.username,
         displayName: row.display_name,
         email: row.email,
         role: row.role,
+        avatarUrl: avatarUrl(origin, row.avatar_key),
         disabled: row.disabled,
         createdAt: row.created_at.toISOString(),
         hasPasskey: row.has_passkey,
@@ -204,7 +210,7 @@ async function sendInvite(
     const [row] = await listUsers(db, target.id);
     if (!row) throw new Error('The invited account is missing');
     return c.json<AdminInviteResponse>(
-        { ...toAdminUser(row), emailSent: sent.sent },
+        { ...toAdminUser(row, c.env.ASSETS_ORIGIN), emailSent: sent.sent },
         201,
     );
 }
@@ -235,7 +241,11 @@ function isUnset(target: TargetUserRow): boolean {
 // region List
 users.get('/', async (c) => {
     const db = await useAdminDatabase(c);
-    return c.json<AdminUser[]>((await listUsers(db)).map(toAdminUser));
+    return c.json<AdminUser[]>(
+        (await listUsers(db)).map((row) =>
+            toAdminUser(row, c.env.ASSETS_ORIGIN),
+        ),
+    );
 });
 // endregion
 

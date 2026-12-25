@@ -68,7 +68,7 @@ account.get('/', async (c) => {
     const db = await useAdminDatabase(c);
     const row = await getAccount(db, session.user_id);
     if (row === null) return new InvalidAttempt(c).respond();
-    return c.json<AccountResponse>(toAccount(row));
+    return c.json<AccountResponse>(toAccount(row, c.env.ASSETS_ORIGIN));
 });
 
 account.patch('/', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
@@ -102,7 +102,7 @@ account.patch('/', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
         return updated;
     });
     if (row === null) return new InvalidAttempt(c).respond();
-    return c.json<AccountResponse>(toAccount(row));
+    return c.json<AccountResponse>(toAccount(row, c.env.ASSETS_ORIGIN));
 });
 // endregion
 

@@ -335,6 +335,7 @@ describe('ProfileSection email', () => {
         displayName: 'Sakura',
         email: 'sakura@example.test',
         role: 'sudoer',
+        avatarUrl: null,
         createdAt: '2026-12-01T00:00:00.000Z',
     };
     const value = () => screen.getByText('Email').nextElementSibling;

@@ -72,6 +72,19 @@ The `/v2/admin/account` routes email the user a security notice when:
 
 Accounts without an email address, such as root, get none, and account setup sends none. A notice that fails to send is logged by kind and error code, and never fails the request.
 
+### Avatars
+
+An account can have one profile picture. `admin.users.avatar_key` (migration `019`) holds its R2 key in the asset bucket, always `avatars/<user id>/<name>.<ext>` (`avif`, `png`, `jpg` or `webp`). The database refuses any other shape, and any other account's folder. `GET /v2/admin/account`, `GET /v2/admin/session` and `GET /v2/admin/users` answer it as `avatarUrl`, on `ASSETS_ORIGIN`, or `null`.
+
+Nothing sets it yet. An upload route only has to:
+
+1. check the content type with `isAvatarImageType` and the size against `AVATAR_MAX_BYTES`;
+2. put the file at a new `avatarKey(userId, type)` through `ASSETS_BUCKET`;
+3. call `setAvatarKey(db, userId, key)` (`null` removes the picture), which answers the key it replaced;
+4. delete that old key from the bucket once the update commits.
+
+Each upload gets a new random name, so the CDN never needs a purge. Update the panel's [privacy notice](../sedaia-admin/src/pages/public/Privacy.tsx) when uploads ship.
+
 Email goes through [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/), using the `EMAIL` `send_email` binding and the `EMAIL_FROM` var (`no-reply@admin.sedaia-designs.org`) in `wrangler.jsonc`. Before real emails can be sent, `admin.sedaia-designs.org` must be onboarded in the Email Sending dashboard. `wrangler dev` only simulates sends: it logs each email and saves its text and HTML to local files.
 
 ## Writing a route

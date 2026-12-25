@@ -456,7 +456,7 @@ export async function getSession(
     idleMinutes: number,
 ): Promise<SessionRow | null> {
     const { rows } = await db.query<SessionRow>({
-        text: `SELECT s.user_id, u.username, u.display_name, u.role,
+        text: `SELECT s.user_id, u.username, u.display_name, u.role, u.avatar_key,
                       s.revoked_at IS NOT NULL AS revoked,
                       s.stage,
                       s.absolute_expires_at <= now() AS expired,
@@ -507,7 +507,7 @@ export async function getAccount(
     userId: string,
 ): Promise<AccountRow | null> {
     const { rows } = await db.query<AccountRow>({
-        text: `SELECT username, display_name, email, role, created_at
+        text: `SELECT username, display_name, email, role, avatar_key, created_at
                FROM admin.users
                WHERE id = $1`,
         values: [userId],
@@ -543,10 +543,33 @@ export async function updateDisplayName(
     const { rows } = await db.query<AccountRow>({
         text: `UPDATE admin.users SET display_name = $2
                WHERE id = $1
-               RETURNING username, display_name, email, role, created_at`,
+               RETURNING username, display_name, email, role, avatar_key, created_at`,
         values: [userId, displayName],
     });
     return rows[0] ?? null;
+}
+
+/**
+ * Sets or clears the user's profile picture. Answers the key it replaced, `null` when there was
+ * none, so the caller can delete that file from the bucket once this commits; `undefined` when the
+ * user is gone.
+ *
+ * @param key From `avatarKey`, for this user; `null` removes the picture.
+ * @throws A check violation on `users_avatar_key_format` for a key of another shape or user.
+ */
+export async function setAvatarKey(
+    db: Client,
+    userId: string,
+    key: string | null,
+): Promise<string | null | undefined> {
+    const { rows } = await db.query<{ previous: string | null }>({
+        text: `UPDATE admin.users u SET avatar_key = $2
+               FROM (SELECT id, avatar_key FROM admin.users WHERE id = $1 FOR UPDATE) old
+               WHERE u.id = old.id
+               RETURNING old.avatar_key AS previous`,
+        values: [userId, key],
+    });
+    return rows[0]?.previous;
 }
 
 /**

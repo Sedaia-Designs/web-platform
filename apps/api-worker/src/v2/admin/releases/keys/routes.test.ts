@@ -91,6 +91,7 @@ function session(): SessionRow {
         user_id: USER_ID,
         username: 'sakura',
         display_name: 'Sakura',
+        avatar_key: null,
         role,
         revoked: false,
         stage: 'authenticated',
