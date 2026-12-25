@@ -34,6 +34,11 @@ export const Router = createRouter({
             path: '/invite',
             component: lazy(() => import('./pages/public/Invite')),
         },
+        // What an account stores; public, so it can be read before accepting an invite
+        {
+            path: '/privacy',
+            component: lazy(() => import('./pages/public/Privacy')),
+        },
         {
             path: '/dashboard',
             component: lazy(() => import('./layouts/Dashboard')),

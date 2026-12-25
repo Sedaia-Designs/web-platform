@@ -1,0 +1,36 @@
+// The privacy notice: the login page's surface card, holding a readable column of text
+main#privacy {
+    height: auto;
+    padding: 2rem 1rem;
+
+    article {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+        text-align: left;
+        line-height: 1.5;
+        background-color: var(--surface-color-1);
+        border-radius: var(--radius-surface);
+        border: 0.125rem solid hsla(from var(--accent-color-0) h s l / 50%);
+    }
+
+    h1,
+    h2 {
+        color: var(--accent-color-0);
+        line-height: 1.25;
+    }
+
+    h1 {
+        margin-top: 0;
+        font-size: 1.75rem;
+    }
+
+    h2 {
+        margin-top: 2rem;
+        font-size: 1.25rem;
+    }
+
+    li {
+        margin-bottom: 0.5rem;
+    }
+}

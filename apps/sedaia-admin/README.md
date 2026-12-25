@@ -98,18 +98,27 @@ Import from `src` through the `~` alias, and leave the `.ts` extension off relat
 
 Every route is declared in `src/router.ts`, in one `createRouter` call. File names don't affect URLs; the tree does.
 
-| Path                          | Component                                | Notes                                                     |
-| ----------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| `/`                           | `pages/public/Index.tsx`                 | Redirects to the dashboard, or to login without a session |
-| `/login`                      | `pages/public/Login.tsx`                 | Sign-in and account setup                                 |
-| `/dashboard`                  | `layouts/Dashboard.tsx`                  | Signed-in layout; checks the session in `preload`         |
-| `/dashboard/`                 | `pages/private/Home.tsx`                 |                                                           |
-| `/dashboard/account`          | `pages/private/Account.tsx`              | The signed-in user's own account; linked from the ribbon  |
-| `/dashboard/renders`          | `pages/private/renders/RenderList.tsx`   |                                                           |
-| `/dashboard/renders/edit/:id` | `pages/private/renders/RenderEditor.tsx` | Edits a saved render                                      |
-| `/dashboard/renders/create`   | `pages/private/renders/RenderEditor.tsx` | The same editor, for a new render                         |
-| `/dashboard/*404`             | `pages/private/NotFound.tsx`             | The panel's 404, see [Not-found pages](#not-found-pages)  |
-| `*404`                        | `pages/public/NotFound.tsx`              | The generic 404                                           |
+| Path                                    | Component                                    | Notes                                                     |
+| --------------------------------------- | -------------------------------------------- | --------------------------------------------------------- |
+| `/`                                     | `pages/public/Index.tsx`                     | Redirects to the dashboard, or to login without a session |
+| `/login`                                | `pages/public/Login.tsx`                     | Sign-in and account setup                                 |
+| `/invite`                               | `pages/public/Invite.tsx`                    | Where an emailed invite link lands; account setup         |
+| `/privacy`                              | `pages/public/Privacy.tsx`                   | Privacy notice for account holders                        |
+| `/dashboard`                            | `layouts/Dashboard.tsx`                      | Signed-in layout; checks the session in `preload`         |
+| `/dashboard/`                           | `pages/private/Home.tsx`                     |                                                           |
+| `/dashboard/account`                    | `pages/private/Account.tsx`                  | The signed-in user's own account; linked from the ribbon  |
+| `/dashboard/users`                      | `pages/private/Users.tsx`                    | Invite and manage accounts; sudoers and root only         |
+| `/dashboard/renders`                    | `pages/private/renders/RenderList.tsx`       |                                                           |
+| `/dashboard/renders/edit/:id`           | `pages/private/renders/RenderEditor.tsx`     | Edits a saved render                                      |
+| `/dashboard/renders/create`             | `pages/private/renders/RenderEditor.tsx`     | The same editor, for a new render                         |
+| `/dashboard/releases`                   | `pages/private/releases/ReleaseProjects.tsx` | The release projects                                      |
+| `/dashboard/releases/create`            | `pages/private/releases/ProjectSettings.tsx` | A new project                                             |
+| `/dashboard/releases/:project`          | `pages/private/releases/ReleaseList.tsx`     | The project's releases                                    |
+| `/dashboard/releases/:project/edit/:id` | `pages/private/releases/ReleaseEditor.tsx`   | Edits a saved release                                     |
+| `/dashboard/releases/:project/create`   | `pages/private/releases/ReleaseEditor.tsx`   | The same editor, for a new release                        |
+| `/dashboard/releases/:project/settings` | `pages/private/releases/ProjectSettings.tsx` | The project's settings                                    |
+| `/dashboard/*404`                       | `pages/private/NotFound.tsx`                 | The panel's 404, see [Not-found pages](#not-found-pages)  |
+| `*404`                                  | `pages/public/NotFound.tsx`                  | The generic 404                                           |
 
 To add a page:
 
@@ -137,7 +146,7 @@ Every page that needs a signed-in user goes under `/dashboard`. The `Dashboard` 
 
 | Section  | What it does                                                                                       | Asks for                                     |
 | -------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Profile  | Shows the username, role and creation date; changes the display name                               | Nothing                                      |
+| Profile  | Shows the username, email ("None" without one), role and creation date; changes the display name   | Nothing                                      |
 | Password | Changes the password, signing out every other session and moving this one to a new cookie          | The current password, in the form            |
 | Passkeys | Lists the passkeys with when each was added and last used; adds, renames and removes them          | A password confirmation to add or remove one |
 | Sessions | Lists where the account is signed in, by browser, IP and activity; signs out one or all the others | Nothing: it only takes access away           |
@@ -146,7 +155,7 @@ Adding or removing a passkey uses the password confirmation rather than the secu
 
 ## Styles
 
-`src/app.scss` is the only stylesheet. It loads each area folder in `src/styles/` once (`shared`, `login`, `dashboard`, `renders`, `session`), and `styles/shared` loads `@sedaia/ui`'s shared styles. Every partial scopes its rules with its own selectors, since all of them apply on every page.
+`src/app.scss` is the only stylesheet. It loads each area folder in `src/styles/` once (`shared`, `login`, `dashboard`, `home`, `renders`, `releases`, `account`, `users`, `session`), and `styles/shared` loads `@sedaia/ui`'s shared styles. Every partial scopes its rules with its own selectors, since all of them apply on every page.
 
 - Each area folder's entry is its `_index.scss`, which `@use`s the area's partials. Never put a partial named after an area beside its folder (`styles/_renders.scss` next to `styles/renders/`): Vite resolves `styles/renders` to the folder's `_index.scss`, so that partial's styles would be dropped.
 - Colour tokens for the panel live in the `:root` block of `src/styles/dashboard/_index.scss`.
@@ -155,15 +164,20 @@ Adding or removing a passkey uses the password confirmation rather than the secu
 
 ## Accounts
 
-> [!NOTE]
-> Users cannot create accounts from the admin panel. A sudoer must create the user account and give the user a temporary sign-in password before account setup can begin.
->
-> Signing in with the temporary password opens account setup, which has two mandatory steps:
->
-> 1. Reset the temporary password to a new password.
-> 2. Register a passkey.
->
-> The account cannot be used for anything else until both steps are complete.
+There is no sign-up. A sudoer or root invites people from the Users page (`/dashboard/users`), with a username, display name, email address and role (`user` or `sudoer`). The panel emails a link that works once and lasts 24 hours.
+
+Opening the link and pressing **Set up your account** starts account setup, which has two mandatory steps:
+
+1. Choose a password.
+2. Register a passkey.
+
+The account cannot be used for anything else until both steps are complete.
+
+The Users page can also **Resend** an invite to an account that isn't set up, **Revoke** an open one, and **Disable** or **Enable** an account. Each of these, and inviting, asks for the security key step-up. Nobody can disable root or their own account.
+
+The API emails the account's address when its password changes, a passkey is added or removed, or its other sessions are signed out; accounts without an address, such as root, get nothing. Email never signs anyone in to a set-up account or recovers one. [`/privacy`](src/pages/public/Privacy.tsx) tells account holders what is stored; update it when that changes.
+
+Locally, `wrangler dev` sends nothing: it logs each email and saves its text and HTML to local files, and prints their paths in the API's terminal. Open the invite's text file for the link.
 
 ### Local test account
 
@@ -186,7 +200,7 @@ After the password step, the panel shows the step the API returns:
 
 - **Password reset**, after `--temporary`.
 - **Passkey enrollment**, while the account has no passkey yet.
-- **Passkey check** otherwise. Until the passkey routes exist, it is a stand-in code form; enter `123456`.
+- **Passkey check** otherwise.
 
 ## Not-found pages
 

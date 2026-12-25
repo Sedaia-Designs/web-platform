@@ -9,6 +9,7 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '~/lib/password';
 import { requestError } from '~/lib/request';
 import SetupSteps from '~/components/login/SetupSteps';
 import LoginNotice from '~/components/login/LoginNotice';
+import PrivacyLink from '~/components/login/PrivacyLink';
 
 /**
  * Where an emailed invite link, `/invite#<token>`, lands. The invite is only sent once
@@ -151,6 +152,7 @@ export default function Invite() {
                         onSignedIn={signedIn}
                         onStartOver={startOver}
                     />
+                    <PrivacyLink />
                 </div>
 
                 <LoginNotice />

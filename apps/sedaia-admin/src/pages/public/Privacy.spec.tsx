@@ -1,0 +1,73 @@
+import { cleanup, render, screen } from '@solidjs/testing-library';
+import { createRouter, memoryHistory } from '@solidjs/router';
+import { flush, Loading, type Component } from 'solid-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import Invite from './Invite';
+import Login from './Login';
+import Privacy from './Privacy';
+
+vi.mock('~/api', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('~/api')>()),
+    // Signed out, so the login page stays on its form
+    getSession: () => Promise.reject(new Error('signed out')),
+}));
+
+vi.mock('~/router', () => ({
+    paths: {
+        dashboard: () => '/dashboard',
+        login: () => '/login',
+        privacy: () => '/privacy',
+    },
+}));
+
+// Vitest globals are off, so the testing library can't register its own cleanup
+afterEach(cleanup);
+
+function open(path: string, component: Component) {
+    const history = memoryHistory(path);
+    const Router = createRouter({ history, routes: [{ path, component }] });
+    render(() => (
+        <Router>
+            {(props) => (
+                <Loading fallback={<p>Loading…</p>}>{props.children}</Loading>
+            )}
+        </Router>
+    ));
+    flush();
+}
+
+describe('Privacy', () => {
+    it('shows the notice under its headings, with its date', () => {
+        open('/privacy', Privacy);
+
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+            'Admin Panel Privacy Notice',
+        );
+        expect(
+            screen
+                .getAllByRole('heading', { level: 2 })
+                .map((heading) => heading.textContent),
+        ).toEqual([
+            'Who this covers',
+            'What we store',
+            'Your email address',
+            'Service providers',
+            'How long we keep it',
+            'Changes',
+        ]);
+        expect(
+            screen.getByText('Last updated December 25, 2026'),
+        ).toBeInTheDocument();
+    });
+
+    it.each([
+        ['/login', Login],
+        ['/invite', Invite],
+    ])('is linked from %s, in a new tab', (path, page) => {
+        open(path, page);
+
+        const link = screen.getByRole('link', { name: 'Privacy notice' });
+        expect(link).toHaveAttribute('href', '/privacy');
+        expect(link).toHaveAttribute('target', '_blank');
+    });
+});

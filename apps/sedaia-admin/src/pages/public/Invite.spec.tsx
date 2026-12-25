@@ -17,7 +17,11 @@ vi.mock('~/api', async (importOriginal) => ({
 }));
 
 vi.mock('~/router', () => ({
-    paths: { dashboard: () => '/dashboard', login: () => '/login' },
+    paths: {
+        dashboard: () => '/dashboard',
+        login: () => '/login',
+        privacy: () => '/privacy',
+    },
 }));
 
 const INVALID =

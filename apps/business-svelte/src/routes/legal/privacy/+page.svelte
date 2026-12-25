@@ -5,7 +5,7 @@
 <LegalDocument
     title="Privacy Policy"
     description="How the Sedaia Designs website and its service providers handle visitor data."
-    updated="October 6, 2026"
+    updated="December 25, 2026"
 >
     <section aria-labelledby="information-heading">
         <h2 id="information-heading">Information We Collect</h2>
@@ -37,8 +37,8 @@
     <section aria-labelledby="providers-heading">
         <h2 id="providers-heading">Service Providers</h2>
         <p>
-            Our API is hosted on Google Cloud, our SQL database is hosted by
-            Neon, and our images are delivered through Cloudflare R2. These
+            Our API is hosted on Cloudflare Workers, our SQL database is hosted
+            by Neon, and our images are delivered through Cloudflare R2. These
             providers process the technical information needed to serve
             requests, store website content, and operate their services. Our
             database is used for website content, not visitor profiles.

@@ -1,4 +1,5 @@
 @use '@sedaia/ui/styles/mixins';
+@use 'privacy';
 
 main#login {
     min-height: 100dvh;
@@ -69,6 +70,16 @@ main#login {
                 color: var(--text-color-0);
                 min-height: initial;
                 height: 30px;
+            }
+        }
+
+        // The quiet link to the privacy notice, under each step
+        .privacy-link {
+            margin: 1rem 0 0;
+            font-size: 0.8rem;
+
+            a.link {
+                font-weight: 400;
             }
         }
 

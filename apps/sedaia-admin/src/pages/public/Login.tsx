@@ -10,6 +10,7 @@ import { requestError } from '~/lib/request';
 import PasswordStep from '~/components/login/PasswordStep';
 import SetupSteps from '~/components/login/SetupSteps';
 import LoginNotice from '~/components/login/LoginNotice';
+import PrivacyLink from '~/components/login/PrivacyLink';
 
 export default function Login() {
     // Username and Password states for the form
@@ -102,6 +103,7 @@ export default function Login() {
                         onSignedIn={signedIn}
                         onStartOver={startOver}
                     />
+                    <PrivacyLink />
                 </div>
 
                 <LoginNotice />

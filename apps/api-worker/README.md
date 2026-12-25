@@ -48,6 +48,32 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 | `openApiRoute()`                  | `registerOpenApiDocument()`                                                                                                   |
 | `CachedValue` (in-memory, 5 min)  | Not ported. Worker memory is short-lived per isolate; use Hyperdrive's query cache, the CDN headers, or the Workers Cache API |
 
+## Accounts, invites and email
+
+User management is under `/v2/admin/users`, for sudoers and root. Every write also needs a passkey step-up.
+
+| Route                               | What it does                                                                                              |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GET /v2/admin/users`               | Every account, with its latest invite's state                                                             |
+| `POST /v2/admin/users`              | `{ username, displayName, email, role }`: creates an account with no usable password and emails an invite |
+| `POST /v2/admin/users/:id/invite`   | Replaces the invite of an account that isn't set up, and emails it                                        |
+| `DELETE /v2/admin/users/:id/invite` | Revokes the open invite                                                                                   |
+| `POST /v2/admin/users/:id/disable`  | Disables the account, revoking its sessions and open invite; not root or yourself                         |
+| `POST /v2/admin/users/:id/enable`   | Enables it again                                                                                          |
+| `POST /v2/admin/login/invite`       | `{ token }`: uses up an invite and starts account setup (no session needed)                               |
+
+An invite link is `<WEBAUTHN_ORIGIN>/invite#<token>`, works once and lasts 24 hours. Only the token's hash is stored. If the email fails to send, the account and invite are kept and the response says `emailSent: false`. Every refused token answers the same 401, with the reason only in the audit log.
+
+The `/v2/admin/account` routes email the user a security notice when:
+
+- the password changes (one email, which also says the other sessions were signed out);
+- a passkey is added or removed;
+- the other sessions are signed out, if there were any.
+
+Accounts without an email address, such as root, get none, and account setup sends none. A notice that fails to send is logged by kind and error code, and never fails the request.
+
+Email goes through [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/), using the `EMAIL` `send_email` binding and the `EMAIL_FROM` var (`no-reply@admin.sedaia-designs.org`) in `wrangler.jsonc`. Before real emails can be sent, `admin.sedaia-designs.org` must be onboarded in the Email Sending dashboard. `wrangler dev` only simulates sends: it logs each email and saves its text and HTML to local files.
+
 ## Writing a route
 
 Register routes with `openapi()` on a router from `createRouter()` so they are validated and documented, and mount that router from `src/v1/index.ts`. `src/v1/routes/creations.ts` is the shortest complete example. The pattern:
