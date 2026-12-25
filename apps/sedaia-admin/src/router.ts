@@ -2,8 +2,11 @@ import { createRouter, intentPreload } from '@solidjs/router';
 import { httpStatus } from '@solidjs/web';
 import { lazy } from 'solid-js';
 import {
+    getAccount,
     getRelease,
     getRender,
+    listAccountPasskeys,
+    listAccountSessions,
     listReleaseProjects,
     listReleases,
     listRenders,
@@ -39,6 +42,17 @@ export const Router = createRouter({
                     path: '/',
                     component: lazy(() => import('./pages/private/Home')),
                     info: { breadcrumb: 'Dashboard' },
+                },
+                {
+                    path: '/account',
+                    component: lazy(() => import('./pages/private/Account')),
+                    preload: () => {
+                        // The passkeys and sessions load beside the profile
+                        void listAccountPasskeys();
+                        void listAccountSessions();
+                        return getAccount();
+                    },
+                    info: { breadcrumb: 'Account' },
                 },
                 {
                     path: '/renders',

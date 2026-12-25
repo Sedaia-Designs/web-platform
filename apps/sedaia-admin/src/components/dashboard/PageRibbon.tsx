@@ -2,6 +2,7 @@ import { Show } from 'solid-js';
 import { IconBundle } from '@sedaia/icons/solid';
 import { formatClock } from '~/lib/session';
 import Breadcrumbs from '~/components/dashboard/Breadcrumbs';
+import { paths } from '~/router';
 
 /** The bar above every dashboard page: the shelf toggle, the breadcrumbs, and the account. */
 export default function PageRibbon(props: {
@@ -37,7 +38,13 @@ export default function PageRibbon(props: {
                         </span>
                     )}
                 </Show>
-                <span>{props.displayName}</span>
+                <a
+                    class={'account-link'}
+                    href={String(paths.dashboard.account())}
+                    title={'Your account'}
+                >
+                    {props.displayName}
+                </a>
                 <button
                     type={'button'}
                     onClick={() => props.onSignOut()}

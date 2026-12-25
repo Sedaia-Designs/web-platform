@@ -63,7 +63,7 @@ Below `src/`, every folder is named after an **area**, what its code is about (`
 | `src/App.tsx`      | The router and the root `<Loading>` boundary; imports `app.scss` once                                                                    |
 | `src/Document.tsx` | The HTML document shell (replaces `index.html`)                                                                                          |
 | `src/router.ts`    | The route tree, with each route's `preload` and `info`, and its typed `paths`                                                            |
-| `src/api/`         | Typed calls to the API: sign-in, session, logout, step-up and renders, with their request and response shapes and error mapping          |
+| `src/api/`         | Typed calls to the API: sign-in, session, logout, step-up, account and renders, with their request and response shapes and error mapping |
 | `src/layouts/`     | Route layouts. `Dashboard.tsx` is the signed-in layout every `/dashboard` page renders inside                                            |
 | `src/pages/`       | Every route. `public/` is reachable without a session; `private/` is behind the dashboard layout's session check                         |
 | `src/components/`  | Components, in a folder named after the page or layout they belong to. `shared/` holds those used by more than one area                  |
@@ -76,6 +76,7 @@ The areas:
 | Area            | `components/`                                                                                                            | `lib/`                                                                                                            |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `dashboard/`    | The page ribbon, navigation shelf and breadcrumbs                                                                        | The navigation entries and breadcrumb trail                                                                       |
+| `account/`      | The account page's profile, password, passkey and session sections, and the add, rename and remove passkey dialogs       | Passkey labels, which passkeys can be removed, and naming a session's device from its user agent                  |
 | `session/`      | The idle and absolute timeout warnings                                                                                   | Session state, timeouts, activity tracking and the cross-tab channel                                              |
 | `step-up/`      | The password and security key confirmation dialogs                                                                       | Confirmation before destructive actions, and retrying the refused call                                            |
 | `tool-history/` |                                                                                                                          | The per-user recent tools list shown in the navigation shelf                                                      |
@@ -102,6 +103,7 @@ Every route is declared in `src/router.ts`, in one `createRouter` call. File nam
 | `/login`                      | `pages/public/Login.tsx`                 | Sign-in and account setup                                 |
 | `/dashboard`                  | `layouts/Dashboard.tsx`                  | Signed-in layout; checks the session in `preload`         |
 | `/dashboard/`                 | `pages/private/Home.tsx`                 |                                                           |
+| `/dashboard/account`          | `pages/private/Account.tsx`              | The signed-in user's own account; linked from the ribbon  |
 | `/dashboard/renders`          | `pages/private/renders/RenderList.tsx`   |                                                           |
 | `/dashboard/renders/edit/:id` | `pages/private/renders/RenderEditor.tsx` | Edits a saved render                                      |
 | `/dashboard/renders/create`   | `pages/private/renders/RenderEditor.tsx` | The same editor, for a new render                         |
@@ -127,6 +129,19 @@ Every page that needs a signed-in user goes under `/dashboard`. The `Dashboard` 
 - Calls made after sign-in go through `guardSession`, so a 401 from the server ends the session here too.
 - Destructive actions ask the user to confirm first (`src/lib/step-up`, with its dialogs in `src/components/step-up`): their password for minor ones, a security key (passkey) step-up for root-level ones. The ribbon shows how long an elevation lasts.
 - The recent tools list is stored in `localStorage` under `sedaia-admin:tool-history:<username>`.
+
+### The account page
+
+`/dashboard/account`, opened from the display name in the ribbon, lets every signed-in user manage their own account through `/v2/admin/account`:
+
+| Section  | What it does                                                                                       | Asks for                                     |
+| -------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Profile  | Shows the username, role and creation date; changes the display name                               | Nothing                                      |
+| Password | Changes the password, signing out every other session and moving this one to a new cookie          | The current password, in the form            |
+| Passkeys | Lists the passkeys with when each was added and last used; adds, renames and removes them          | A password confirmation to add or remove one |
+| Sessions | Lists where the account is signed in, by browser, IP and activity; signs out one or all the others | Nothing: it only takes access away           |
+
+Adding or removing a passkey uses the password confirmation rather than the security key step-up, since an account with only synced passkeys can't make the step-up. The API won't remove an account's last passkey, or a sudoer's or root's last security key (a device-bound passkey), which their step-up needs; the page disables **Remove** with the reason in those cases.
 
 ## Styles
 

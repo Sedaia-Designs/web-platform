@@ -72,6 +72,22 @@ div.page-ribbon {
         justify-content: flex-end;
         padding-right: 1rem;
 
+        // The display name, linking to the account page
+        a.account-link {
+            color: inherit;
+            text-decoration: none;
+            border-radius: var(--radius-nested);
+
+            &:hover {
+                text-decoration: underline;
+            }
+
+            &:focus-visible {
+                outline: 0.125rem solid var(--accent-color-0);
+                outline-offset: 0.125rem;
+            }
+        }
+
         button.sign-out {
             background-color: transparent;
             border: none;

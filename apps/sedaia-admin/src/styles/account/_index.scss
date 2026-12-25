@@ -1,0 +1,229 @@
+@use '@sedaia/ui/styles/mixins';
+
+// The account page (pages/private/Account.tsx) and its sections and dialogs
+// (components/account/). Laid out like the dashboard's home page: one column of panels.
+article#account {
+    max-width: min(48rem, 90%);
+    margin: 0 auto;
+    // Clear of the fixed page ribbon
+    padding-block: 4rem 3rem;
+    text-align: left;
+
+    h1,
+    h2,
+    p,
+    dl,
+    dd {
+        margin: 0;
+    }
+
+    > header p {
+        margin-top: 0.25rem;
+        color: var(--color-mauve-400);
+    }
+
+    button {
+        @include mixins.glass-button;
+
+        // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+        color: var(--text-color-0);
+        min-height: initial;
+        height: 30px;
+    }
+
+    button.danger:enabled {
+        color: hsl(0 85% 72%);
+    }
+
+    .field-note {
+        color: var(--color-mauve-300);
+        font-size: 0.875rem;
+    }
+
+    .form-error {
+        color: var(--accent-color-0);
+    }
+
+    .form-status {
+        color: var(--color-lime-300);
+    }
+
+    .account-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        padding: 1.25rem;
+        border-radius: var(--radius-surface);
+        background-color: var(--surface-color-1);
+    }
+
+    .account-panel-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .account-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+        gap: 1rem;
+
+        dt {
+            color: var(--color-mauve-400);
+            font-size: 0.875rem;
+        }
+
+        dd {
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .account-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+
+        label {
+            font-size: 0.875rem;
+            color: var(--color-mauve-200);
+        }
+
+        input {
+            @include mixins.glass();
+
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 24rem;
+            height: 30px;
+            padding-inline: 10px;
+            border: none;
+            border-radius: var(--radius-control);
+            background-color: var(--surface-color-input);
+            font: inherit;
+            color: var(--text-color-0);
+
+            &:disabled {
+                opacity: 0.5;
+            }
+        }
+    }
+
+    .account-inline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+
+        input {
+            flex: 1 1 12rem;
+        }
+    }
+
+    .account-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    .account-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .account-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.25rem 0.75rem;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-control);
+        background-color: var(--surface-color-2);
+
+        > :not(.account-row-actions) {
+            grid-column: 1;
+        }
+    }
+
+    .account-row-main {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .account-row-title {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .account-row-meta,
+    .account-row-note {
+        font-size: 0.875rem;
+        color: var(--color-mauve-300);
+    }
+
+    .account-row-note {
+        color: var(--color-orange-300);
+    }
+
+    .account-row-actions {
+        display: flex;
+        gap: 0.4rem;
+        grid-column: 2;
+        grid-row: 1 / span 3;
+    }
+
+    .account-badge {
+        padding: 0.1rem 0.5rem;
+        border-radius: var(--radius-capsule);
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: color-mix(
+            in oklch,
+            var(--color-mauve-400) 30%,
+            transparent
+        );
+
+        &[data-kind='device'] {
+            color: var(--color-lime-300);
+        }
+
+        &[data-kind='current'] {
+            color: var(--accent-color-0);
+        }
+    }
+
+    @media (width < 36rem) {
+        .account-row {
+            grid-template-columns: 1fr;
+        }
+
+        .account-row-actions {
+            grid-column: 1;
+            grid-row: auto;
+        }
+    }
+}
+
+// The add, rename and remove passkey dialogs. The look comes from .confirm-dialog.
+dialog.account-dialog {
+    width: min(26rem, calc(100vw - 2rem));
+    max-width: none;
+    text-align: left;
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    label {
+        font-size: 0.875rem;
+    }
+}
