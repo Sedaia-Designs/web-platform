@@ -133,6 +133,30 @@ export const DUMMY_PASSWORD_HASH =
     '$scrypt$ln=16,r=8,p=2$IlXcUAYZLtSfuDy0/1tQHg==$/uXbtZ6TF9fSasSQVI9uBseusiUyEtVewpRxN/OW1HjDClNNm024V9c3yecl6Kz3QfnQL3kRMbTUrLvAS/EN8A==';
 
 /**
+ * Largest request body the account routes read, in bytes, except a new passkey's
+ * (`PASSKEY_BODY_MAX_BYTES`). A display name, a nickname, or two 64-character passwords
+ * fit with plenty of room.
+ */
+export const ACCOUNT_BODY_MAX_BYTES = 4 * 1024;
+
+/** Longest display name, in characters once its ends are trimmed. Matches `admin.users`. */
+export const DISPLAY_NAME_MAX_LENGTH = 100;
+
+/** Longest passkey nickname, in characters once its ends are trimmed. Matches `admin.passkeys`. */
+export const PASSKEY_NICKNAME_MAX_LENGTH = 64;
+
+/** Most passkeys one account can register. */
+export const ACCOUNT_PASSKEYS_MAX = 10;
+
+/**
+ * Put before a passkey registration challenge saved on a stage 2 session. The sudo step-up
+ * saves its challenge in the same column, so the mark keeps either route from finishing with
+ * the other's: `/account/passkeys/verify` accepts only a marked challenge, and a marked one never
+ * matches what a browser signed for `/auth/elevate/verify`.
+ */
+export const REGISTRATION_CHALLENGE_PREFIX = 'register:';
+
+/**
  * The R2 bucket behind the `ASSETS_BUCKET` binding, as storage grants name it. Every
  * file in it is public on `assets.sedaia-designs.org`.
  */

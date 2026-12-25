@@ -23,3 +23,13 @@ export interface NewPasskey {
     backupEligible: boolean;
     nickname: string | null;
 }
+
+/** One of a user's passkeys, as `listAccountPasskeys` returns it for the account page. */
+export interface PasskeySummaryRow {
+    credential_id: string;
+    nickname: string | null;
+    transports: string[];
+    backup_eligible: boolean;
+    created_at: Date;
+    last_used_at: Date | null;
+}

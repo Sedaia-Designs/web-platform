@@ -31,3 +31,23 @@ export interface NewUser {
     /** 64 random bytes. */
     webauthnUserHandle: Uint8Array;
 }
+
+/** The signed-in user's own `admin.users` row, as `getAccount` returns it for `/account`. */
+export interface AccountRow {
+    username: string;
+    display_name: string;
+    role: AccountRole;
+    created_at: Date;
+}
+
+/** One of the user's live stage 2 sessions, as `listAccountSessions` returns it. */
+export interface AccountSessionRow {
+    /** The first 32 hex digits of SHA-256 over `token_hash`: never the hash itself. */
+    id: string;
+    current: boolean;
+    created_at: Date;
+    last_activity_at: Date;
+    /** `host(ip)`, without the netmask. */
+    ip: string | null;
+    user_agent: string | null;
+}

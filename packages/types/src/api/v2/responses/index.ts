@@ -1,3 +1,9 @@
+export type {
+    AccountPasskey,
+    AccountResponse,
+    AccountSession,
+    RevokeSessionsResponse,
+} from './account.js';
 export type { ElevateResponse } from './auth.js';
 export type { RenderCatalogEntry } from './creations.js';
 export type { ErrorResponse } from './error.js';

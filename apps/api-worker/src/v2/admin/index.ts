@@ -6,6 +6,7 @@ import { logout } from './logout';
 import { closeAdminDatabase } from '~/v2/admin/lib';
 import { session } from '~/v2/admin/session';
 import { auth } from '~/v2/admin/auth';
+import { account } from '~/v2/admin/account';
 import { storage } from '~/v2/admin/storage';
 import { renders } from '~/v2/admin/renders';
 import { releases } from '~/v2/admin/releases';
@@ -43,6 +44,7 @@ export const adminCsrf = requireOrigins(adminOrigins);
  * - `/session`: the signed-in session's details and keepalive
  * - `/logout`: ends the session
  * - `/auth`: password confirmation and the sudo step-up
+ * - `/account`: the signed-in user's profile, password, passkeys and sessions
  * - `/storage`: R2 file management and per-folder access grants
  * - `/renders`: the render catalog
  * - `/releases`: downloadable projects, their releases and labels
@@ -57,6 +59,7 @@ admin.route('/login', login);
 admin.route('/session', session);
 admin.route('/logout', logout);
 admin.route('/auth', auth);
+admin.route('/account', account);
 admin.route('/storage', storage);
 admin.route('/renders', renders);
 admin.route('/releases', releases);

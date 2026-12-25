@@ -1,0 +1,211 @@
+// region Imports
+import type { AccountResponse } from '@sedaia/types/api/v2/responses';
+import { createRouter } from '~/lib/router.ts';
+import {
+    adminAuthRateLimit,
+    changePassword,
+    checkPassword,
+    getAccount,
+    getUser,
+    hashPassword,
+    InvalidAttempt,
+    newSessionToken,
+    requireSession,
+    resetFailedLogins,
+    revokeOtherSessions,
+    rotateSessionToken,
+    setSessionCookie,
+    transaction,
+    updateDisplayName,
+    useAdminDatabase,
+    verifyPassword,
+} from '~/v2/admin/lib';
+import {
+    ACCOUNT_BODY_MAX_BYTES,
+    DISPLAY_NAME_MAX_LENGTH,
+    PASSWORD_MAX_LENGTH,
+} from '~/v2/admin/constants.ts';
+import { passkeys } from './passkeys';
+import { sessions } from './sessions';
+import {
+    auditAccount,
+    limitBody,
+    readFields,
+    readName,
+    refuse,
+    toAccount,
+} from './shared';
+// endregion
+
+/**
+ * The signed-in user's own account, under `/v2/admin/account`. Every route acts on the session's
+ * user only; none takes a user id.
+ *
+ * - `GET /`: the profile, as {@link AccountResponse}
+ * - `PATCH /`: `{ displayName }`; answers the updated profile
+ * - `POST /password`: `{ currentPassword, newPassword }`; answers 204, signs out every other
+ *   session and moves this one to a new token
+ * - `/passkeys`: list, register, rename and remove passkeys
+ * - `/sessions`: list the signed-in sessions and sign them out
+ */
+export const account = createRouter();
+
+// The per-IP limit counts writes only; the password check and passkey registration need it
+account.use('*', adminAuthRateLimit, requireSession());
+
+account.route('/passkeys', passkeys);
+account.route('/sessions', sessions);
+
+// region Profile
+account.get('/', async (c) => {
+    const { session } = c.get('adminSession')!;
+    const db = await useAdminDatabase(c);
+    const row = await getAccount(db, session.user_id);
+    if (row === null) return new InvalidAttempt(c).respond();
+    return c.json<AccountResponse>(toAccount(row));
+});
+
+account.patch('/', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
+    const { session } = c.get('adminSession')!;
+    const fields = await readFields(c);
+    const db = await useAdminDatabase(c);
+    const audit = await auditAccount(c, 'account.profile.update');
+
+    const displayName = readName(fields.displayName, DISPLAY_NAME_MAX_LENGTH);
+    if (displayName === undefined || displayName === '') {
+        await audit.record('failure', { reason: 'invalid_display_name' });
+        return refuse(
+            c,
+            `The display name takes 1 to ${DISPLAY_NAME_MAX_LENGTH} characters`,
+            400,
+        );
+    }
+
+    const row = await transaction(db, async () => {
+        const updated = await updateDisplayName(
+            db,
+            session.user_id,
+            displayName,
+        );
+        if (updated !== null) {
+            await audit.success({
+                from: session.display_name,
+                to: displayName,
+            });
+        }
+        return updated;
+    });
+    if (row === null) return new InvalidAttempt(c).respond();
+    return c.json<AccountResponse>(toAccount(row));
+});
+// endregion
+
+// region Password
+/** Thrown inside the password transaction to roll it back; `reason` goes to the audit log. */
+class PasswordRollback extends Error {
+    constructor(readonly reason: string) {
+        super(reason);
+    }
+}
+
+account.post('/password', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
+    // region Request Info
+    const { session, hash } = c.get('adminSession')!;
+    const { currentPassword, newPassword } = await readFields(c);
+    const db = await useAdminDatabase(c);
+    const audit = await auditAccount(c, 'account.password.change');
+    // endregion
+    // region Validate Request
+    if (
+        typeof currentPassword !== 'string' ||
+        typeof newPassword !== 'string' ||
+        [...currentPassword].length > PASSWORD_MAX_LENGTH
+    ) {
+        return audit.fail(
+            'failure',
+            new InvalidAttempt(c, 'Malformed request', 400),
+            { reason: 'malformed_request' },
+        );
+    }
+    // endregion
+    // region Load User
+    const user = await getUser(db, session.username);
+    if (user === null) return new InvalidAttempt(c).respond();
+    // Checked before the password, as at sign-in, so a locked account can't keep guessing
+    if (user.locked) {
+        return audit.fail(
+            'denied',
+            new InvalidAttempt(
+                c,
+                'Too many wrong passwords. Try again later',
+                403,
+            ),
+            { reason: 'locked' },
+        );
+    }
+    // endregion
+    // region Check Passwords
+    // A wrong current password counts toward the lockout, as at sign-in. 400, not 401: the
+    // session is still good, and the panel signs out on a 401
+    if (!(await verifyPassword(currentPassword, user.password_hash))) {
+        return audit.fail(
+            'failure',
+            new InvalidAttempt(
+                c,
+                'The current password is incorrect',
+                400,
+            ).withProfile(db, user.id),
+            { reason: 'wrong_password' },
+        );
+    }
+    if (!checkPassword(newPassword)) {
+        return audit.fail(
+            'failure',
+            new InvalidAttempt(c, 'Password must be 8 to 64 characters', 400),
+            { reason: 'password_rejected' },
+        );
+    }
+    if (await verifyPassword(newPassword, user.password_hash)) {
+        return audit.fail(
+            'failure',
+            new InvalidAttempt(c, 'Choose a different password', 400),
+            { reason: 'same_password' },
+        );
+    }
+    // endregion
+    // region Replace Password
+    const passwordHash = await hashPassword(newPassword);
+    const newToken = await newSessionToken();
+
+    // The password, this session's new token, the other sessions and the audit entry change
+    // together or not at all
+    let expiresAt: Date;
+    try {
+        expiresAt = await transaction(db, async () => {
+            if (!(await changePassword(db, user.id, passwordHash))) {
+                throw new PasswordRollback('reset_required');
+            }
+            const expires = await rotateSessionToken(db, hash, newToken.hash);
+            if (expires === null) throw new PasswordRollback('session_invalid');
+
+            const revoked = await revokeOtherSessions(
+                db,
+                user.id,
+                newToken.hash,
+            );
+            await resetFailedLogins(db, user.id);
+            await audit.success({ revokedSessions: revoked });
+            return expires;
+        });
+    } catch (error) {
+        if (!(error instanceof PasswordRollback)) throw error;
+        return audit.fail('denied', new InvalidAttempt(c), {
+            reason: error.reason,
+        });
+    }
+
+    setSessionCookie(c, newToken.token, expiresAt);
+    return c.body(null, 204);
+    // endregion
+});
+// endregion

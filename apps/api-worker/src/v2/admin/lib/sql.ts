@@ -7,12 +7,15 @@
 // region Imports
 import type { Client } from 'pg';
 import type {
+    AccountRow,
+    AccountSessionRow,
     AuditEntry,
     AuditResult,
     NewPasskey,
     NewUser,
     Passkey,
     PasskeyDescriptor,
+    PasskeySummaryRow,
     PendingChallenge,
     AccountRole,
     SessionRow,
@@ -30,12 +33,15 @@ import {
 
 // region Types and Transactions
 export type {
+    AccountRow,
+    AccountSessionRow,
     AuditEntry,
     AuditResult,
     NewPasskey,
     NewUser,
     Passkey,
     PasskeyDescriptor,
+    PasskeySummaryRow,
     PendingChallenge,
     AccountRole,
     SessionRow,
@@ -417,6 +423,233 @@ export async function touchSession(
         values: [tokenHash, idleMinutes],
     });
     return rows[0]?.idle_expires_at ?? null;
+}
+// endregion
+
+// region Account: /account/*
+
+/** The columns of a passkey the account page lists, for `listAccountPasskeys` and its kin. */
+const PASSKEY_SUMMARY_COLUMNS = `credential_id, nickname, transports, backup_eligible, created_at, last_used_at`;
+
+/**
+ * A session's id on the account page: the first 32 hex digits of SHA-256 over its token hash.
+ * Stable for the session's token, and tells nothing about the hash it came from.
+ */
+const SESSION_ID_SQL = `substr(encode(sha256(token_hash), 'hex'), 1, 32)`;
+
+/** Loads the user's own profile by id. `null` when the user is gone. */
+export async function getAccount(
+    db: Client,
+    userId: string,
+): Promise<AccountRow | null> {
+    const { rows } = await db.query<AccountRow>({
+        text: `SELECT username, display_name, role, created_at
+               FROM admin.users
+               WHERE id = $1`,
+        values: [userId],
+    });
+    return rows[0] ?? null;
+}
+
+/** Sets the user's display name and answers the updated profile, or `null` when the user is gone. */
+export async function updateDisplayName(
+    db: Client,
+    userId: string,
+    displayName: string,
+): Promise<AccountRow | null> {
+    const { rows } = await db.query<AccountRow>({
+        text: `UPDATE admin.users SET display_name = $2
+               WHERE id = $1
+               RETURNING username, display_name, role, created_at`,
+        values: [userId, displayName],
+    });
+    return rows[0] ?? null;
+}
+
+/**
+ * Replaces a signed-in user's password. `false` when no row matched: the user is gone, or has a
+ * temporary password, which only `replaceTemporaryPassword` may replace.
+ */
+export async function changePassword(
+    db: Client,
+    userId: string,
+    passwordHash: string,
+): Promise<boolean> {
+    const result = await db.query({
+        text: `UPDATE admin.users SET password_hash = $2
+               WHERE id = $1 AND NOT password_reset_required`,
+        values: [userId, passwordHash],
+    });
+    return result.rowCount === 1;
+}
+
+/**
+ * Moves a live stage 2 session to a new token, keeping its expiry times and elevation. Answers
+ * its absolute expiry, for the new cookie, or `null` when the session is no longer live.
+ */
+export async function rotateSessionToken(
+    db: Client,
+    oldTokenHash: Uint8Array,
+    newTokenHash: Uint8Array,
+): Promise<Date | null> {
+    const { rows } = await db.query<{ absolute_expires_at: Date }>({
+        text: `UPDATE admin.sessions SET token_hash = $2
+               WHERE token_hash = $1
+                 AND stage = 'authenticated'
+                 AND revoked_at IS NULL
+                 AND absolute_expires_at > now()
+               RETURNING absolute_expires_at`,
+        values: [oldTokenHash, newTokenHash],
+    });
+    return rows[0]?.absolute_expires_at ?? null;
+}
+
+/** Lists the user's passkeys for the account page, oldest first. */
+export async function listAccountPasskeys(
+    db: Client,
+    userId: string,
+): Promise<PasskeySummaryRow[]> {
+    const { rows } = await db.query<PasskeySummaryRow>({
+        text: `SELECT ${PASSKEY_SUMMARY_COLUMNS}
+               FROM admin.passkeys
+               WHERE user_id = $1
+               ORDER BY created_at, credential_id`,
+        values: [userId],
+    });
+    return rows;
+}
+
+/** Loads one of the user's passkeys for the account page. `null` when it isn't theirs or is gone. */
+export async function getAccountPasskey(
+    db: Client,
+    userId: string,
+    credentialId: string,
+): Promise<PasskeySummaryRow | null> {
+    const { rows } = await db.query<PasskeySummaryRow>({
+        text: `SELECT ${PASSKEY_SUMMARY_COLUMNS}
+               FROM admin.passkeys
+               WHERE user_id = $1 AND credential_id = $2`,
+        values: [userId, credentialId],
+    });
+    return rows[0] ?? null;
+}
+
+/** Renames one of the user's passkeys (`null` clears the name). `null` when it isn't theirs. */
+export async function renamePasskey(
+    db: Client,
+    userId: string,
+    credentialId: string,
+    nickname: string | null,
+): Promise<PasskeySummaryRow | null> {
+    const { rows } = await db.query<PasskeySummaryRow>({
+        text: `UPDATE admin.passkeys SET nickname = $3
+               WHERE user_id = $1 AND credential_id = $2
+               RETURNING ${PASSKEY_SUMMARY_COLUMNS}`,
+        values: [userId, credentialId, nickname],
+    });
+    return rows[0] ?? null;
+}
+
+/**
+ * Locks the user's passkeys until the transaction ends and answers them, so a removal can check
+ * what would be left without a concurrent removal changing it. Call it inside `transaction`.
+ */
+export async function lockAccountPasskeys(
+    db: Client,
+    userId: string,
+): Promise<Pick<PasskeySummaryRow, 'credential_id' | 'backup_eligible'>[]> {
+    const { rows } = await db.query<
+        Pick<PasskeySummaryRow, 'credential_id' | 'backup_eligible'>
+    >({
+        text: `SELECT credential_id, backup_eligible
+               FROM admin.passkeys
+               WHERE user_id = $1
+               FOR UPDATE`,
+        values: [userId],
+    });
+    return rows;
+}
+
+/** Deletes one of the user's passkeys. `false` when it isn't theirs or is already gone. */
+export async function deletePasskey(
+    db: Client,
+    userId: string,
+    credentialId: string,
+): Promise<boolean> {
+    const result = await db.query({
+        text: `DELETE FROM admin.passkeys WHERE user_id = $1 AND credential_id = $2`,
+        values: [userId, credentialId],
+    });
+    return result.rowCount === 1;
+}
+
+/**
+ * Uses up a stage 2 session's pending challenge when it is still `challenge`. `false` when
+ * another request used or replaced it first, or the session is no longer live.
+ */
+export async function consumeChallenge(
+    db: Client,
+    tokenHash: Uint8Array,
+    challenge: string,
+): Promise<boolean> {
+    const result = await db.query({
+        text: `UPDATE admin.sessions SET pending_challenge = NULL
+               WHERE token_hash = $1
+                 AND stage = 'authenticated'
+                 AND pending_challenge = $2
+                 AND revoked_at IS NULL
+                 AND absolute_expires_at > now()`,
+        values: [tokenHash, challenge],
+    });
+    return result.rowCount === 1;
+}
+
+/**
+ * Lists the user's live stage 2 sessions, most recently active first, marking the one whose hash
+ * is `currentTokenHash`. Sessions past their absolute or idle expiry are left out.
+ */
+export async function listAccountSessions(
+    db: Client,
+    userId: string,
+    currentTokenHash: Uint8Array,
+    idleMinutes: number,
+): Promise<AccountSessionRow[]> {
+    const { rows } = await db.query<AccountSessionRow>({
+        text: `SELECT ${SESSION_ID_SQL} AS id,
+                      token_hash = $2 AS current,
+                      created_at, last_activity_at,
+                      host(ip) AS ip, user_agent
+               FROM admin.sessions
+               WHERE user_id = $1
+                 AND stage = 'authenticated'
+                 AND revoked_at IS NULL
+                 AND absolute_expires_at > now()
+                 AND last_activity_at > now() - make_interval(mins => $3)
+               ORDER BY last_activity_at DESC`,
+        values: [userId, currentTokenHash, idleMinutes],
+    });
+    return rows;
+}
+
+/**
+ * Revokes one of the user's other live sessions by its account page id. `false` when no live
+ * session of theirs has that id, or it is `currentTokenHash`'s, which only logout ends.
+ */
+export async function revokeAccountSession(
+    db: Client,
+    userId: string,
+    sessionId: string,
+    currentTokenHash: Uint8Array,
+): Promise<boolean> {
+    const result = await db.query({
+        text: `UPDATE admin.sessions SET revoked_at = now()
+               WHERE user_id = $1
+                 AND ${SESSION_ID_SQL} = $2
+                 AND token_hash <> $3
+                 AND revoked_at IS NULL`,
+        values: [userId, sessionId, currentTokenHash],
+    });
+    return result.rowCount === 1;
 }
 // endregion
 
