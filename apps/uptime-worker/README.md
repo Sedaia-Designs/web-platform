@@ -45,7 +45,7 @@ A beat is `POST /heartbeat/{name}` with `Authorization: Bearer <HEARTBEAT_SECRET
 
 The route's checks run in the order 404 (path), 405, 404 (name), 429, 401. Every response is `Cache-Control: no-store`. The IP is only the rate limit's key; the monitor doesn't store or log it. The secret is compared in constant time.
 
-`HEARTBEAT_SECRET` is shared with `sedaia-api`. Generate one with `openssl rand -base64 32` and set it on both Workers with `npx wrangler secret put HEARTBEAT_SECRET`, run from each app's directory.
+`HEARTBEAT_SECRET` is shared with `sedaia-api`. Generate one with `openssl rand -base64 32` and set it on both Workers with `npx wrangler secret put HEARTBEAT_SECRET`, run from each app's directory. A secret can't be added to a Worker that doesn't exist yet, so give this Worker's first deploy the secret in a dotenv file kept outside Git instead (below).
 
 ## Alerts
 
@@ -110,4 +110,10 @@ npx nx run-many -t test,lint,format-check,build -p uptime-worker
 npx nx run uptime-worker:deploy
 ```
 
-Set `HEARTBEAT_SECRET` on both Workers first. Then deploy `sedaia-api` and `sedaia-backup`, because this Worker binds the API's entrypoint and the backup Worker. The first run caches the recipients. After deploying, make one check fail on purpose (for example, point a temporary check at a URL that answers 404) and confirm that the alert arrives after 3 minutes, the recovery email follows, and every sudoer with an email address got both.
+Set `HEARTBEAT_SECRET` on `sedaia-api` first. The first deploy of this Worker can't come before its secret, so pass it in a file, from the repository root (`.env/` is ignored by Git; wrangler reads the path from `apps/uptime-worker`):
+
+```sh
+npx nx run uptime-worker:deploy --secrets-file=../../.env/uptime-worker.secrets.env
+```
+
+Deploy `sedaia-api` and `sedaia-backup` before it, because this Worker binds the API's entrypoint and the backup Worker. The first run caches the recipients. After deploying, make one check fail on purpose (for example, point a temporary check at a URL that answers 404) and confirm that the alert arrives after 3 minutes, the recovery email follows, and every sudoer with an email address got both.
