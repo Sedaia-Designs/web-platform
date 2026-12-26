@@ -22,7 +22,7 @@ import {
     passkeyAddedEmail,
     passkeyRemovedEmail,
     renamePasskey,
-    requireDangerConfirmed,
+    requireStepUp,
     saveChallenge,
     transaction,
     useAdminDatabase,
@@ -51,12 +51,13 @@ import {
  * The signed-in user's passkeys, under `/v2/admin/account/passkeys`.
  *
  * - `GET /`: every passkey, oldest first, as {@link AccountPasskey}s
- * - `POST /options`: the options for `startRegistration()`. Needs a password confirmation
- *   (`requireDangerConfirmed`), so a stolen session alone can't add a key.
+ * - `POST /options`: the options for `startRegistration()`. Needs the security key step-up,
+ *   or a password confirmation for an account without a security key (`requireStepUp`), so
+ *   a stolen session alone can't add a key.
  * - `POST /verify`: `{ credential, nickname? }`, the browser's answer; saves the passkey and
  *   answers it
  * - `PATCH /{id}`: `{ nickname }` (`null` or `''` clears it); answers the passkey
- * - `DELETE /{id}`: removes it, behind a password confirmation; answers 204. Refused with 409
+ * - `DELETE /{id}`: removes it, behind the same step-up; answers 204. Refused with 409
  *   for the account's last passkey, and for a sudoer's or root's last device-bound one, which
  *   their step-up needs.
  */
@@ -81,7 +82,7 @@ passkeys.get('/', async (c) => {
 // endregion
 
 // region Registration options
-passkeys.post('/options', requireDangerConfirmed(), async (c) => {
+passkeys.post('/options', requireStepUp(), async (c) => {
     // region Request Info
     const { session, hash } = c.get('adminSession')!;
     const db = await useAdminDatabase(c);
@@ -303,7 +304,7 @@ class RemovalRefused extends Error {
     }
 }
 
-passkeys.delete('/:id', requireDangerConfirmed(), async (c) => {
+passkeys.delete('/:id', requireStepUp(), async (c) => {
     const { session } = c.get('adminSession')!;
     const id = c.req.param('id');
     const db = await useAdminDatabase(c);

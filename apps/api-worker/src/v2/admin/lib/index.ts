@@ -8,6 +8,7 @@ export {
     requireRole,
     requireSession,
     requireStage,
+    requireStepUp,
 } from './middleware.ts';
 export { checkPassword, hashPassword, verifyPassword } from './password.ts';
 export {

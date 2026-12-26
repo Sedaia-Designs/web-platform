@@ -15,11 +15,13 @@ import {
     requireRole,
     requireSession,
     requireStage,
+    requireStepUp,
 } from './middleware.ts';
 import {
     clearChallenge,
     consumeDanger,
     getSession,
+    listPasskeys,
     revokeSession,
     touchSession,
     type AccountRole,
@@ -36,6 +38,7 @@ vi.mock('./sql.ts', async (importOriginal) => ({
     touchSession: vi.fn(),
     clearChallenge: vi.fn(),
     consumeDanger: vi.fn(),
+    listPasskeys: vi.fn(),
 }));
 
 const db = { fake: 'client' };
@@ -574,5 +577,90 @@ describe('requireDangerConfirmed', () => {
             ])
         ).map((res) => res.status);
         expect(statuses.sort()).toEqual([200, 403]);
+    });
+});
+
+describe('requireStepUp', () => {
+    /** The real chain: requireSession loads the row, then the step-up is checked. */
+    const chain = () => appWith(requireSession(), requireStepUp());
+    const securityKey = { credential_id: 'key', transports: ['usb'] };
+
+    beforeEach(() => {
+        vi.mocked(touchSession).mockResolvedValue(
+            new Date(Date.now() + 15 * 60_000),
+        );
+        vi.mocked(listPasskeys).mockResolvedValue([]);
+    });
+
+    it('answers 401 when no session guard ran before it', async () => {
+        const res = await send(appWith(requireStepUp()), { cookie: null });
+        expect(res.status).toBe(401);
+        expect(seen).toBeNull();
+    });
+
+    it('answers 401 for a stage 1 session, without using anything up', async () => {
+        const session = row({ stage: 'password_verified', elevated: true });
+        const res = await send(appWith(preset(session), requireStepUp()));
+        expect(res.status).toBe(401);
+        expect(consumeDanger).not.toHaveBeenCalled();
+        expect(seen).toBeNull();
+    });
+
+    it("checks only the session user's device-bound passkeys", async () => {
+        givenSession(row({ elevated: true }));
+        vi.mocked(listPasskeys).mockResolvedValue([securityKey]);
+        await send(chain());
+        expect(listPasskeys).toHaveBeenCalledWith(db, row().user_id, true);
+    });
+
+    describe('with a security key', () => {
+        beforeEach(() => {
+            vi.mocked(listPasskeys).mockResolvedValue([securityKey]);
+        });
+
+        it('lets an elevated session through without using a confirmation', async () => {
+            givenSession(row({ elevated: true }));
+            const res = await send(chain());
+            expect(res.status).toBe(200);
+            expect(consumeDanger).not.toHaveBeenCalled();
+        });
+
+        it("answers 403 'Elevation required' even with a password confirmation", async () => {
+            givenSession(row({ elevated: false }));
+            vi.mocked(consumeDanger).mockResolvedValue(true);
+            const res = await send(chain());
+            expect(res.status).toBe(403);
+            expect(await res.json()).toEqual({ error: 'Elevation required' });
+            expect(consumeDanger).not.toHaveBeenCalled();
+            expect(seen).toBeNull();
+        });
+
+        it('keeps the session and cookie when it answers 403', async () => {
+            givenSession(row({ elevated: false }));
+            const res = await send(chain());
+            expect(revokeSession).not.toHaveBeenCalled();
+            expect(clearsCookie(res)).toBe(false);
+        });
+    });
+
+    describe('with only synced passkeys', () => {
+        it('uses up a password confirmation and lets the action through', async () => {
+            givenSession(row());
+            vi.mocked(consumeDanger).mockResolvedValue(true);
+            const res = await send(chain());
+            expect(res.status).toBe(200);
+            expect(consumeDanger).toHaveBeenCalledWith(db, hash);
+        });
+
+        it("answers 403 'Confirmation required' when there is none to use", async () => {
+            givenSession(row());
+            vi.mocked(consumeDanger).mockResolvedValue(false);
+            const res = await send(chain());
+            expect(res.status).toBe(403);
+            expect(await res.json()).toEqual({
+                error: 'Confirmation required',
+            });
+            expect(seen).toBeNull();
+        });
     });
 });

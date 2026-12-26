@@ -17,6 +17,7 @@ import {
     clearChallenge,
     consumeChallenge,
     consumeDanger,
+    listPasskeys,
     deletePasskey,
     getAccount,
     getAccountPasskey,
@@ -60,6 +61,7 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     touchSession: vi.fn(),
     revokeSession: vi.fn(),
     consumeDanger: vi.fn(),
+    listPasskeys: vi.fn(),
     clearChallenge: vi.fn(),
     transaction: vi.fn(),
     writeAudit: vi.fn(),
@@ -134,6 +136,8 @@ beforeEach(async () => {
     vi.mocked(writeAudit).mockResolvedValue(undefined);
     vi.mocked(clearChallenge).mockResolvedValue(undefined);
     vi.mocked(consumeDanger).mockResolvedValue(true);
+    // No security key: the passkey routes' step-up falls back to the password
+    vi.mocked(listPasskeys).mockResolvedValue([]);
     vi.mocked(getUser).mockResolvedValue(user());
     vi.mocked(getNoticeRecipient).mockResolvedValue({
         username: 'sakura',
@@ -626,12 +630,33 @@ describe('POST /account/passkeys/options', () => {
         vi.mocked(saveChallenge).mockResolvedValue(USER_ID);
     });
 
-    it('needs a password confirmation', async () => {
+    it('needs a password confirmation without a security key', async () => {
         vi.mocked(consumeDanger).mockResolvedValue(false);
         const res = await call('POST', '/passkeys/options');
         expect(res.status).toBe(403);
         expect(await json(res)).toEqual({ error: 'Confirmation required' });
         expect(saveChallenge).not.toHaveBeenCalled();
+    });
+
+    it('needs the security key step-up when the account has a security key', async () => {
+        vi.mocked(listPasskeys).mockResolvedValue([
+            { credential_id: 'key-1', transports: ['usb'] },
+        ]);
+        const res = await call('POST', '/passkeys/options');
+        expect(res.status).toBe(403);
+        expect(await json(res)).toEqual({ error: 'Elevation required' });
+        expect(consumeDanger).not.toHaveBeenCalled();
+        expect(saveChallenge).not.toHaveBeenCalled();
+    });
+
+    it('answers options to an elevated session with a security key', async () => {
+        vi.mocked(listPasskeys).mockResolvedValue([
+            { credential_id: 'key-1', transports: ['usb'] },
+        ]);
+        vi.mocked(getSession).mockResolvedValue(session({ elevated: true }));
+        const res = await call('POST', '/passkeys/options');
+        expect(res.status).toBe(200);
+        expect(consumeDanger).not.toHaveBeenCalled();
     });
 
     it('saves a marked challenge and excludes the keys already registered', async () => {
@@ -787,10 +812,20 @@ describe('DELETE /account/passkeys/:id', () => {
         vi.mocked(deletePasskey).mockResolvedValue(true);
     });
 
-    it('needs a password confirmation', async () => {
+    it('needs a password confirmation without a security key', async () => {
         vi.mocked(consumeDanger).mockResolvedValue(false);
         const res = await call('DELETE', '/passkeys/key-1');
         expect(res.status).toBe(403);
+        expect(lockAccountPasskeys).not.toHaveBeenCalled();
+    });
+
+    it('needs the security key step-up when the account has a security key', async () => {
+        vi.mocked(listPasskeys).mockResolvedValue([
+            { credential_id: 'key-1', transports: ['usb'] },
+        ]);
+        const res = await call('DELETE', '/passkeys/key-1');
+        expect(res.status).toBe(403);
+        expect(await json(res)).toEqual({ error: 'Elevation required' });
         expect(lockAccountPasskeys).not.toHaveBeenCalled();
     });
 

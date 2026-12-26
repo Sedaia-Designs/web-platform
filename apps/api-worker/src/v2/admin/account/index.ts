@@ -119,7 +119,7 @@ account.patch('/', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
 // endregion
 
 // region Email
-// Behind a password confirmation, as adding a passkey is: the address receives the security
+// Behind a password confirmation: the address receives the security
 // notices, so a stolen session alone mustn't be able to redirect them. The body limit runs
 // first, so an oversized body doesn't use the confirmation up
 account.post(

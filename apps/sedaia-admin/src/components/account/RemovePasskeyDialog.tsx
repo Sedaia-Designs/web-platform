@@ -6,7 +6,10 @@ import { passkeyLabel } from '~/lib/account';
 import { toggleDialog } from '~/lib/dialog';
 import { isStepUpCancelled, StepUpContext } from '~/lib/step-up';
 
-/** Asks before removing a passkey, then removes it behind a password confirmation. */
+/**
+ * Asks before removing a passkey, then removes it behind the step-up the API asks for: the
+ * security key, or the password for an account without one.
+ */
 export default function RemovePasskeyDialog(props: {
     passkey: AccountPasskey;
     /** Receives the function that opens the dialog, once, for the row's Remove button. */
@@ -23,11 +26,11 @@ export default function RemovePasskeyDialog(props: {
     const titleId = `passkey-remove-title-${createUniqueId()}`;
     const remove = createRequest(() =>
         stepUp
-            .withConfirmation(() => removePasskey(props.passkey.id))
+            .withStepUp(() => removePasskey(props.passkey.id))
             .then(() => true),
     );
     const [stale, setStale] = createSignal(false);
-    // Cancelling the password dialog leaves this one open with no error
+    // Cancelling the step-up leaves this one open with no error
     const error = () => {
         const cause = remove.error();
         if (stale() || cause === undefined || isStepUpCancelled(cause)) {
@@ -61,7 +64,7 @@ export default function RemovePasskeyDialog(props: {
             <h2 id={titleId}>{`Remove ${passkeyLabel(props.passkey)}?`}</h2>
             <p>
                 You won't be able to sign in with it again. Removing it asks for
-                your password.
+                your security key, or your password if you have none.
             </p>
             <form onSubmit={onSubmit}>
                 <p class={'confirm-dialog-error'} role={'alert'}>

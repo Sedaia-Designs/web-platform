@@ -66,18 +66,25 @@ const fireEvent = {
     submit: (el: Element) => (fire.submit(el), flush()),
 };
 
-/** A step-up that always passes, counting the password confirmations it was asked for. */
+/**
+ * A step-up that runs `confirm` first, counting the password confirmations and the
+ * either-kind step-ups (`withStepUp`) it was asked for.
+ */
 function stepUp(confirm: () => Promise<void> = async () => undefined) {
     const confirmations = vi.fn(confirm);
+    const stepUps = vi.fn(confirm);
     const state: StepUpState = {
         withConfirmation: async (action) => {
             await confirmations();
             return action();
         },
         withElevation: (action) => action(),
-        withStepUp: (action) => action(),
+        withStepUp: async (action) => {
+            await stepUps();
+            return action();
+        },
     };
-    return { state, confirmations };
+    return { state, confirmations, stepUps };
 }
 
 function passkey(overrides: Partial<AccountPasskey> = {}): AccountPasskey {
@@ -151,7 +158,7 @@ describe('PasskeysSection', () => {
         ).toBeEnabled();
     });
 
-    it('removes a passkey behind a password confirmation', async () => {
+    it('removes a passkey behind the step-up the API asks for', async () => {
         const guard = setup([
             passkey({ nickname: 'Old key' }),
             passkey({ id: 'key-2', nickname: 'New key' }),
@@ -167,7 +174,8 @@ describe('PasskeysSection', () => {
         await vi.waitFor(() =>
             expect(api.removePasskey).toHaveBeenCalledWith('key-1'),
         );
-        expect(guard.confirmations).toHaveBeenCalledOnce();
+        expect(guard.stepUps).toHaveBeenCalledOnce();
+        expect(guard.confirmations).not.toHaveBeenCalled();
     });
 });
 
@@ -188,7 +196,7 @@ describe('AddPasskeyDialog', () => {
         return { onDone, guard };
     }
 
-    it('confirms the password, then registers the passkey with its trimmed name', async () => {
+    it('steps up, then registers the passkey with its trimmed name', async () => {
         const options = { challenge: 'abc' };
         api.postPasskeyOptions.mockResolvedValue(options);
         api.registerPasskey.mockResolvedValue(passkey());
@@ -198,7 +206,8 @@ describe('AddPasskeyDialog', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
         await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
-        expect(guard.confirmations).toHaveBeenCalledOnce();
+        expect(guard.stepUps).toHaveBeenCalledOnce();
+        expect(guard.confirmations).not.toHaveBeenCalled();
         expect(api.registerPasskey).toHaveBeenCalledWith(options, 'YubiKey');
     });
 
@@ -212,7 +221,7 @@ describe('AddPasskeyDialog', () => {
         expect(api.registerPasskey).toHaveBeenCalledWith({}, null);
     });
 
-    it('stays open without an error when the password dialog is cancelled', async () => {
+    it('stays open without an error when the step-up is cancelled', async () => {
         const { onDone } = setup(
             stepUp(() => Promise.reject(new StepUpCancelled())),
         );
