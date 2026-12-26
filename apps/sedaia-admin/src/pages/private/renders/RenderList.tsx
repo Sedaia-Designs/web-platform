@@ -64,7 +64,9 @@ export default function Renders() {
             <header class={'page-header'}>
                 <hgroup>
                     <h1>Renders</h1>
-                    <p>Every render, with its state and where it's published.</p>
+                    <p>
+                        Every render, with its state and where it's published.
+                    </p>
                 </hgroup>
             </header>
             <div
