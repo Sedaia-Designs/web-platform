@@ -52,6 +52,12 @@ Leave out what has a conventional answer or is settled by `CLAUDE.md`, the
 memory, or the plan's decisions table: pick that yourself and say so in the
 brief.
 
+One such case: a step that says to add a numbered migration (`022_…sql`, "a new
+migration"). While a migration is pending, the change goes into that file
+instead (`CLAUDE.md`, "Database Migrations"). Brief it that way, correct the
+step's wording in the plan, and don't ask, unless the step names a reason from
+`database/README.md` ("Editing or adding a migration") for a separate file.
+
 If anything remains, ask with **AskUserQuestion** (up to 4 questions per call,
 2–4 options each, your recommendation first and marked "(Recommended)", each
 question self-contained with the context that makes it answerable). Then record

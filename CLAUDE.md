@@ -32,6 +32,12 @@
 - `.scratchbook/` is for temporary, quick working documentation, such as plans, specs, todo logs, and investigation notes. Keep active documents in its root and move finished or superseded ones to `.scratchbook/archive/`.
 - Write new documents in Markdown. See `CONTRIBUTING.md`.
 
+## Database Migrations
+
+- Change the schema by editing the pending migration in place (`database/016_admin_panel.sql` until production applies it), not by adding a numbered file. A file counts as applied only once it is in production's ledger (`productionLedger` in `database/migrations.test.mjs`); the local container having run it doesn't count.
+- Add a new numbered file only when nothing is pending, or for a statement that can't run in the same transaction as the pending file. See "Editing or adding a migration" in `database/README.md`.
+- After editing a pending migration, rebuild the local container with the `reset-dev-db` skill.
+
 ## Public Assets
 
 - All fonts, images, and other public assets must be stored locally in the project that uses them or served from a CDN on `sedaia-designs.org`, `sakura-sedaia.com`, or their subdomains.

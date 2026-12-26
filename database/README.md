@@ -37,8 +37,7 @@ can be retried. A database without a ledger must be empty: `apply` creates the
 ledger and runs every file from `001`.
 
 The runner rejects changed checksums, missing or reordered history, gaps in
-numbering, and the retired number `003`. Never edit an applied migration; add
-a new numbered file instead, continuing from the highest number.
+numbering, and the retired number `003`.
 
 ```sh
 DATABASE_URL=... node database/migrate.mjs check
@@ -51,6 +50,32 @@ rows, the render view lists every render, the view JSON shapes and fields are
 intact, and no CDN path is duplicated. They check structure rather than exact
 row counts, because catalog rows change through normal data updates (and later
 the admin panel), not through migrations.
+
+### Editing or adding a migration
+
+"Applied" means in production's ledger: the files listed in
+`productionLedger` in `migrations.test.mjs`, `001`–`015` today. Never edit
+those; their checksums must keep matching.
+
+Every file after them is pending, which today is only `016_admin_panel.sql`.
+Change the schema by editing the pending file in place, even when the local
+container has applied it. Put each change where it belongs: a new column in
+its table's `CREATE TABLE`, a new table beside the ones it relates to, and its
+grant with the others at the end. Then rebuild the container (the
+`reset-dev-db` skill).
+
+Add a new numbered file only when:
+
+- production's ledger has every existing file, so none is pending, or
+- a statement can't share a transaction with the pending file's statements,
+  because each file runs in one transaction. For example, a value added with
+  `ALTER TYPE … ADD VALUE` that the same file then uses, or
+  `CREATE INDEX CONCURRENTLY`. The new file holds only those statements, and
+  starts with a comment saying why it is separate.
+
+When a pending file reaches production, add its name and checksum to
+`productionLedger` in the same change, so it is treated as applied from then
+on.
 
 ## Local development database
 

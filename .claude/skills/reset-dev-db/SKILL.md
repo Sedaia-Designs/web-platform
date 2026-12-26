@@ -1,12 +1,15 @@
 ---
 name: reset-dev-db
-description: Rebuild the local Docker dev database (sedaia-dev-db on 127.0.0.1:5432) from every migration and reseed it with the admin test account, renders and releases, then check it. Use when a migration it already applied has changed ("Changed checksum", or admin routes failing on a missing table or column), at the end of a plan that touched database/, or when the user asks to reset or reseed the dev database.
+description: Rebuild the local Docker dev database (sedaia-dev-db on 127.0.0.1:5432) from every migration and reseed it with the admin test account, renders and releases, then check it. Use when a migration it already applied has changed ("Changed checksum", or admin routes failing on a missing table or column), which is the normal result of editing the pending migration in place, at the end of a plan that touched database/, or when the user asks to reset or reseed the dev database.
 ---
 
 # reset-dev-db
 
 The dev container is disposable, so its data can't be migrated forward when an
-already-applied migration changes. The runner refuses such a file. This skill
+already-applied migration changes. The runner refuses such a file. That is
+expected: schema changes edit the pending migration in place rather than adding
+a file (see "Editing or adding a migration" in `database/README.md`), so
+follow them with this reset. Never add a migration only to avoid one. This skill
 deletes the container's data and rebuilds it from the migrations and the dev
 seeds.
 
