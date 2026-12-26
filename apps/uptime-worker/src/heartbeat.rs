@@ -21,16 +21,10 @@ pub struct Heartbeat {
     pub max_age_ms: i64,
 }
 
-pub const HEARTBEATS: [Heartbeat; 2] = [
-    Heartbeat {
-        name: "api-cron",
-        max_age_ms: 2 * HOUR_MS,
-    },
-    Heartbeat {
-        name: "backup",
-        max_age_ms: 36 * HOUR_MS,
-    },
-];
+pub const HEARTBEATS: [Heartbeat; 1] = [Heartbeat {
+    name: "api-cron",
+    max_age_ms: 2 * HOUR_MS,
+}];
 
 /// The `{name}` of a `/heartbeat/{name}` path, known or not.
 pub fn heartbeat_name(path: &str) -> Option<&str> {
@@ -78,7 +72,6 @@ mod tests {
 
     const START: i64 = 1_000_000_000;
     const TWO_HOURS: i64 = 7_200_000;
-    const THIRTY_SIX_HOURS: i64 = 129_600_000;
 
     fn result(up: bool, status: &str) -> CheckResult {
         CheckResult {
@@ -105,18 +98,13 @@ mod tests {
     }
 
     #[test]
-    fn only_api_cron_and_backup_are_known() {
+    fn only_api_cron_is_known() {
         assert_eq!(
             find("api-cron").map(|h| h.max_age_ms),
             Some(TWO_HOURS),
             "api-cron goes stale after 2 h"
         );
-        assert_eq!(
-            find("backup").map(|h| h.max_age_ms),
-            Some(THIRTY_SIX_HOURS),
-            "backup goes stale after 36 h"
-        );
-        for name in ["", "API-CRON", "database", "api-cron "] {
+        for name in ["", "API-CRON", "database", "api-cron ", "backup"] {
             assert_eq!(find(name), None, "name: {name}");
         }
     }
@@ -148,22 +136,17 @@ mod tests {
 
     #[test]
     fn is_up_until_the_last_beat_is_older_than_the_limit() {
-        for (name, limit, stale) in [
-            ("api-cron", TWO_HOURS, "no heartbeat for 2 h"),
-            ("backup", THIRTY_SIX_HOURS, "no heartbeat for 36 h"),
-        ] {
-            let heartbeat = find(name).unwrap();
-            // Seen long before the beat, which must be what counts.
-            let seen = START - 10 * THIRTY_SIX_HOURS;
-            assert_eq!(
-                evaluate_heartbeat(heartbeat, Some(START), seen, START + limit),
-                result(true, "heartbeat received")
-            );
-            assert_eq!(
-                evaluate_heartbeat(heartbeat, Some(START), seen, START + limit + 1),
-                result(false, stale)
-            );
-        }
+        let heartbeat = find("api-cron").unwrap();
+        // Seen long before the beat, which must be what counts.
+        let seen = START - 10 * TWO_HOURS;
+        assert_eq!(
+            evaluate_heartbeat(heartbeat, Some(START), seen, START + TWO_HOURS),
+            result(true, "heartbeat received")
+        );
+        assert_eq!(
+            evaluate_heartbeat(heartbeat, Some(START), seen, START + TWO_HOURS + 1),
+            result(false, "no heartbeat for 2 h")
+        );
     }
 
     #[test]

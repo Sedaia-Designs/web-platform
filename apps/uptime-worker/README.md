@@ -17,25 +17,23 @@ Each check has 10 seconds. An HTTP check is up when the status is 2xx after redi
 | Docs site           | `https://docs.sedaia-designs.org`                                     |
 | Asset CDN           | `https://assets.sedaia-designs.org/images/headers/about-preview.avif` |
 | Database            | `GET /database` on the API's `MonitorEntrypoint` (200 `ok: true`)     |
+| backup              | `GET /latest` on `sedaia-backup`: newest archive at most 36 hours old |
 
 The list is in `src/checks.rs`. The stored state is keyed by name, so renaming a check starts it over.
 
+The `backup` check asks the [backup Worker](../backup-worker/README.md) over a service binding when its newest archive was uploaded. It is down once that is over 36 hours ago, or at once when there is no archive yet. When the ask fails (a status other than 200, an unreadable answer, a timeout or an unreachable Worker), the run keeps the check's last verdict and logs a warning. A broken backup Worker therefore never alerts by itself, and a stale archive alerts only once `/latest` answers again.
+
 ## Heartbeats
 
-Two more checks are down when a job stops reporting in. They share the alerts below, and are listed in `src/heartbeat.rs`.
+One more check is down when a job stops reporting in. It shares the alerts below, and is listed in `src/heartbeat.rs`.
 
-| Name       | Sent by                                       | Down when the last beat is over |
-| ---------- | --------------------------------------------- | ------------------------------- |
-| `api-cron` | The API's hourly cron, after its cleanup      | 2 hours old                     |
-| `backup`   | The Mac's backup job, after a finished backup | 36 hours old                    |
+| Name       | Sent by                                  | Down when the last beat is over |
+| ---------- | ---------------------------------------- | ------------------------------- |
+| `api-cron` | The API's hourly cron, after its cleanup | 2 hours old                     |
 
 One that has never arrived counts from the first run that looked for it, so a first deploy doesn't alert at once.
 
-A beat is `POST /heartbeat/{name}` with `Authorization: Bearer <HEARTBEAT_SECRET>`. The body is never read. The backup script needs this line after a successful archive:
-
-```sh
-curl -fsS -m 10 -X POST -H "Authorization: Bearer $HEARTBEAT_SECRET" https://monitor.sedaia-designs.org/heartbeat/backup
-```
+A beat is `POST /heartbeat/{name}` with `Authorization: Bearer <HEARTBEAT_SECRET>`. The body is never read.
 
 | Answer | When                                                                           |
 | ------ | ------------------------------------------------------------------------------ |
@@ -92,7 +90,7 @@ The heartbeat route needs `HEARTBEAT_SECRET` in `apps/uptime-worker/.dev.vars` (
 
 ```sh
 echo 'HEARTBEAT_SECRET=local-dev-heartbeat-secret' > apps/uptime-worker/.dev.vars
-curl -i -X POST -H 'Authorization: Bearer local-dev-heartbeat-secret' http://localhost:8787/heartbeat/backup
+curl -i -X POST -H 'Authorization: Bearer local-dev-heartbeat-secret' http://localhost:8787/heartbeat/api-cron
 ```
 
 `npx nx run uptime-worker:dev` runs `wrangler dev`. To reach the API over the service binding, run both Workers in one session, with the local database up and `apps/api-worker/.env` set up as that app's README describes. Run it from `apps/uptime-worker`, where the build command has to start, and pass the API's `.env`, which Wrangler otherwise doesn't read for a second config:
@@ -103,7 +101,7 @@ npx wrangler dev -c wrangler.jsonc -c ../api-worker/wrangler.jsonc --env-file ..
 curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
 ```
 
-Without the API running, the database check fails and there are no recipients. Sends are only simulated: Wrangler logs each email and saves its text to a local file. The HTTP checks still reach the live sites.
+Without the API running, the database check fails and there are no recipients. The `backup` check reaches `sedaia-backup` when that Worker runs in a second terminal (`npx nx run backup-worker:dev -- --port 8788`, set up as [its README](../backup-worker/README.md#local-development) describes); without it, the check keeps its last verdict. Sends are only simulated: Wrangler logs each email and saves its text to a local file. The HTTP checks still reach the live sites.
 
 ## Checks and deploy
 
@@ -112,4 +110,4 @@ npx nx run-many -t test,lint,format-check,build -p uptime-worker
 npx nx run uptime-worker:deploy
 ```
 
-Set `HEARTBEAT_SECRET` on both Workers first. Then deploy `sedaia-api`, because it exports the entrypoint this Worker binds. The first run caches the recipients. After deploying, make one check fail on purpose (for example, point a temporary check at a URL that answers 404) and confirm that the alert arrives after 3 minutes, the recovery email follows, and every sudoer with an email address got both.
+Set `HEARTBEAT_SECRET` on both Workers first. Then deploy `sedaia-api` and `sedaia-backup`, because this Worker binds the API's entrypoint and the backup Worker. The first run caches the recipients. After deploying, make one check fail on purpose (for example, point a temporary check at a URL that answers 404) and confirm that the alert arrives after 3 minutes, the recovery email follows, and every sudoer with an email address got both.

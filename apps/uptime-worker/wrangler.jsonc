@@ -59,5 +59,11 @@
             "service": "sedaia-api",
             "entrypoint": "MonitorEntrypoint",
         },
+        // The backup Worker's default fetch, for the backup check (GET /latest). It has no
+        // public URL, and the monitor gets no binding to the bucket itself.
+        {
+            "binding": "BACKUP",
+            "service": "sedaia-backup",
+        },
     ],
 }

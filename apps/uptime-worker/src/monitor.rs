@@ -20,8 +20,8 @@ use worker::{
 };
 
 use crate::checks::{
-    CHECK_TIMEOUT_MS, CHECKS, Check, CheckKind, CheckResult, DATABASE_PATH, FetchError,
-    evaluate_database, evaluate_http,
+    BACKUP_PATH, CHECK_TIMEOUT_MS, CHECKS, Check, CheckKind, CheckResult, DATABASE_PATH,
+    FetchError, evaluate_backup, evaluate_database, evaluate_http,
 };
 use crate::email::{Email, Notice, compose};
 use crate::heartbeat::{HEARTBEATS, Heartbeat, evaluate_heartbeat, find, heartbeat_name};
@@ -30,10 +30,13 @@ use crate::recipients::{Cached, RECIPIENTS_PATH, needs_refresh, parse_recipients
 use crate::state::{CheckState, next};
 
 /// Only the path matters to a service binding.
-const API_ORIGIN: &str = "https://sedaia-api";
+const SERVICE_ORIGIN: &str = "https://service";
 
 const RECIPIENTS_KEY: &str = "recipients";
 const QUEUE_KEY: &str = "queue";
+
+/// Left from when `backup` was a heartbeat.
+const OLD_KEYS: [&str; 2] = ["heartbeat:backup", "heartbeat_first_seen:backup"];
 
 #[derive(Deserialize)]
 struct Row {
@@ -122,13 +125,24 @@ impl Monitor {
         Ok(evaluate_heartbeat(heartbeat, last_beat, first_seen, now))
     }
 
+    /// Deletes [`OLD_KEYS`], which writes nothing once they are gone. It can be
+    /// removed after the deployed monitor has run once.
+    fn delete_old_keys(&self) -> Result<()> {
+        self.state.storage().sql().exec(
+            "DELETE FROM kv WHERE key IN (?, ?)",
+            OLD_KEYS.map(Into::into).to_vec(),
+        )?;
+        Ok(())
+    }
+
     async fn run(&self) -> Result<()> {
         self.create_table()?;
+        self.delete_old_keys()?;
         let now = Date::now().as_millis() as i64;
         let cached: Option<Cached> = self.load(RECIPIENTS_KEY)?;
 
         let (results, fetched) = join(
-            join_all(CHECKS.iter().map(|check| self.check(check))),
+            join_all(CHECKS.iter().map(|check| self.check(check, now))),
             async {
                 if needs_refresh(cached.as_ref().map(|c| c.fetched_at), now) {
                     self.fetch_recipients().await
@@ -151,8 +165,12 @@ impl Monitor {
             }
             None => cached,
         };
-        let mut named: Vec<(&str, CheckResult)> =
-            CHECKS.iter().map(|check| check.name).zip(results).collect();
+        // A check without a verdict is left out, so its stored state stands.
+        let mut named: Vec<(&str, CheckResult)> = CHECKS
+            .iter()
+            .zip(results)
+            .filter_map(|(check, result)| Some((check.name, result?)))
+            .collect();
         // Read after the awaits above, so a beat that arrived during them counts.
         for heartbeat in &HEARTBEATS {
             named.push((heartbeat.name, self.check_heartbeat(heartbeat, now)?));
@@ -218,21 +236,40 @@ impl Monitor {
         Ok(notices)
     }
 
-    async fn check(&self, check: &Check) -> CheckResult {
+    /// The verdict on one check, or `None` when this run can't tell.
+    async fn check(&self, check: &Check, now: i64) -> Option<CheckResult> {
         match check.kind {
-            CheckKind::Http { url } => evaluate_http(get_status(url).await),
-            CheckKind::Database => match self.ask_api(DATABASE_PATH).await {
+            CheckKind::Http { url } => Some(evaluate_http(get_status(url).await)),
+            CheckKind::Database => Some(match self.ask("API", DATABASE_PATH).await {
                 Ok((status, body)) => evaluate_database(Ok((status, &body))),
                 Err(error) => evaluate_database(Err(error)),
-            },
+            }),
+            CheckKind::Backup => {
+                let answer = self.ask("BACKUP", BACKUP_PATH).await;
+                let outcome = match &answer {
+                    Ok((status, body)) => Ok((*status, body.as_str())),
+                    Err(error) => Err(*error),
+                };
+                evaluate_backup(outcome, now)
+                    .inspect_err(|unknown| {
+                        console_warn!("Kept the last verdict of {}: {unknown}", check.name)
+                    })
+                    .ok()
+            }
         }
     }
 
-    /// GETs a path of the API's `MonitorEntrypoint`, returning status and body.
-    async fn ask_api(&self, path: &str) -> std::result::Result<(u16, String), FetchError> {
+    /// GETs a path over a service binding, returning status and body.
+    async fn ask(
+        &self,
+        binding: &str,
+        path: &str,
+    ) -> std::result::Result<(u16, String), FetchError> {
         let request = async {
-            let api = self.env.service("API")?;
-            let mut response = api.fetch(format!("{API_ORIGIN}{path}"), None).await?;
+            let service = self.env.service(binding)?;
+            let mut response = service
+                .fetch(format!("{SERVICE_ORIGIN}{path}"), None)
+                .await?;
             let body = response.text().await?;
             Ok::<_, worker::Error>((response.status_code(), body))
         };
@@ -243,7 +280,7 @@ impl Monitor {
     }
 
     async fn fetch_recipients(&self) -> Option<Vec<String>> {
-        let emails = match self.ask_api(RECIPIENTS_PATH).await {
+        let emails = match self.ask("API", RECIPIENTS_PATH).await {
             Ok((status, body)) => parse_recipients(status, &body),
             Err(_) => None,
         };
