@@ -22,3 +22,10 @@ overrides:
     # and pnpm then hands it to astro2tsx, which crashes `astro check`. Everything else accepts ^1.7.1.
     '@emnapi/core': '^1.11.3'
     '@emnapi/runtime': '^1.11.3'
+    # @mapbox/node-pre-gyp (via @vercel/nft) asks for tar ^7 in its latest release; 8.0.2 patches its advisories.
+    # nft only uses node-pre-gyp's binary path lookup, never the install or package commands that load tar.
+    '@mapbox/node-pre-gyp>tar': '^8.0.2'
+    # css-select 6 (via astro>svgo) asks for domutils ^3; 4.1.0 patches GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr
+    'css-select>domutils': '^4.1.0'
+    # eslint-plugin-solid asks for parse5 ^7 in its latest release; 8.1.1 patches its advisory
+    'eslint-plugin-solid>parse5': '^8.1.1'

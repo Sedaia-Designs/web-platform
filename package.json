@@ -41,7 +41,7 @@
         "tslib": "^2.3.0",
         "typescript": "~6.0.3",
         "unplugin-dts": "^1.1.2",
-        "vite": "^8.3.5",
+        "vite": "^8.4.6",
         "vitest": "~5.0.5"
     },
     "workspaces": [
@@ -52,5 +52,5 @@
         "apps/sedaia-admin",
         "packages/*"
     ],
-    "packageManager": "pnpm@12.8.1"
+    "packageManager": "pnpm@12.31.0"
 }
