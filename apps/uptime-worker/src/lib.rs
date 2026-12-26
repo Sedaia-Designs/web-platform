@@ -6,6 +6,7 @@
 
 pub mod checks;
 pub mod email;
+pub mod heartbeat;
 mod monitor;
 pub mod queue;
 pub mod recipients;

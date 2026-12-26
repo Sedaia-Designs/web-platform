@@ -31,6 +31,17 @@
         "bindings": [{ "name": "MONITOR", "class_name": "Monitor" }],
     },
     "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Monitor"] }],
+    // Per-IP limit on POST /heartbeat/{name}, counted before the secret is checked
+    // (src/worker_entry.rs). That route also needs HEARTBEAT_SECRET, a secret set with
+    // `wrangler secret put` (.dev.vars locally) and never listed here.
+    "ratelimits": [
+        {
+            "name": "HEARTBEAT_RATE_LIMIT",
+            // Any integer unique within the Cloudflare account; sedaia-api uses 1001-1004.
+            "namespace_id": "1005",
+            "simple": { "limit": 10, "period": 60 },
+        },
+    ],
     // Sends outage emails through Cloudflare Email Sending, from the same onboarded subdomain
     // as the API. There is no `remote` flag, so `wrangler dev` only simulates sends and never
     // delivers.

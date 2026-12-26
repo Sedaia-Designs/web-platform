@@ -2,7 +2,7 @@
 
 A Rust Cloudflare Worker ([workers-rs](https://github.com/cloudflare/workers-rs)) that checks the Sedaia sites every minute and emails the admin panel's sudoers, and root if it has an address, when something is down. It is deployed on its own, so a bad API deploy can't take the monitor down with it.
 
-A cron trigger calls one Durable Object (`monitor`), which runs every check in parallel, stores the results in its SQLite storage and sends the email. The public domain, `monitor.sedaia-designs.org`, answers 404 to everything.
+A cron trigger calls one Durable Object (`monitor`), which runs every check in parallel, stores the results in its SQLite storage and sends the email. The only public route on `monitor.sedaia-designs.org` is `POST /heartbeat/{name}`; everything else answers 404.
 
 ## Checks
 
@@ -19,6 +19,35 @@ Each check has 10 seconds. An HTTP check is up when the status is 2xx after redi
 | Database            | `GET /database` on the API's `MonitorEntrypoint` (200 `ok: true`)     |
 
 The list is in `src/checks.rs`. The stored state is keyed by name, so renaming a check starts it over.
+
+## Heartbeats
+
+Two more checks are down when a job stops reporting in. They share the alerts below, and are listed in `src/heartbeat.rs`.
+
+| Name       | Sent by                                       | Down when the last beat is over |
+| ---------- | --------------------------------------------- | ------------------------------- |
+| `api-cron` | The API's hourly cron, after its cleanup      | 2 hours old                     |
+| `backup`   | The Mac's backup job, after a finished backup | 36 hours old                    |
+
+One that has never arrived counts from the first run that looked for it, so a first deploy doesn't alert at once.
+
+A beat is `POST /heartbeat/{name}` with `Authorization: Bearer <HEARTBEAT_SECRET>`. The body is never read. The backup script needs this line after a successful archive:
+
+```sh
+curl -fsS -m 10 -X POST -H "Authorization: Bearer $HEARTBEAT_SECRET" https://monitor.sedaia-designs.org/heartbeat/backup
+```
+
+| Answer | When                                                                           |
+| ------ | ------------------------------------------------------------------------------ |
+| 204    | The beat was recorded                                                          |
+| 404    | Another path, or an unknown name                                               |
+| 405    | A method other than `POST`, with `Allow: POST`                                 |
+| 429    | More than 10 requests in 60 s from one IP, counted before the secret is read   |
+| 401    | A missing or wrong secret, or no `HEARTBEAT_SECRET` set on the Worker (logged) |
+
+The route's checks run in the order 404 (path), 405, 404 (name), 429, 401. Every response is `Cache-Control: no-store`. The IP is only the rate limit's key; the monitor doesn't store or log it. The secret is compared in constant time.
+
+`HEARTBEAT_SECRET` is shared with `sedaia-api`. Generate one with `openssl rand -base64 32` and set it on both Workers with `npx wrangler secret put HEARTBEAT_SECRET`, run from each app's directory.
 
 ## Alerts
 
@@ -41,6 +70,7 @@ A notice is stored before it is sent and stays queued if the send fails or no re
 | --------------------- | --------------------------------------------- |
 | `src/state.rs`        | The alert state machine                       |
 | `src/checks.rs`       | The check list and how outcomes are judged    |
+| `src/heartbeat.rs`    | Heartbeat names, authorization and staleness  |
 | `src/recipients.rs`   | The recipient cache policy                    |
 | `src/queue.rs`        | The unsent queue                              |
 | `src/email.rs`        | The email's subject and body                  |
@@ -56,6 +86,13 @@ Needs Rust with the `wasm32-unknown-unknown` target and `worker-build`:
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install worker-build --version '~0.10' --locked
+```
+
+The heartbeat route needs `HEARTBEAT_SECRET` in `apps/uptime-worker/.dev.vars` (ignored by Git), matching the one in the API's `.env`:
+
+```sh
+echo 'HEARTBEAT_SECRET=local-dev-heartbeat-secret' > apps/uptime-worker/.dev.vars
+curl -i -X POST -H 'Authorization: Bearer local-dev-heartbeat-secret' http://localhost:8787/heartbeat/backup
 ```
 
 `npx nx run uptime-worker:dev` runs `wrangler dev`. To reach the API over the service binding, run both Workers in one session, with the local database up and `apps/api-worker/.env` set up as that app's README describes. Run it from `apps/uptime-worker`, where the build command has to start, and pass the API's `.env`, which Wrangler otherwise doesn't read for a second config:
@@ -75,4 +112,4 @@ npx nx run-many -t test,lint,format-check,build -p uptime-worker
 npx nx run uptime-worker:deploy
 ```
 
-Deploy `sedaia-api` first, because it exports the entrypoint this Worker binds. The first run caches the recipients. After deploying, make one check fail on purpose (for example, point a temporary check at a URL that answers 404) and confirm that the alert arrives after 3 minutes, the recovery email follows, and every sudoer with an email address got both.
+Set `HEARTBEAT_SECRET` on both Workers first. Then deploy `sedaia-api`, because it exports the entrypoint this Worker binds. The first run caches the recipients. After deploying, make one check fail on purpose (for example, point a temporary check at a URL that answers 404) and confirm that the alert arrives after 3 minutes, the recovery email follows, and every sudoer with an email address got both.

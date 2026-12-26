@@ -1,5 +1,6 @@
-//! The Durable Object behind the cron: runs the checks, keeps their state and
-//! sends the email. The decisions are the core's; this only does the I/O.
+//! The Durable Object behind the cron: runs the checks, records heartbeats, keeps
+//! the state and sends the email. The decisions are the core's; this only does
+//! the I/O.
 //!
 //! Log lines carry check names and counts, never addresses or response bodies.
 
@@ -23,6 +24,7 @@ use crate::checks::{
     evaluate_database, evaluate_http,
 };
 use crate::email::{Email, Notice, compose};
+use crate::heartbeat::{HEARTBEATS, Heartbeat, evaluate_heartbeat, find, heartbeat_name};
 use crate::queue::{Queued, merge};
 use crate::recipients::{Cached, RECIPIENTS_PATH, needs_refresh, parse_recipients};
 use crate::state::{CheckState, next};
@@ -64,24 +66,64 @@ impl DurableObject for Monitor {
         }
     }
 
-    /// Reachable only through the `MONITOR` binding, so any request is a run.
-    async fn fetch(&self, _req: Request) -> Result<Response> {
-        if self.running.replace(true) {
-            console_warn!("Skipped a run: the previous one is still going");
-        } else {
-            let _running = Running(&self.running);
-            self.run().await?;
+    /// Reachable only through the `MONITOR` binding: `/run` from the cron, and
+    /// `/heartbeat/{name}` from the fetch handler once it has checked the caller.
+    async fn fetch(&self, req: Request) -> Result<Response> {
+        let path = req.path();
+        if path == "/run" {
+            if self.running.replace(true) {
+                console_warn!("Skipped a run: the previous one is still going");
+            } else {
+                let _running = Running(&self.running);
+                self.run().await?;
+            }
+            return Response::ok("done");
         }
-        Response::ok("done")
+        // A run in progress doesn't block a beat.
+        match heartbeat_name(&path).and_then(find) {
+            Some(heartbeat) => {
+                self.record(heartbeat)?;
+                Ok(Response::empty()?.with_status(204))
+            }
+            None => Response::error("Not found", 404),
+        }
     }
 }
 
 impl Monitor {
-    async fn run(&self) -> Result<()> {
+    fn create_table(&self) -> Result<()> {
         self.state.storage().sql().exec(
             "CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
             None,
         )?;
+        Ok(())
+    }
+
+    /// Stores the time of a beat, for the next run to judge.
+    fn record(&self, heartbeat: &Heartbeat) -> Result<()> {
+        self.create_table()?;
+        let now = Date::now().as_millis() as i64;
+        self.save(&beat_key(heartbeat), &now)?;
+        console_log!("Heartbeat from {}", heartbeat.name);
+        Ok(())
+    }
+
+    /// Judges a heartbeat from storage, noting when it was first looked for.
+    fn check_heartbeat(&self, heartbeat: &Heartbeat, now: i64) -> Result<CheckResult> {
+        let seen_key = format!("heartbeat_first_seen:{}", heartbeat.name);
+        let first_seen = match self.load(&seen_key)? {
+            Some(first_seen) => first_seen,
+            None => {
+                self.save(&seen_key, &now)?;
+                now
+            }
+        };
+        let last_beat = self.load(&beat_key(heartbeat))?;
+        Ok(evaluate_heartbeat(heartbeat, last_beat, first_seen, now))
+    }
+
+    async fn run(&self) -> Result<()> {
+        self.create_table()?;
         let now = Date::now().as_millis() as i64;
         let cached: Option<Cached> = self.load(RECIPIENTS_KEY)?;
 
@@ -109,7 +151,13 @@ impl Monitor {
             }
             None => cached,
         };
-        let notices = self.apply(&results, now)?;
+        let mut named: Vec<(&str, CheckResult)> =
+            CHECKS.iter().map(|check| check.name).zip(results).collect();
+        // Read after the awaits above, so a beat that arrived during them counts.
+        for heartbeat in &HEARTBEATS {
+            named.push((heartbeat.name, self.check_heartbeat(heartbeat, now)?));
+        }
+        let notices = self.apply(&named, now)?;
         let merged = merge(self.load(QUEUE_KEY)?.unwrap_or_default(), notices, now);
         for Queued { notice, .. } in &merged.expired {
             console_warn!(
@@ -120,8 +168,8 @@ impl Monitor {
         }
         self.save(QUEUE_KEY, &merged.queue)?;
 
-        let down = results.iter().filter(|result| !result.up).count();
-        console_log!("Ran {} checks, {down} down", results.len());
+        let down = named.iter().filter(|(_, result)| !result.up).count();
+        console_log!("Ran {} checks, {down} down", named.len());
 
         let notices: Vec<Notice> = merged.queue.into_iter().map(|q| q.notice).collect();
         let Some(email) = compose(&notices) else {
@@ -152,18 +200,18 @@ impl Monitor {
     }
 
     /// Moves each check's stored state on by its result and returns what to report.
-    fn apply(&self, results: &[CheckResult], now: i64) -> Result<Vec<Notice>> {
+    fn apply(&self, results: &[(&str, CheckResult)], now: i64) -> Result<Vec<Notice>> {
         let mut notices = Vec::new();
-        for (check, result) in CHECKS.iter().zip(results) {
-            let key = format!("state:{}", check.name);
+        for (name, result) in results {
+            let key = format!("state:{name}");
             let state: CheckState = self.load(&key)?.unwrap_or_default();
             let (state, event) = next(state, result, now);
             self.save(&key, &state)?;
             if !result.up {
-                console_log!("{} is failing: {}", check.name, result.status);
+                console_log!("{name} is failing: {}", result.status);
             }
             notices.extend(event.map(|event| Notice {
-                check: check.name.to_string(),
+                check: name.to_string(),
                 event,
             }));
         }
@@ -246,6 +294,10 @@ impl Monitor {
         )?;
         Ok(())
     }
+}
+
+fn beat_key(heartbeat: &Heartbeat) -> String {
+    format!("heartbeat:{}", heartbeat.name)
 }
 
 /// `work`'s output, or `None` once it has taken [`CHECK_TIMEOUT_MS`].

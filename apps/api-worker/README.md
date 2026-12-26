@@ -9,7 +9,7 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 | Path                        | Purpose                                                                                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `src/index.ts`              | Worker entry point                                                                                                       |
-| `src/monitor/`              | `MonitorEntrypoint`, the uptime monitor's [service binding entrypoint](#monitor-entrypoint)                              |
+| `src/monitor/`              | The uptime monitor's [service binding entrypoint](#monitor-entrypoint) and the cron's [heartbeat](#heartbeat) to it      |
 | `src/app.ts`                | `createApp()`: logger, database cleanup, `/v1` CORS, the route trees and error handlers                                  |
 | `src/env.ts`                | `AppEnv`, the Hono environment (bindings and per-request variables)                                                      |
 | `src/v1/index.ts`           | The public `/v1` router: health, products and creations                                                                  |
@@ -59,6 +59,12 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 | `GET /recipients` | The addresses of the sudoers and root that aren't disabled, read through `HYPERDRIVE_ADMIN`: 200 `{ "emails": [] }`, or 503 `{ "error": "unavailable" }` |
 
 Each gives up after 5 seconds. Other paths answer 404 and other methods 405, every response is `Cache-Control: no-store`, and errors are only logged.
+
+### Heartbeat
+
+After the hourly cron's cleanup finishes, `src/monitor/heartbeat.ts` sends `POST` to `MONITOR_HEARTBEAT_URL` (in `wrangler.jsonc`, the monitor's public `/heartbeat/api-cron`) with `Authorization: Bearer <HEARTBEAT_SECRET>`. The monitor alerts when none has arrived for 2 hours. It gives up after 5 seconds, and every failure, including a missing secret, is only logged, so the cron never fails because the monitor is down. No heartbeat is sent when the cleanup itself fails, for example when the database can't be reached. A single cleanup step that fails is logged and still counts as a run.
+
+Set the same secret on both Workers before deploying: `npx wrangler secret put HEARTBEAT_SECRET` from this directory and from `apps/uptime-worker`. Locally it is in `.env`.
 
 ## Accounts, invites and email
 

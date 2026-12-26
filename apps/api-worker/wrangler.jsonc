@@ -38,6 +38,10 @@
         // Sender of the account emails (invites and security notices). It must match the
         // binding's allowed_sender_addresses below.
         "EMAIL_FROM": "no-reply@admin.sedaia-designs.org",
+        // Where the hourly cron reports in to the uptime monitor (src/monitor/heartbeat.ts).
+        // It also needs HEARTBEAT_SECRET, a secret shared with the monitor and set with
+        // `wrangler secret put`. Local dev overrides both in .env.
+        "MONITOR_HEARTBEAT_URL": "https://monitor.sedaia-designs.org/heartbeat/api-cron",
     },
     "hyperdrive": [
         {
