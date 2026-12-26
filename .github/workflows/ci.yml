@@ -23,8 +23,9 @@ jobs:
                   cache: pnpm
                   cache-dependency-path: pnpm-lock.yaml
             - run: pnpm install --frozen-lockfile
-            # The uptime monitor (apps/uptime-worker) is written in Rust. The Forgejo runner's
-            # image has no rustup, so install it when missing and put cargo on the PATH.
+            # The uptime monitor and backup Workers (apps/uptime-worker, apps/backup-worker) are
+            # written in Rust. The Forgejo runner's image has no rustup, so install it when
+            # missing and put cargo on the PATH.
             - run: |
                   if ! command -v rustup >/dev/null; then
                       curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none
@@ -39,6 +40,6 @@ jobs:
             - run: pnpm --filter @sedaia/business-svelte exec playwright install --with-deps chromium
             - run: npx nx sync:check
             - run: npx nx run-many -t eslint:lint
-            - run: npx nx run-many -t lint format-check -p uptime-worker
+            - run: npx nx run-many -t lint format-check -p uptime-worker backup-worker
             - run: npx eslint eslint.config.mjs .github
             - run: npx nx run-many -t build typecheck test
