@@ -2,6 +2,7 @@
 // unschedule, against an in-memory bucket.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
+import { sha256, stubWorkersGlobals } from '~/test/workers.ts';
 import { SESSION_COOKIE_NAME } from '~/v2/admin/constants.ts';
 import { useAdminDatabase } from '../lib/client.ts';
 import {
@@ -77,7 +78,9 @@ const PACK_ID = '44444444-4444-4444-8444-444444444444';
 const LITE_ID = '55555555-5555-4555-8555-555555555555';
 const UPDATED_AT = '2026-12-12T10:00:00.123456+00:00';
 const TODAY = '2026-12-12';
-const HASH = 'a'.repeat(64);
+/** The hashes of the staged files' text, as their uploads were verified. */
+const PACK_HASH = sha256(new TextEncoder().encode('pack'));
+const LITE_HASH = sha256(new TextEncoder().encode('lite'));
 
 const PACK_STAGED = `staging/releases/${PACK_ID}/SACR.R7.4.1_Pack.blend`;
 const LITE_STAGED = `staging/releases/${LITE_ID}/SACR.R7.4.1_Lite.blend`;
@@ -93,6 +96,7 @@ let objects: Map<string, { bytes: Uint8Array; contentType?: string }>;
 const bucket = { head: vi.fn(), get: vi.fn(), put: vi.fn(), delete: vi.fn() };
 
 let env: Record<string, unknown>;
+let restoreGlobals: () => void;
 let token: string;
 
 function stage(key: string, text = key) {
@@ -103,15 +107,7 @@ beforeEach(async () => {
     vi.resetAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    // Workers' FixedLengthStream: passes the stream through, as the real one does at its length
-    vi.stubGlobal(
-        'FixedLengthStream',
-        class extends TransformStream {
-            constructor(_length: number) {
-                super();
-            }
-        },
-    );
+    restoreGlobals = stubWorkersGlobals();
 
     objects = new Map();
     bucket.head.mockImplementation(async (key: string) =>
@@ -171,7 +167,7 @@ beforeEach(async () => {
 
 afterEach(() => {
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
+    restoreGlobals();
 });
 
 function session(): SessionRow {
@@ -204,7 +200,7 @@ function build(overrides: Partial<ReleaseBuild> = {}): ReleaseBuild {
         published: false,
         deleteAfter: null,
         notes: null,
-        sha256: HASH,
+        sha256: PACK_HASH,
         contentType: 'application/x-blender',
         uploadedAt: UPDATED_AT,
         cdnPath: null,
@@ -220,6 +216,7 @@ const lite = (overrides: Partial<ReleaseBuild> = {}) =>
         buildKey: 'Lite',
         label: 'Lite',
         fileName: 'SACR.R7.4.1_Lite.blend',
+        sha256: LITE_HASH,
         ...overrides,
     });
 
@@ -553,6 +550,35 @@ describe('POST /{id}/publish', () => {
         ]);
     });
 
+    it('refuses with 409 file_changed when a staged file was replaced after verification', async () => {
+        // A second PUT through the still-valid upload URL
+        stage(LITE_STAGED, 'swapped');
+
+        const res = await send('POST', path, { updatedAt: UPDATED_AT });
+
+        expect(res.status).toBe(409);
+        expect(await res.json()).toMatchObject({
+            code: 'file_changed',
+            builds: ['Lite'],
+        });
+        expect(objects.has(PACK_CDN)).toBe(false);
+        expect(objects.has(LITE_CDN)).toBe(false);
+        expect(objects.has(LITE_STAGED)).toBe(true);
+        expect(publishRelease).not.toHaveBeenCalled();
+        expect(audits()).toMatchObject([
+            {
+                action: 'release.publish',
+                result: 'failure',
+                details: {
+                    reason: 'file_changed',
+                    build: LITE_ID,
+                    expected: LITE_HASH,
+                    actual: sha256(new TextEncoder().encode('swapped')),
+                },
+            },
+        ]);
+    });
+
     it('removes the copies when saving fails, and answers 409 for a taken path', async () => {
         vi.mocked(publishRelease).mockRejectedValue(
             pgError('23505', 'release_builds_cdn_path_key'),
@@ -637,7 +663,7 @@ describe('POST /{id}/builds/{buildId}/publish', () => {
     };
 
     beforeEach(() => {
-        stage(LITE_STAGED, 'rc');
+        stage(LITE_STAGED, 'lite');
         objects.set(PACK_CDN, { bytes: new TextEncoder().encode('pack') });
         vi.mocked(lockRelease).mockResolvedValue(locked(live));
         vi.mocked(getBuild).mockResolvedValue({
@@ -672,6 +698,17 @@ describe('POST /{id}/builds/{buildId}/publish', () => {
                 details: { buildId: LITE_ID, path: LITE_PATH },
             },
         ]);
+    });
+
+    it('refuses a build whose staged file changed after verification', async () => {
+        stage(LITE_STAGED, 'swapped');
+
+        const res = await send('POST', path, { updatedAt: UPDATED_AT });
+
+        expect(res.status).toBe(409);
+        expect(await res.json()).toMatchObject({ code: 'file_changed' });
+        expect(objects.has(LITE_CDN)).toBe(false);
+        expect(publishBuilds).not.toHaveBeenCalled();
     });
 
     it('also publishes into a hidden release', async () => {

@@ -1027,9 +1027,10 @@ describe('POST /releases/{id}/publish', () => {
             ],
         });
         for (const b of current.builds) {
-            storage.objects.set(stagingKey(b.id, b.fileName), {
-                bytes: new TextEncoder().encode(b.fileName),
-            });
+            const bytes = new TextEncoder().encode(b.fileName);
+            storage.objects.set(stagingKey(b.id, b.fileName), { bytes });
+            // Publishing checks the copied bytes against the verified hash
+            b.sha256 = sha256(bytes);
         }
         vi.mocked(publishRelease).mockImplementation(async () => {
             current!.state = 'published';

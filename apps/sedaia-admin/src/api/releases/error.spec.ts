@@ -81,6 +81,17 @@ describe('releaseErrorDetails', () => {
         ]);
     });
 
+    it('names the build whose file changed after verification', () => {
+        const changed = new ApiError('Could not publish the release', 409, {
+            code: 'file_changed',
+            message: 'The file changed',
+            builds: ['Pack'],
+        });
+        expect(releaseErrorDetails(changed)).toEqual([
+            'Changed since it was verified: Pack',
+        ]);
+    });
+
     it('shows both hashes of a mismatch', () => {
         const mismatch = new ApiError('Could not verify the upload', 422, {
             code: 'hash_mismatch',

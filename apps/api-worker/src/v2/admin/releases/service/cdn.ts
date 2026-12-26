@@ -1,6 +1,12 @@
 import type { Client } from 'pg';
 import type { Audit } from '~/v2/admin/lib';
-import { cdnPath, copyObject, downloadsKey, stagingKey } from '../files';
+import {
+    cdnPath,
+    copyObject,
+    downloadsKey,
+    ObjectChangedError,
+    stagingKey,
+} from '../files';
 import { lockCdnPaths, type LockedRelease, type PublishedBuild } from '../sql';
 import type { ReleaseBuild } from '../types';
 import type { Refused } from './outcome';
@@ -77,8 +83,9 @@ export async function removeMoved(
 
 /**
  * Copies builds' staged files to their CDN paths under each path's lock, refusing any path that
- * already holds an object, so a published download is never overwritten. A failed copy removes
- * the copies already made.
+ * already holds an object, so a published download is never overwritten. Each copy is hashed as
+ * it streams and refused when it no longer matches the build's verified SHA-256, since the
+ * upload URL outlives the verification. A failed copy removes the copies already made.
  *
  * @param copies Collects each CDN key copied to, so the caller can remove them when its
  *     transaction throws.
@@ -117,16 +124,35 @@ export async function copyToCdn(
         }
 
         for (const target of targets) {
+            // Listed first: a copy that fails its hash is already written
+            copies.push(target.to);
             await copyObject(
                 bucket,
                 target.from,
                 target.to,
                 target.build.contentType,
+                target.build.sha256,
             );
-            copies.push(target.to);
         }
     } catch (error) {
         await removeCopies(bucket, details.id as string, copies);
+        if (error instanceof ObjectChangedError) {
+            const target = targets.find((t) => t.from === error.key)!;
+            await audit.record('failure', {
+                reason: 'file_changed',
+                build: target.build.id,
+                expected: error.expected,
+                actual: error.actual,
+                ...details,
+            });
+            return {
+                ok: false,
+                status: 409,
+                code: 'file_changed',
+                message: `The file of build ${target.build.label} changed after its upload was verified, so nothing was published. Upload the file again.`,
+                extra: { builds: [target.build.buildKey] },
+            };
+        }
         return r2Failure(audit, error, details);
     }
     return targets.map((t) => ({ id: t.build.id, cdnPath: t.cdnPath }));

@@ -26,7 +26,7 @@ export function releaseErrorCode(
 
 /**
  * The details a refusal carries beyond its message, one line each, to show under it: the builds
- * without a verified file (`not_publishable`), the CDN paths already taken (`object_exists`), or
+ * without a verified file (`not_publishable`) or whose file changed since (`file_changed`), the CDN paths already taken (`object_exists`), or
  * what an upload declared against what was stored (`size_mismatch`, `hash_mismatch`).
  */
 export function releaseErrorDetails(error: unknown): string[] {
@@ -35,6 +35,10 @@ export function releaseErrorDetails(error: unknown): string[] {
     switch (body?.code) {
         case 'not_publishable':
             return (body.builds ?? []).map((key) => `No verified file: ${key}`);
+        case 'file_changed':
+            return (body.builds ?? []).map(
+                (key) => `Changed since it was verified: ${key}`,
+            );
         case 'object_exists':
             return (body.paths ?? []).map(
                 (path) => `Already on the CDN: ${path}`,

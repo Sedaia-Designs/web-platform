@@ -418,6 +418,7 @@ export type ReleaseErrorCode =
     | 'not_publishable'
     | 'object_exists'
     | 'object_missing'
+    | 'file_changed'
     | 'listing_not_found'
     | 'unknown_channels'
     | 'xml_id_mismatch'
@@ -431,7 +432,7 @@ export interface ReleaseErrorResponse {
     code: ReleaseErrorCode;
     /** Human-readable explanation. Do not parse it; it can change. */
     message: string;
-    /** For `not_publishable`: the keys of the builds without a verified file. */
+    /** For `not_publishable`: the keys of the builds without a verified file; for `file_changed`, the build whose file changed. */
     builds?: string[];
     /** For `object_exists`: the CDN paths (without `downloads/`) already taken. */
     paths?: string[];

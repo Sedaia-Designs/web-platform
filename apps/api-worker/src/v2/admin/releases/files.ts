@@ -44,10 +44,29 @@ export function downloadsKey(path: string): string {
 }
 
 /**
+ * Thrown by {@link copyObject} when the bytes it copied don't have the expected SHA-256: the
+ * object was replaced after its upload was verified. The copy is already written.
+ */
+export class ObjectChangedError extends Error {
+    constructor(
+        readonly key: string,
+        readonly expected: string,
+        readonly actual: string,
+    ) {
+        super(`R2 object ${key} no longer matches its verified SHA-256`);
+        this.name = 'ObjectChangedError';
+    }
+}
+
+/**
  * Copies one R2 object to another key, streamed with its length, since R2 can't copy or move
  * objects through the binding.
  *
  * @param contentType The copy's content type; the original's when left out.
+ * @param sha256 The SHA-256 the copied bytes must have, checked as they stream. An upload URL
+ *     stays valid after its file is verified, so a staged file can be replaced before publishing.
+ * @throws ObjectChangedError When `sha256` is given and the bytes don't match it; the copy is
+ *     written by then, and the caller removes it.
  * @throws Error When the object is gone, or R2 fails.
  */
 export async function copyObject(
@@ -55,20 +74,27 @@ export async function copyObject(
     from: string,
     to: string,
     contentType?: string | null,
+    sha256?: string | null,
 ): Promise<void> {
     const object = await bucket.get(from);
     if (!object) {
         throw new Error(`R2 object ${from} vanished while being copied`);
     }
-    await bucket.put(
-        to,
-        object.body.pipeThrough(new FixedLengthStream(object.size)),
-        {
+    // Hashed alongside the copy, so the bytes checked are the bytes published
+    const [body, hashed] = sha256
+        ? object.body.tee()
+        : [object.body, undefined];
+    const [, actual] = await Promise.all([
+        bucket.put(to, body.pipeThrough(new FixedLengthStream(object.size)), {
             httpMetadata: contentType
                 ? { ...object.httpMetadata, contentType }
                 : object.httpMetadata,
-        },
-    );
+        }),
+        hashed ? sha256Hex(hashed) : undefined,
+    ]);
+    if (sha256 && actual !== sha256) {
+        throw new ObjectChangedError(from, sha256, actual!);
+    }
 }
 
 /**
