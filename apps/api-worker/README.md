@@ -107,7 +107,7 @@ Nothing sets it yet. An upload route only has to:
 
 Each upload gets a new random name, so the CDN never needs a purge. Update the panel's [privacy notice](../sedaia-admin/src/pages/public/Privacy.tsx) when uploads ship.
 
-Email goes through [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/), using the `EMAIL` `send_email` binding and the `EMAIL_FROM` var (`no-reply@admin.sedaia-designs.org`) in `wrangler.jsonc`. Before real emails can be sent, `admin.sedaia-designs.org` must be onboarded in the Email Sending dashboard. `wrangler dev` only simulates sends: it logs each email and saves its text and HTML to local files.
+Email goes through [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/), using the `EMAIL` `send_email` binding and the `EMAIL_FROM` var (`accounts@noreply.sedaia-designs.org`) in `wrangler.jsonc`. Every service sends from the `noreply.sedaia-designs.org` subdomain with its own address (the uptime monitor uses `alerts@`), so the apex domain's mail stays with Proton Mail. Before real emails can be sent, `noreply.sedaia-designs.org` must be onboarded in the Email Sending dashboard. `wrangler dev` only simulates sends: it logs each email and saves its text and HTML to local files.
 
 ## Audit log
 

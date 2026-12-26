@@ -19,7 +19,7 @@
     "vars": {
         // Sender of the outage emails. It must match the binding's allowed_sender_addresses
         // below.
-        "EMAIL_FROM": "no-reply@admin.sedaia-designs.org",
+        "EMAIL_FROM": "alerts@noreply.sedaia-designs.org",
     },
     // Runs the checks every minute (src/monitor.rs).
     "triggers": {
@@ -43,12 +43,12 @@
         },
     ],
     // Sends outage emails through Cloudflare Email Sending, from the same onboarded subdomain
-    // as the API. There is no `remote` flag, so `wrangler dev` only simulates sends and never
-    // delivers.
+    // as the API (accounts@). There is no `remote` flag, so `wrangler dev` only simulates
+    // sends and never delivers.
     "send_email": [
         {
             "name": "EMAIL",
-            "allowed_sender_addresses": ["no-reply@admin.sedaia-designs.org"],
+            "allowed_sender_addresses": ["alerts@noreply.sedaia-designs.org"],
         },
     ],
     // The API's named entrypoint, for the database check and the recipients. It isn't

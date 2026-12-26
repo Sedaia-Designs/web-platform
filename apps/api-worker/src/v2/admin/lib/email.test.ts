@@ -26,7 +26,7 @@ const MESSAGE: AccountEmail = {
 const send = vi.fn();
 const env = {
     EMAIL: { send } as unknown as SendEmail,
-    EMAIL_FROM: 'no-reply@admin.sedaia-designs.org',
+    EMAIL_FROM: 'accounts@noreply.sedaia-designs.org',
 };
 
 describe('sendAccountEmail', () => {
@@ -57,7 +57,7 @@ describe('sendAccountEmail', () => {
                 {
                     to: TO,
                     from: {
-                        email: 'no-reply@admin.sedaia-designs.org',
+                        email: 'accounts@noreply.sedaia-designs.org',
                         name: 'Sedaia Designs Admin',
                     },
                     subject: 'Subject line',

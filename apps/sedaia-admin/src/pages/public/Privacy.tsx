@@ -129,8 +129,10 @@ export default function Privacy() {
                         the providers that store it and send the email.
                     </p>
                     <p>
-                        Emails come from no-reply@admin.sedaia-designs.org,
-                        through Cloudflare Email Sending.
+                        Account emails come from
+                        accounts@noreply.sedaia-designs.org and outage emails
+                        from alerts@noreply.sedaia-designs.org, through
+                        Cloudflare Email Sending.
                     </p>
                 </section>
 

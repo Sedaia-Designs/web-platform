@@ -116,7 +116,7 @@ const TO = 'sakura@example.com';
 const send = vi.fn();
 const env = {
     EMAIL: { send },
-    EMAIL_FROM: 'no-reply@admin.sedaia-designs.org',
+    EMAIL_FROM: 'accounts@noreply.sedaia-designs.org',
     ASSETS_ORIGIN: 'https://assets.sedaia-designs.org',
     WEBAUTHN_RP_ID: 'localhost',
     WEBAUTHN_ORIGIN: ORIGIN,
