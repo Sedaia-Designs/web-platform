@@ -96,13 +96,13 @@ beforeEach(async () => {
     ({ token } = await newSessionToken());
 });
 
-/** A live stage 2 session. */
-function session(): SessionRow {
+/** A live stage 2 session, a sudoer's unless `role` says otherwise. */
+function session(role: SessionRow['role'] = 'sudoer'): SessionRow {
     return {
         user_id: '11111111-1111-1111-1111-111111111111',
         username: 'sakura',
         display_name: 'Sakura',
-        role: 'user',
+        role,
         avatar_key: null,
         revoked: false,
         stage: 'authenticated',
@@ -165,6 +165,64 @@ describe('GET /v2/admin/renders', () => {
 
         expect(res.status).toBe(401);
         expect(listRenders).not.toHaveBeenCalled();
+    });
+});
+
+describe('a user account', () => {
+    beforeEach(() => {
+        vi.mocked(getSession).mockResolvedValue(session('user'));
+    });
+
+    it('can list and read renders', async () => {
+        vi.mocked(listRenders).mockResolvedValue([render()]);
+        vi.mocked(getRender).mockResolvedValue(render());
+
+        expect((await get('')).status).toBe(200);
+        expect((await get(`/${RENDER_ID}`)).status).toBe(200);
+    });
+
+    it.each([
+        ['POST', ''],
+        ['PATCH', `/${RENDER_ID}`],
+        ['DELETE', `/${RENDER_ID}`],
+        ['POST', `/${RENDER_ID}/restore`],
+        ['PUT', `/${RENDER_ID}/image`],
+        ['PUT', `/${RENDER_ID}/image/preview`],
+        ['PATCH', `/${RENDER_ID}/image`],
+        ['POST', `/${RENDER_ID}/publish`],
+        ['PATCH', `/${RENDER_ID}/publish`],
+        ['DELETE', `/${RENDER_ID}/publish`],
+    ])('is refused %s %s with 403, changing nothing', async (method, path) => {
+        const res = await createApp().request(
+            `/v2/admin/renders${path}`,
+            {
+                method,
+                headers: {
+                    Origin: ORIGIN,
+                    Cookie: `${COOKIE}=${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: '{}',
+            },
+            env,
+        );
+
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: 'Forbidden' });
+        for (const write of [
+            createRender,
+            updateRender,
+            deleteRender,
+            restoreRender,
+            replaceRenderImage,
+            publishRender,
+            reschedulePublish,
+            lockRender,
+            consumeDanger,
+        ]) {
+            expect(write).not.toHaveBeenCalled();
+        }
+        expect(writeAudit).not.toHaveBeenCalled();
     });
 });
 

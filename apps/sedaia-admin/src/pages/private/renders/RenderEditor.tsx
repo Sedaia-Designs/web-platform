@@ -7,7 +7,13 @@ import {
     type RouteSectionProps,
 } from '@solidjs/router';
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
-import { createEffect, createMemo, createSignal, Show } from 'solid-js';
+import {
+    createEffect,
+    createMemo,
+    createSignal,
+    Show,
+    useContext,
+} from 'solid-js';
 import { createRequest } from '@sedaia/api/solid';
 import {
     getRender,
@@ -24,6 +30,7 @@ import {
     type PublishAction,
 } from '~/lib/renders';
 import { now, today } from '~/lib/clock';
+import { canEditRenders } from '~/lib/dashboard';
 import { localDateTime } from '~/lib/dates';
 import {
     createEditable,
@@ -33,6 +40,7 @@ import {
 } from '~/lib/renders/editor';
 import { toggleDialog } from '~/lib/dialog';
 import { requestError } from '~/lib/request';
+import { SessionContext } from '~/lib/session';
 import { paths } from '~/router';
 import ProgressBar from '~/components/shared/ProgressBar';
 import DetailsFieldset from '~/components/renders/editor/DetailsFieldset';
@@ -53,8 +61,27 @@ import UnsavedWarningDialog from '~/components/renders/editor/UnsavedWarningDial
  * image, and the editor says when either is missing.
  */
 export default function RenderEditorPage(props: RouteSectionProps) {
+    const session = useContext(SessionContext);
+    const canEdit = () => canEditRenders(session?.session().role);
     return (
-        <Show when={props.params.id} fallback={<RenderEditor />}>
+        <Show
+            when={props.params.id}
+            fallback={
+                <Show
+                    when={canEdit()}
+                    fallback={
+                        <article id={'render-editor'}>
+                            <Title>New Render - Sedaia Admin</Title>
+                            <p class={'form-error'} role={'alert'}>
+                                Only sudoers and root can create renders.
+                            </p>
+                        </article>
+                    }
+                >
+                    <RenderEditor />
+                </Show>
+            }
+        >
             {(id) => <EditRender id={id()} />}
         </Show>
     );
@@ -73,6 +100,9 @@ function EditRender(props: { id: string }) {
  * @param props.render The render being edited, or none for a new one.
  */
 function RenderEditor(props: { render?: RenderResponse }) {
+    const session = useContext(SessionContext);
+    // A user can open a render to look at it; the API refuses their changes too
+    const canEdit = () => canEditRenders(session?.session().role);
     const creating = () => props.render === undefined;
     // Only suggestions: when they can't load, tags can still be typed, so the editor stays up
     const knownTags = createMemo(() =>
@@ -143,10 +173,10 @@ function RenderEditor(props: { render?: RenderResponse }) {
     // A new render is created with its image, so it can't be saved until one is picked
     const needsImage = () => creating() && picker.image() === undefined;
     const saveDisabled = () =>
-        save.request.pending() || isDeleted() || needsImage();
+        save.request.pending() || isDeleted() || !canEdit() || needsImage();
 
-    // The image can change until the render is published, unless it's deleted
-    const imageEditable = () => !published() && !isDeleted();
+    // The image can change until the render is published, unless it's deleted or read-only
+    const imageEditable = () => !published() && !isDeleted() && canEdit();
     // Picking or dropping an image, held still while a save is using it
     const picker = createImagePicker({
         render: () => props.render,
@@ -163,8 +193,8 @@ function RenderEditor(props: { render?: RenderResponse }) {
     // Leaving with unsaved changes or a picked image asks first, in the app and when the tab
     // closes or reloads
     const hasChanges = () => unsaved() || picker.image() !== undefined;
-    // A deleted render can't be saved, so there's nothing to warn about losing
-    const warnOnLeave = () => hasChanges() && !isDeleted();
+    // A deleted or read-only render can't be saved, so there's nothing to warn about losing
+    const warnOnLeave = () => hasChanges() && !isDeleted() && canEdit();
     let unsavedDialog!: HTMLDialogElement;
     // The navigation the unsaved changes dialog is holding back
     let blockedLeave: BeforeLeaveEventArgs | undefined;
@@ -378,6 +408,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 saving={save.request.pending()}
                 regenerate={regenerate}
                 regenerateError={regenerateError()}
+                readOnly={!canEdit()}
             />
 
             <form
@@ -444,7 +475,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
                 <div class={'form-actions'}>
                     <div class={'form-notes'}>
                         <Show
-                            when={isDeleted()}
+                            when={isDeleted() || !canEdit()}
                             fallback={
                                 <>
                                     {/* Kept in place so screen readers hear it change */}
@@ -467,11 +498,13 @@ function RenderEditor(props: { render?: RenderResponse }) {
                             <p
                                 id={'publish-note'}
                                 class={'publish-note'}
-                                data-deleted
+                                data-deleted={isDeleted() || undefined}
                             >
-                                {restorable()
-                                    ? `Render is scheduled for deletion on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving disabled`
-                                    : `Render was deleted on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving disabled`}
+                                {!isDeleted()
+                                    ? 'Only sudoers and root can change renders; Saving disabled'
+                                    : restorable()
+                                      ? `Render is scheduled for deletion on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving disabled`
+                                      : `Render was deleted on ${localDateTime(props.render?.deleteAfter ?? '')}; Saving disabled`}
                             </p>
                         </Show>
                     </div>
@@ -481,7 +514,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
                         publishDate={publishDate()}
                         imagePicked={picker.image() !== undefined}
                         unsaved={unsaved()}
-                        isDeleted={isDeleted()}
+                        readOnly={isDeleted() || !canEdit()}
                         pending={publish.pending()}
                         onPublish={openPublish}
                         onUnschedule={openUnschedule}

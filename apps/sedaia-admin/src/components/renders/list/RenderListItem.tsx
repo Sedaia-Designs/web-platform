@@ -1,7 +1,7 @@
 import { revalidate, useNavigate } from '@solidjs/router';
 import type { RenderResponse } from '@sedaia/types/api/v2/responses';
 import { createRequest } from '@sedaia/api/solid';
-import { For, Show } from 'solid-js';
+import { For, Show, useContext } from 'solid-js';
 import {
     getRender,
     listRenders,
@@ -12,8 +12,10 @@ import {
     stagedVariantUrl,
 } from '~/api';
 import { now, today } from '~/lib/clock';
+import { canEditRenders } from '~/lib/dashboard';
 import { localDate, localDateTime } from '~/lib/dates';
 import { requestError } from '~/lib/request';
+import { SessionContext } from '~/lib/session';
 import { paths } from '~/router';
 import RenderActionsMenu, {
     type MenuOption,
@@ -29,6 +31,9 @@ interface RenderListItemProps {
 
 export default function RenderListItem(props: RenderListItemProps) {
     const navigate = useNavigate();
+    // A user can open a render to look at it, and nothing more
+    const session = useContext(SessionContext);
+    const canEdit = () => canEditRenders(session?.session().role);
 
     // A deleted render waits for the cron trigger to remove it, and can be restored until then.
     // Once its time has passed the trigger may already be removing its files, so it can't be.
@@ -61,24 +66,29 @@ export default function RenderListItem(props: RenderListItemProps) {
     let openPublish = () => {};
     let openDelete = () => {};
 
-    // The editor is read-only for a deleted render, so its entry says View. Deleting a render
-    // that's already scheduled removes it at once, so its label says so.
-    const options = (): MenuOption[] => [
-        {
-            label: scheduledForDeletion() ? 'View' : 'Edit',
-            action: () =>
-                navigate(paths.dashboard.renders.edit(props.data.id)()),
-        },
-        ...(unpublished() && !scheduledForDeletion()
-            ? [{ label: 'Publish', action: () => openPublish() }]
-            : []),
-        ...(restorable() ? [{ label: 'Restore', action: onRestore }] : []),
-        {
-            label: scheduledForDeletion() ? 'Delete now' : 'Delete',
-            action: () => openDelete(),
-            danger: true,
-        },
-    ];
+    // The editor is read-only for a deleted render, and for a user, so its entry says View.
+    // Deleting a render that's already scheduled removes it at once, so its label says so.
+    const view = (): MenuOption => ({
+        label: scheduledForDeletion() || !canEdit() ? 'View' : 'Edit',
+        action: () => navigate(paths.dashboard.renders.edit(props.data.id)()),
+    });
+    const options = (): MenuOption[] =>
+        !canEdit()
+            ? [view()]
+            : [
+                  view(),
+                  ...(unpublished() && !scheduledForDeletion()
+                      ? [{ label: 'Publish', action: () => openPublish() }]
+                      : []),
+                  ...(restorable()
+                      ? [{ label: 'Restore', action: onRestore }]
+                      : []),
+                  {
+                      label: scheduledForDeletion() ? 'Delete now' : 'Delete',
+                      action: () => openDelete(),
+                      danger: true,
+                  },
+              ];
 
     return (
         <div

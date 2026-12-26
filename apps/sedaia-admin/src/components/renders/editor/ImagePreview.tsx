@@ -22,6 +22,8 @@ export default function ImagePreview(props: {
     saving: boolean;
     regenerate: Regenerate;
     regenerateError: string | undefined;
+    /** Whether the account may only read renders, so nothing can be regenerated. */
+    readOnly?: boolean;
 }) {
     const creating = () => props.render === undefined;
     // Whether the saved image failed to load, as for a render whose upload never finished
@@ -54,6 +56,7 @@ export default function ImagePreview(props: {
                 <VariantStatus
                     render={render}
                     busy={props.saving || props.regenerate.request.pending()}
+                    readOnly={props.readOnly}
                     onRegenerate={() =>
                         void props.regenerate.request.run(render)
                     }

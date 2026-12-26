@@ -1,5 +1,5 @@
 import { Title } from '@solidjs/meta';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
 import { listRenders } from '~/api';
 import FilterPane from '~/components/renders/list/FilterPane';
 import {
@@ -12,11 +12,15 @@ import {
     type RenderSort,
     type SortColumn,
 } from '~/lib/renders';
+import { canEditRenders } from '~/lib/dashboard';
+import { SessionContext } from '~/lib/session';
 import RenderListItem from '~/components/renders/list/RenderListItem';
 import SortHeader from '~/components/renders/list/SortHeader';
 import { paths } from '~/router';
 
 export default function Renders() {
+    const session = useContext(SessionContext);
+    const canEdit = () => canEditRenders(session?.session().role);
     const renders = createMemo(() => listRenders());
     const [filters, setFilters] = createSignal<RenderFilters>(NO_FILTERS);
     const activeFilterCount = createMemo(() => countActiveFilters(filters()));
@@ -79,14 +83,17 @@ export default function Renders() {
                 <header class={'list-header'}>
                     <h2>Render List</h2>
                     <div class={'list-actions'}>
-                        <a
-                            class={'create-render-button'}
-                            href={String(paths.dashboard.renders.create())}
-                            aria-label={'Create render'}
-                            title={'Create render'}
-                        >
-                            +
-                        </a>
+                        {/* Users can browse renders but not add them */}
+                        <Show when={canEdit()}>
+                            <a
+                                class={'create-render-button'}
+                                href={String(paths.dashboard.renders.create())}
+                                aria-label={'Create render'}
+                                title={'Create render'}
+                            >
+                                +
+                            </a>
+                        </Show>
 
                         <button
                             class={'openFilterBox'}

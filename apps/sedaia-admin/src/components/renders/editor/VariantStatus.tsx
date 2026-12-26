@@ -9,10 +9,12 @@ import { VARIANT_NAMES, type VariantName } from '~/lib/renders/variants';
  * from its saved image. It reads the render's files, so it waits under a `<Loading>` boundary.
  *
  * @param props.busy Whether a save or another regeneration is running, which disables the button.
+ * @param props.readOnly Whether the account may only read renders, which disables it too.
  */
 export default function VariantStatus(props: {
     render: RenderResponse;
     busy: boolean;
+    readOnly?: boolean;
     onRegenerate: () => void;
 }) {
     const files = createMemo(() => getRenderFiles(props.render.id));
@@ -46,13 +48,17 @@ export default function VariantStatus(props: {
             <button
                 type={'button'}
                 class={'button regenerate'}
-                disabled={props.busy || imageMissing() || deleted()}
+                disabled={
+                    props.busy || imageMissing() || deleted() || props.readOnly
+                }
                 title={
-                    deleted()
-                        ? 'Restore the render before changing it'
-                        : published()
-                          ? 'Replaces the ones on the CDN; cached copies can show for a while'
-                          : 'Makes them from the saved image'
+                    props.readOnly
+                        ? 'Only sudoers and root can change renders'
+                        : deleted()
+                          ? 'Restore the render before changing it'
+                          : published()
+                            ? 'Replaces the ones on the CDN; cached copies can show for a while'
+                            : 'Makes them from the saved image'
                 }
                 onClick={() => props.onRegenerate()}
             >

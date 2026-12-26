@@ -29,6 +29,7 @@ import {
     requestMeta,
     sessionPublicId,
     requireDangerConfirmed,
+    requireRole,
     requireSession,
     useAdminDatabase,
 } from '~/v2/admin/lib';
@@ -138,12 +139,23 @@ import { fitWithin } from './variants';
  * Once a change to a published or scheduled render succeeds, the public catalog's cache tag is
  * purged, and so is each CDN URL it removed or replaced (see {@link purgeAfter}).
  *
+ * Every route needs a session. Reading (`GET`) is open to any role; every other method needs a
+ * sudoer or root, and answers 403 `Forbidden` to a `user` before anything is read or audited.
+ *
  * Any other throw in a route that set up its audit is audited as `internal`, with the message,
  * before the usual 500.
  */
 export const renders = createRouter();
 
 renders.use('*', requireSession());
+
+/** Changes to the catalog are for sudoers and root; a `user` can only look. */
+const requireRenderEditor = requireRole('sudoer');
+renders.use('*', (c, next) =>
+    c.req.method === 'GET' || c.req.method === 'HEAD'
+        ? next()
+        : requireRenderEditor(c, next),
+);
 
 /** Each request's render audit, so {@link renders}' error handler can record a throw. */
 const requestAudits = new WeakMap<Context<AppEnv>, Audit>();

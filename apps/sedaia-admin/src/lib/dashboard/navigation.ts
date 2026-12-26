@@ -19,6 +19,11 @@ export function canManageUsers(role: AccountRole | undefined): boolean {
     return role === 'sudoer' || role === 'root';
 }
 
+/** Whether the role may create, change, publish or delete renders; any role can read them. The API checks again. */
+export function canEditRenders(role: AccountRole | undefined): boolean {
+    return role === 'sudoer' || role === 'root';
+}
+
 /**
  * The shelf's sections, below the dashboard link and the recent tools, that `role` may see.
  * Sudoers and root get the audit log under Administration instead of Activity under "Your
