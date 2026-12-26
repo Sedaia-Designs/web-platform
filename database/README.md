@@ -191,7 +191,16 @@ connection) to `~/Documents/SedaiaBackups/` and copies it to Proton Drive
 only after its Proton copy matches by SHA-256 and reports uploaded. Check
 `backup.log` and `backup-error.log` there. It needs the Mac awake, Docker
 running, the project's `.env/neondb` at the path the job expects, and Proton
-Drive syncing. It has no external failure alert.
+Drive syncing. It has no external failure alert, and a job that can't start
+(the Mac asleep or off, or a moved checkout) logs nothing, so check by hand
+that the newest archive is under two days old:
+
+```sh
+ls -t ~/Documents/SedaiaBackups/*.dump | head -1
+launchctl list com.sedaia.database-backup   # LastExitStatus should be 0
+```
+
+The script hardcodes the `.env/neondb` path; update it when the checkout moves.
 
 ## Catalog
 
