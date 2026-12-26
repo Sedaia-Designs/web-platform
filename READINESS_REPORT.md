@@ -12,7 +12,7 @@ The business and portfolio sites and shared API were deployed on 2026-10-16. The
 ## Operations and recovery
 
 - Exercise API deployment failure and traffic restoration, and document and test restoration of the previous Vercel deployment and domain routing. The API workflow captures the prior traffic split and has a restore step, but that path has not been exercised. Use the rollback targets in the rollout record.
-- Monitor the daily database backup job and verify recovery when the Mac, Docker, project SSD, or Proton Drive sync is unavailable. Use the [database release procedure](database/README.md) for future schema changes; automated validation on disposable Neon branches remains follow-on work.
+- Backups run daily on the [sedaia-backup](apps/backup-worker/README.md) Worker into a private R2 bucket, and the uptime monitor alerts when the newest archive is over 36 hours old. Still open: rehearse a restore from an R2 archive after deploy. A broken backup Worker does not alert by itself. Use the [database release procedure](database/README.md) for future schema changes; automated validation on disposable Neon branches remains follow-on work.
 - Add sustained API/catalog and site availability monitoring, 5xx and database connectivity alerts, named recipients, and response ownership. Check production security headers and load behavior.
 
 ## Maintenance and conditional work

@@ -138,10 +138,11 @@ export default function Privacy() {
                     <h2 id={'privacy-providers'}>Service providers</h2>
                     <p>
                         The panel and its API run on Cloudflare Workers, the
-                        database is hosted by Neon, and email is sent through
-                        Cloudflare Email Sending. These providers process the
-                        data needed to run those services, including technical
-                        information about your requests.
+                        database is hosted by Neon, email is sent through
+                        Cloudflare Email Sending, and the daily backup copies of
+                        the database are stored in Cloudflare R2. These
+                        providers process the data needed to run those services,
+                        including technical information about your requests.
                     </p>
                 </section>
 
@@ -157,6 +158,12 @@ export default function Privacy() {
                         even after an invite has ended. If the account that made
                         a review is ever removed, the review stays without
                         naming it.
+                    </p>
+                    <p>
+                        Daily copies of the whole database, including account
+                        data, are kept in a private Cloudflare R2 bucket for 30
+                        days, then deleted, so data deleted from the panel can
+                        remain in a backup for up to 30 days.
                     </p>
                     <p>
                         The panel has no way to delete an account. You can ask a

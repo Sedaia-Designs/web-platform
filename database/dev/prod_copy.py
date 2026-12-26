@@ -8,7 +8,7 @@ The copy runs in its own container (`sedaia-prod-copy`, 127.0.0.1:5433) so it ne
 `database:dev-*` container on 5432. Production is only read: pg_dump runs inside a
 `postgres:18-alpine` container using DATABASE_URL_UNPOOLED from `.env/neondb`, and the
 connection string is passed by environment variable name only, so it never appears in a
-process list. Archives must be `pg_dump --format=custom`, like the Proton backups.
+process list. Archives must be `pg_dump --format=custom`, like sedaia-backup's R2 archives.
 """
 
 import argparse

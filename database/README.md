@@ -159,10 +159,11 @@ release.
 1. Run the new migration against a disposable database first: the local
    container (fresh, or restored from a production dump) or an isolated Neon
    branch. Never rehearse against production.
-2. Take a fresh production backup:
-   `/opt/homebrew/bin/node ~/Documents/SedaiaBackups/backup-to-proton.mjs --force`.
-   Verify its SHA-256 and Proton Drive upload, and restore it to a disposable
-   database to confirm it works.
+2. Take a fresh copy of production with `python3 database/dev/prod_copy.py`, and
+   rehearse the migration on it if step 1 didn't use that copy. Then confirm the
+   newest archive in the `sedaia-db-backups` bucket is under a day old, in the
+   Cloudflare dashboard. The uptime monitor's `backup` check only shows it is
+   under 36 hours old.
 3. Against production, run `check`, review the pending names, then
    `apply --approved apply` and `verify-catalog`.
 4. Apply schema changes before deploying API code that depends on them.
@@ -190,23 +191,27 @@ Connect as the database owner, not `sedaia_admin_api`. For local development use
 
 ## Backups
 
-The Mac LaunchAgent `com.sedaia.database-backup` checks hourly and, when the
-latest archive is at least 24 hours old, dumps production (unpooled
-connection) to `~/Documents/SedaiaBackups/` and copies it to Proton Drive
-`SedaiaBackups/`. It keeps the five newest Mac archives, removing an older one
-only after its Proton copy matches by SHA-256 and reports uploaded. Check
-`backup.log` and `backup-error.log` there. It needs the Mac awake, Docker
-running, the project's `.env/neondb` at the path the job expects, and Proton
-Drive syncing. It has no external failure alert, and a job that can't start
-(the Mac asleep or off, or a moved checkout) logs nothing, so check by hand
-that the newest archive is under two days old:
+`sedaia-backup` dumps the database once a day at 03:17 UTC: `pg_dump --format=custom`
+as the read-only `sedaia_backup` role, streamed into the private R2 bucket
+`sedaia-db-backups`. Each archive is named `sedaia-content-db-main-<YYYYMMDDTHHMMSSZ>.dump`
+(UTC) and the bucket deletes it 30 days after upload. The Worker's README covers
+how a run works, and its deploy and bucket setup:
+[apps/backup-worker/README.md](../apps/backup-worker/README.md).
+
+The uptime monitor's `backup` check asks `sedaia-backup` for the newest archive's
+upload time and alerts when it is over 36 hours old. A failed ask keeps the last
+verdict, so a broken backup Worker does not alert by itself. Check the bucket
+in the Cloudflare dashboard if in doubt.
+
+To restore an archive into the local copy, from the repository root:
 
 ```sh
-ls -t ~/Documents/SedaiaBackups/*.dump | head -1
-launchctl list com.sedaia.database-backup   # LastExitStatus should be 0
+(cd apps/backup-worker && npx wrangler r2 object get sedaia-db-backups/<name> --remote --file <absolute path>)
+python3 database/dev/prod_copy.py --from-dump <absolute path>
 ```
 
-The script hardcodes the `.env/neondb` path; update it when the checkout moves.
+The archive holds personal data: keep the file outside the repository and delete it
+when you have finished.
 
 ## Catalog
 
