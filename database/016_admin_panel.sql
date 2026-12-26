@@ -907,6 +907,10 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA admin
 
 -- The catalogs: editable tables, plus read-only branches and the public views. The public
 -- HYPERDRIVE binding connects as the database owner, like the legacy catalogs, and needs no grant.
+-- neonctl's read_only access grants SELECT on every table in public, now and later: clear that,
+-- so the role keeps only the grants below.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM sedaia_admin_api;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM sedaia_admin_api;
 GRANT USAGE ON SCHEMA public TO sedaia_admin_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     project_renders, sacr_releases, sacr_artifacts, blender_development_artifacts, creation_renders,
