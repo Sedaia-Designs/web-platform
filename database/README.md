@@ -5,16 +5,17 @@ Hyperdrive. Changing rows does not require a site or API deployment.
 
 ## Layout
 
-| Path                | Purpose                                                                                                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin schema (accounts, invites, storage, CI keys, the audit log and its reviews), the `/v2` render and release tables, and the `sedaia_admin_api` role's grants |
-| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                                                                                                                                                           |
-| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                                                                                                                                                          |
-| `pg-client.mjs`     | Minimal `pg` wrapper used by the scripts                                                                                                                                                                                        |
-| `create-root.mjs`   | Creates the admin panel's root account                                                                                                                                                                                          |
-| `passwords.mjs`     | Admin password hashing, matching the API's (`passwords.test.mjs`)                                                                                                                                                               |
-| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                                                                                                                                                     |
-| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                                                                                                                                                 |
+| Path                      | Purpose                                                                                                                                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NNN_name.sql`            | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin schema (accounts, invites, storage, CI keys, the audit log and its reviews), the `/v2` render and release tables, and the `sedaia_admin_api` and read-only `sedaia_backup` roles' grants |
+| `migrate.mjs`             | Migration runner (`check`, `apply`, `verify-catalog`)                                                                                                                                                                                                         |
+| `migrations.mjs`          | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                                                                                                                                                                                        |
+| `pg-client.mjs`           | Minimal `pg` wrapper used by the scripts                                                                                                                                                                                                                      |
+| `create-root.mjs`         | Creates the admin panel's root account                                                                                                                                                                                                                        |
+| `passwords.mjs`           | Admin password hashing, matching the API's (`passwords.test.mjs`)                                                                                                                                                                                             |
+| `backup-role.db.test.mjs` | Checks `sedaia_backup` reads every table and writes none, on the dev container (`database:test-db`)                                                                                                                                                           |
+| `dev/compose.yaml`        | Disposable local PostgreSQL                                                                                                                                                                                                                                   |
+| `render-catalog.md`       | Render fields, CDN layout, and data entry rules                                                                                                                                                                                                               |
 
 `001`–`015` are the files production's ledger records, byte for byte, so their
 checksums match it. Number `003` is retired: `003_split_plugin_artifacts.sql`
@@ -116,6 +117,11 @@ from the CDN into `wrangler dev`'s local R2 bucket, since the folder a render's
 files are read from moves with its state. Rerun it to reset them after a restore
 or publish in the admin panel. `npx nx run database:dev-seed-renders` runs both
 render seeds in order.
+
+`npx nx run database:test-db` migrates the container, then checks that `sedaia_backup`,
+the role the backups dump as, can read every table and sequence in `public` and `admin`
+and write none. It skips when `TEST_DATABASE_URL` is unset and refuses a database that
+isn't on localhost. Everything it creates is rolled back.
 
 `dev-migrate` hardcodes the local connection string, so it cannot reach Neon,
 and it is safe to rerun. To point `wrangler dev` at it, set

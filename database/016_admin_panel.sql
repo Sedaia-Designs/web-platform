@@ -976,4 +976,25 @@ GRANT SELECT ON
     render_catalog, sacr_download_catalog, blender_development_download_catalog,
     creation_render_catalog, release_catalog
     TO sedaia_admin_api;
+
+-- The read-only role the backup Worker's pg_dump connects as. In production, create it before
+-- applying this with `neonctl roles create --name sedaia_backup --access read_only`, so Neon
+-- generates its password. Never create it in the Neon console or with admin access: either
+-- makes it a member of neon_superuser, which can write. Elsewhere it is created here without
+-- a login.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sedaia_backup') THEN
+        CREATE ROLE sedaia_backup NOLOGIN;
+    END IF;
+END
+$$;
+
+-- It reads every table and sequence in both schemas, and writes none.
+GRANT USAGE ON SCHEMA public, admin TO sedaia_backup;
+GRANT SELECT ON ALL TABLES IN SCHEMA public, admin TO sedaia_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public, admin TO sedaia_backup;
+-- Also for tables and sequences created later, but only by the owner who ran this.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public, admin GRANT SELECT ON TABLES TO sedaia_backup;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public, admin GRANT SELECT ON SEQUENCES TO sedaia_backup;
 -- endregion

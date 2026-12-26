@@ -9,6 +9,17 @@
                 "command": "node --test database/migrations.test.mjs database/passwords.test.mjs"
             }
         },
+        "test-db": {
+            "executor": "nx:run-commands",
+            "dependsOn": ["dev-migrate"],
+            "options": {
+                "command": "node --test database/backup-role.db.test.mjs",
+                "env": {
+                    "TEST_DATABASE_URL": "postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia"
+                }
+            },
+            "cache": false
+        },
         "check-migrations": {
             "executor": "nx:run-commands",
             "options": { "command": "node database/migrate.mjs check" },
