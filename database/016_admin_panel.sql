@@ -863,7 +863,8 @@ CREATE TYPE admin.audit_review_status AS ENUM ('reported', 'flagged', 'acknowled
 -- entry's review state is its latest review.
 CREATE TABLE admin.audit_reviews (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    -- Nothing deletes log entries, so a review never loses its entry.
+    -- Only admin.prune_audit_log deletes log entries, and it deletes their reviews first, so a
+    -- review never loses its entry.
     entry_id bigint NOT NULL REFERENCES admin.audit_log (id),
     status admin.audit_review_status NOT NULL,
     note text CHECK (char_length(btrim(note)) BETWEEN 1 AND 1000),
@@ -875,6 +876,43 @@ CREATE INDEX audit_reviews_entry_id ON admin.audit_reviews (entry_id, id DESC);
 -- would both pass that check, so the database refuses the second.
 CREATE UNIQUE INDEX audit_reviews_one_report ON admin.audit_reviews (entry_id)
     WHERE status = 'reported';
+
+-- Retention: entries are kept for a year, then deleted with their reviews, since they hold IP
+-- addresses and user agents. The API role can't delete from the log or its reviews, so the hourly
+-- cron trigger calls this instead. It runs as its owner, and the age is fixed here rather than
+-- passed in, so the role can't use it to remove anything newer. Deletes the oldest due entries,
+-- at most batch_size of them (1 to 10000), and returns how many it deleted.
+CREATE FUNCTION admin.prune_audit_log(batch_size integer) RETURNS integer
+    LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = pg_catalog, pg_temp
+AS
+$$
+DECLARE
+    due bigint[];
+    deleted integer;
+BEGIN
+    IF batch_size IS NULL OR batch_size NOT BETWEEN 1 AND 10000 THEN
+        RAISE EXCEPTION 'batch_size must be between 1 and 10000, not %', batch_size
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    SELECT array_agg(id) INTO due
+    FROM (
+        SELECT id FROM admin.audit_log
+        WHERE occurred_at < now() - interval '1 year'
+        ORDER BY occurred_at, id
+        LIMIT batch_size
+    ) oldest;
+    IF due IS NULL THEN
+        RETURN 0;
+    END IF;
+    DELETE FROM admin.audit_reviews WHERE entry_id = ANY (due);
+    DELETE FROM admin.audit_log WHERE id = ANY (due);
+    GET DIAGNOSTICS deleted = ROW_COUNT;
+    RETURN deleted;
+END
+$$;
+REVOKE EXECUTE ON FUNCTION admin.prune_audit_log(integer) FROM PUBLIC;
 -- endregion
 
 -- region Role
@@ -897,8 +935,10 @@ $$;
 GRANT USAGE ON SCHEMA admin TO sedaia_admin_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA admin TO sedaia_admin_api;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA admin TO sedaia_admin_api;
--- The audit log and its reviews are append-only.
+-- The audit log and its reviews are append-only, apart from the year-old entries the cron
+-- trigger prunes through admin.prune_audit_log.
 REVOKE UPDATE, DELETE ON admin.audit_log, admin.audit_reviews FROM sedaia_admin_api;
+GRANT EXECUTE ON FUNCTION admin.prune_audit_log(integer) TO sedaia_admin_api;
 -- Admin tables and sequences created later by the same owner get the same grants.
 ALTER DEFAULT PRIVILEGES IN SCHEMA admin
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO sedaia_admin_api;

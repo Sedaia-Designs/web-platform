@@ -137,17 +137,18 @@ export default function Privacy() {
                         Account data is kept while the account exists, including
                         while it is disabled. A passkey you remove is deleted. A
                         session's record is deleted about a day after the
-                        session expires or is signed out. Invite records and the
-                        audit log are not deleted automatically, even after an
-                        invite has ended. Reviews of audit-log entries are kept
-                        the same way. If the account that made a review is ever
-                        removed, the review stays without naming it.
+                        session expires or is signed out. Audit-log entries are
+                        deleted a year after they were made, together with their
+                        reviews. Invite records are not deleted automatically,
+                        even after an invite has ended. If the account that made
+                        a review is ever removed, the review stays without
+                        naming it.
                     </p>
                     <p>
                         The panel has no way to delete an account. You can ask a
                         sudoer or the root account holder to remove yours. Audit
                         log entries, including your username, are kept after an
-                        account is removed.
+                        account is removed, until they are a year old.
                     </p>
                 </section>
 

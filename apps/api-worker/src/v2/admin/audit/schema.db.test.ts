@@ -1,4 +1,5 @@
-// Spec for the audit log's session and subject columns and for admin.audit_reviews against a real
+// Spec for the audit log's session and subject columns, admin.audit_reviews and the log's
+// retention (admin.prune_audit_log) against a real
 // PostgreSQL with every migration applied, run as the role production's Hyperdrive uses so its
 // grants are checked.
 //
@@ -8,6 +9,7 @@
 import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { pruneAuditLog } from './sql.ts';
 
 // region Setup
 const DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -294,5 +296,73 @@ describe.skipIf(!DATABASE_URL)('admin.audit_reviews', () => {
             [id],
         );
         expect(rows).toEqual([{ reviewer_id: null }]);
+    });
+});
+
+describe.skipIf(!DATABASE_URL)('admin.prune_audit_log', () => {
+    /** Moves an entry `days` into the past, as only the owner can. */
+    async function backdate(entryId: string, days: number): Promise<void> {
+        await owner.query(
+            `UPDATE admin.audit_log
+             SET occurred_at = now() - make_interval(days => $2)
+             WHERE id = $1`,
+            [entryId, days],
+        );
+    }
+
+    async function exists(entryId: string): Promise<boolean> {
+        const { rows } = await owner.query(
+            'SELECT 1 FROM admin.audit_log WHERE id = $1',
+            [entryId],
+        );
+        return rows.length === 1;
+    }
+
+    it('deletes entries over a year old with their reviews, and keeps newer ones', async () => {
+        const old = await addEntry();
+        await backdate(old, 367);
+        const review = await addReview(old);
+        const recent = await addEntry();
+        await backdate(recent, 360);
+        const today = await addEntry();
+
+        const deleted = await pruneAuditLog(admin, 10000);
+
+        expect(deleted).toBeGreaterThanOrEqual(1);
+        expect(await exists(old)).toBe(false);
+        expect(await exists(recent)).toBe(true);
+        expect(await exists(today)).toBe(true);
+        const { rows } = await owner.query(
+            'SELECT 1 FROM admin.audit_reviews WHERE id = $1',
+            [review],
+        );
+        expect(rows).toEqual([]);
+    });
+
+    it('deletes at most one batch, oldest first', async () => {
+        // Older than anything else the database could hold, so these are first in line
+        const oldest = await addEntry();
+        await backdate(oldest, 40000);
+        const next = await addEntry();
+        await backdate(next, 39999);
+
+        expect(await pruneAuditLog(admin, 1)).toBe(1);
+        expect(await exists(oldest)).toBe(false);
+        expect(await exists(next)).toBe(true);
+    });
+
+    it.each([0, 10001, null])('refuses a batch size of %s', async (size) => {
+        await expect(
+            admin.query('SELECT admin.prune_audit_log($1)', [size]),
+        ).rejects.toMatchObject({ code: '22023' });
+    });
+
+    it('still leaves the API role unable to delete entries directly', async () => {
+        const old = await addEntry();
+        await backdate(old, 400);
+
+        await expect(
+            admin.query('DELETE FROM admin.audit_log WHERE id = $1', [old]),
+        ).rejects.toMatchObject({ code: INSUFFICIENT_PRIVILEGE });
     });
 });

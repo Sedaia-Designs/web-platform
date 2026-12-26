@@ -79,7 +79,9 @@ describe('Privacy', () => {
             ),
         ).toBeInTheDocument();
         expect(
-            screen.getByText(/Reviews of audit-log entries are kept/),
+            screen.getByText(
+                /Audit-log entries are\s+deleted a year after they were made, together with their\s+reviews/,
+            ),
         ).toBeInTheDocument();
     });
 

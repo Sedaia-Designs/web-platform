@@ -151,6 +151,12 @@ export const AUDIT_BODY_MAX_BYTES = 16 * 1024;
 /** Longest review note, in characters once its ends are trimmed. Matches `admin.audit_reviews`. */
 export const AUDIT_NOTE_MAX_LENGTH = 1000;
 
+/**
+ * The most year-old audit entries one cron run deletes, with their reviews, through
+ * `admin.prune_audit_log`; the rest wait for the next hour. The year is fixed in the function.
+ */
+export const AUDIT_PRUNE_BATCH_SIZE = 5000;
+
 /** Largest request body the user management routes read, in bytes. An invite fits easily. */
 export const USERS_BODY_MAX_BYTES = 4 * 1024;
 

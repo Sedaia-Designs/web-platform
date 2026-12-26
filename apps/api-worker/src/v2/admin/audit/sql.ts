@@ -314,3 +314,20 @@ export async function revokeLiveSession(
     return result.rowCount === 1;
 }
 // endregion
+
+/**
+ * Deletes up to `batchSize` audit entries over a year old, oldest first, with their reviews,
+ * through `admin.prune_audit_log`, the one way the API role can delete from the log.
+ *
+ * @return How many entries it deleted.
+ */
+export async function pruneAuditLog(
+    db: Client,
+    batchSize: number,
+): Promise<number> {
+    const { rows } = await db.query<{ deleted: number }>({
+        text: 'SELECT admin.prune_audit_log($1) AS deleted',
+        values: [batchSize],
+    });
+    return rows[0]!.deleted;
+}
