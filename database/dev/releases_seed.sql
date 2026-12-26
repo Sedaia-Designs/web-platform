@@ -1,6 +1,6 @@
 -- Copies the legacy SACR and Blender Development catalogs into the release tables from
--- 017_release_management.sql, reading the legacy tables in the same database. Apply it with your
--- own database tool after 017; releases_seed_check.sql then compares the two.
+-- 016_admin_panel.sql, reading the legacy tables in the same database. Apply it with your
+-- own database tool after 016; releases_seed_check.sql then compares the two.
 --
 -- Every insert skips rows that already exist, so it is safe to rerun: it adds what's missing and
 -- never overwrites a row, including one edited in the admin panel since.

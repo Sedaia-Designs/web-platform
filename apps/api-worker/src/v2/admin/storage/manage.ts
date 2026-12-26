@@ -84,7 +84,7 @@ manage.post('/move', storageBodyLimit, async (c) => {
  * `DELETE /object?key=`: delete one file.
  *
  * Needs: `delete` on the key, and a danger confirmation (`/auth/check`, the
- * single-use password check from migration 018). The confirmation is used up only after
+ * single-use password check from migration 016). The confirmation is used up only after
  * the access check passes, so a refused request leaves it for the next try.
  *
  * Deletes the object from R2 and its `admin.storage_objects` row (if any), writes the

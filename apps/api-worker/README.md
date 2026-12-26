@@ -75,7 +75,7 @@ Accounts without an email address, such as root, get none, and account setup sen
 
 ### Avatars
 
-An account can have one profile picture. `admin.users.avatar_key` (migration `019`) holds its R2 key in the asset bucket, always `avatars/<user id>/<name>.<ext>` (`avif`, `png`, `jpg` or `webp`). The database refuses any other shape, and any other account's folder. `GET /v2/admin/account`, `GET /v2/admin/session` and `GET /v2/admin/users` answer it as `avatarUrl`, on `ASSETS_ORIGIN`, or `null`.
+An account can have one profile picture. `admin.users.avatar_key` (migration `016`) holds its R2 key in the asset bucket, always `avatars/<user id>/<name>.<ext>` (`avif`, `png`, `jpg` or `webp`). The database refuses any other shape, and any other account's folder. `GET /v2/admin/account`, `GET /v2/admin/session` and `GET /v2/admin/users` answer it as `avatarUrl`, on `ASSETS_ORIGIN`, or `null`.
 
 Nothing sets it yet. An upload route only has to:
 

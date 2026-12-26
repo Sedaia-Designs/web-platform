@@ -5,16 +5,16 @@ Hyperdrive. Changing rows does not require a site or API deployment.
 
 ## Layout
 
-| Path                | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin panel and `/v2` renders, `017_release_management.sql` the `/v2` release tables, `018_ci_keys.sql` CI keys, project managers, account emails and invites (`admin.users.email`, `admin.invites`), `019_user_avatars.sql` the avatar key on `admin.users`, `020_audit_reviews.sql` the audit log's session and subject columns and `admin.audit_reviews`, `021_audit_report_once.sql` one report per audit entry |
-| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `pg-client.mjs`     | Minimal `pg` wrapper used by the scripts                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `create-root.mjs`   | Creates the admin panel's root account                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `passwords.mjs`     | Admin password hashing, matching the API's (`passwords.test.mjs`)                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Path                | Purpose                                                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NNN_name.sql`      | Numbered migrations from `001`; `016_admin_panel.sql` adds the admin schema (accounts, invites, storage, CI keys, the audit log and its reviews), the `/v2` render and release tables, and the `sedaia_admin_api` role's grants |
+| `migrate.mjs`       | Migration runner (`check`, `apply`, `verify-catalog`)                                                                                                                                                                           |
+| `migrations.mjs`    | Loading, ledger validation, and catalog checks (`migrations.test.mjs`)                                                                                                                                                          |
+| `pg-client.mjs`     | Minimal `pg` wrapper used by the scripts                                                                                                                                                                                        |
+| `create-root.mjs`   | Creates the admin panel's root account                                                                                                                                                                                          |
+| `passwords.mjs`     | Admin password hashing, matching the API's (`passwords.test.mjs`)                                                                                                                                                               |
+| `dev/compose.yaml`  | Disposable local PostgreSQL                                                                                                                                                                                                     |
+| `render-catalog.md` | Render fields, CDN layout, and data entry rules                                                                                                                                                                                 |
 
 `001`–`015` are the files production's ledger records, byte for byte, so their
 checksums match it. Number `003` is retired: `003_split_plugin_artifacts.sql`
@@ -23,7 +23,8 @@ its ledger. Importers, rehearsal records, and the legacy upgrade path were
 removed on 2026-11-17 and remain in Git history.
 
 `016_admin_panel.sql` combines the former `016`–`024`, which never reached
-production, into one file (2026-11-28). A local database that applied those
+production, into one file (2026-11-28), and again the later `016`–`021`
+(2026-12-25). A local database that applied those
 files has ledger entries the runner no longer knows; rebuild it with
 `npx nx run database:dev-reset` and `dev-migrate`.
 
@@ -97,7 +98,7 @@ and it is safe to rerun. To point `wrangler dev` at it, set
 `apps/api-worker/.env` to the value in `.env.example`.
 
 `database/dev/releases_seed.sql` copies the legacy SACR and Blender Development
-rows into the release tables from `017`, inside the database it runs in, and is
+rows into the release tables from `016`, inside the database it runs in, and is
 safe to rerun; apply it to production by hand. `releases_seed_check.sql` then
 lists any differences from the legacy tables (none expected).
 `npx nx run database:dev-seed-releases` runs both against the dev container.
@@ -178,7 +179,7 @@ The API reads views, not tables:
 | `render_catalog`                       | Renders, newest first                                                               | See `render-catalog.md`         |
 | `release_catalog`                      | One row per project (`/v2`): branches → releases → builds, and marketplace listings | The project's `cdn_prefix`      |
 
-`release_catalog` reads the `/v2` release tables from `017_release_management.sql`
+`release_catalog` reads the `/v2` release tables from `016_admin_panel.sql`
 (`release_projects`, `release_branches`, `releases`, `release_builds`,
 `release_status_labels`), which the admin panel
 edits; see `.scratchbook/release-management-plan.md`. It lists releases whose
