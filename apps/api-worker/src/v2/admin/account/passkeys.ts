@@ -4,8 +4,6 @@ import type { AccountPasskey } from '@sedaia/types/api/v2/responses';
 import {
     generateRegistrationOptions,
     type AuthenticatorTransport,
-    type RegistrationResponseJSON,
-    verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 import { createRouter } from '~/lib/router.ts';
 import {
@@ -28,6 +26,7 @@ import {
     saveChallenge,
     transaction,
     useAdminDatabase,
+    verifyPasskeyRegistration,
     type PasskeySummaryRow,
 } from '~/v2/admin/lib';
 import {
@@ -184,33 +183,21 @@ passkeys.post(
         );
         // endregion
         // region Verify
-        const rp = getWebAuthnConfig(c.env);
-
-        // verifyRegistrationResponse throws on most failures; the error goes to the audit
-        // log, and the client only gets InvalidAttempt
-        let info;
-        try {
-            const verify = await verifyRegistrationResponse({
-                response: credential as RegistrationResponseJSON,
-                expectedChallenge: challenge,
-                expectedOrigin: rp.origin,
-                expectedRPID: rp.rpID,
-                requireUserVerification: true,
-            });
-            if (!verify.verified) throw new Error('Registration not verified');
-            info = verify.registrationInfo;
-        } catch (error) {
+        const verified = await verifyPasskeyRegistration(
+            c.env,
+            credential,
+            challenge,
+        );
+        if ('error' in verified) {
             return audit.fail('denied', new InvalidAttempt(c), {
                 reason: 'verification_failed',
-                error: error instanceof Error ? error.message : String(error),
+                error: verified.error,
             });
         }
+        const { passkey } = verified;
+        const { credentialId, backupEligible } = passkey;
         // endregion
         // region Save Passkey
-        // Taken from the verified result, never the request body. The BE flag
-        // (multiDevice), not BS (credentialBackedUp), which can change.
-        const credentialId = info.credential.id;
-        const backupEligible = info.credentialDeviceType === 'multiDevice';
         const recipient = await getNoticeRecipient(db, session.user_id);
 
         let saved: PasskeySummaryRow | 'full' | null;
@@ -231,12 +218,8 @@ passkeys.post(
                 if (existing.length >= ACCOUNT_PASSKEYS_MAX) return 'full';
 
                 await insertPasskey(db, {
-                    credentialId,
+                    ...passkey,
                     userId: session.user_id,
-                    publicKeyCose: info.credential.publicKey,
-                    signCount: info.credential.counter,
-                    transports: info.credential.transports ?? [],
-                    backupEligible,
                     nickname,
                 });
                 await audit.success({ credentialId, backupEligible });

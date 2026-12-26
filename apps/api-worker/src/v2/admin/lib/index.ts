@@ -15,8 +15,8 @@ export {
     PASSWORD_MIN_LENGTH,
 } from '~/v2/admin/constants.ts';
 export { getCookieSecret } from './secrets.ts';
-export { getWebAuthnConfig } from './webauthn';
-export type { WebAuthnConfig } from './webauthn';
+export { getWebAuthnConfig, verifyPasskeyRegistration } from './webauthn';
+export type { VerifiedPasskey, WebAuthnConfig } from './webauthn';
 export { sleep, sleepLikeHash } from './timing.ts';
 export { InvalidAttempt } from './invalid.ts';
 export {

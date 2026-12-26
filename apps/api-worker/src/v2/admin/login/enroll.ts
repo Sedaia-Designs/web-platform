@@ -23,12 +23,9 @@ import {
     setSessionCookie,
     transaction,
     useAdminDatabase,
+    verifyPasskeyRegistration,
 } from '~/v2/admin/lib';
-import {
-    generateRegistrationOptions,
-    type RegistrationResponseJSON,
-    verifyRegistrationResponse,
-} from '@simplewebauthn/server';
+import { generateRegistrationOptions } from '@simplewebauthn/server';
 import {
     IDLE_TIMEOUT_MINUTES,
     PASSKEY_BODY_MAX_BYTES,
@@ -194,35 +191,21 @@ enroll.post(
         // region Verify
         // The token the session moves to once the passkey is saved
         const newToken = await newSessionToken();
-        const rp = getWebAuthnConfig(c.env);
-
-        // verifyRegistrationResponse throws on most failures (bad shape, wrong
-        // challenge, origin or RP ID, no user verification). The error goes to
-        // the audit log; the client only gets InvalidAttempt.
-        let info;
-        try {
-            const verify = await verifyRegistrationResponse({
-                response: credential as RegistrationResponseJSON,
-                expectedChallenge: challenge.pending_challenge,
-                expectedOrigin: rp.origin,
-                expectedRPID: rp.rpID,
-                requireUserVerification: true,
-            });
-            if (!verify.verified) throw new Error('Registration not verified');
-            info = verify.registrationInfo;
-        } catch (error) {
+        const verified = await verifyPasskeyRegistration(
+            c.env,
+            credential,
+            challenge.pending_challenge,
+        );
+        if ('error' in verified) {
             return audit.fail('denied', new InvalidAttempt(c), {
                 reason: 'verification_failed',
-                error: error instanceof Error ? error.message : String(error),
+                error: verified.error,
             });
         }
+        const { passkey } = verified;
+        const { credentialId, backupEligible } = passkey;
         // endregion
         // region Save Passkey and Promote Session
-        // Taken from the verified result, never the request body. The BE flag
-        // (multiDevice), not BS (credentialBackedUp), which can change.
-        const credentialId = info.credential.id;
-        const backupEligible = info.credentialDeviceType === 'multiDevice';
-
         // Promote first: it matches only while the challenge is pending, so a
         // concurrent request gets null and never inserts a key
         let promoted;
@@ -237,12 +220,8 @@ enroll.post(
                 if (promote === null) return null;
 
                 await insertPasskey(db, {
-                    credentialId,
+                    ...passkey,
                     userId: session.user_id,
-                    publicKeyCose: info.credential.publicKey,
-                    signCount: info.credential.counter,
-                    transports: info.credential.transports ?? [],
-                    backupEligible,
                     nickname: null,
                 });
                 // The session continues under the new token

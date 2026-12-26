@@ -8,6 +8,12 @@
 // Production values are wrangler vars in wrangler.jsonc; local dev overrides them in
 // apps/api-worker/.env (see .env.example).
 
+import type { NewPasskey } from '@sedaia/types/database';
+import {
+    type RegistrationResponseJSON,
+    verifyRegistrationResponse,
+} from '@simplewebauthn/server';
+
 /** The relying party, ready to pass to `@simplewebauthn/server`. */
 export interface WebAuthnConfig {
     /** The admin app's host, such as `admin.sedaia-designs.org`. `rpID` / `expectedRPID`. */
@@ -76,4 +82,56 @@ export function getWebAuthnConfig(env: WebAuthnEnv): WebAuthnConfig {
     }
 
     return { rpID, rpName, origin };
+}
+
+/** A registration that passed {@link verifyPasskeyRegistration}, ready for `insertPasskey`. */
+export type VerifiedPasskey = Omit<NewPasskey, 'userId' | 'nickname'>;
+
+/**
+ * Checks a browser's answer to `startRegistration()`, for first enrollment and the
+ * account page alike: the challenge, origin, RP ID and user verification.
+ *
+ * `verifyRegistrationResponse` throws on most failures (bad shape, wrong challenge,
+ * origin or RP ID, no user verification). The message is returned for the audit log;
+ * the client should only get `InvalidAttempt`.
+ *
+ * @param env The Worker's bindings, `c.env`.
+ * @param credential The `credential` field of the request, already checked to be an object.
+ * @param expectedChallenge The challenge the options carried, without any mark.
+ * @return The passkey's fields, or `{ error }` when it fails.
+ * @throws Error When the relying party is misconfigured, see {@link getWebAuthnConfig}.
+ */
+export async function verifyPasskeyRegistration(
+    env: WebAuthnEnv,
+    credential: object,
+    expectedChallenge: string,
+): Promise<{ passkey: VerifiedPasskey } | { error: string }> {
+    const rp = getWebAuthnConfig(env);
+    let info;
+    try {
+        const verify = await verifyRegistrationResponse({
+            response: credential as RegistrationResponseJSON,
+            expectedChallenge,
+            expectedOrigin: rp.origin,
+            expectedRPID: rp.rpID,
+            requireUserVerification: true,
+        });
+        if (!verify.verified) throw new Error('Registration not verified');
+        info = verify.registrationInfo;
+    } catch (error) {
+        return {
+            error: error instanceof Error ? error.message : String(error),
+        };
+    }
+    // Taken from the verified result, never the request body. The BE flag
+    // (multiDevice), not BS (credentialBackedUp), which can change.
+    return {
+        passkey: {
+            credentialId: info.credential.id,
+            publicKeyCose: info.credential.publicKey,
+            signCount: info.credential.counter,
+            transports: info.credential.transports ?? [],
+            backupEligible: info.credentialDeviceType === 'multiDevice',
+        },
+    };
 }
