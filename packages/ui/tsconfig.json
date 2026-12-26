@@ -19,10 +19,16 @@
     "exclude": ["src/solid"],
     "references": [
         {
-            "path": "../icons"
+            "path": "../types"
         },
         {
             "path": "../seoHelpers"
+        },
+        {
+            "path": "../lib"
+        },
+        {
+            "path": "../icons"
         }
     ]
 }

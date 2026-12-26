@@ -6,13 +6,16 @@
     "include": ["src", "vite.config.ts"],
     "references": [
         {
-            "path": "../../packages/api"
+            "path": "../../packages/seoHelpers"
+        },
+        {
+            "path": "../../packages/lib"
         },
         {
             "path": "../../packages/icons"
         },
         {
-            "path": "../../packages/seoHelpers"
+            "path": "../../packages/api"
         }
     ]
 }
