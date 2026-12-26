@@ -99,8 +99,11 @@ export default function RenderListItem(props: RenderListItemProps) {
             data-publish-scheduled={scheduledForPublish()}
         >
             <div class={'image-container'} role={'cell'}>
-                {/* Unpublished renders have no base path: their files are still in staging */}
+                {/* Unpublished renders have no base path: their files are still in staging.
+                    Lazy, so a long list fetches only the thumbnails near the screen, not one per row at once */}
                 <img
+                    loading={'lazy'}
+                    decoding={'async'}
                     src={
                         props.data.basePath === null
                             ? stagedVariantUrl(
