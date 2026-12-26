@@ -14,7 +14,12 @@ import {
     listAccountPasskeys,
     listAccountSessions,
 } from '~/api';
-import { passkeyKind, passkeyLabel, removalBlock } from '~/lib/account';
+import {
+    passkeyKind,
+    passkeyLabel,
+    passkeyWarnings,
+    removalBlock,
+} from '~/lib/account';
 import { formatTime } from '~/lib/dates';
 import AddPasskeyDialog from './AddPasskeyDialog';
 import RemovePasskeyDialog from './RemovePasskeyDialog';
@@ -22,7 +27,8 @@ import RenamePasskeyDialog from './RenamePasskeyDialog';
 
 /**
  * The account's passkeys, each with Rename and Remove, and **Add a passkey** above them. Remove
- * is disabled, with the reason beside it, where the API would refuse it.
+ * is disabled, with the reason beside it, where the API would refuse it. Warns above the list
+ * when the account has a single passkey, or a sudoer or root has no security key.
  */
 export default function PasskeysSection(props: { role: AccountRole }) {
     let openAdd!: () => void;
@@ -55,6 +61,13 @@ export default function PasskeysSection(props: { role: AccountRole }) {
                 <Loading
                     fallback={<p class={'field-note'}>Loading passkeys…</p>}
                 >
+                    <For each={passkeyWarnings(passkeys(), props.role)}>
+                        {(warning) => (
+                            <p class={'account-warning'} role={'status'}>
+                                {warning}
+                            </p>
+                        )}
+                    </For>
                     <ul class={'account-list'}>
                         <For each={passkeys()}>
                             {(passkey) => (

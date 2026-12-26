@@ -38,3 +38,34 @@ export function removalBlock(
     }
     return undefined;
 }
+
+/**
+ * The warnings to show above an account's passkeys, most serious first, or none.
+ *
+ * - A sudoer or root with no security key can't step up, so it can't do anything that
+ *   needs the step-up, and its passkeys change behind only a password.
+ * - An account with a single passkey loses access when it loses that key: there is no
+ *   recovery but an edit to the database.
+ *
+ * @param passkeys Every passkey of the account.
+ * @param role The account's role.
+ */
+export function passkeyWarnings(
+    passkeys: readonly AccountPasskey[],
+    role: AccountRole,
+): string[] {
+    const warnings: string[] = [];
+    if (role !== 'user' && !passkeys.some((passkey) => passkey.deviceBound)) {
+        warnings.push(
+            "You have no security key, so you can't use the step-up your role needs. Add one, such as a YubiKey.",
+        );
+    }
+    if (passkeys.length === 1) {
+        warnings.push(
+            role === 'user'
+                ? "You have only one passkey. Add a backup, so losing it doesn't lock you out."
+                : "You have only one passkey. Add a second security key as a backup, so losing it doesn't lock you out.",
+        );
+    }
+    return warnings;
+}

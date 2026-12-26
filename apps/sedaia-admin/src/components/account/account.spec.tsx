@@ -139,6 +139,29 @@ describe('PasskeysSection', () => {
         ).toBeInTheDocument();
     });
 
+    it('warns of nothing with two security keys', async () => {
+        setup([passkey(), passkey({ id: 'key-2', nickname: 'Backup' })]);
+        await screen.findByText('Backup');
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('warns when the account has only one passkey', async () => {
+        setup([passkey()]);
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            /only one passkey/,
+        );
+    });
+
+    it('warns a sudoer who has no security key', async () => {
+        setup([
+            passkey({ deviceBound: false }),
+            passkey({ id: 'key-2', deviceBound: false }),
+        ]);
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            /no security key/,
+        );
+    });
+
     it('disables Remove on the only passkey and says why', async () => {
         setup([passkey()]);
         const remove = await screen.findByRole('button', {
