@@ -3,7 +3,8 @@
 //
 // Runs only with TEST_DATABASE_URL set to a local database, as `npx nx run api-worker:test-db`
 // does; `test` skips it. It reads the seeded `Dev used` key without changing it, since other
-// specs read its last use, and records uses on a key of its own, which it removes afterwards.
+// specs read its last use, and records uses on a key of its own, on a project of its own, which it
+// removes afterwards. The key stays off the seeded project, whose key list other specs check.
 import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,8 +19,9 @@ const TOKEN =
 
 let owner: Client;
 let admin: Client;
-/** This run's own key, on the seeded key's project. */
+/** This run's own key, on its own project. */
 let ownLookup: string;
+let ownProjectId: string;
 
 beforeAll(async () => {
     if (!DATABASE_URL) return;
@@ -37,11 +39,17 @@ beforeAll(async () => {
         randomBytes(12),
         (byte) => 'abcdefghijklmnopqrstuvwxyz234567'[byte % 32],
     ).join('');
+    const project = await owner.query<{ id: string }>(
+        `INSERT INTO release_projects (slug, name, cdn_prefix, multi_build, version_folders, file_name_template)
+         VALUES ($1, 'E2E CI lookup', $2, TRUE, FALSE, '{build}.zip')
+         RETURNING id`,
+        [`e2e-ci-lookup-${ownLookup}`, `e2e/ci-lookup-${ownLookup}/`],
+    );
+    ownProjectId = project.rows[0]!.id;
     await owner.query(
         `INSERT INTO admin.api_keys (lookup, secret_hash, project_id, name, scope, expires_at)
-         SELECT $1, $2, project_id, $3, 'draft', now() + interval '1 day'
-         FROM admin.api_keys WHERE lookup = $4`,
-        [ownLookup, randomBytes(32), `Spec ${ownLookup}`, LOOKUP],
+         VALUES ($1, $2, $3, $4, 'draft', now() + interval '1 day')`,
+        [ownLookup, randomBytes(32), ownProjectId, `Spec ${ownLookup}`],
     );
 });
 
@@ -49,6 +57,9 @@ afterAll(async () => {
     if (!owner) return;
     await owner.query('DELETE FROM admin.api_keys WHERE lookup = $1', [
         ownLookup,
+    ]);
+    await owner.query('DELETE FROM release_projects WHERE id = $1', [
+        ownProjectId,
     ]);
     await admin.end();
     await owner.end();
