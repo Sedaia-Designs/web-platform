@@ -33,6 +33,7 @@ import type {
     ReleaseResponse,
 } from '~/v2/admin/releases/types';
 import { findApiKey, getProjectSlug, touchApiKey, type ApiKeyRow } from './lib';
+import { API_KEY_SECRET_LENGTH } from './lib/constants.ts';
 import { mintApiKey } from './lib/tokens';
 import { ciTarget } from './lib/target';
 import { carriedFields, findReleaseAt, ownedRelease } from './sql';
@@ -385,7 +386,9 @@ const entries = (action: string) =>
 
 /** Whether the token, or its secret, shows up anywhere in the audits or the console. */
 function leaks(): boolean {
-    const secret = token.split('_').at(-1)!;
+    // Everything after `sedaia_ci_<lookup>_`. The secret is base64url and can hold `_` itself,
+    // so splitting on it would sometimes leave a character or two that turn up by chance
+    const secret = token.slice(-API_KEY_SECRET_LENGTH);
     const text = JSON.stringify([audits(), logged]);
     return text.includes(token) || text.includes(secret);
 }

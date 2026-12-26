@@ -2,8 +2,9 @@
 // seed applied, run as the role production's Hyperdrive uses so its grants are checked.
 //
 // Runs only with TEST_DATABASE_URL set to a local database, as `npx nx run api-worker:test-db`
-// does; `test` skips it. It reads the seeded `Dev used` key, and resets its last-used time
-// afterwards.
+// does; `test` skips it. It reads the seeded `Dev used` key without changing it, since other
+// specs read its last use, and records uses on a key of its own, which it removes afterwards.
+import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashToken } from '~/v2/admin/lib/tokens';
@@ -17,7 +18,8 @@ const TOKEN =
 
 let owner: Client;
 let admin: Client;
-let original: { last_used_at: Date | null; last_used_ip: string | null };
+/** This run's own key, on the seeded key's project. */
+let ownLookup: string;
 
 beforeAll(async () => {
     if (!DATABASE_URL) return;
@@ -30,19 +32,24 @@ beforeAll(async () => {
     adminUrl.searchParams.set('options', '-c role=sedaia_admin_api');
     admin = new Client({ connectionString: adminUrl.toString() });
     await admin.connect();
-    const { rows } = await owner.query(
-        'SELECT last_used_at, host(last_used_ip) AS last_used_ip FROM admin.api_keys WHERE lookup = $1',
-        [LOOKUP],
+    // 12 base32 characters no seed uses
+    ownLookup = Array.from(
+        randomBytes(12),
+        (byte) => 'abcdefghijklmnopqrstuvwxyz234567'[byte % 32],
+    ).join('');
+    await owner.query(
+        `INSERT INTO admin.api_keys (lookup, secret_hash, project_id, name, scope, expires_at)
+         SELECT $1, $2, project_id, $3, 'draft', now() + interval '1 day'
+         FROM admin.api_keys WHERE lookup = $4`,
+        [ownLookup, randomBytes(32), `Spec ${ownLookup}`, LOOKUP],
     );
-    original = rows[0];
 });
 
 afterAll(async () => {
     if (!owner) return;
-    await owner.query(
-        'UPDATE admin.api_keys SET last_used_at = $2, last_used_ip = $3 WHERE lookup = $1',
-        [LOOKUP, original.last_used_at, original.last_used_ip],
-    );
+    await owner.query('DELETE FROM admin.api_keys WHERE lookup = $1', [
+        ownLookup,
+    ]);
     await admin.end();
     await owner.end();
 });
@@ -67,7 +74,7 @@ describe.skipIf(!DATABASE_URL)('CI API key queries', () => {
     });
 
     it('records a use at most once a minute', async () => {
-        const row = (await findApiKey(admin, LOOKUP))!;
+        const row = (await findApiKey(admin, ownLookup))!;
         await owner.query(
             "UPDATE admin.api_keys SET last_used_at = now() - interval '2 minutes' WHERE id = $1",
             [row.id],

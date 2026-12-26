@@ -17,6 +17,8 @@ export default defineConfig({
         },
     },
     test: {
+        // Its own module cache: parallel test runs sharing one could delete it under each other
+        fsModuleCachePath: `${import.meta.dirname}/../../node_modules/.vite/vitest/packages/ui`,
         expect: { requireAssertions: true },
         projects: [
             {

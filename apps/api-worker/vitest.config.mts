@@ -18,6 +18,8 @@ export default defineConfig(() => ({
         ],
     },
     test: {
+        // Its own module cache: parallel test runs sharing one could delete it under each other
+        fsModuleCachePath: `${import.meta.dirname}/../../node_modules/.vite/vitest/apps/api-worker`,
         name: 'api-worker',
         watch: false,
         environment: 'node',

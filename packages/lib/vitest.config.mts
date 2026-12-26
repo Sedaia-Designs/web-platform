@@ -4,6 +4,8 @@ export default defineConfig(() => ({
     root: import.meta.dirname,
     cacheDir: '../../node_modules/.vite/packages/lib',
     test: {
+        // Its own module cache: parallel test runs sharing one could delete it under each other
+        fsModuleCachePath: `${import.meta.dirname}/../../node_modules/.vite/vitest/packages/lib`,
         name: '@sedaia/lib',
         watch: false,
         globals: true,

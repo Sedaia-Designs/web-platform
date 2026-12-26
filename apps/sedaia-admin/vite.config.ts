@@ -46,6 +46,8 @@ export default defineConfig({
         format: 'es',
     },
     test: {
+        // Its own module cache: parallel test runs sharing one could delete it under each other
+        fsModuleCachePath: `${import.meta.dirname}/../../node_modules/.vite/vitest/apps/sedaia-admin`,
         environment: 'jsdom',
         globals: false,
         setupFiles: ['./vitest-setup.ts'],
