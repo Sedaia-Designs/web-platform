@@ -23,6 +23,7 @@ const ACTION_LABELS: Readonly<Record<string, string>> = {
     'auth.enroll.options': 'Started passkey enrollment',
     'auth.invite': 'Accepted an invite',
     'auth.login': 'Signed in',
+    'auth.logout': 'Signed out',
     'auth.passkey': 'Signed in with a passkey',
     'auth.passkey.options': 'Started passkey sign-in',
     'auth.password.reset': 'Reset password',

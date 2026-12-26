@@ -70,14 +70,3 @@ admin.route('/releases', releases);
 admin.route('/users', users);
 admin.route('/audit', audit);
 // endregion
-
-// region Planned Routes
-/*
- * The routes still to build, from
- * .scratchbook/archive/docs/plans/admin-auth-plan.md (section 6, "Routes and middleware").
- *
- * Hardening:
- *   TODO: audit entry for logout
- *   TODO: scheduled deleteStaleSessions (a `scheduled` handler and triggers.crons)
- */
-// endregion

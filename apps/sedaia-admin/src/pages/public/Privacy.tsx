@@ -135,9 +135,10 @@ export default function Privacy() {
                     <h2 id={'privacy-retention'}>How long we keep it</h2>
                     <p>
                         Account data is kept while the account exists, including
-                        while it is disabled. A passkey you remove is deleted.
-                        Session records, invite records and the audit log are
-                        not deleted automatically, even after a session or
+                        while it is disabled. A passkey you remove is deleted. A
+                        session's record is deleted about a day after the
+                        session expires or is signed out. Invite records and the
+                        audit log are not deleted automatically, even after an
                         invite has ended. Reviews of audit-log entries are kept
                         the same way. If the account that made a review is ever
                         removed, the review stays without naming it.

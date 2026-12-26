@@ -7,9 +7,10 @@ import {
     getSession,
     revokeSession,
     touchSession,
+    writeAudit,
     type SessionRow,
 } from '../lib/sql.ts';
-import { newSessionToken } from '../lib/tokens.ts';
+import { newSessionToken, sessionPublicId } from '../lib/tokens.ts';
 
 vi.mock('../lib/client.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/client.ts')>()),
@@ -20,6 +21,7 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     getSession: vi.fn(),
     touchSession: vi.fn(),
     revokeSession: vi.fn(),
+    writeAudit: vi.fn(),
 }));
 
 const db = { fake: 'client' };
@@ -93,6 +95,19 @@ describe('POST /logout', () => {
         expect(revokeSession).toHaveBeenCalledWith(db, hash);
     });
 
+    it('audits the sign-out under the session that ended', async () => {
+        await logout();
+
+        expect(writeAudit).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(writeAudit).mock.calls[0]![1]).toMatchObject({
+            userId: '11111111-1111-1111-1111-111111111111',
+            username: 'sakura',
+            action: 'auth.logout',
+            result: 'success',
+            sessionId: await sessionPublicId(hash),
+        });
+    });
+
     it('deletes the session cookie', async () => {
         const res = await logout();
         expect(clearsCookie(res)).toBe(true);
@@ -102,6 +117,7 @@ describe('POST /logout', () => {
         const res = await logout({ cookie: null });
         expect(res.status).toBe(401);
         expect(revokeSession).not.toHaveBeenCalled();
+        expect(writeAudit).not.toHaveBeenCalled();
     });
 
     it('answers 401 to a stage 1 session, without revoking it', async () => {
