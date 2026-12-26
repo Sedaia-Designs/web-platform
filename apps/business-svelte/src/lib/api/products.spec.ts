@@ -133,7 +133,13 @@ describe('getDownloadCatalog', () => {
     test('rejects when the API responds with an error', async () => {
         vi.stubGlobal(
             'fetch',
-            vi.fn().mockResolvedValue({ ok: false, status: 503 }),
+            vi.fn().mockResolvedValue({
+                ok: false,
+                status: 503,
+                json: async () => {
+                    throw new SyntaxError('Unexpected end of JSON input');
+                },
+            }),
         );
         await expect(getDownloadCatalog('blender-development')).rejects.toThrow(
             '503',
