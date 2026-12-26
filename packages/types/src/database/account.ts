@@ -42,6 +42,10 @@ export interface AccountRow {
     /** R2 key of the profile picture in the asset bucket, or `null` when it has none. */
     avatar_key: string | null;
     created_at: Date;
+    /** The new address waiting to be confirmed (`admin.email_changes`), or `null`. */
+    pending_email: string | null;
+    /** When the pending address's link expires, or `null` without one. */
+    pending_email_expires_at: Date | null;
 }
 
 /** One of the user's live stage 2 sessions, as `listAccountSessions` returns it. */

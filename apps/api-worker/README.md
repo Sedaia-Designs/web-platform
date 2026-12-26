@@ -61,6 +61,7 @@ User management is under `/v2/admin/users`, for sudoers and root. Every write al
 | `POST /v2/admin/users/:id/disable`  | Disables the account, revoking its sessions and open invite; not root or yourself                         |
 | `POST /v2/admin/users/:id/enable`   | Enables it again                                                                                          |
 | `POST /v2/admin/login/invite`       | `{ token }`: uses up an invite and starts account setup (no session needed)                               |
+| `POST /v2/admin/login/email`        | `{ token }`: confirms a new email address and switches the account to it (no session needed)              |
 
 An invite link is `<WEBAUTHN_ORIGIN>/invite#<token>`, works once and lasts 24 hours. Only the token's hash is stored. If the email fails to send, the account and invite are kept and the response says `emailSent: false`. Every refused token answers the same 401, with the reason only in the audit log.
 
@@ -69,7 +70,9 @@ The `/v2/admin/account` routes email the user a security notice when:
 - the password changes (one email, which also says the other sessions were signed out);
 - a passkey is added or removed;
 - the other sessions are signed out, if there were any;
-- the email address changes (`POST /v2/admin/account/email`, `{ email }`, behind a password confirmation): one notice to the old address, if there was one, and one to the new address. Neither email names an address.
+- a new email address is entered, and again when it is confirmed: both notices go to the old address, if there was one, and neither names an address.
+
+A new address doesn't take over at once. `POST /v2/admin/account/email` (`{ email }`, behind a password confirmation) stores it in `admin.email_changes` and emails it a link, `<WEBAUTHN_ORIGIN>/confirm-email#<token>`, that works once and lasts 24 hours; only the token's hash is stored, and the response says `emailSent`. Opening the link and pressing the button calls `POST /v2/admin/login/email`, which switches the account to the address. Until then the account keeps its old one, so a typo never gets the notices. Asking again replaces the pending address, `DELETE /v2/admin/account/email` drops it, and the cron trigger deletes expired ones.
 
 Accounts without an email address, such as root, get none, and account setup sends none. A notice that fails to send is logged by kind and error code, and never fails the request.
 

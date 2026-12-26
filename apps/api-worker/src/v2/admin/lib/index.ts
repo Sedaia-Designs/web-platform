@@ -52,8 +52,10 @@ export {
 export type { SessionToken } from './tokens';
 export {
     auditEntryLink,
-    emailAddedEmail,
+    emailChangeRequestedEmail,
     emailChangedEmail,
+    emailConfirmEmail,
+    emailConfirmLink,
     entryReportedEmail,
     inviteEmail,
     inviteLink,

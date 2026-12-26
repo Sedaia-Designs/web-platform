@@ -11,8 +11,9 @@ const SENDER_NAME = 'Sedaia Designs Admin';
 
 /** Which account email is being sent. The only thing about it that is logged. */
 export type AccountEmailKind =
-    | 'email-added'
+    | 'email-change-requested'
     | 'email-changed'
+    | 'email-confirm'
     | 'entry-reported'
     | 'invite'
     | 'passkey-added'
@@ -38,6 +39,14 @@ export interface InviteDetails {
     /** Username of whoever sent the invite. */
     inviter: string;
     /** From {@link inviteLink}. */
+    link: string;
+    expiresAt: Date;
+}
+
+/** What {@link emailConfirmEmail} shows. */
+export interface EmailConfirmDetails {
+    username: string;
+    /** From {@link emailConfirmLink}. */
     link: string;
     expiresAt: Date;
 }
@@ -79,6 +88,21 @@ const HTML_ESCAPES: Record<string, string> = {
 /** Makes a value safe in HTML text and quoted attributes. */
 export function escapeHtml(value: string): string {
     return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char);
+}
+
+/**
+ * Builds the link that confirms a new email address, with its token in the fragment as
+ * {@link inviteLink} does.
+ *
+ * @param env The Worker's bindings, `c.env`.
+ * @param token The change's token, URL-safe.
+ * @throws Error When the admin origin is misconfigured, see `getWebAuthnConfig`.
+ */
+export function emailConfirmLink(
+    env: Parameters<typeof getWebAuthnConfig>[0],
+    token: string,
+): string {
+    return `${getWebAuthnConfig(env).origin}/confirm-email#${token}`;
 }
 
 /**
@@ -212,13 +236,47 @@ export function emailChangedEmail(details: NoticeDetails): AccountEmail {
     );
 }
 
-/** Sent to the new address when the account's email changes, so a mistyped one is noticed. */
-export function emailAddedEmail(details: NoticeDetails): AccountEmail {
+/**
+ * Sent to a new address with the link that confirms it. Until the link is opened the account
+ * keeps its old address, so a mistyped one never gets the security notices.
+ */
+export function emailConfirmEmail(details: EmailConfirmDetails): AccountEmail {
+    const { username, link } = details;
+    const intro = (name: string) =>
+        `This address was entered for the Sedaia Designs Admin account ${name}. It gets the account's security notices once you confirm it.`;
+    const expiry = `The link works once and expires on ${details.expiresAt.toUTCString()}.`;
+    const ignore =
+        "If you didn't ask for this, ignore this email and the address won't be used.";
+
+    return {
+        subject: 'Confirm your email address for Sedaia Designs Admin',
+        text: [
+            intro(username),
+            `Confirm this address:\n${link}`,
+            expiry,
+            ignore,
+        ].join('\n\n'),
+        html: htmlDocument([
+            intro(escapeHtml(username)),
+            `<a href="${escapeHtml(link)}">Confirm this address</a>`,
+            expiry,
+            ignore,
+        ]),
+    };
+}
+
+/**
+ * Sent to the current address when a new one is entered. Neither address is in it, as in
+ * {@link emailChangedEmail}.
+ */
+export function emailChangeRequestedEmail(
+    details: NoticeDetails,
+): AccountEmail {
     return notice(
-        'This is now the email address for your account',
+        'A new email address was entered for your account',
         details.at,
         (value) =>
-            `This address now gets the security notices for your account ${value(details.username)}.`,
+            `A new email address was entered for your account ${value(details.username)}. Security notices keep coming here until the new address is confirmed.`,
     );
 }
 

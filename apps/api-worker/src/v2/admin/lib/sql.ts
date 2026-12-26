@@ -512,13 +512,22 @@ const PASSKEY_SUMMARY_COLUMNS = `credential_id, nickname, transports, backup_eli
  */
 export const SESSION_ID_SQL = `substr(encode(sha256(token_hash), 'hex'), 1, 32)`;
 
+/**
+ * An {@link AccountRow}'s columns, from `admin.users`, with its pending email change. Usable in a
+ * `RETURNING` too.
+ */
+const ACCOUNT_COLUMNS = `username, display_name, email, role, avatar_key, created_at,
+    (SELECT ec.email FROM admin.email_changes ec WHERE ec.user_id = users.id) AS pending_email,
+    (SELECT ec.expires_at FROM admin.email_changes ec WHERE ec.user_id = users.id)
+        AS pending_email_expires_at`;
+
 /** Loads the user's own profile by id. `null` when the user is gone. */
 export async function getAccount(
     db: Client,
     userId: string,
 ): Promise<AccountRow | null> {
     const { rows } = await db.query<AccountRow>({
-        text: `SELECT username, display_name, email, role, avatar_key, created_at
+        text: `SELECT ${ACCOUNT_COLUMNS}
                FROM admin.users
                WHERE id = $1`,
         values: [userId],
@@ -560,24 +569,129 @@ export async function lockNoticeRecipient(
     return rows[0] ?? null;
 }
 
+/** Whether another account than `userId` has the address. */
+export async function emailTaken(
+    db: Client,
+    email: string,
+    userId: string,
+): Promise<boolean> {
+    const { rows } = await db.query({
+        text: `SELECT 1 FROM admin.users WHERE email = $1 AND id <> $2`,
+        values: [email, userId],
+    });
+    return rows.length > 0;
+}
+
 /**
- * Sets the user's email address, already lowercased, and answers the updated profile, or `null`
- * when the user is gone.
+ * Stores the user's new address, already lowercased, until the link emailed to it is opened,
+ * replacing any change already waiting. Call it after {@link lockNoticeRecipient}.
  *
- * @throws A unique violation on `users_email_key` when another account has the address.
+ * @param tokenHash The hash of the link's token.
+ * @param lifetimeMinutes How long the link works.
+ * @return When the link expires.
  */
-export async function updateEmail(
+export async function startEmailChange(
     db: Client,
     userId: string,
     email: string,
-): Promise<AccountRow | null> {
-    const { rows } = await db.query<AccountRow>({
-        text: `UPDATE admin.users SET email = $2
-               WHERE id = $1
-               RETURNING username, display_name, email, role, avatar_key, created_at`,
-        values: [userId, email],
+    tokenHash: Uint8Array,
+    lifetimeMinutes: number,
+): Promise<Date> {
+    const { rows } = await db.query<{ expires_at: Date }>({
+        text: `INSERT INTO admin.email_changes (user_id, token_hash, email, created_at, expires_at)
+               VALUES ($1, $2, $3, now(), now() + make_interval(mins => $4))
+               ON CONFLICT (user_id) DO UPDATE
+                   SET token_hash = EXCLUDED.token_hash,
+                       email = EXCLUDED.email,
+                       created_at = EXCLUDED.created_at,
+                       expires_at = EXCLUDED.expires_at
+               RETURNING expires_at`,
+        values: [userId, tokenHash, email, lifetimeMinutes],
+    });
+    return rows[0]!.expires_at;
+}
+
+/** Drops the user's pending email change. Whether there was one. */
+export async function cancelEmailChange(
+    db: Client,
+    userId: string,
+): Promise<boolean> {
+    const result = await db.query({
+        text: `DELETE FROM admin.email_changes WHERE user_id = $1`,
+        values: [userId],
+    });
+    return (result.rowCount ?? 0) > 0;
+}
+
+/** A pending email change and its account, as {@link lockEmailChange} returns it. */
+export interface LockedEmailChange {
+    user_id: string;
+    username: string;
+    /** The address being confirmed. */
+    email: string;
+    /** The address it replaces, or `null` for an account that had none. */
+    old_email: string | null;
+    expired: boolean;
+    disabled: boolean;
+}
+
+/**
+ * Loads the pending change with this token hash and locks it and its account until the
+ * transaction ends, so it can only be confirmed once. `null` when there is none. Call it inside
+ * `transaction`.
+ */
+export async function lockEmailChange(
+    db: Client,
+    tokenHash: Uint8Array,
+): Promise<LockedEmailChange | null> {
+    // The account first, then the change, the order the account route locks them in
+    await db.query({
+        text: `SELECT u.id
+               FROM admin.users u
+               JOIN admin.email_changes ec ON ec.user_id = u.id
+               WHERE ec.token_hash = $1
+               FOR UPDATE OF u`,
+        values: [tokenHash],
+    });
+    // A second statement, so it sees what committed while the first one waited
+    const { rows } = await db.query<LockedEmailChange>({
+        text: `SELECT ec.user_id, u.username, ec.email, u.email AS old_email,
+                      ec.expires_at <= now() AS expired,
+                      u.disabled_at IS NOT NULL AS disabled
+               FROM admin.email_changes ec
+               JOIN admin.users u ON u.id = ec.user_id
+               WHERE ec.token_hash = $1
+               FOR UPDATE OF ec`,
+        values: [tokenHash],
     });
     return rows[0] ?? null;
+}
+
+/**
+ * Switches the user to the confirmed address and drops the pending change. Call it after
+ * {@link lockEmailChange}.
+ *
+ * @throws DatabaseError A unique violation (`users_email_key`) when another account took the
+ *     address meanwhile.
+ */
+export async function finishEmailChange(
+    db: Client,
+    userId: string,
+    email: string,
+): Promise<void> {
+    await db.query({
+        text: `UPDATE admin.users SET email = $2 WHERE id = $1`,
+        values: [userId, email],
+    });
+    await cancelEmailChange(db, userId);
+}
+
+/** Deletes pending email changes whose link has expired. Returns how many. */
+export async function deleteExpiredEmailChanges(db: Client): Promise<number> {
+    const result = await db.query(
+        `DELETE FROM admin.email_changes WHERE expires_at <= now()`,
+    );
+    return result.rowCount ?? 0;
 }
 
 /** Sets the user's display name and answers the updated profile, or `null` when the user is gone. */
@@ -589,7 +703,7 @@ export async function updateDisplayName(
     const { rows } = await db.query<AccountRow>({
         text: `UPDATE admin.users SET display_name = $2
                WHERE id = $1
-               RETURNING username, display_name, email, role, avatar_key, created_at`,
+               RETURNING ${ACCOUNT_COLUMNS}`,
         values: [userId, displayName],
     });
     return rows[0] ?? null;

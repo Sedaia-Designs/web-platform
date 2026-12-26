@@ -155,6 +155,13 @@ export function toAccount(row: AccountRow, origin: string): AccountResponse {
         role: row.role,
         avatarUrl: avatarUrl(origin, row.avatar_key),
         createdAt: row.created_at.toISOString(),
+        pendingEmail:
+            row.pending_email === null || row.pending_email_expires_at === null
+                ? null
+                : {
+                      email: row.pending_email,
+                      expiresAt: row.pending_email_expires_at.toISOString(),
+                  },
     };
 }
 

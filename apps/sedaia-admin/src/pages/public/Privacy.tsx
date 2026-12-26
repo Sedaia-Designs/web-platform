@@ -30,7 +30,10 @@ export default function Privacy() {
                             Your account: username, display name, email address
                             (the root account has none), role, when it was
                             created, whether it is disabled, and recent failed
-                            sign-in attempts and lockouts.
+                            sign-in attempts and lockouts. A new email address
+                            you enter is kept beside the old one until you
+                            confirm it, cancel it, or its link expires a day
+                            later.
                         </li>
                         <li>A hash of your password, never the password.</li>
                         <li>
@@ -83,11 +86,12 @@ export default function Privacy() {
                         In the panel, you see it on your account page, and
                         sudoers and the root account see it on the Users page.
                         You can change it on your account page, after entering
-                        your password.
+                        your password. The new address gets a link, and the
+                        change takes effect only once the link is opened.
                     </p>
                     <p>
-                        It is used only to send your invite link and security
-                        notices, when:
+                        It is used only to send your invite link, the link that
+                        confirms a new address, and security notices, when:
                     </p>
                     <ul>
                         <li>your password changes;</li>
@@ -96,8 +100,8 @@ export default function Privacy() {
                         </li>
                         <li>your other sessions are signed out;</li>
                         <li>
-                            your email address changes, in which case both the
-                            old and the new address are told.
+                            a new email address is entered, and again when it is
+                            confirmed; both notices go to the old address.
                         </li>
                     </ul>
                     <p>

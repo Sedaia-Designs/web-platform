@@ -11,6 +11,17 @@ export interface AccountResponse {
     avatarUrl: string | null;
     /** ISO time the account was created. */
     createdAt: string;
+    /**
+     * A new address waiting for its emailed link to be opened, and when the link expires; `null`
+     * when there is none. `email` stays the old address until then.
+     */
+    pendingEmail: { email: string; expiresAt: string } | null;
+}
+
+/** Body of `POST /v2/admin/account/email`: the profile, with the address now pending. */
+export interface EmailChangeResponse extends AccountResponse {
+    /** Whether the confirmation link reached the email service. `false` means ask again later. */
+    emailSent: boolean;
 }
 
 /** One of the signed-in user's passkeys, as `GET /v2/admin/account/passkeys` lists it. */

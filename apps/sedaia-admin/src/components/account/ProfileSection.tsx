@@ -105,7 +105,10 @@ export default function ProfileSection(props: { account: AccountResponse }) {
                     </p>
                 </Show>
             </form>
-            <EmailForm email={props.account.email} />
+            <EmailForm
+                email={props.account.email}
+                pendingEmail={props.account.pendingEmail}
+            />
         </section>
     );
 }

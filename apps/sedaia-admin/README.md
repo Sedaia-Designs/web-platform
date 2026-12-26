@@ -177,7 +177,7 @@ The account cannot be used for anything else until both steps are complete.
 
 The Users page can also **Resend** an invite to an account that isn't set up, **Revoke** an open one, and **Disable** or **Enable** an account. Each of these, and inviting, asks for the security key step-up. Nobody can disable root or their own account.
 
-The API emails the account's address when its password changes, a passkey is added or removed, or its other sessions are signed out. Users change their own address on the account page, after a password confirmation; the old address and the new one each get a notice. Accounts without an address, such as root, get nothing until they add one. Email never signs anyone in to a set-up account or recovers one. [`/privacy`](src/pages/public/Privacy.tsx) tells account holders what is stored; update it when that changes.
+The API emails the account's address when its password changes, a passkey is added or removed, or its other sessions are signed out. Users change their own address on the account page, after a password confirmation. The new address gets a link to [`/confirm-email`](src/pages/public/ConfirmEmail.tsx) and takes over only once it is opened; the old address is told when the change is asked for and when it is confirmed. Accounts without an address, such as root, get nothing until they add one. Email never signs anyone in to a set-up account or recovers one. [`/privacy`](src/pages/public/Privacy.tsx) tells account holders what is stored; update it when that changes.
 
 Locally, `wrangler dev` sends nothing: it logs each email and saves its text and HTML to local files, and prints their paths in the API's terminal. Open the invite's text file for the link.
 

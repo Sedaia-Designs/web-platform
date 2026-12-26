@@ -9,6 +9,7 @@ import type {
     AccountPasskey,
     AccountResponse,
     AccountSession,
+    EmailChangeResponse,
     RevokeSessionsResponse,
 } from '@sedaia/types/api/v2/responses';
 import { webAuthnErrorMessage } from '../login/webauthn';
@@ -110,19 +111,35 @@ export function updateDisplayName(
 }
 
 /**
- * POST /v2/admin/account/email — sets the email address that security notices go to. Needs a
- * password confirmation: wrap it in `withConfirmation`. The API emails a notice to the old
- * address and the new one. Answers the updated profile.
+ * POST /v2/admin/account/email — asks to move security notices to a new address. Needs a
+ * password confirmation: wrap it in `withConfirmation`. The API emails the new address a link to
+ * `/confirm-email` and tells the current one; the account keeps its address until the link is
+ * opened. Answers the profile with the address pending, and whether the link was sent.
  *
  * @throws {ApiError} 403 `Confirmation required`, 400 for an invalid or unchanged address, or
  *     409 for one another account has.
  */
-export function changeEmail(email: string): Promise<AccountResponse> {
-    return sendJson<AccountResponse>(
+export function changeEmail(email: string): Promise<EmailChangeResponse> {
+    return sendJson<EmailChangeResponse>(
         accountRoute('/email'),
         'POST',
         { email },
         'Could not change your email address',
+    );
+}
+
+/**
+ * DELETE /v2/admin/account/email — drops the address waiting to be confirmed. Answers the
+ * profile.
+ *
+ * @throws {ApiError} 404 when nothing is pending.
+ */
+export function cancelEmailChange(): Promise<AccountResponse> {
+    return sendJson<AccountResponse>(
+        accountRoute('/email'),
+        'DELETE',
+        undefined,
+        'Could not cancel the email change',
     );
 }
 

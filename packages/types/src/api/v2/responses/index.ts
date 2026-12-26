@@ -2,6 +2,7 @@ export type {
     AccountPasskey,
     AccountResponse,
     AccountSession,
+    EmailChangeResponse,
     RevokeSessionsResponse,
 } from './account.js';
 export type {

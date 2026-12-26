@@ -33,6 +33,7 @@ const api = vi.hoisted(() => ({
     renamePasskey: vi.fn(),
     changePassword: vi.fn(),
     changeEmail: vi.fn(),
+    cancelEmailChange: vi.fn(),
     revokeAccountSession: vi.fn(),
     revokeOtherSessions: vi.fn(),
 }));
@@ -371,6 +372,11 @@ describe('ProfileSection email', () => {
         role: 'sudoer',
         avatarUrl: null,
         createdAt: '2026-12-01T00:00:00.000Z',
+        pendingEmail: null,
+    };
+    const pending = {
+        email: 'new@example.test',
+        expiresAt: '2026-12-02T00:00:00.000Z',
     };
     const field = () => screen.getByLabelText('Email') as HTMLInputElement;
     const saveButton = () =>
@@ -401,19 +407,55 @@ describe('ProfileSection email', () => {
         expect(field()).toHaveAttribute('placeholder', 'None');
     });
 
-    it('confirms the password, then saves the trimmed, lowercased address', async () => {
+    it('confirms the password, then asks for the trimmed, lowercased address', async () => {
         api.changeEmail.mockResolvedValue({
             ...account,
-            email: 'new@example.test',
+            pendingEmail: pending,
+            emailSent: true,
         });
         const guard = setup();
 
         fireEvent.input(field(), '  New@Example.test ');
         fireEvent.click(saveButton());
 
-        expect(await screen.findByText('Email saved.')).toBeInTheDocument();
+        expect(
+            await screen.findByText(
+                'Check the new address for a link to confirm it.',
+            ),
+        ).toBeInTheDocument();
         expect(guard.confirmations).toHaveBeenCalledOnce();
         expect(api.changeEmail).toHaveBeenCalledWith('new@example.test');
+    });
+
+    it("says so when the link couldn't be sent", async () => {
+        api.changeEmail.mockResolvedValue({
+            ...account,
+            pendingEmail: pending,
+            emailSent: false,
+        });
+        setup();
+
+        fireEvent.input(field(), 'new@example.test');
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            "The confirmation link couldn't be sent.",
+        );
+    });
+
+    it('shows a pending address, which Cancel drops', async () => {
+        api.cancelEmailChange.mockResolvedValue(account);
+        setup({ ...account, pendingEmail: pending });
+
+        expect(field()).toHaveValue('sakura@example.test');
+        expect(
+            screen.getByText(/Waiting for new@example.test to be confirmed/),
+        ).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        await vi.waitFor(() =>
+            expect(api.cancelEmailChange).toHaveBeenCalledOnce(),
+        );
     });
 
     it('shows nothing when the password dialog is cancelled', async () => {
@@ -428,7 +470,11 @@ describe('ProfileSection email', () => {
         await vi.waitFor(() => expect(saveButton()).toBeEnabled());
         expect(api.changeEmail).not.toHaveBeenCalled();
         expect(screen.queryByRole('alert')).toBeNull();
-        expect(screen.queryByText('Email saved.')).toBeNull();
+        expect(
+            screen.queryByText(
+                'Check the new address for a link to confirm it.',
+            ),
+        ).toBeNull();
     });
 
     it("shows the API's refusal", async () => {

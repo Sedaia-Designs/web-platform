@@ -34,6 +34,12 @@ export const Router = createRouter({
             path: '/invite',
             component: lazy(() => import('./pages/public/Invite')),
         },
+        // Where the link that confirms a new email address lands; the token is in the fragment.
+        // Public, so it works in whichever browser opens the email
+        {
+            path: '/confirm-email',
+            component: lazy(() => import('./pages/public/ConfirmEmail')),
+        },
         // What an account stores; public, so it can be read before accepting an invite
         {
             path: '/privacy',

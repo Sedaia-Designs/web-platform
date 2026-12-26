@@ -1,3 +1,4 @@
+import { email } from './email.ts';
 import { invite } from './invite.ts';
 import { passkey } from './passkey.ts';
 import { password } from './password.ts';
@@ -13,6 +14,7 @@ import { enroll } from '~/v2/admin/login/enroll.ts';
  * - `/passkey`: the passkey step
  * - `/enroll`: first passkey registration
  * - `/invite`: accepting an emailed invite
+ * - `/email`: confirming a new email address from its emailed link
  */
 const login = createRouter();
 
@@ -25,5 +27,6 @@ login.route('/password', password);
 login.route('/passkey', passkey);
 login.route('/enroll', enroll);
 login.route('/invite', invite);
+login.route('/email', email);
 
 export { login };

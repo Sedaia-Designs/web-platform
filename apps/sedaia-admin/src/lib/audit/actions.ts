@@ -3,7 +3,9 @@
  * `actions.spec.ts` fails when the worker writes a name that has none.
  */
 const ACTION_LABELS: Readonly<Record<string, string>> = {
+    'account.email.cancel': 'Cancelled an email change',
     'account.email.change': 'Changed email',
+    'account.email.request': 'Asked to change email',
     'account.passkey.add': 'Added a passkey',
     'account.passkey.options': 'Started adding a passkey',
     'account.passkey.remove': 'Removed a passkey',

@@ -50,6 +50,9 @@ export const ELEVATION_DURATION_MINUTES = 5;
  */
 export const TEMPORARY_PASSWORD_LIFETIME_MINUTES = 24 * 60;
 
+/** How long the link that confirms a new email address works. `startEmailChange(…, lifetimeMinutes)`. */
+export const EMAIL_CHANGE_LIFETIME_MINUTES = 24 * 60;
+
 /** Expired or revoked sessions are kept this long before `deleteStaleSessions` removes them. */
 export const STALE_SESSION_RETENTION_MINUTES = 24 * 60;
 

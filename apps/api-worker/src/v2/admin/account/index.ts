@@ -1,13 +1,18 @@
 // region Imports
-import type { AccountResponse } from '@sedaia/types/api/v2/responses';
+import type {
+    AccountResponse,
+    EmailChangeResponse,
+} from '@sedaia/types/api/v2/responses';
 import { createRouter } from '~/lib/router.ts';
 import {
-    type AccountRow,
     adminAuthRateLimit,
     changePassword,
     checkPassword,
-    emailAddedEmail,
-    emailChangedEmail,
+    cancelEmailChange,
+    emailChangeRequestedEmail,
+    emailConfirmEmail,
+    emailConfirmLink,
+    emailTaken,
     getAccount,
     getNoticeRecipient,
     getUser,
@@ -21,17 +26,19 @@ import {
     resetFailedLogins,
     revokeOtherSessions,
     rotateSessionToken,
+    sendAccountEmail,
     sessionPublicId,
     setSessionCookie,
+    startEmailChange,
     transaction,
     updateDisplayName,
-    updateEmail,
     useAdminDatabase,
     verifyPassword,
 } from '~/v2/admin/lib';
 import {
     ACCOUNT_BODY_MAX_BYTES,
     DISPLAY_NAME_MAX_LENGTH,
+    EMAIL_CHANGE_LIFETIME_MINUTES,
     PASSWORD_MAX_LENGTH,
 } from '~/v2/admin/constants.ts';
 import { passkeys } from './passkeys';
@@ -44,7 +51,6 @@ import {
     readFields,
     readName,
     refuse,
-    takenField,
     toAccount,
 } from './shared';
 // endregion
@@ -55,16 +61,19 @@ import {
  *
  * - `GET /`: the profile, as {@link AccountResponse}
  * - `PATCH /`: `{ displayName }`; answers the updated profile
- * - `POST /email`: `{ email }`, behind a password confirmation; answers the updated profile.
- *   400 for an invalid or unchanged address, 409 for one another account has
+ * - `POST /email`: `{ email }`, behind a password confirmation. Stores the address as pending
+ *   and emails it a link to `/confirm-email` (confirmed by `POST /login/email`); the account
+ *   keeps its old address until then. Answers {@link EmailChangeResponse}. 400 for an invalid
+ *   or unchanged address, 409 for one another account has
+ * - `DELETE /email`: drops the pending address; answers the profile, 404 when there is none
  * - `POST /password`: `{ currentPassword, newPassword }`; answers 204, signs out every other
  *   session and moves this one to a new token
  * - `/passkeys`: list, register, rename and remove passkeys
  * - `/sessions`: list the signed-in sessions and sign them out
  *
  * Changing the password or email address, adding or removing a passkey and signing out the other
- * sessions each email the user a notice ({@link notifyAccount}). An email change notifies both the
- * old address and the new one.
+ * sessions each email the user a notice ({@link notifyAccount}). Entering a new email address
+ * tells the current one, and confirming it tells the old one again.
  */
 export const account = createRouter();
 
@@ -119,9 +128,10 @@ account.patch('/', limitBody(ACCOUNT_BODY_MAX_BYTES), async (c) => {
 // endregion
 
 // region Email
-// Behind a password confirmation: the address receives the security
-// notices, so a stolen session alone mustn't be able to redirect them. The body limit runs
-// first, so an oversized body doesn't use the confirmation up
+// Behind a password confirmation: the address receives the security notices, so a stolen session
+// alone mustn't be able to redirect them. The new address only takes over once the link emailed
+// to it is opened, so a typo can't either. The body limit runs first, so an oversized body
+// doesn't use the confirmation up
 account.post(
     '/email',
     limitBody(ACCOUNT_BODY_MAX_BYTES),
@@ -130,7 +140,7 @@ account.post(
         const { session } = c.get('adminSession')!;
         const fields = await readFields(c);
         const db = await useAdminDatabase(c);
-        const audit = await auditAccount(c, 'account.email.change');
+        const audit = await auditAccount(c, 'account.email.request');
 
         const email = readEmail(fields.email);
         if (email === undefined) {
@@ -138,57 +148,92 @@ account.post(
             return refuse(c, 'Enter a valid email address', 400);
         }
 
-        // Neither address goes in the audit log
+        // Neither address, nor the token, goes in the audit log
+        const { token, hash } = await newSessionToken();
         type Outcome =
-            | { refused: 'unknown_user' | 'same_email' }
+            | { refused: 'unknown_user' | 'same_email' | 'email_taken' }
             | {
                   refused: null;
-                  previous: string | null;
-                  row: AccountRow;
+                  current: { username: string; email: string | null };
+                  expiresAt: Date;
               };
-        let outcome: Outcome;
-        try {
-            outcome = await transaction(db, async (): Promise<Outcome> => {
-                const current = await lockNoticeRecipient(db, session.user_id);
-                if (current === null) return { refused: 'unknown_user' };
-                if (current.email === email) return { refused: 'same_email' };
+        const outcome = await transaction(db, async (): Promise<Outcome> => {
+            const current = await lockNoticeRecipient(db, session.user_id);
+            if (current === null) return { refused: 'unknown_user' };
+            if (current.email === email) return { refused: 'same_email' };
+            if (await emailTaken(db, email, session.user_id)) {
+                return { refused: 'email_taken' };
+            }
 
-                const row = await updateEmail(db, session.user_id, email);
-                if (row === null) return { refused: 'unknown_user' };
-                await audit.success({ hadEmail: current.email !== null });
-                return { refused: null, previous: current.email, row };
-            });
-        } catch (error) {
-            if (takenField(error) !== 'email') throw error;
-            await audit.record('failure', { reason: 'email_taken' });
-            return refuse(c, 'That email is already taken', 409);
-        }
+            const expiresAt = await startEmailChange(
+                db,
+                session.user_id,
+                email,
+                hash,
+                EMAIL_CHANGE_LIFETIME_MINUTES,
+            );
+            await audit.success({ hadEmail: current.email !== null });
+            return { refused: null, current, expiresAt };
+        });
 
         if (outcome.refused === 'unknown_user') {
             return new InvalidAttempt(c).respond();
+        }
+        if (outcome.refused === 'email_taken') {
+            await audit.record('failure', { reason: 'email_taken' });
+            return refuse(c, 'That email is already taken', 409);
         }
         if (outcome.refused !== null) {
             await audit.record('failure', { reason: outcome.refused });
             return refuse(c, 'That is already your email address', 400);
         }
 
-        const { previous, row } = outcome;
-        const at = new Date();
-        notifyAccount(
-            c,
-            { username: row.username, email: previous },
-            'email-changed',
-            (username) => emailChangedEmail({ username, at }),
+        const { current, expiresAt } = outcome;
+        // Awaited, unlike a notice, so the page can say whether the link went out
+        const sent = await sendAccountEmail(
+            c.env,
+            email,
+            'email-confirm',
+            emailConfirmEmail({
+                username: current.username,
+                link: emailConfirmLink(c.env, token),
+                expiresAt,
+            }),
         );
-        notifyAccount(
-            c,
-            { username: row.username, email: row.email },
-            'email-added',
-            (username) => emailAddedEmail({ username, at }),
+        if (!sent.sent) {
+            await audit.record('failure', {
+                reason: 'email_not_sent',
+                code: sent.code,
+            });
+        }
+        notifyAccount(c, current, 'email-change-requested', (username) =>
+            emailChangeRequestedEmail({ username, at: new Date() }),
         );
-        return c.json<AccountResponse>(toAccount(row, c.env.ASSETS_ORIGIN));
+
+        const row = await getAccount(db, session.user_id);
+        if (row === null) return new InvalidAttempt(c).respond();
+        return c.json<EmailChangeResponse>({
+            ...toAccount(row, c.env.ASSETS_ORIGIN),
+            emailSent: sent.sent,
+        });
     },
 );
+
+account.delete('/email', async (c) => {
+    const { session } = c.get('adminSession')!;
+    const db = await useAdminDatabase(c);
+    const audit = await auditAccount(c, 'account.email.cancel');
+
+    if (!(await cancelEmailChange(db, session.user_id))) {
+        await audit.record('failure', { reason: 'nothing_pending' });
+        return refuse(c, 'No email change is waiting', 404);
+    }
+    await audit.success();
+
+    const row = await getAccount(db, session.user_id);
+    if (row === null) return new InvalidAttempt(c).respond();
+    return c.json<AccountResponse>(toAccount(row, c.env.ASSETS_ORIGIN));
+});
 // endregion
 
 // region Password

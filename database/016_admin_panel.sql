@@ -99,6 +99,20 @@ CREATE INDEX invites_user_id ON admin.invites (user_id);
 -- An account has at most one open invite, so sending another first revokes it.
 CREATE UNIQUE INDEX invites_one_open_per_user ON admin.invites (user_id)
     WHERE used_at IS NULL AND revoked_at IS NULL;
+
+-- A new email address waiting to be confirmed. The account keeps its old address until the link
+-- emailed to the new one is opened; only the link's token hash is stored. One per account:
+-- asking again replaces it. Confirming or cancelling deletes the row, and the cron trigger
+-- deletes expired ones. The address isn't unique here: the first account to confirm it gets it.
+CREATE TABLE admin.email_changes (
+    user_id uuid PRIMARY KEY REFERENCES admin.users (id) ON DELETE CASCADE,
+    token_hash bytea NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
+    email text NOT NULL
+        CHECK (email = lower(email) AND char_length(email) BETWEEN 3 AND 254 AND email ~ '^[^@\s]+@[^@\s]+$'),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL,
+    CONSTRAINT email_changes_expires_after_creation CHECK (expires_at > created_at)
+);
 -- endregion
 
 -- region Storage
