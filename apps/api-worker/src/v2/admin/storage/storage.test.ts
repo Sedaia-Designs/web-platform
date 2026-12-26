@@ -1,6 +1,7 @@
 // Specs for the shared setup of the /v2/admin/storage routes: request validation,
 // access checks, audit entries and the lookups of other users and rows. The R2 work
-// behind each route isn't written yet and answers 501.
+// behind each route isn't written yet and answers 501, so those routes are mounted here with
+// STORAGE_DRAFT_ROUTES on; mounts.test.ts covers them switched off.
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '~/app';
@@ -26,6 +27,10 @@ import {
     upsertGrant,
 } from './sql';
 
+vi.mock('~/v2/admin/constants.ts', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('~/v2/admin/constants.ts')>()),
+    STORAGE_DRAFT_ROUTES: true,
+}));
 vi.mock('../lib/client.ts', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/client.ts')>()),
     useAdminDatabase: vi.fn(),

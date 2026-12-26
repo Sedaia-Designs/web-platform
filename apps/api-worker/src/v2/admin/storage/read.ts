@@ -1,12 +1,7 @@
 // Mounted by storage/index.ts, which applies requireSession().
 // region Imports
 import { createRouter } from '~/lib/router.ts';
-import {
-    ancestorFolders,
-    checkAccess,
-    type StorageGrant,
-    type StorageLevel,
-} from './access';
+import { ancestorFolders, checkAccess, type StorageLevel } from './access';
 import { storageAudit } from './audit';
 import {
     badRequest,
@@ -19,8 +14,8 @@ import { listQuery, objectQuery } from './schemas';
 // endregion
 
 /**
- * Browsing the bucket, under `/v2/admin/storage`: the folders a user can open, their
- * contents, and one file's details. Every check goes through `access.ts`.
+ * Browsing the bucket, under `/v2/admin/storage`: a folder's contents and one file's details
+ * (`roots.ts` has the folders a user can open). Every check goes through `access.ts`.
  *
  * Keys and folders are normalized before anything else: reject a leading `/`, `.` or
  * `..` segments, empty segments, backslashes, control characters, and anything that
@@ -34,11 +29,6 @@ export const read = createRouter();
 
 // region Responses
 // Local until the panel consumes them; then they move to @sedaia/types.
-/** `GET /roots` */
-interface RootsResponse {
-    roots: StorageGrant[];
-}
-
 /** `GET /list` */
 interface ListResponse {
     bucket: string;
@@ -51,30 +41,6 @@ interface ListResponse {
     /** Pass back as `cursor` for the next page; `null` on the last. */
     cursor: string | null;
 }
-// endregion
-
-// region GET /roots
-/**
- * `GET /roots`: the folders this user can open, from their grants' prefixes.
- *
- * Needs: a session only.
- *
- * Answers `{ roots: { bucket, prefix, level }[] }` from `resolveGrants(db, session)`.
- * Root gets one entry for `''` (the bucket root) at `manage`. A user with no grants
- * gets an empty list, not a 404. The panel's file browser starts here.
- *
- * Audit: None: it only reads the caller's own grants and can't be refused.
- */
-read.get('/roots', async (c) => {
-    const { grants } = await openStorageRequest(c);
-    const roots = [...grants].sort(
-        (a, b) =>
-            a.bucket.localeCompare(b.bucket) ||
-            a.prefix.localeCompare(b.prefix),
-    );
-
-    return c.json<RootsResponse>({ roots });
-});
 // endregion
 
 // region GET /list

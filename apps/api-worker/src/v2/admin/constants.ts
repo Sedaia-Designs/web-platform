@@ -155,6 +155,14 @@ export const AUDIT_BODY_MAX_BYTES = 16 * 1024;
 export const AUDIT_NOTE_MAX_LENGTH = 1000;
 
 /**
+ * Whether the storage routes still being written are mounted: listing, file details, uploads,
+ * moves, deletes, usage and analytics. Their checks are in place but their work answers 501, so
+ * they stay off, answering 404 like any unknown path, until they're finished. Specs turn it on
+ * to test the checks. `GET /roots` and the grants routes are always mounted.
+ */
+export const STORAGE_DRAFT_ROUTES = false;
+
+/**
  * The most year-old audit entries one cron run deletes, with their reviews, through
  * `admin.prune_audit_log`; the rest wait for the next hour. The year is fixed in the function.
  */
