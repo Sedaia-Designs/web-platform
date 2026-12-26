@@ -17,7 +17,6 @@ import {
     clearChallenge,
     consumeChallenge,
     consumeDanger,
-    listPasskeys,
     deletePasskey,
     getAccount,
     getAccountPasskey,
@@ -63,7 +62,6 @@ vi.mock('../lib/sql.ts', async (importOriginal) => ({
     touchSession: vi.fn(),
     revokeSession: vi.fn(),
     consumeDanger: vi.fn(),
-    listPasskeys: vi.fn(),
     clearChallenge: vi.fn(),
     transaction: vi.fn(),
     writeAudit: vi.fn(),
@@ -140,8 +138,6 @@ beforeEach(async () => {
     vi.mocked(writeAudit).mockResolvedValue(undefined);
     vi.mocked(clearChallenge).mockResolvedValue(undefined);
     vi.mocked(consumeDanger).mockResolvedValue(true);
-    // No security key: the passkey routes' step-up falls back to the password
-    vi.mocked(listPasskeys).mockResolvedValue([]);
     vi.mocked(getUser).mockResolvedValue(user());
     vi.mocked(getNoticeRecipient).mockResolvedValue({
         username: 'sakura',
@@ -688,22 +684,13 @@ describe('GET /account/passkeys', () => {
 
 describe('POST /account/passkeys/options', () => {
     beforeEach(() => {
+        vi.mocked(getSession).mockResolvedValue(session({ elevated: true }));
         vi.mocked(listAccountPasskeys).mockResolvedValue([passkey()]);
         vi.mocked(saveChallenge).mockResolvedValue(USER_ID);
     });
 
-    it('needs a password confirmation without a security key', async () => {
-        vi.mocked(consumeDanger).mockResolvedValue(false);
-        const res = await call('POST', '/passkeys/options');
-        expect(res.status).toBe(403);
-        expect(await json(res)).toEqual({ error: 'Confirmation required' });
-        expect(saveChallenge).not.toHaveBeenCalled();
-    });
-
-    it('needs the security key step-up when the account has a security key', async () => {
-        vi.mocked(listPasskeys).mockResolvedValue([
-            { credential_id: 'key-1', transports: ['usb'] },
-        ]);
+    it('needs the passkey step-up, even with a password confirmation', async () => {
+        vi.mocked(getSession).mockResolvedValue(session());
         const res = await call('POST', '/passkeys/options');
         expect(res.status).toBe(403);
         expect(await json(res)).toEqual({ error: 'Elevation required' });
@@ -711,11 +698,7 @@ describe('POST /account/passkeys/options', () => {
         expect(saveChallenge).not.toHaveBeenCalled();
     });
 
-    it('answers options to an elevated session with a security key', async () => {
-        vi.mocked(listPasskeys).mockResolvedValue([
-            { credential_id: 'key-1', transports: ['usb'] },
-        ]);
-        vi.mocked(getSession).mockResolvedValue(session({ elevated: true }));
+    it('answers options to an elevated session', async () => {
         const res = await call('POST', '/passkeys/options');
         expect(res.status).toBe(200);
         expect(consumeDanger).not.toHaveBeenCalled();
@@ -871,6 +854,7 @@ describe('PATCH /account/passkeys/:id', () => {
 
 describe('DELETE /account/passkeys/:id', () => {
     beforeEach(() => {
+        vi.mocked(getSession).mockResolvedValue(session({ elevated: true }));
         vi.mocked(deletePasskey).mockResolvedValue(true);
         vi.mocked(revokeOtherSessions).mockResolvedValue(2);
     });
@@ -908,24 +892,15 @@ describe('DELETE /account/passkeys/:id', () => {
         expect(revokeOtherSessions).not.toHaveBeenCalled();
     });
 
-    it('needs a password confirmation without a security key', async () => {
-        vi.mocked(consumeDanger).mockResolvedValue(false);
-        const res = await call('DELETE', '/passkeys/key-1');
-        expect(res.status).toBe(403);
-        expect(lockAccountPasskeys).not.toHaveBeenCalled();
-    });
-
-    it('needs the security key step-up when the account has a security key', async () => {
-        vi.mocked(listPasskeys).mockResolvedValue([
-            { credential_id: 'key-1', transports: ['usb'] },
-        ]);
+    it('needs the passkey step-up, even with a password confirmation', async () => {
+        vi.mocked(getSession).mockResolvedValue(session());
         const res = await call('DELETE', '/passkeys/key-1');
         expect(res.status).toBe(403);
         expect(await json(res)).toEqual({ error: 'Elevation required' });
         expect(lockAccountPasskeys).not.toHaveBeenCalled();
     });
 
-    it('removes a key when another device-bound one is left', async () => {
+    it('removes a key when another one is left', async () => {
         vi.mocked(lockAccountPasskeys).mockResolvedValue([
             passkey(),
             passkey({ credential_id: 'key-2' }),
@@ -949,24 +924,19 @@ describe('DELETE /account/passkeys/:id', () => {
         ]);
     });
 
-    it("refuses to remove a sudoer's last device-bound key", async () => {
-        vi.mocked(lockAccountPasskeys).mockResolvedValue([
-            passkey(),
-            passkey({ credential_id: 'synced', backup_eligible: true }),
-        ]);
-        const res = await call('DELETE', '/passkeys/key-1');
-        expect(res.status).toBe(409);
-        expect(deletePasskey).not.toHaveBeenCalled();
-    });
-
-    it("lets a user remove their last device-bound key, as their role doesn't need the step-up", async () => {
-        vi.mocked(getSession).mockResolvedValue(session({ role: 'user' }));
-        vi.mocked(lockAccountPasskeys).mockResolvedValue([
-            passkey(),
-            passkey({ credential_id: 'synced', backup_eligible: true }),
-        ]);
-        expect((await call('DELETE', '/passkeys/key-1')).status).toBe(204);
-    });
+    it.each(['user', 'sudoer', 'root'] as const)(
+        'lets a %s remove their last security key when a synced passkey is left',
+        async (role) => {
+            vi.mocked(getSession).mockResolvedValue(
+                session({ role, elevated: true }),
+            );
+            vi.mocked(lockAccountPasskeys).mockResolvedValue([
+                passkey(),
+                passkey({ credential_id: 'synced', backup_eligible: true }),
+            ]);
+            expect((await call('DELETE', '/passkeys/key-1')).status).toBe(204);
+        },
+    );
 
     it('answers 404 for a key that is not theirs', async () => {
         vi.mocked(lockAccountPasskeys).mockResolvedValue([passkey()]);
@@ -1085,6 +1055,7 @@ describe('security notices', () => {
     }
 
     function arrangeRemove(backupEligible = false) {
+        vi.mocked(getSession).mockResolvedValue(session({ elevated: true }));
         vi.mocked(lockAccountPasskeys).mockResolvedValue([
             passkey({ nickname: NICKNAME, backup_eligible: backupEligible }),
             passkey({ credential_id: 'key-2' }),
@@ -1316,6 +1287,9 @@ describe('security notices', () => {
         [
             'removing the last passkey',
             () => {
+                vi.mocked(getSession).mockResolvedValue(
+                    session({ elevated: true }),
+                );
                 vi.mocked(lockAccountPasskeys).mockResolvedValue([passkey()]);
             },
             () => call('DELETE', '/passkeys/key-1'),

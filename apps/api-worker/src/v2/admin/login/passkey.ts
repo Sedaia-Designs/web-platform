@@ -114,7 +114,7 @@ passkey.post('/options', async (c) => {
     }
 
     // Ensure the user has a passkey; without one they belong in enrollment
-    const passkeys = await listPasskeys(db, session.user_id, false);
+    const passkeys = await listPasskeys(db, session.user_id);
     if (passkeys.length === 0) {
         return audit.fail('denied', new InvalidAttempt(c), {
             reason: 'no_passkeys',

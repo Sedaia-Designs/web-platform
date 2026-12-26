@@ -10,7 +10,7 @@ export interface StepUpState {
      */
     withConfirmation<T>(action: () => Promise<T>): Promise<T>;
     /**
-     * Runs a root-level action. When the worker asks for elevation, opens the security key
+     * Runs a root-level action. When the worker asks for elevation, opens the passkey
      * dialog and retries once.
      *
      * @throws {StepUpCancelled} When the user cancels the dialog.

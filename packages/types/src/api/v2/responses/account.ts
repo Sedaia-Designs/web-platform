@@ -32,7 +32,7 @@ export interface AccountPasskey {
     nickname: string | null;
     /**
      * Whether the key can't be synced to other devices (no WebAuthn BE flag), such as a
-     * security key. Only these can make the sudo step-up.
+     * security key.
      */
     deviceBound: boolean;
     /** How the browser can reach the authenticator: `usb`, `nfc`, `internal`, `hybrid`, … */

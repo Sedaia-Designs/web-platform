@@ -10,7 +10,7 @@ export type StepUpKind = 'confirmation' | 'elevation';
 const GUARD_ERRORS: Record<string, StepUpKind> = {
     // requireDangerConfirmed: no unused password confirmation (/auth/check)
     'Confirmation required': 'confirmation',
-    // requireElevated: no current security key step-up (/auth/elevate)
+    // requireElevated: no current passkey step-up (/auth/elevate)
     'Elevation required': 'elevation',
 };
 

@@ -70,7 +70,7 @@ describe('postElevate', () => {
         const error = await postElevate().catch((e: unknown) => e);
         expect(error).toBeInstanceOf(StepUpError);
         expect((error as StepUpError).message).toBe(
-            'The security key check could not start. It needs a registered security key.',
+            'The passkey check could not start. It needs a registered passkey.',
         );
         expect((error as StepUpError).status).toBe(401);
         expect(startAuthentication).not.toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe('postElevate', () => {
     it.each([
         [413, 'That request was too large.'],
         [429, 'Too many attempts. Wait a minute, then try again.'],
-        [500, 'Could not check your security key: 500'],
+        [500, 'Could not check your passkey: 500'],
     ])('explains a %i from the options step', async (status, message) => {
         stubFetch(new Response('{}', { status }));
         await expect(postElevate()).rejects.toThrow(message);
@@ -107,7 +107,7 @@ describe('postElevate', () => {
         const error = await postElevate().catch((e: unknown) => e);
         expect(error).toBeInstanceOf(StepUpError);
         expect((error as StepUpError).message).toBe(
-            'Your security key could not be verified. Try again.',
+            'Your passkey could not be verified. Try again.',
         );
         expect((error as StepUpError).status).toBe(401);
     });

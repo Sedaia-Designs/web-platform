@@ -350,7 +350,7 @@ describe('POST /login/passkey/options', () => {
         it('offers every passkey, synced ones included, and requires user verification', async () => {
             const res = await options();
             expect(res.status).toBe(200);
-            expect(listPasskeys).toHaveBeenCalledWith(db, USER_ID, false);
+            expect(listPasskeys).toHaveBeenCalledWith(db, USER_ID);
             const body = (await res.json()) as {
                 rpId: string;
                 allowCredentials: { id: string; transports: string[] }[];

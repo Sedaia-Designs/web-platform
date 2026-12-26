@@ -1,6 +1,5 @@
 import { revalidate } from '@solidjs/router';
 import type { AccountPasskey } from '@sedaia/types/api/v2/responses';
-import type { AccountRole } from '@sedaia/types/database';
 import {
     createMemo,
     createUniqueId,
@@ -28,9 +27,9 @@ import RenamePasskeyDialog from './RenamePasskeyDialog';
 /**
  * The account's passkeys, each with Rename and Remove, and **Add a passkey** above them. Remove
  * is disabled, with the reason beside it, where the API would refuse it. Warns above the list
- * when the account has a single passkey, or a sudoer or root has no security key.
+ * when the account has a single passkey.
  */
-export default function PasskeysSection(props: { role: AccountRole }) {
+export default function PasskeysSection() {
     let openAdd!: () => void;
     const passkeys = createMemo(() => listAccountPasskeys());
     const refresh = () => revalidate(listAccountPasskeys.key);
@@ -44,12 +43,9 @@ export default function PasskeysSection(props: { role: AccountRole }) {
                 </button>
             </div>
             <p class={'field-note'}>
-                You sign in with your password and a passkey.
-                <Show when={props.role !== 'user'}>
-                    {' '}
-                    Your role's step-up needs a security key: a passkey that
-                    stays on one device, such as a YubiKey.
-                </Show>
+                You sign in with your password and a passkey: one synced by your
+                phone, computer or password manager, or a security key such as a
+                YubiKey.
             </p>
             <Errored
                 fallback={(error) => (
@@ -61,7 +57,7 @@ export default function PasskeysSection(props: { role: AccountRole }) {
                 <Loading
                     fallback={<p class={'field-note'}>Loading passkeys…</p>}
                 >
-                    <For each={passkeyWarnings(passkeys(), props.role)}>
+                    <For each={passkeyWarnings(passkeys())}>
                         {(warning) => (
                             <p class={'account-warning'} role={'status'}>
                                 {warning}
@@ -73,11 +69,7 @@ export default function PasskeysSection(props: { role: AccountRole }) {
                             {(passkey) => (
                                 <PasskeyRow
                                     passkey={passkey}
-                                    block={removalBlock(
-                                        passkeys(),
-                                        passkey,
-                                        props.role,
-                                    )}
+                                    block={removalBlock(passkeys(), passkey)}
                                     onChange={refresh}
                                 />
                             )}

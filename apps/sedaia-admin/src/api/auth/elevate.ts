@@ -15,22 +15,22 @@ function elevateErrorMessage(
 ): string {
     switch (res.status) {
         case 401:
-            // The options step refuses a user without a device-bound passkey; the verify
-            // step refuses a key that didn't check out, and uses up the challenge
+            // The options step refuses a user without a passkey; the verify step refuses
+            // a passkey that didn't check out, and uses up the challenge
             return step === 'options'
-                ? 'The security key check could not start. It needs a registered security key.'
-                : 'Your security key could not be verified. Try again.';
+                ? 'The passkey check could not start. It needs a registered passkey.'
+                : 'Your passkey could not be verified. Try again.';
         case 413:
             return 'That request was too large.';
         case 429:
             return 'Too many attempts. Wait a minute, then try again.';
         default:
-            return `Could not check your security key: ${res.status}`;
+            return `Could not check your passkey: ${res.status}`;
     }
 }
 
 /**
- * The sudo step-up with a device-bound passkey (the YubiKey): POST
+ * The sudo step-up with any of the account's passkeys, synced or a security key: POST
  * /v2/admin/auth/elevate/options, the browser's passkey prompt, then POST
  * /v2/admin/auth/elevate/verify. The elevation lasts five minutes and never extends.
  *
@@ -59,7 +59,7 @@ export async function postElevate(): Promise<ElevateResponse> {
     } catch (error) {
         // Status 0: the request never reached the API
         throw new StepUpError(
-            webAuthnErrorMessage(error, 'Your security key could not be used.'),
+            webAuthnErrorMessage(error, 'Your passkey could not be used.'),
             0,
         );
     }

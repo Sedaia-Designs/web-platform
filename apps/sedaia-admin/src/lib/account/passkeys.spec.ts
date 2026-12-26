@@ -27,72 +27,34 @@ describe('passkeyLabel', () => {
 });
 
 describe('removalBlock', () => {
-    it('keeps the only passkey, whatever the role', () => {
-        expect(removalBlock([synced], synced, 'user')).toMatch(/only passkey/);
+    it('keeps the only passkey', () => {
+        expect(removalBlock([synced], synced)).toMatch(/only passkey/);
     });
 
-    it("keeps a sudoer's or root's last security key", () => {
+    it('lets the last security key go while a synced passkey is left', () => {
         expect(
-            removalBlock([securityKey, synced], securityKey, 'sudoer'),
-        ).toMatch(/security key/);
-        expect(
-            removalBlock([securityKey, synced], securityKey, 'root'),
-        ).toMatch(/security key/);
-    });
-
-    it('lets a user remove their last security key', () => {
-        expect(
-            removalBlock([securityKey, synced], securityKey, 'user'),
+            removalBlock([securityKey, synced], securityKey),
         ).toBeUndefined();
     });
 
-    it('allows removal while another security key is left', () => {
+    it('allows removal while another passkey is left', () => {
         expect(
-            removalBlock([securityKey, otherKey], securityKey, 'root'),
+            removalBlock([securityKey, otherKey], securityKey),
         ).toBeUndefined();
-    });
-
-    it('allows removing a synced passkey beside a security key', () => {
-        expect(
-            removalBlock([securityKey, synced], synced, 'sudoer'),
-        ).toBeUndefined();
+        expect(removalBlock([securityKey, synced], synced)).toBeUndefined();
     });
 });
 
 describe('passkeyWarnings', () => {
-    it('warns of nothing with two security keys', () => {
-        expect(passkeyWarnings([securityKey, otherKey], 'sudoer')).toEqual([]);
-        expect(passkeyWarnings([securityKey, otherKey], 'root')).toEqual([]);
-    });
-
-    it('warns of nothing for a user with two synced passkeys', () => {
+    it('warns of nothing with two passkeys of any kind', () => {
+        expect(passkeyWarnings([securityKey, otherKey])).toEqual([]);
         const other = passkey({ id: 'synced-2', deviceBound: false });
-        expect(passkeyWarnings([synced, other], 'user')).toEqual([]);
+        expect(passkeyWarnings([synced, other])).toEqual([]);
     });
 
-    it('asks a user with one passkey for a backup', () => {
-        expect(passkeyWarnings([synced], 'user')).toEqual([
+    it('asks for a backup when there is only one passkey', () => {
+        expect(passkeyWarnings([synced])).toEqual([
             expect.stringMatching(/only one passkey\. Add a backup/),
         ]);
     });
-
-    it('asks a sudoer with one passkey for a second security key', () => {
-        expect(passkeyWarnings([securityKey], 'sudoer')).toEqual([
-            expect.stringMatching(/Add a second security key/),
-        ]);
-    });
-
-    it.each(['sudoer', 'root'] as const)(
-        'warns a %s without a security key first',
-        (role) => {
-            expect(passkeyWarnings([synced], role)).toEqual([
-                expect.stringMatching(/no security key/),
-                expect.stringMatching(/only one passkey/),
-            ]);
-            const other = passkey({ id: 'synced-2', deviceBound: false });
-            expect(passkeyWarnings([synced, other], role)).toEqual([
-                expect.stringMatching(/no security key/),
-            ]);
-        },
-    );
 });

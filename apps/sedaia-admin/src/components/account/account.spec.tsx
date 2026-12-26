@@ -116,12 +116,12 @@ function accountSession(
 }
 
 describe('PasskeysSection', () => {
-    function setup(keys: AccountPasskey[], role: 'user' | 'sudoer' = 'sudoer') {
+    function setup(keys: AccountPasskey[]) {
         api.listAccountPasskeys.mockResolvedValue(keys);
         const guard = stepUp();
         render(() => (
             <StepUpContext value={guard.state}>
-                <PasskeysSection role={role} />
+                <PasskeysSection />
             </StepUpContext>
         ));
         return guard;
@@ -153,14 +153,13 @@ describe('PasskeysSection', () => {
         );
     });
 
-    it('warns a sudoer who has no security key', async () => {
+    it('warns of nothing with two synced passkeys', async () => {
         setup([
             passkey({ deviceBound: false }),
-            passkey({ id: 'key-2', deviceBound: false }),
+            passkey({ id: 'key-2', nickname: 'Backup', deviceBound: false }),
         ]);
-        expect(await screen.findByRole('status')).toHaveTextContent(
-            /no security key/,
-        );
+        await screen.findByText('Backup');
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
     it('disables Remove on the only passkey and says why', async () => {
@@ -172,11 +171,11 @@ describe('PasskeysSection', () => {
         expect(remove).toHaveAccessibleDescription(/only passkey/);
     });
 
-    it("disables Remove on a sudoer's last security key", async () => {
+    it('lets the last security key go while a synced passkey is left', async () => {
         setup([passkey(), passkey({ id: 'synced', deviceBound: false })]);
         expect(
             await screen.findByRole('button', { name: 'Remove Security key' }),
-        ).toBeDisabled();
+        ).toBeEnabled();
         expect(
             screen.getByRole('button', { name: 'Remove Synced passkey' }),
         ).toBeEnabled();

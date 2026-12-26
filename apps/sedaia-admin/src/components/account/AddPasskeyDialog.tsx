@@ -12,9 +12,8 @@ import { isStepUpCancelled, StepUpContext } from '~/lib/step-up';
 const NICKNAME_MAX_LENGTH = 64;
 
 /**
- * Registers a new passkey: an optional name, the step-up the API asks for before it hands out
- * the registration options (the security key, or the password for an account without one),
- * then the browser's passkey prompt.
+ * Registers a new passkey: an optional name, the passkey step-up the API asks for before it
+ * hands out the registration options, then the browser's passkey prompt.
  */
 export default function AddPasskeyDialog(props: {
     /** Receives the function that opens the dialog, once, for the section's button. */
@@ -69,9 +68,8 @@ export default function AddPasskeyDialog(props: {
         >
             <h2 id={titleId}>Add a passkey</h2>
             <p>
-                You'll be asked to confirm with your security key, or your
-                password if you have none. Then your browser will ask you to
-                create the passkey.
+                You'll be asked to confirm with one of your passkeys. Then your
+                browser will ask you to create the new one.
             </p>
             <form onSubmit={onSubmit}>
                 <label for={`${titleId}-name`}>Name (optional)</label>

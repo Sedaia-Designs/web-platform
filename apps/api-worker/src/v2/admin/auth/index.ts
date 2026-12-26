@@ -9,8 +9,8 @@ import { elevate } from './elevate';
  * Re-verification routes for a signed-in user, under `/v2/admin/auth`.
  *
  * - `POST /check`: password confirmation before a minor destructive action
- * - `POST /elevate/options`, `POST /elevate/verify`: the sudo step-up with a
- *   device-bound passkey
+ * - `POST /elevate/options`, `POST /elevate/verify`: the sudo step-up with any
+ *   of the account's passkeys
  */
 export const auth = createRouter();
 

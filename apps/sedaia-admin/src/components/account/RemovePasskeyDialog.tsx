@@ -7,8 +7,7 @@ import { toggleDialog } from '~/lib/dialog';
 import { isStepUpCancelled, StepUpContext } from '~/lib/step-up';
 
 /**
- * Asks before removing a passkey, then removes it behind the step-up the API asks for: the
- * security key, or the password for an account without one.
+ * Asks before removing a passkey, then removes it behind the passkey step-up the API asks for.
  */
 export default function RemovePasskeyDialog(props: {
     passkey: AccountPasskey;

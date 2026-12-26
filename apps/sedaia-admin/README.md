@@ -80,7 +80,7 @@ The areas:
 | `account/`      | The account page's profile, password, passkey and session sections, and the add, rename and remove passkey dialogs       | Passkey labels, which passkeys can be removed, and naming a session's device from its user agent                  |
 | `audit/`        | The activity page's filter bar, table, entry dialog, reports and review actions                                          | Action labels, the filters synced to the URL, and entry and review helpers                                        |
 | `session/`      | The idle and absolute timeout warnings                                                                                   | Session state, timeouts, activity tracking and the cross-tab channel                                              |
-| `step-up/`      | The password and security key confirmation dialogs                                                                       | Confirmation before destructive actions, and retrying the refused call                                            |
+| `step-up/`      | The password and passkey confirmation dialogs                                                                            | Confirmation before destructive actions, and retrying the refused call                                            |
 | `tool-history/` |                                                                                                                          | The per-user recent tools list shown in the navigation shelf                                                      |
 | `login/`        | The sign-in steps: password, password reset, passkey, start over, and the notice                                         |                                                                                                                   |
 | `renders/`      | `list/` (rows, menu, quick publish and delete dialogs, filters) and `editor/` (preview, fieldsets, publish confirmation) | Filters, tags, publish dates, preview and thumbnail making (`variants/`), and the editor's primitives (`editor/`) |
@@ -139,7 +139,7 @@ Every page that needs a signed-in user goes under `/dashboard`. The `Dashboard` 
 - `SessionTimeout` warns before the idle or absolute deadline and sends the user to login when the session ends. Open tabs share new deadlines through a `BroadcastChannel`, so one tab doesn't warn about a session another is still using.
 - Signing out in one tab signs out the others, and clears the recent tools for that user.
 - Calls made after sign-in go through `guardSession`, so a 401 from the server ends the session here too.
-- Destructive actions ask the user to confirm first (`src/lib/step-up`, with its dialogs in `src/components/step-up`): their password for minor ones, a security key (passkey) step-up for root-level ones. The ribbon shows how long an elevation lasts.
+- Destructive actions ask the user to confirm first (`src/lib/step-up`, with its dialogs in `src/components/step-up`): their password for minor ones, a passkey step-up for root-level ones. Any of the account's passkeys will do, synced or a security key. The ribbon shows how long an elevation lasts.
 - The recent tools list is stored in `localStorage` under `sedaia-admin:tool-history:<username>`.
 
 ### The account page
@@ -153,7 +153,7 @@ Every page that needs a signed-in user goes under `/dashboard`. The `Dashboard` 
 | Passkeys | Lists the passkeys with when each was added and last used; adds, renames and removes them          | A password confirmation to add or remove one |
 | Sessions | Lists where the account is signed in, by browser, IP and activity; signs out one or all the others | Nothing: it only takes access away           |
 
-Adding or removing a passkey uses the password confirmation rather than the security key step-up, since an account with only synced passkeys can't make the step-up. The API won't remove an account's last passkey, or a sudoer's or root's last security key (a device-bound passkey), which their step-up needs; the page disables **Remove** with the reason in those cases.
+Adding or removing a passkey asks for the passkey step-up, so a stolen session and password alone can't change an account's keys. Every role may use synced passkeys, the first one included. The API won't remove an account's last passkey; the page disables **Remove** with the reason in that case.
 
 ## Styles
 
@@ -175,7 +175,7 @@ Opening the link and pressing **Set up your account** starts account setup, whic
 
 The account cannot be used for anything else until both steps are complete.
 
-The Users page can also **Resend** an invite to an account that isn't set up, **Revoke** an open one, and **Disable** or **Enable** an account. Each of these, and inviting, asks for the security key step-up. Nobody can disable root or their own account.
+The Users page can also **Resend** an invite to an account that isn't set up, **Revoke** an open one, and **Disable** or **Enable** an account. Each of these, and inviting, asks for the passkey step-up. Nobody can disable root or their own account.
 
 The API emails the account's address when its password changes, a passkey is added or removed, or its other sessions are signed out. Users change their own address on the account page, after a password confirmation. The new address gets a link to [`/confirm-email`](src/pages/public/ConfirmEmail.tsx) and takes over only once it is opened; the old address is told when the change is asked for and when it is confirmed. Accounts without an address, such as root, get nothing until they add one. Email never signs anyone in to a set-up account or recovers one. [`/privacy`](src/pages/public/Privacy.tsx) tells account holders what is stored; update it when that changes.
 

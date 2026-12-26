@@ -124,7 +124,7 @@ function session(overrides: Partial<SessionRow> = {}): SessionRow {
     };
 }
 
-/** A stored device-bound key. */
+/** A stored device-bound key; the step-up takes synced ones too. */
 function passkey(overrides: Partial<Passkey> = {}): Passkey {
     return {
         public_key_cose: Buffer.from([1, 2, 3, 4]),
@@ -193,10 +193,10 @@ describe('POST /auth/elevate/options', () => {
     });
 
     describe('passkeys', () => {
-        it('offers only device-bound keys', async () => {
+        it('offers every passkey, synced ones included', async () => {
             const res = await options();
             expect(res.status).toBe(200);
-            expect(listPasskeys).toHaveBeenCalledWith(db, USER_ID, true);
+            expect(listPasskeys).toHaveBeenCalledWith(db, USER_ID);
             const body = (await res.json()) as {
                 allowCredentials: { id: string }[];
                 userVerification: string;
@@ -207,13 +207,13 @@ describe('POST /auth/elevate/options', () => {
             expect(body.userVerification).toBe('required');
         });
 
-        it('answers 401 when the user has no device-bound key', async () => {
+        it('answers 401 when the user has no passkey', async () => {
             vi.mocked(listPasskeys).mockResolvedValue([]);
             const res = await options();
             expect(res.status).toBe(401);
             expect(auditEntry()).toMatchObject({
                 result: 'denied',
-                details: { reason: 'no_device_bound_passkeys' },
+                details: { reason: 'no_passkeys' },
             });
             expect(saveChallenge).not.toHaveBeenCalled();
         });
@@ -354,21 +354,13 @@ describe('POST /auth/elevate/verify', () => {
             expect(verifyAuthenticationResponse).not.toHaveBeenCalled();
         });
 
-        it('refuses a syncable key, even one the browser offered', async () => {
+        it('elevates with a synced passkey', async () => {
             vi.mocked(getPasskey).mockResolvedValue(
                 passkey({ backup_eligible: true }),
             );
             const res = await verify();
-            expect(res.status).toBe(401);
-            expect(auditEntry()).toMatchObject({
-                result: 'denied',
-                details: {
-                    reason: 'not_device_bound',
-                    credentialId: CREDENTIAL_ID,
-                },
-            });
-            expect(verifyAuthenticationResponse).not.toHaveBeenCalled();
-            expect(elevateSession).not.toHaveBeenCalled();
+            expect(res.status).toBe(200);
+            expect(elevateSession).toHaveBeenCalled();
         });
     });
 

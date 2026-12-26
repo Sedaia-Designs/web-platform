@@ -32,19 +32,19 @@ import { bodyLimit } from 'hono/body-limit';
 // endregion
 
 /**
- * The sudo step-up, under `/v2/admin/auth/elevate`: a fresh check with a device-bound
- * passkey (the YubiKey) that lets `requireElevated` routes through for
- * `ELEVATION_DURATION_MINUTES`.
+ * The sudo step-up, under `/v2/admin/auth/elevate`: a fresh check with any of the
+ * account's passkeys, synced or a security key, that lets `requireElevated` routes
+ * through for `ELEVATION_DURATION_MINUTES`.
  *
- * - `POST /options`: the challenge for `startAuthentication()`, offering only
- *   non-syncable keys
+ * - `POST /options`: the challenge for `startAuthentication()`, offering every passkey of
+ *   the account
  * - `POST /verify`: checks the browser's answer, `{ credential }`, and answers
  *   {@link ElevateResponse}
  */
 export const elevate = createRouter();
 
 // region Options
-// Elevate Options: the step-up challenge, offering device-bound passkeys only
+// Elevate Options: the step-up challenge, offering every passkey of the account
 elevate.post('/options', async (c) => {
     // region Request Info
     const { session, hash } = c.get('adminSession')!;
@@ -63,11 +63,10 @@ elevate.post('/options', async (c) => {
     });
     // endregion
     // region Load Passkeys
-    // Only non-syncable keys (the YubiKey) can elevate
-    const passkeys = await listPasskeys(db, session.user_id, true);
+    const passkeys = await listPasskeys(db, session.user_id);
     if (passkeys.length === 0) {
         return audit.fail('denied', new InvalidAttempt(c), {
-            reason: 'no_device_bound_passkeys',
+            reason: 'no_passkeys',
         });
     }
     // endregion
@@ -171,13 +170,6 @@ elevate.post(
             });
         }
 
-        // allowCredentials is only a hint to the browser: refuse a syncable key here
-        if (stored.backup_eligible) {
-            return audit.fail('denied', new InvalidAttempt(c), {
-                reason: 'not_device_bound',
-                credentialId,
-            });
-        }
         // endregion
         // region Verify Passkey
         const rp = getWebAuthnConfig(c.env);

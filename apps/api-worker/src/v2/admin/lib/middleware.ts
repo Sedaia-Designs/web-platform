@@ -5,7 +5,6 @@ import {
     clearChallenge,
     consumeDanger,
     getSession,
-    listPasskeys,
     revokeSession,
     AccountRole,
     Stage,
@@ -242,9 +241,10 @@ export function requireSession() {
 }
 
 /**
- * Requires a sudo step-up: a device-bound passkey check (`/auth/elevate/verify`)
- * within the last `ELEVATION_DURATION_MINUTES`. Use it for root-level actions, after
- * {@link requireSession} and `requireRole('sudoer')`. Root isn't exempt.
+ * Requires a sudo step-up: a passkey check (`/auth/elevate/verify`), with any of the
+ * account's passkeys, within the last `ELEVATION_DURATION_MINUTES`. Use it for
+ * root-level actions, and for changes to the account's own passkeys, after
+ * {@link requireSession}. Root isn't exempt.
  *
  * Reads the database's `elevated` flag rather than comparing `elevated_until` with the
  * Worker's clock, and never extends the elevation.
@@ -299,54 +299,6 @@ export function requireDangerConfirmed() {
             return new InvalidAttempt(c).respond();
 
         const db = await useAdminDatabase(c);
-        if (!(await consumeDanger(db, hash)))
-            return new InvalidAttempt(
-                c,
-                'Confirmation required',
-                403,
-            ).respond();
-
-        return next();
-    });
-}
-
-/**
- * Requires the strongest step-up the account can give, for changes to its own sign-in
- * methods such as adding or removing a passkey, after {@link requireSession}.
- *
- * - An account with a device-bound passkey needs a current security key step-up, as
- *   {@link requireElevated}: a stolen session and password alone can't change its keys.
- *   An unused password confirmation doesn't count, and isn't used up.
- * - An account with only synced passkeys can't step up, so it needs a password
- *   confirmation instead, used up as in {@link requireDangerConfirmed}.
- *
- * Answers 401 when no session guard ran first or the session is in stage 1, and 403
- * `'Elevation required'` or `'Confirmation required'`, keeping the session; the client
- * should then run the step-up it names and retry.
- *
- * @return The middleware.
- */
-export function requireStepUp() {
-    return createMiddleware<AppEnv>(async (c, next) => {
-        const adminSession = c.get('adminSession');
-        if (adminSession === undefined) return new InvalidAttempt(c).respond();
-
-        const { session, hash } = adminSession;
-        if (session.stage !== 'authenticated')
-            return new InvalidAttempt(c).respond();
-
-        const db = await useAdminDatabase(c);
-        const securityKeys = await listPasskeys(db, session.user_id, true);
-        if (securityKeys.length > 0) {
-            if (!session.elevated)
-                return new InvalidAttempt(
-                    c,
-                    'Elevation required',
-                    403,
-                ).respond();
-            return next();
-        }
-
         if (!(await consumeDanger(db, hash)))
             return new InvalidAttempt(
                 c,

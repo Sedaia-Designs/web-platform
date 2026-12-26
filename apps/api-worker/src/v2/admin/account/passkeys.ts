@@ -22,7 +22,7 @@ import {
     passkeyAddedEmail,
     passkeyRemovedEmail,
     renamePasskey,
-    requireStepUp,
+    requireElevated,
     revokeOtherSessions,
     saveChallenge,
     transaction,
@@ -52,16 +52,13 @@ import {
  * The signed-in user's passkeys, under `/v2/admin/account/passkeys`.
  *
  * - `GET /`: every passkey, oldest first, as {@link AccountPasskey}s
- * - `POST /options`: the options for `startRegistration()`. Needs the security key step-up,
- *   or a password confirmation for an account without a security key (`requireStepUp`), so
- *   a stolen session alone can't add a key.
+ * - `POST /options`: the options for `startRegistration()`. Needs the passkey step-up
+ *   (`requireElevated`), so a stolen session and password alone can't add a key.
  * - `POST /verify`: `{ credential, nickname? }`, the browser's answer; saves the passkey and
  *   answers it
  * - `PATCH /{id}`: `{ nickname }` (`null` or `''` clears it); answers the passkey
  * - `DELETE /{id}`: removes it, behind the same step-up, and signs out the account's other
- *   sessions; answers 204. Refused with 409
- *   for the account's last passkey, and for a sudoer's or root's last device-bound one, which
- *   their step-up needs.
+ *   sessions; answers 204. Refused with 409 for the account's last passkey.
  */
 export const passkeys = createRouter();
 
@@ -84,7 +81,7 @@ passkeys.get('/', async (c) => {
 // endregion
 
 // region Registration options
-passkeys.post('/options', requireStepUp(), async (c) => {
+passkeys.post('/options', requireElevated(), async (c) => {
     // region Request Info
     const { session, hash } = c.get('adminSession')!;
     const db = await useAdminDatabase(c);
@@ -306,7 +303,7 @@ class RemovalRefused extends Error {
     }
 }
 
-passkeys.delete('/:id', requireStepUp(), async (c) => {
+passkeys.delete('/:id', requireElevated(), async (c) => {
     const { session, hash } = c.get('adminSession')!;
     const id = c.req.param('id');
     const db = await useAdminDatabase(c);
@@ -333,18 +330,6 @@ passkeys.delete('/:id', requireStepUp(), async (c) => {
                     'last_passkey',
                     409,
                     'Add another passkey before removing your only one',
-                );
-            }
-            // The step-up only takes device-bound keys, and sudoers and root need it
-            if (
-                session.role !== 'user' &&
-                !target.backup_eligible &&
-                rest.every((key) => key.backup_eligible)
-            ) {
-                throw new RemovalRefused(
-                    'last_device_bound',
-                    409,
-                    'Your role needs a security key for its step-up. Add another one first',
                 );
             }
 

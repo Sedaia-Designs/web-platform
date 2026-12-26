@@ -44,7 +44,7 @@ export default function AccountPage() {
                 {(user) => (
                     <>
                         <PasswordSection username={user().username} />
-                        <PasskeysSection role={user().role} />
+                        <PasskeysSection />
                     </>
                 )}
             </Show>

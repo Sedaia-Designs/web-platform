@@ -37,18 +37,12 @@ import { bodyLimit } from 'hono/body-limit';
  * First passkey registration, under `/v2/admin/login/enroll`. Stage 1 only, for a
  * user who has reset their temporary password and has no passkey yet.
  *
- * - `POST /options`: the options for `startRegistration()`. Sudoers and root are asked for
- *   a security key, as their step-up takes only device-bound passkeys.
+ * - `POST /options`: the options for `startRegistration()`. Any passkey will do, synced or
+ *   a security key, for every role.
  * - `POST /verify`: checks the browser's answer, `{ credential }`, saves the passkey,
- *   moves the session to stage 2 under a new token and answers `PasskeyResponse`. Refused
- *   with 409 for a sudoer's or root's synced passkey: otherwise their first key could never
- *   step up, and a stolen session and password could later add one that does.
+ *   moves the session to stage 2 under a new token and answers `PasskeyResponse`.
  */
 export const enroll = createRouter();
-
-/** The 409 a sudoer or root gets for a synced first passkey. */
-const SECURITY_KEY_REQUIRED =
-    'Your role needs a security key, such as a YubiKey, not a synced passkey';
 enroll.use('*', requireStage('password_verified'));
 
 // region Enrollment options
@@ -83,7 +77,7 @@ enroll.post('/options', async (c) => {
     }
     // endregion
     // region Check for Existing Passkeys
-    const passkeys = await listPasskeys(db, user.id, false);
+    const passkeys = await listPasskeys(db, user.id);
     if (passkeys.length > 0) {
         return audit.fail('denied', new InvalidAttempt(c), {
             reason: 'already_enrolled',
@@ -103,10 +97,6 @@ enroll.post('/options', async (c) => {
             residentKey: 'preferred',
             userVerification: 'required',
         },
-        // Hints the browser to a security key; the verify route enforces it
-        ...(session.role !== 'user' && {
-            preferredAuthenticatorType: 'securityKey' as const,
-        }),
     });
     // endregion
     // region Setup Challenge
@@ -180,7 +170,7 @@ enroll.post(
         }
         // endregion
         // region Check for Existing Passkeys
-        const passkeys = await listPasskeys(db, user.id, false);
+        const passkeys = await listPasskeys(db, user.id);
         if (passkeys.length > 0) {
             return audit.fail('denied', new InvalidAttempt(c), {
                 reason: 'already_enrolled',
@@ -215,13 +205,6 @@ enroll.post(
         }
         const { passkey } = verified;
         const { credentialId, backupEligible } = passkey;
-        if (session.role !== 'user' && backupEligible) {
-            return audit.fail(
-                'denied',
-                new InvalidAttempt(c, SECURITY_KEY_REQUIRED, 409),
-                { reason: 'synced_not_allowed', credentialId },
-            );
-        }
         // endregion
         // region Save Passkey and Promote Session
         // Promote first: it matches only while the challenge is pending, so a

@@ -277,18 +277,16 @@ export async function clearChallenge(
     });
 }
 
-/** Lists a user's credentials for `allowCredentials`; `deviceBoundOnly` keeps only non-syncable keys. */
+/** Lists a user's credentials for `allowCredentials`. */
 export async function listPasskeys(
     db: Client,
     userId: string,
-    deviceBoundOnly: boolean,
 ): Promise<PasskeyDescriptor[]> {
     const { rows } = await db.query<PasskeyDescriptor>({
         text: `SELECT credential_id, transports
                FROM admin.passkeys
-               WHERE user_id = $1
-                 AND (NOT $2 OR NOT backup_eligible)`,
-        values: [userId, deviceBoundOnly],
+               WHERE user_id = $1`,
+        values: [userId],
     });
     return rows;
 }

@@ -48,9 +48,7 @@ export default function UserList() {
                     Invite user
                 </button>
             </div>
-            <p class={'field-note'}>
-                Every change here asks for your security key.
-            </p>
+            <p class={'field-note'}>Every change here asks for your passkey.</p>
             <Show when={invited()}>
                 {(notice) => (
                     <InviteNotice

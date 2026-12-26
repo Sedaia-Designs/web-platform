@@ -175,11 +175,10 @@ export const listAccountPasskeys = query(
 );
 
 /**
- * POST /v2/admin/account/passkeys/options — starts a registration. Needs the security key
- * step-up, or a password confirmation for an account without a security key: wrap it in
- * `withStepUp`.
+ * POST /v2/admin/account/passkeys/options — starts a registration. Needs the passkey step-up:
+ * wrap it in `withStepUp`.
  *
- * @throws {ApiError} 403 `Elevation required` or `Confirmation required`, or 409 once the
+ * @throws {ApiError} 403 `Elevation required`, or 409 once the
  *     account has the most passkeys allowed.
  */
 export function postPasskeyOptions(): Promise<PublicKeyCredentialCreationOptionsJSON> {
@@ -236,8 +235,7 @@ export function renamePasskey(
  * DELETE /v2/admin/account/passkeys/{id} — removes a passkey. Needs the same step-up as
  * {@link postPasskeyOptions}: wrap it in `withStepUp`.
  *
- * @throws {ApiError} 403 `Elevation required` or `Confirmation required`, or 409 for the last
- *     passkey, or a sudoer's last security key.
+ * @throws {ApiError} 403 `Elevation required`, or 409 for the last passkey.
  */
 export async function removePasskey(id: string): Promise<void> {
     await send(

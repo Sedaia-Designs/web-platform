@@ -222,7 +222,7 @@ describe('POST /login/enroll/options', () => {
 
         it("checks all of the user's passkeys, synced ones included", async () => {
             await options();
-            expect(listPasskeys).toHaveBeenCalledWith(db, USER_ID, false);
+            expect(listPasskeys).toHaveBeenCalledWith(db, USER_ID);
         });
 
         it('answers 401 when the user already has a passkey', async () => {
@@ -262,27 +262,17 @@ describe('POST /login/enroll/options', () => {
             expect(typeof body.challenge).toBe('string');
         });
 
-        it('asks a user for no particular kind of passkey', async () => {
-            const body = await (
-                await options()
-            ).json<Record<string, unknown>>();
-            expect(body.hints).toEqual([]);
-            expect(body.authenticatorSelection).not.toHaveProperty(
-                'authenticatorAttachment',
-            );
-        });
-
-        it.each(['sudoer', 'root'] as const)(
-            'asks a %s for a security key',
+        it.each(['user', 'sudoer', 'root'] as const)(
+            'asks a %s for no particular kind of passkey',
             async (role) => {
                 vi.mocked(getSession).mockResolvedValue(session({ role }));
                 const body = await (
                     await options()
                 ).json<Record<string, unknown>>();
-                expect(body.hints).toEqual(['security-key']);
-                expect(body.authenticatorSelection).toMatchObject({
-                    authenticatorAttachment: 'cross-platform',
-                });
+                expect(body.hints).toEqual([]);
+                expect(body.authenticatorSelection).not.toHaveProperty(
+                    'authenticatorAttachment',
+                );
             },
         );
 
@@ -547,7 +537,7 @@ describe('POST /login/enroll/verify', () => {
             ]);
             const res = await verify();
             expect(res.status).toBe(401);
-            expect(listPasskeys).toHaveBeenCalledWith(db, USER_ID, false);
+            expect(listPasskeys).toHaveBeenCalledWith(db, USER_ID);
             expect(auditEntry()).toMatchObject({
                 result: 'denied',
                 details: { reason: 'already_enrolled' },
@@ -677,7 +667,7 @@ describe('POST /login/enroll/verify', () => {
         });
 
         it.each(['sudoer', 'root'] as const)(
-            "answers 409 without saving a %s's synced passkey",
+            "saves a %s's synced passkey",
             async (role) => {
                 vi.mocked(getSession).mockImplementation(
                     async (_db, tokenHash) =>
@@ -689,16 +679,11 @@ describe('POST /login/enroll/verify', () => {
                     registration({ credentialDeviceType: 'multiDevice' }),
                 );
                 const res = await verify();
-                expect(res.status).toBe(409);
-                expect(await res.json()).toEqual({
-                    error: 'Your role needs a security key, such as a YubiKey, not a synced passkey',
-                });
-                expect(promoteSession).not.toHaveBeenCalled();
-                expect(insertPasskey).not.toHaveBeenCalled();
-                expect(auditEntry()).toMatchObject({
-                    result: 'denied',
-                    details: { reason: 'synced_not_allowed' },
-                });
+                expect(res.status).toBe(200);
+                expect(insertPasskey).toHaveBeenCalledWith(
+                    db,
+                    expect.objectContaining({ backupEligible: true }),
+                );
             },
         );
 
