@@ -9,7 +9,11 @@ import {
     Loading,
     Show,
 } from 'solid-js';
-import { accountErrorMessage, listAccountPasskeys } from '~/api';
+import {
+    accountErrorMessage,
+    listAccountPasskeys,
+    listAccountSessions,
+} from '~/api';
 import { passkeyKind, passkeyLabel, removalBlock } from '~/lib/account';
 import { formatTime } from '~/lib/dates';
 import AddPasskeyDialog from './AddPasskeyDialog';
@@ -139,7 +143,11 @@ function PasskeyRow(props: {
             <RemovePasskeyDialog
                 passkey={props.passkey}
                 bindOpen={(open) => (openRemove = open)}
-                onDone={props.onChange}
+                onDone={() => {
+                    props.onChange();
+                    // The removal signed out the other sessions
+                    revalidate(listAccountSessions.key);
+                }}
             />
         </li>
     );

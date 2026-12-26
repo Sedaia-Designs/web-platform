@@ -810,6 +810,40 @@ describe('PATCH /account/passkeys/:id', () => {
 describe('DELETE /account/passkeys/:id', () => {
     beforeEach(() => {
         vi.mocked(deletePasskey).mockResolvedValue(true);
+        vi.mocked(revokeOtherSessions).mockResolvedValue(2);
+    });
+
+    it('signs out the other sessions in the same transaction, and audits how many', async () => {
+        vi.mocked(lockAccountPasskeys).mockResolvedValue([
+            passkey(),
+            passkey({ credential_id: 'key-2' }),
+        ]);
+        vi.mocked(transaction).mockImplementation(async (_db, work) => {
+            const result = await work();
+            // Inside the transaction, after the key is gone
+            expect(revokeOtherSessions).toHaveBeenCalledWith(db, USER_ID, hash);
+            return result;
+        });
+        const res = await call('DELETE', '/passkeys/key-1');
+        expect(res.status).toBe(204);
+        expect(
+            vi.mocked(deletePasskey).mock.invocationCallOrder[0],
+        ).toBeLessThan(
+            vi.mocked(revokeOtherSessions).mock.invocationCallOrder[0]!,
+        );
+        expect(audits()).toEqual([
+            [
+                'account.passkey.remove',
+                'success',
+                { credentialId: 'key-1', revokedSessions: 2 },
+            ],
+        ]);
+    });
+
+    it('signs nobody out when the removal is refused', async () => {
+        vi.mocked(lockAccountPasskeys).mockResolvedValue([passkey()]);
+        await call('DELETE', '/passkeys/key-1');
+        expect(revokeOtherSessions).not.toHaveBeenCalled();
     });
 
     it('needs a password confirmation without a security key', async () => {
@@ -863,7 +897,7 @@ describe('DELETE /account/passkeys/:id', () => {
         expect(deletePasskey).not.toHaveBeenCalled();
     });
 
-    it("lets a user remove their last device-bound key, as they don't step up", async () => {
+    it("lets a user remove their last device-bound key, as their role doesn't need the step-up", async () => {
         vi.mocked(getSession).mockResolvedValue(session({ role: 'user' }));
         vi.mocked(lockAccountPasskeys).mockResolvedValue([
             passkey(),
@@ -1035,7 +1069,8 @@ describe('security notices', () => {
             status: 204,
             kind: 'passkey-removed',
             subject: 'A passkey was removed from your account',
-            sentence: 'A security key was removed from your account sakura.',
+            sentence:
+                'A security key was removed from your account sakura, and its other sessions were signed out.',
         },
         {
             name: 'signing out the other sessions',
@@ -1139,7 +1174,7 @@ describe('security notices', () => {
             'removed',
             () => arrangeRemove(true),
             () => call('DELETE', '/passkeys/key-1'),
-            'A synced passkey was removed from your account sakura.',
+            'A synced passkey was removed from your account sakura, and its other sessions were signed out.',
         ],
     ])(
         'names a synced passkey that was %s',

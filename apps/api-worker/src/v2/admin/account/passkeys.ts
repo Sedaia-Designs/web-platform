@@ -23,6 +23,7 @@ import {
     passkeyRemovedEmail,
     renamePasskey,
     requireStepUp,
+    revokeOtherSessions,
     saveChallenge,
     transaction,
     useAdminDatabase,
@@ -57,7 +58,8 @@ import {
  * - `POST /verify`: `{ credential, nickname? }`, the browser's answer; saves the passkey and
  *   answers it
  * - `PATCH /{id}`: `{ nickname }` (`null` or `''` clears it); answers the passkey
- * - `DELETE /{id}`: removes it, behind the same step-up; answers 204. Refused with 409
+ * - `DELETE /{id}`: removes it, behind the same step-up, and signs out the account's other
+ *   sessions; answers 204. Refused with 409
  *   for the account's last passkey, and for a sudoer's or root's last device-bound one, which
  *   their step-up needs.
  */
@@ -305,7 +307,7 @@ class RemovalRefused extends Error {
 }
 
 passkeys.delete('/:id', requireStepUp(), async (c) => {
-    const { session } = c.get('adminSession')!;
+    const { session, hash } = c.get('adminSession')!;
     const id = c.req.param('id');
     const db = await useAdminDatabase(c);
     const audit = await auditAccount(c, 'account.passkey.remove');
@@ -347,7 +349,13 @@ passkeys.delete('/:id', requireStepUp(), async (c) => {
             }
 
             await deletePasskey(db, session.user_id, id);
-            await audit.success({ credentialId: id });
+            // A session signed in with the removed key, or by whoever took it, ends here
+            const revoked = await revokeOtherSessions(
+                db,
+                session.user_id,
+                hash,
+            );
+            await audit.success({ credentialId: id, revokedSessions: revoked });
             return !target.backup_eligible;
         });
     } catch (error) {

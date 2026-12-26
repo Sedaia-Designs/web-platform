@@ -228,12 +228,12 @@ describe('templates', () => {
         [
             passkeyRemovedEmail,
             true,
-            'A security key was removed from your account mika.',
+            'A security key was removed from your account mika, and its other sessions were signed out.',
         ],
         [
             passkeyRemovedEmail,
             false,
-            'A synced passkey was removed from your account mika.',
+            'A synced passkey was removed from your account mika, and its other sessions were signed out.',
         ],
     ])(
         'a passkey notice names the passkey by kind',

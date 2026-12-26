@@ -186,7 +186,7 @@ export function passkeyRemovedEmail(
         'A passkey was removed from your account',
         details.at,
         (value) =>
-            `${passkeyKind(details)} was removed from your account ${value(details.username)}.`,
+            `${passkeyKind(details)} was removed from your account ${value(details.username)}, and its other sessions were signed out.`,
     );
 }
 

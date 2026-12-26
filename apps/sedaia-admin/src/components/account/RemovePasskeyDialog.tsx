@@ -63,8 +63,9 @@ export default function RemovePasskeyDialog(props: {
         >
             <h2 id={titleId}>{`Remove ${passkeyLabel(props.passkey)}?`}</h2>
             <p>
-                You won't be able to sign in with it again. Removing it asks for
-                your security key, or your password if you have none.
+                You won't be able to sign in with it again, and your other
+                sessions will be signed out. Removing it asks for your security
+                key, or your password if you have none.
             </p>
             <form onSubmit={onSubmit}>
                 <p class={'confirm-dialog-error'} role={'alert'}>
