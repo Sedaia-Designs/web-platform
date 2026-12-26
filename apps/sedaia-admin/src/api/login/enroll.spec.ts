@@ -118,4 +118,21 @@ describe('postEnrollPasskey', () => {
         expect(error).toBeInstanceOf(LoginError);
         expect((error as LoginError).status).toBe(401);
     });
+
+    it('asks for a security key when a synced passkey is refused', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi
+                .fn()
+                .mockResolvedValueOnce(Response.json(options))
+                .mockResolvedValueOnce(new Response('{}', { status: 409 })),
+        );
+        vi.mocked(startRegistration).mockResolvedValue(
+            credential as unknown as RegistrationResponseJSON,
+        );
+
+        await expect(postEnrollPasskey()).rejects.toThrow(
+            /needs a security key, such as a YubiKey/,
+        );
+    });
 });

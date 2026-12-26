@@ -15,6 +15,9 @@ function enrollErrorMessage(res: Response): string {
             // The API answers every enrollment failure the same way; the most common
             // cause is the five-minute pre-login session running out
             return 'Passkey registration failed. Start over and sign in again.';
+        case 409:
+            // Sudoers and root: the step-up takes only device-bound keys
+            return 'Your role needs a security key, such as a YubiKey, not a passkey synced by your password manager. Try again with a security key.';
         case 413:
             return 'That request was too large.';
         case 429:

@@ -7,7 +7,7 @@ const TEXT = {
         submit: 'Use passkey',
     },
     enroll: {
-        prompt: 'Your account needs a passkey before you can continue. Your browser will ask you to create one, saved on this device, in your password manager or on a security key. You will use it each time you sign in.',
+        prompt: 'Your account needs a passkey before you can continue. Your browser will ask you to create one, saved on this device, in your password manager or on a security key. You will use it each time you sign in. Sudoer and root accounts need a security key, such as a YubiKey.',
         submit: 'Create passkey',
     },
 } as const;

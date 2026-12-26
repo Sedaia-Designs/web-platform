@@ -262,6 +262,30 @@ describe('POST /login/enroll/options', () => {
             expect(typeof body.challenge).toBe('string');
         });
 
+        it('asks a user for no particular kind of passkey', async () => {
+            const body = await (
+                await options()
+            ).json<Record<string, unknown>>();
+            expect(body.hints).toEqual([]);
+            expect(body.authenticatorSelection).not.toHaveProperty(
+                'authenticatorAttachment',
+            );
+        });
+
+        it.each(['sudoer', 'root'] as const)(
+            'asks a %s for a security key',
+            async (role) => {
+                vi.mocked(getSession).mockResolvedValue(session({ role }));
+                const body = await (
+                    await options()
+                ).json<Record<string, unknown>>();
+                expect(body.hints).toEqual(['security-key']);
+                expect(body.authenticatorSelection).toMatchObject({
+                    authenticatorAttachment: 'cross-platform',
+                });
+            },
+        );
+
         it('saves the same challenge it sends, on this stage 1 session', async () => {
             const res = await options();
             const { challenge } = await res.json<{ challenge: string }>();
@@ -651,6 +675,50 @@ describe('POST /login/enroll/verify', () => {
                 expect.objectContaining({ backupEligible: true }),
             );
         });
+
+        it.each(['sudoer', 'root'] as const)(
+            "answers 409 without saving a %s's synced passkey",
+            async (role) => {
+                vi.mocked(getSession).mockImplementation(
+                    async (_db, tokenHash) =>
+                        Buffer.from(tokenHash).equals(Buffer.from(hash))
+                            ? session({ role })
+                            : signedIn(),
+                );
+                vi.mocked(verifyRegistrationResponse).mockResolvedValue(
+                    registration({ credentialDeviceType: 'multiDevice' }),
+                );
+                const res = await verify();
+                expect(res.status).toBe(409);
+                expect(await res.json()).toEqual({
+                    error: 'Your role needs a security key, such as a YubiKey, not a synced passkey',
+                });
+                expect(promoteSession).not.toHaveBeenCalled();
+                expect(insertPasskey).not.toHaveBeenCalled();
+                expect(auditEntry()).toMatchObject({
+                    result: 'denied',
+                    details: { reason: 'synced_not_allowed' },
+                });
+            },
+        );
+
+        it.each(['sudoer', 'root'] as const)(
+            "saves a %s's security key",
+            async (role) => {
+                vi.mocked(getSession).mockImplementation(
+                    async (_db, tokenHash) =>
+                        Buffer.from(tokenHash).equals(Buffer.from(hash))
+                            ? session({ role })
+                            : signedIn(),
+                );
+                const res = await verify();
+                expect(res.status).toBe(200);
+                expect(insertPasskey).toHaveBeenCalledWith(
+                    db,
+                    expect.objectContaining({ backupEligible: false }),
+                );
+            },
+        );
 
         it('uses the BE flag, not whether the key is backed up right now', async () => {
             vi.mocked(verifyRegistrationResponse).mockResolvedValue(
