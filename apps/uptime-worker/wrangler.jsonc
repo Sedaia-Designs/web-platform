@@ -1,0 +1,52 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "sedaia-uptime",
+    // Written by the build command below, from the Rust crate in this directory.
+    "main": "build/index.js",
+    "build": {
+        "command": "worker-build --release",
+    },
+    "compatibility_date": "2026-10-01",
+    "observability": {
+        "enabled": true,
+    },
+    // Served only from the custom domain. Wrangler manages its DNS record and certificate;
+    // a manually created `monitor` record in the zone blocks the deploy.
+    "workers_dev": false,
+    "routes": [
+        { "pattern": "monitor.sedaia-designs.org", "custom_domain": true },
+    ],
+    "vars": {
+        // Sender of the outage emails. It must match the binding's allowed_sender_addresses
+        // below.
+        "EMAIL_FROM": "no-reply@admin.sedaia-designs.org",
+    },
+    // Runs the checks every minute (src/monitor.rs).
+    "triggers": {
+        "crons": ["* * * * *"],
+    },
+    // One object, named "monitor", holds the check state, the cached recipients and the
+    // unsent notices in its SQLite storage.
+    "durable_objects": {
+        "bindings": [{ "name": "MONITOR", "class_name": "Monitor" }],
+    },
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Monitor"] }],
+    // Sends outage emails through Cloudflare Email Sending, from the same onboarded subdomain
+    // as the API. There is no `remote` flag, so `wrangler dev` only simulates sends and never
+    // delivers.
+    "send_email": [
+        {
+            "name": "EMAIL",
+            "allowed_sender_addresses": ["no-reply@admin.sedaia-designs.org"],
+        },
+    ],
+    // The API's named entrypoint, for the database check and the recipients. It isn't
+    // reachable from the internet.
+    "services": [
+        {
+            "binding": "API",
+            "service": "sedaia-api",
+            "entrypoint": "MonitorEntrypoint",
+        },
+    ],
+}

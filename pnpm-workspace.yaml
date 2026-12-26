@@ -4,6 +4,7 @@ packages:
     - 'apps/docs'
     - 'apps/portfolio-svelte'
     - 'apps/sedaia-admin'
+    - 'apps/uptime-worker'
     - 'packages/*'
 allowBuilds:
     '@parcel/watcher': true

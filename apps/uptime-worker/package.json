@@ -1,0 +1,10 @@
+{
+    "name": "@sedaia/uptime-worker",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Sedaia uptime monitor on Cloudflare Workers (Rust, Durable Objects)",
+    "license": "MIT",
+    "devDependencies": {
+        "wrangler": "^4.177.0"
+    }
+}

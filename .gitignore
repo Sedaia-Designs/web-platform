@@ -63,3 +63,15 @@ vitest.config.*.timestamp*
 /.mcp.json
 .mcp.json
 /.scratchbook/
+
+# Rust build output
+# Cargo.lock stays tracked: the workspace builds a deployable worker.
+target/
+apps/uptime-worker/build/
+# rustfmt backups
+**/*.rs.bk
+# MSVC debug symbols
+*.pdb
+# cargo-mutants output
+mutants.out/
+mutants.out.old/

@@ -56,7 +56,7 @@ describe('Privacy', () => {
             'Changes',
         ]);
         expect(
-            screen.getByText('Last updated December 25, 2026'),
+            screen.getByText('Last updated December 26, 2026'),
         ).toBeInTheDocument();
     });
 
@@ -93,6 +93,16 @@ describe('Privacy', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByText(/never an IP\s+address, user agent or details/),
+        ).toBeInTheDocument();
+    });
+
+    it('says the uptime monitor caches sudoer and root addresses for outage emails', () => {
+        open('/privacy', Privacy);
+
+        expect(
+            screen.getByText(
+                /keeps a copy of\s+those email addresses in a Cloudflare Durable Object/,
+            ),
         ).toBeInTheDocument();
     });
 

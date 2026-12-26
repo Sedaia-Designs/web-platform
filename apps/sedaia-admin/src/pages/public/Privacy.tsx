@@ -12,7 +12,7 @@ export default function Privacy() {
 
             <article>
                 <h1>Admin Panel Privacy Notice</h1>
-                <p>Last updated December 25, 2026</p>
+                <p>Last updated December 26, 2026</p>
 
                 <section aria-labelledby={'privacy-who'}>
                     <h2 id={'privacy-who'}>Who this covers</h2>
@@ -110,6 +110,16 @@ export default function Privacy() {
                         an audit-log entry. That email gives only the action,
                         when it happened and a link to the entry, never an IP
                         address, user agent or details.
+                    </p>
+                    <p>
+                        The same sudoers and root account are emailed when one
+                        of our sites or services is down, and when it recovers.
+                        The uptime monitor that sends these keeps a copy of
+                        those email addresses in a Cloudflare Durable Object, so
+                        it can still reach you when the panel or database is
+                        down. The addresses are the only personal data it
+                        stores. Each recipient is sent a blind copy, so no one
+                        sees another's address.
                     </p>
                     <p>
                         The invite link sets up a new account. It works once and

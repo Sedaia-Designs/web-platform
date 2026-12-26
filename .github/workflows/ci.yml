@@ -23,9 +23,14 @@ jobs:
                   cache: pnpm
                   cache-dependency-path: pnpm-lock.yaml
             - run: pnpm install --frozen-lockfile
+            # The uptime monitor (apps/uptime-worker) is written in Rust
+            - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown && rustup default stable
+            - uses: Swatinem/rust-cache@v2
+            - run: cargo install worker-build --version '~0.10' --locked
             - run: pnpm audit --audit-level high
             - run: pnpm --filter @sedaia/business-svelte exec playwright install --with-deps chromium
             - run: npx nx sync:check
             - run: npx nx run-many -t eslint:lint
+            - run: npx nx run-many -t lint format-check -p uptime-worker
             - run: npx eslint eslint.config.mjs .github
             - run: npx nx run-many -t build typecheck test

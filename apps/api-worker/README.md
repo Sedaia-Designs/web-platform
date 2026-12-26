@@ -51,7 +51,7 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 
 ## Monitor entrypoint
 
-`MonitorEntrypoint` is a second, named entrypoint of this Worker for the uptime monitor, which binds it with `services: [{ binding: "API", service: "sedaia-api", entrypoint: "MonitorEntrypoint" }]`. It has no public route: only the default export is reachable from the internet. It serves `fetch()` rather than RPC methods because the monitor is written in Rust.
+`MonitorEntrypoint` is a second, named entrypoint of this Worker for the [uptime monitor](../uptime-worker/README.md), which binds it with `services: [{ binding: "API", service: "sedaia-api", entrypoint: "MonitorEntrypoint" }]`. It has no public route: only the default export is reachable from the internet. It serves `fetch()` rather than RPC methods because the monitor is written in Rust.
 
 | Request           | Answer                                                                                                                                                   |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
