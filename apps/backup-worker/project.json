@@ -1,0 +1,74 @@
+{
+    "name": "backup-worker",
+    "$schema": "../../node_modules/nx/schemas/project-schema.json",
+    "projectType": "application",
+    "sourceRoot": "apps/backup-worker/src",
+    "namedInputs": {
+        "crate": [
+            "{projectRoot}/src/**/*",
+            "{projectRoot}/container/**/*",
+            "{projectRoot}/Cargo.toml",
+            "{workspaceRoot}/Cargo.toml",
+            "{workspaceRoot}/Cargo.lock",
+            { "runtime": "rustc --version" }
+        ]
+    },
+    "targets": {
+        "dev": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "wrangler dev",
+                "cwd": "apps/backup-worker"
+            },
+            "continuous": true,
+            "cache": false
+        },
+        "build": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "worker-build --release",
+                "cwd": "apps/backup-worker"
+            },
+            "inputs": ["crate"],
+            "outputs": ["{projectRoot}/build"],
+            "cache": true
+        },
+        "test": {
+            "executor": "nx:run-commands",
+            "options": {
+                "commands": [
+                    "cargo test -p backup-worker",
+                    "node --test apps/backup-worker/container/*.test.mjs"
+                ],
+                "parallel": false
+            },
+            "inputs": ["crate"],
+            "cache": true
+        },
+        "lint": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "cargo clippy -p backup-worker --all-targets -- -D warnings"
+            },
+            "inputs": ["crate"],
+            "cache": true
+        },
+        "format-check": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "cargo fmt -p backup-worker --check"
+            },
+            "inputs": ["crate"],
+            "cache": true
+        },
+        "deploy": {
+            "executor": "nx:run-commands",
+            "dependsOn": ["test", "lint"],
+            "options": {
+                "command": "wrangler deploy",
+                "cwd": "apps/backup-worker"
+            },
+            "cache": false
+        }
+    }
+}

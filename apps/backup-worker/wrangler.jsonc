@@ -1,0 +1,44 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "sedaia-backup",
+    // Written by the build command below, from the Rust crate in this directory.
+    "main": "build/index.js",
+    "build": {
+        "command": "worker-build --release",
+    },
+    "compatibility_date": "2026-10-01",
+    "observability": {
+        "enabled": true,
+    },
+    // No public URL: there are no routes either, so only the cron and service bindings
+    // reach this Worker. Its fetch answers GET /latest, and the monitor's service binding is
+    // the only caller (src/latest.rs).
+    "workers_dev": false,
+    // Runs the backup once a day, at 03:17 UTC (src/worker_entry.rs).
+    "triggers": {
+        "crons": ["17 3 * * *"],
+    },
+    // Runs pg_dump (container/). `wrangler dev` builds the image, so it needs Docker.
+    "containers": [
+        {
+            "class_name": "BackupContainer",
+            "image": "./container/Dockerfile",
+            "max_instances": 1,
+            "instance_type": "basic",
+        },
+    ],
+    // One object, named "backup", starts the container and uploads what it streams
+    // (src/backup.rs). The connection string is BACKUP_DATABASE_URL, a secret set with
+    // `wrangler secret put` (.dev.vars locally) and never listed here.
+    "durable_objects": {
+        "bindings": [
+            { "name": "BACKUP_CONTAINER", "class_name": "BackupContainer" },
+        ],
+    },
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BackupContainer"] }],
+    // Private bucket for the archives. A lifecycle rule on the bucket deletes them after
+    // 30 days.
+    "r2_buckets": [
+        { "binding": "BACKUPS", "bucket_name": "sedaia-db-backups" },
+    ],
+}

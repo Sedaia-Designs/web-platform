@@ -11,6 +11,7 @@ export default [
             '.nx/**',
             '**/.claude/**',
             '**/coverage/**',
+            'apps/backup-worker/build/**',
             '**/.svelte-kit/**',
             '**/.vercel/**',
             '**/.astro/**',
