@@ -92,13 +92,16 @@ export async function getUser(
 }
 
 /**
- * Records a failed login attempt for the specified user, increments the failed attempt count,
- * and sets a lock expiration time when the maximum allowed attempts is reached.
+ * Records a failed login attempt for the specified user, and locks the account when it reaches
+ * `maxAttempts` failures within `windowMinutes`. A failure more than `windowMinutes` after the
+ * previous one starts the count again at 1, so one wrong password every few minutes can't keep
+ * renewing a lock.
  *
  * @param db Database client used to execute the update query.
  * @param userId Identifier of the user whose failed login attempt should be recorded.
  * @param maxAttempts Maximum number of failed attempts allowed before the user is locked.
  * @param lockMinutes Number of minutes the user should remain locked after reaching the maximum attempts.
+ * @param windowMinutes How long a failure counts towards the lock.
  * @return The updated failed attempt count and lock expiration time, or null if no matching user was found.
  */
 export async function recordFailedLogin(
@@ -106,19 +109,26 @@ export async function recordFailedLogin(
     userId: string,
     maxAttempts: number,
     lockMinutes: number,
+    windowMinutes: number,
 ): Promise<{ failed_attempts: number; locked_until: Date | null } | null> {
+    // SET reads the row as it was, so the new count is spelled out in both places
+    const attempts = `CASE WHEN last_failed_at IS NULL
+                                OR last_failed_at <= now() - make_interval(mins => $4)
+                           THEN 1
+                           ELSE failed_attempts + 1 END`;
     const { rows } = await db.query<{
         failed_attempts: number;
         locked_until: Date | null;
     }>({
         text: `UPDATE admin.users
-               SET failed_attempts = failed_attempts + 1,
-                   locked_until = CASE WHEN failed_attempts + 1 >= $2
+               SET failed_attempts = ${attempts},
+                   last_failed_at = now(),
+                   locked_until = CASE WHEN ${attempts} >= $2
                                        THEN now() + make_interval(mins => $3)
                                        ELSE locked_until END
                WHERE id = $1
                RETURNING failed_attempts, locked_until`,
-        values: [userId, maxAttempts, lockMinutes],
+        values: [userId, maxAttempts, lockMinutes, windowMinutes],
     });
     return rows[0] ?? null;
 }

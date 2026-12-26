@@ -7,6 +7,7 @@ import {
     DUMMY_PASSWORD_HASH,
     LOCKOUT_DURATION_MINUTES,
     MAX_FAILED_LOGIN_ATTEMPTS,
+    MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES,
 } from '~/v2/admin/constants.ts';
 import { verifyPassword } from './password.ts';
 import { recordFailedLogin } from './sql.ts';
@@ -77,7 +78,8 @@ export class InvalidAttempt {
 
     /**
      * Records the failure against the user's account before responding, locking it
-     * for {@link LOCKOUT_DURATION_MINUTES} after {@link MAX_FAILED_LOGIN_ATTEMPTS}.
+     * for {@link LOCKOUT_DURATION_MINUTES} after {@link MAX_FAILED_LOGIN_ATTEMPTS} within
+     * {@link MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES}.
      *
      * @param db The request's admin database client.
      * @param userId The id of the user whose password was wrong.
@@ -104,6 +106,7 @@ export class InvalidAttempt {
                 NIL_UUID,
                 MAX_FAILED_LOGIN_ATTEMPTS,
                 LOCKOUT_DURATION_MINUTES,
+                MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES,
             );
         }
         if (this.profile) {
@@ -112,6 +115,7 @@ export class InvalidAttempt {
                 this.profile.userId,
                 MAX_FAILED_LOGIN_ATTEMPTS,
                 LOCKOUT_DURATION_MINUTES,
+                MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES,
             );
         }
         return this.c.json<ErrorResponse>(

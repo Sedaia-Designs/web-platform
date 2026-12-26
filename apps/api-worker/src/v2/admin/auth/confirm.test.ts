@@ -6,6 +6,7 @@ import { createApp } from '~/app';
 import {
     LOCKOUT_DURATION_MINUTES,
     MAX_FAILED_LOGIN_ATTEMPTS,
+    MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES,
     PASSWORD_BODY_MAX_BYTES,
     PASSWORD_MAX_LENGTH,
     SESSION_COOKIE_NAME,
@@ -270,6 +271,7 @@ describe('POST /auth/check', () => {
                 USER_ID,
                 MAX_FAILED_LOGIN_ATTEMPTS,
                 LOCKOUT_DURATION_MINUTES,
+                MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES,
             );
             expect(confirmDanger).not.toHaveBeenCalled();
             expect(resetFailedLogins).not.toHaveBeenCalled();

@@ -9,8 +9,8 @@
 export const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 
 /**
- * Window for counting failed attempts. Not used by `recordFailedLogin` yet: its counter
- * only resets on a correct password, so failures never age out on their own.
+ * Window for counting failed attempts: a failure this long after the previous one starts the
+ * count again. `recordFailedLogin(…, windowMinutes)`.
  */
 export const MAX_FAILED_LOGIN_ATTEMPTS_WINDOW_MINUTES = 5;
 
