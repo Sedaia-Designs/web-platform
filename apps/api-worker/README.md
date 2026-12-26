@@ -9,6 +9,7 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 | Path                        | Purpose                                                                                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `src/index.ts`              | Worker entry point                                                                                                       |
+| `src/monitor/`              | `MonitorEntrypoint`, the uptime monitor's [service binding entrypoint](#monitor-entrypoint)                              |
 | `src/app.ts`                | `createApp()`: logger, database cleanup, `/v1` CORS, the route trees and error handlers                                  |
 | `src/env.ts`                | `AppEnv`, the Hono environment (bindings and per-request variables)                                                      |
 | `src/v1/index.ts`           | The public `/v1` router: health, products and creations                                                                  |
@@ -47,6 +48,17 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 | `.operation(id, tag)` + KDoc      | `createRoute({ operationId, tags, summary, description, ... })`                                                               |
 | `openApiRoute()`                  | `registerOpenApiDocument()`                                                                                                   |
 | `CachedValue` (in-memory, 5 min)  | Not ported. Worker memory is short-lived per isolate; use Hyperdrive's query cache, the CDN headers, or the Workers Cache API |
+
+## Monitor entrypoint
+
+`MonitorEntrypoint` is a second, named entrypoint of this Worker for the uptime monitor, which binds it with `services: [{ binding: "API", service: "sedaia-api", entrypoint: "MonitorEntrypoint" }]`. It has no public route: only the default export is reachable from the internet. It serves `fetch()` rather than RPC methods because the monitor is written in Rust.
+
+| Request           | Answer                                                                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /database`   | Runs `SELECT 1` through `HYPERDRIVE`: 200 `{ "ok": true, "ms": 12 }`, or 503 with `ok: false`                                                            |
+| `GET /recipients` | The addresses of the sudoers and root that aren't disabled, read through `HYPERDRIVE_ADMIN`: 200 `{ "emails": [] }`, or 503 `{ "error": "unavailable" }` |
+
+Each gives up after 5 seconds. Other paths answer 404 and other methods 405, every response is `Cache-Control: no-store`, and errors are only logged.
 
 ## Accounts, invites and email
 

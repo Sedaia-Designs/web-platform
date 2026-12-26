@@ -1,6 +1,8 @@
 import { createApp } from './app.ts';
 import { cleanUp } from './v2/admin/cleanup.ts';
 
+export { MonitorEntrypoint } from './monitor/entrypoint.ts';
+
 const app = createApp();
 
 export default {
