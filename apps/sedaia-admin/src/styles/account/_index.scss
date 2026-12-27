@@ -1,3 +1,4 @@
+@use '../shared/dialog';
 @use '../shared/patterns';
 
 // The account page (pages/private/Account.tsx) and its sections and dialogs
@@ -144,15 +145,7 @@
 
 // The add, rename and remove passkey dialogs. The look comes from .confirm-dialog.
 dialog.account-dialog {
-    width: min(26rem, calc(100vw - 2rem));
-    max-width: none;
-    text-align: left;
-
-    form {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
+    @include dialog.wide(26rem);
 
     label {
         font-size: 0.875rem;

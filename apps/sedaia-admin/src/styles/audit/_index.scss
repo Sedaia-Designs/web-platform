@@ -1,3 +1,5 @@
+@use '../shared/dialog';
+
 // The activity page (pages/private/Audit.tsx), its filters, table and entry dialog
 // (components/audit/). Laid out like the users page: one column with a panel. The page frame and
 // its panel defaults come from article.page-panels (styles/shared/_page.scss).
@@ -63,9 +65,7 @@
 
 // The entry dialog. The look comes from .confirm-dialog.
 dialog.audit-entry-dialog {
-    width: min(36rem, calc(100vw - 2rem));
-    max-width: none;
-    text-align: left;
+    @include dialog.wide(36rem);
 
     h3 {
         margin: 1rem 0 0.5rem;

@@ -1,3 +1,5 @@
+@use '../shared/dialog';
+
 // The users page (pages/private/Users.tsx) and its table and dialogs (components/users/). Laid
 // out like the account page: one column with a panel. The page frame and its panel defaults come
 // from article.page-panels (styles/shared/_page.scss).
@@ -41,32 +43,14 @@
 
 // The invite dialog. The look comes from .confirm-dialog.
 dialog.invite-user-dialog {
-    width: min(26rem, calc(100vw - 2rem));
-    max-width: none;
-    text-align: left;
-
-    form {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
+    @include dialog.wide(26rem);
 
     label {
         font-size: 0.875rem;
     }
 
     fieldset {
-        display: flex;
+        @include dialog.fieldset;
         gap: 1rem;
-        margin: 0;
-        padding: 0.5rem 0.75rem;
-        border: 1px solid var(--border-color-subtle);
-        border-radius: var(--radius-nested);
-
-        label {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-        }
     }
 }

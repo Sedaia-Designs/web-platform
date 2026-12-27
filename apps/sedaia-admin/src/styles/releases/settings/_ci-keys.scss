@@ -1,3 +1,5 @@
+@use '../../shared/dialog';
+
 // The CI keys and Managers sections (components/releases/settings/CiKeysSection.tsx and
 // ManagersSection.tsx), set beside the settings form rather than in it, and the key dialogs
 // (NewKeyDialog.tsx, KeySetupDialog.tsx, RevokeKeyDialog.tsx). The frame and fieldset card come
@@ -78,30 +80,12 @@
 }
 
 dialog.key-dialog {
-    width: min(36rem, calc(100vw - 2rem));
-    max-width: none;
-    text-align: left;
-
-    form {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
+    @include dialog.wide(36rem);
 
     fieldset {
-        display: flex;
+        @include dialog.fieldset;
         flex-direction: column;
         gap: 0.25rem;
-        margin: 0;
-        padding: 0.5rem 0.75rem;
-        border: 1px solid var(--border-color-subtle);
-        border-radius: var(--radius-nested);
-
-        label {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-        }
 
         p {
             margin: 0 0 0.25rem 1.6rem;

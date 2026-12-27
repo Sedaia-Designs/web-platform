@@ -1,7 +1,7 @@
 @use 'fields';
 
-// The look every modal dialog shares, for the session dialogs (styles/session) and the
-// confirmation dialog (_confirm-dialog.scss). Mixins only: using this module emits nothing.
+// The look every modal dialog shares, for the session dialogs (styles/session), the
+// confirmation dialog (_confirm-dialog.scss) and the wider dialogs built on it. Mixins only: using this module emits nothing.
 
 @mixin surface {
     max-width: 22rem;
@@ -28,6 +28,35 @@
     // The shared button (styles/shared/_base.scss), a little shorter in a dialog
     button {
         height: var(--control-height-compact);
+    }
+}
+
+// A dialog wider than the confirmation's 22rem, its text left-aligned and its form a column: the
+// passkey, invite, CI key and activity entry dialogs. Add .confirm-dialog for the look.
+@mixin wide($width) {
+    width: min($width, calc(100vw - 2rem));
+    max-width: none;
+    text-align: left;
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
+
+// A faintly bordered group of checkboxes or radios in a dialog, each label beside its box
+@mixin fieldset {
+    display: flex;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-color-subtle);
+    border-radius: var(--radius-nested);
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
     }
 }
 
