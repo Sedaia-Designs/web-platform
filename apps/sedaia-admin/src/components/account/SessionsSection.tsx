@@ -32,7 +32,7 @@ export default function SessionsSection() {
     }
 
     return (
-        <section class={'account-panel'} aria-labelledby={'account-sessions'}>
+        <section class={'page-panel account-panel'} aria-labelledby={'account-sessions'}>
             <div class={'account-panel-header'}>
                 <h2 id={'account-sessions'}>Sessions</h2>
             </div>

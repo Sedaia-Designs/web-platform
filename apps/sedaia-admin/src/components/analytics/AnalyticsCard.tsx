@@ -16,7 +16,7 @@ export default function AnalyticsCard(props: {
     children: JSX.Element;
 }) {
     return (
-        <section class={'analytics-card'} aria-labelledby={props.id}>
+        <section class={'page-panel analytics-card'} aria-labelledby={props.id}>
             <hgroup>
                 <h2 id={props.id}>{props.title}</h2>
                 <Show when={props.note}>{(note) => <p>{note()}</p>}</Show>

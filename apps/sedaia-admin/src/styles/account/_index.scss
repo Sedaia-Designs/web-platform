@@ -16,16 +16,6 @@
     color: var(--color-orange-100);
 }
 
-.account-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-    padding: 1.25rem;
-    border-radius: var(--radius-surface);
-    background-color: var(--surface-color-1);
-}
-
 .account-panel-header {
     display: flex;
     flex-wrap: wrap;

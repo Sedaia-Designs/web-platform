@@ -35,7 +35,7 @@ export default function PasskeysSection() {
     const refresh = () => revalidate(listAccountPasskeys.key);
 
     return (
-        <section class={'account-panel'} aria-labelledby={'account-passkeys'}>
+        <section class={'page-panel account-panel'} aria-labelledby={'account-passkeys'}>
             <div class={'account-panel-header'}>
                 <h2 id={'account-passkeys'}>Passkeys</h2>
                 <button type={'button'} onClick={() => openAdd()}>

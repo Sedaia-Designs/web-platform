@@ -65,6 +65,18 @@ article.page-panels {
     @include fields.glass;
 }
 
+// One panel on a page-panels page: a card of its own on the page's surface, below whatever comes
+// before it (the account sections, the users and activity tables, the analytics cards)
+.page-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border-radius: var(--radius-surface);
+    background-color: var(--surface-color-1);
+}
+
 :where(article.page-panels) {
     h1,
     h2,

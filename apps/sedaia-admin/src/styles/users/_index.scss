@@ -2,16 +2,6 @@
 // out like the account page: one column with a panel. The page frame and its panel defaults come
 // from article.page-panels (styles/shared/_page.scss).
 
-.users-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-    padding: 1.25rem;
-    border-radius: var(--radius-surface);
-    background-color: var(--surface-color-1);
-}
-
 .users-panel-header,
 .users-notice {
     display: flex;

@@ -61,7 +61,7 @@ export default function AuditLog() {
     });
 
     return (
-        <section class={'audit-panel'} aria-label={'Entries'}>
+        <section class={'page-panel audit-panel'} aria-label={'Entries'}>
             <AuditFilterBar
                 // What was last chosen, also while its entries still load
                 filters={latest(() => filters())}

@@ -3,14 +3,6 @@
 // its panel defaults come from article.page-panels (styles/shared/_page.scss).
 
 .audit-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-    padding: 1.25rem;
-    border-radius: var(--radius-surface);
-    background-color: var(--surface-color-1);
-
     > button {
         align-self: center;
     }

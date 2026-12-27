@@ -47,7 +47,7 @@ export default function PasswordSection(props: {
     }
 
     return (
-        <section class={'account-panel'} aria-labelledby={'account-password'}>
+        <section class={'page-panel account-panel'} aria-labelledby={'account-password'}>
             <h2 id={'account-password'}>Password</h2>
             <form class={'account-form'} onSubmit={onSubmit}>
                 {/* Lets password managers save the new password under the right account */}

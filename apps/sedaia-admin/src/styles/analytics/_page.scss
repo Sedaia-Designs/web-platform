@@ -1,8 +1,7 @@
 // The page: the filter row above everything it scopes, the headline tiles, then one card per
 // section. Laid out like the activity page: one column. The page frame and its panel defaults
 // come from article.page-panels (styles/shared/_page.scss).
-.analytics-overview,
-.analytics-card {
+.analytics-overview {
     margin-top: 1.5rem;
 }
 
@@ -64,13 +63,9 @@
     }
 }
 
+// A .page-panel (styles/shared/_page.scss), with more room between its parts
 .analytics-card {
-    display: flex;
-    flex-direction: column;
     gap: 1rem;
-    padding: 1.25rem;
-    border-radius: var(--radius-surface);
-    background-color: var(--surface-color-1);
 
     hgroup p {
         margin-top: 0.25rem;
