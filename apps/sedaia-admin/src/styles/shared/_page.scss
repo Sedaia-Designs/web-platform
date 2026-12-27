@@ -16,9 +16,19 @@
 //
 // The page-panels defaults sit in :where(), which adds no specificity (as the shared button and
 // fields do), so a component's own rule always wins over them.
+// The article is also the page's scroll pane: it fills main.route-container below the ribbon
+// (styles/dashboard/_layout.scss) at the full width, so its scroll bar sits at the window's edge,
+// and centres its column with padding. The padding's percentages, like a max-width's, are of
+// main's width, so the column is exactly --page-width wide. The gutter is kept on both edges, so
+// the column stays centred and doesn't shift when a page grows tall enough to scroll.
 article.page {
-    max-width: var(--page-width, 80%);
-    margin: 0 auto;
+    box-sizing: border-box;
+    height: 100%;
+    margin: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
+    padding-block: var(--page-top-gap) var(--page-bottom-gap);
+    padding-inline: max(0px, calc((100% - var(--page-width, 80%)) / 2));
 }
 
 article.page-narrow {
@@ -34,6 +44,11 @@ article.page-form {
     display: flex;
     flex-direction: column;
     gap: 1rem;
+
+    // The article has a fixed height now, so its rows keep their own instead of shrinking to fit
+    > * {
+        flex-shrink: 0;
+    }
 
     &.page-form-narrow {
         --page-width: 56rem;

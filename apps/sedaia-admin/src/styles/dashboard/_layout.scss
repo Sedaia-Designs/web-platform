@@ -1,10 +1,24 @@
 @use '@sedaia/ui/styles/mixins';
 @use '../shared/base';
 
-// Every dashboard page starts clear of the fixed page ribbon (--page-* in styles/shared/_base.scss)
+// Every dashboard page starts clear of the fixed page ribbon (--page-* in styles/shared/_base.scss).
+// The main area fills the viewport so the body never scrolls: a scroll bar on the body would
+// narrow the viewport and shift the ribbon. A page's article.page scrolls itself
+// (styles/shared/_page.scss); anything else here, such as the error and 404 pages, scrolls in main,
+// which also sits below the ribbon.
 main.route-container {
+    box-sizing: border-box;
+    height: 100dvh;
+    overflow-y: auto;
     padding-top: calc(var(--page-ribbon-height) + var(--page-top-gap));
     padding-bottom: var(--page-bottom-gap);
+
+    // The article takes the gaps as its own padding, so its scroll bar runs from the ribbon down
+    &:has(> article.page) {
+        overflow: hidden;
+        padding-top: var(--page-ribbon-height);
+        padding-bottom: 0;
+    }
 
     nav {
         aside.navigation-shelf {
