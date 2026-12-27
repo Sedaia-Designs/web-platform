@@ -33,8 +33,7 @@ article#dashboardHome {
     }
 
     .account-summary,
-    .application-grid,
-    .stat-placeholders {
+    .application-grid {
         display: grid;
         gap: 1rem;
     }
@@ -135,19 +134,8 @@ article#dashboardHome {
         }
     }
 
-    .stat-placeholders {
-        grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-
-        > div {
-            padding: 1rem 1.25rem;
-            border: 1px dashed var(--color-mauve-600);
-            border-radius: var(--radius-surface);
-        }
-
-        dd {
-            margin-top: 0.25rem;
-            color: var(--color-mauve-400);
-            font-style: italic;
-        }
+    // The link under the figures (components/home/HomeStats.tsx)
+    .stat-tiles + .home-note {
+        margin-top: 0.75rem;
     }
 }

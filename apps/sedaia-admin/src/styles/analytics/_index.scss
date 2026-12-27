@@ -1,0 +1,5 @@
+// The analytics page (pages/private/Analytics.tsx) and its components (components/analytics/).
+// The stat tiles and charts are scoped by their own classes, since the home page shows tiles too.
+@use 'page';
+@use 'charts';
+@use 'stat-tiles';

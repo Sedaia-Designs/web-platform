@@ -3,7 +3,7 @@
 // div.navbar, …): every rule here applies on every page.
 //
 // styles/ uses the same area folders as components/ (shared, login, dashboard, home, renders,
-// releases, account, users, audit, session), and each area is loaded here once. Shared styles come first, then layouts,
+// releases, account, users, audit, analytics, session), and each area is loaded here once. Shared styles come first, then layouts,
 // pages and components, so later areas win the cascade.
 //
 // Each area is a folder whose entry is its _index.scss, which @uses the area's partials. Vite
@@ -22,6 +22,7 @@
 @use 'styles/account';
 @use 'styles/users';
 @use 'styles/audit';
+@use 'styles/analytics';
 
 // Components
 @use 'styles/session';

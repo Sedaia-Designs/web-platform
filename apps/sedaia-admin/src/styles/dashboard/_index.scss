@@ -20,4 +20,13 @@
     --surface-color-address-bar-hover: var(--color-mauve-900);
     --border-color-address-bar: var(--color-mauve-700);
     --text-color-address-bar-muted: var(--color-mauve-300);
+
+    // Analytics charts (styles/analytics/). The series are the dataviz reference palette's dark
+    // steps, in fixed order, checked for colour-blind separation and 3:1 contrast against
+    // --surface-color-1 (mauve-800). Text never takes a series colour.
+    --series-1: #338ced; // blue
+    --series-2: #e76624; // orange
+    --chart-grid: var(--color-mauve-700);
+    --chart-text: var(--color-mauve-400);
+    --chart-deemphasis: var(--color-mauve-400);
 }

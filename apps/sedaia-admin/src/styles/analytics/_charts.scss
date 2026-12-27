@@ -1,0 +1,217 @@
+// TrendChart (components/analytics/TrendChart.tsx): 2px lines, a hairline grid, ringed dots,
+// a soft area wash for a single series, a crosshair tooltip and a table view.
+.trend-chart {
+    margin: 0;
+
+    .trend-chart-frame {
+        position: relative;
+        width: 100%;
+    }
+
+    svg {
+        display: block;
+        overflow: visible;
+
+        &:focus-visible {
+            outline: 0.125rem solid var(--accent-color-0);
+            outline-offset: 0.25rem;
+            border-radius: var(--radius-nested);
+        }
+    }
+
+    .trend-grid line {
+        stroke: var(--chart-grid);
+        stroke-width: 1;
+        shape-rendering: crispEdges;
+    }
+
+    text {
+        fill: var(--chart-text);
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .trend-line {
+        fill: none;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+
+    .trend-area {
+        stroke: none;
+        opacity: 0.1;
+    }
+
+    // Filled with the series colour, ringed with the surface so it reads over a line
+    .trend-dot {
+        stroke: var(--surface-color-1);
+        stroke-width: 2;
+    }
+
+    .trend-crosshair {
+        stroke: var(--chart-text);
+        stroke-width: 1;
+        shape-rendering: crispEdges;
+    }
+
+    .series-1 {
+        --series: var(--series-1);
+    }
+
+    .series-2 {
+        --series: var(--series-2);
+    }
+
+    .trend-series .trend-line {
+        stroke: var(--series);
+    }
+
+    .trend-series .trend-dot,
+    .trend-dot.series-1,
+    .trend-dot.series-2,
+    .trend-area {
+        fill: var(--series);
+    }
+}
+
+// The tooltip: the day, then each series' value first and its name after
+.trend-tooltip {
+    position: absolute;
+    top: 0;
+    z-index: 1;
+    min-width: 9rem;
+    margin-left: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-control);
+    background-color: var(--tooltip-background);
+    box-shadow: 0 0.25rem 1rem var(--tooltip-shadow-color);
+    color: var(--tooltip-color);
+    font-size: 0.8125rem;
+    pointer-events: none;
+
+    &.flipped {
+        transform: translateX(calc(-100% - 1.5rem));
+    }
+
+    &[hidden] {
+        display: none;
+    }
+
+    p {
+        margin: 0;
+    }
+
+    .trend-tooltip-day {
+        margin-bottom: 0.25rem;
+        color: var(--chart-text);
+    }
+
+    .trend-tooltip-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        strong {
+            font-variant-numeric: tabular-nums;
+        }
+
+        span:last-child {
+            color: var(--chart-text);
+        }
+    }
+}
+
+// A short stroke of the series colour: keys in the tooltip and legend
+.line-key {
+    display: inline-block;
+    width: 0.875rem;
+    height: 2px;
+    flex-shrink: 0;
+    border-radius: 1px;
+    background-color: var(--series);
+
+    &.series-1 {
+        --series: var(--series-1);
+    }
+
+    &.series-2 {
+        --series: var(--series-2);
+    }
+}
+
+.trend-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+}
+
+// The table view every chart carries
+.chart-table {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+
+    summary {
+        width: fit-content;
+        color: var(--chart-text);
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 0.125rem solid var(--accent-color-0);
+            outline-offset: 0.125rem;
+            border-radius: var(--radius-nested);
+        }
+    }
+
+    .chart-table-scroll {
+        max-height: 18rem;
+        margin-top: 0.5rem;
+        overflow: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    caption {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    th,
+    td {
+        padding: 0.25rem 0.5rem;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    th:first-child {
+        text-align: left;
+        font-weight: 400;
+    }
+
+    thead th {
+        position: sticky;
+        top: 0;
+        background-color: var(--surface-color-1);
+        font-weight: 600;
+    }
+
+    tbody tr + tr {
+        border-top: 1px solid var(--chart-grid);
+    }
+}
