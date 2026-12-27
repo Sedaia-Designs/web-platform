@@ -99,12 +99,12 @@ a.link {
     transition: color 150ms ease;
 
     &:hover {
-        color: var(--color-accent-0);
+        color: var(--accent-color-0);
     }
 }
 
 a.link:focus-visible {
-    outline: 3px solid var(--color-accent-0);
+    outline: 3px solid var(--accent-color-0);
     outline-offset: 3px;
     border-radius: var(--radius-nested);
 }
