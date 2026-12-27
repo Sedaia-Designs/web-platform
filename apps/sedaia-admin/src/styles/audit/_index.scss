@@ -43,17 +43,8 @@
     }
 }
 
+// A .badge (styles/shared/_patterns.scss), coloured by the result or review
 .audit-badge {
-    padding: 0.1rem 0.5rem;
-    border-radius: var(--radius-capsule);
-    font-size: 0.75rem;
-    font-weight: 600;
-    background-color: color-mix(
-        in oklch,
-        var(--color-mauve-400) 30%,
-        transparent
-    );
-
     &[data-result='success'] {
         color: var(--color-lime-300);
     }

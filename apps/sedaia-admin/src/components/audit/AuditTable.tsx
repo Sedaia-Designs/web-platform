@@ -57,7 +57,7 @@ export default function AuditTable(props: {
                                 </td>
                                 <td>
                                     <span
-                                        class={'audit-badge'}
+                                        class={'badge audit-badge'}
                                         data-result={entry().result}
                                     >
                                         {entry().result}
@@ -70,7 +70,7 @@ export default function AuditTable(props: {
                                     <Show when={entry().review}>
                                         {(review) => (
                                             <span
-                                                class={'audit-badge'}
+                                                class={'badge audit-badge'}
                                                 data-review={review()}
                                             >
                                                 {reviewLabel(review())}

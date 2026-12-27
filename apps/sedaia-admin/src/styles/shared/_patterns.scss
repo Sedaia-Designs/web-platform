@@ -1,4 +1,29 @@
-// Patterns more than one area shares, as classes a component adds beside its own.
+// Patterns more than one area shares: classes a component adds beside its own, and mixins for
+// the ones whose sizes differ from place to place.
+
+// A capsule in its --badge-color: the text in it, over a faint wash with a ring. Set
+// --badge-color, the padding and the font size beside it.
+@mixin tinted-badge {
+    border-radius: var(--radius-capsule);
+    font-weight: 600;
+    color: var(--badge-color);
+    background-color: hsl(from var(--badge-color) h s l / 15%);
+    box-shadow: inset 0 0 0 1px hsl(from var(--badge-color) h s l / 40%);
+}
+
+// A small neutral badge: a passkey's kind, the current session, an activity entry's result. Its
+// own class colours the text.
+.badge {
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--radius-capsule);
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: color-mix(
+        in oklch,
+        var(--color-mauve-400) 30%,
+        transparent
+    );
+}
 
 // A table of records: the users, the activity log and the CI keys. Hairlines between the rows; put
 // it in a .data-table-scroll to scroll sideways on a narrow window.

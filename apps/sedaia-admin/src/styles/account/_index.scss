@@ -125,17 +125,8 @@
     grid-row: 1 / span 3;
 }
 
+// A .badge (styles/shared/_patterns.scss), coloured by its kind
 .account-badge {
-    padding: 0.1rem 0.5rem;
-    border-radius: var(--radius-capsule);
-    font-size: 0.75rem;
-    font-weight: 600;
-    background-color: color-mix(
-        in oklch,
-        var(--color-mauve-400) 30%,
-        transparent
-    );
-
     &[data-kind='device'] {
         color: var(--color-lime-300);
     }

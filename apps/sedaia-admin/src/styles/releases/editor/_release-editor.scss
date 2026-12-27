@@ -4,17 +4,15 @@
 // carries; this adds the release's state, its details and the version field. The status labels,
 // builds and Markdown editors have their own partials beside it.
 
+@use '../../shared/patterns';
+
 // The release's lifecycle state beside its version, in the release list's state colours
 .release-state {
     --badge-color: var(--color-lime-300);
     flex-shrink: 0;
     padding: 0.15rem 0.7rem;
-    border-radius: var(--radius-capsule);
     font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--badge-color);
-    background-color: hsl(from var(--badge-color) h s l / 15%);
-    box-shadow: inset 0 0 0 1px hsl(from var(--badge-color) h s l / 40%);
+    @include patterns.tinted-badge;
 
     &[data-state='draft'] {
         --badge-color: var(--color-orange-300);

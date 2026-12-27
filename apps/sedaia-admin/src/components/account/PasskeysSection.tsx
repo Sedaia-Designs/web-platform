@@ -102,7 +102,7 @@ function PasskeyRow(props: {
                     {passkeyLabel(props.passkey)}
                 </span>
                 <span
-                    class={'account-badge'}
+                    class={'badge account-badge'}
                     data-kind={props.passkey.deviceBound ? 'device' : 'synced'}
                 >
                     {passkeyKind(props.passkey)}

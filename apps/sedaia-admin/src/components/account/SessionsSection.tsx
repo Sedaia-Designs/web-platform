@@ -117,7 +117,7 @@ function SessionRow(props: { session: AccountSession; onChange: () => void }) {
                     {device()}
                 </span>
                 <Show when={props.session.current}>
-                    <span class={'account-badge'} data-kind={'current'}>
+                    <span class={'badge account-badge'} data-kind={'current'}>
                         This session
                     </span>
                 </Show>
