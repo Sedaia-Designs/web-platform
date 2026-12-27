@@ -32,7 +32,7 @@ export default function AnalyticsPage() {
         setParams(analyticsSearchParams(next), { replace: true });
 
     return (
-        <article id={'analytics'}>
+        <article class={'page page-wide page-panels'}>
             <Title>Analytics - Sedaia Admin</Title>
 
             <header class={'page-header'}>
@@ -51,7 +51,7 @@ export default function AnalyticsPage() {
                 onChange={write}
             />
 
-            <section aria-label={'Overview'}>
+            <section class={'analytics-overview'} aria-label={'Overview'}>
                 <OverviewTiles range={range()} site={site()} />
             </section>
 

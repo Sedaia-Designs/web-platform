@@ -10,7 +10,7 @@ export default function UsersPage() {
     const allowed = () => canManageUsers(session?.session().role);
 
     return (
-        <article id={'users'}>
+        <article class={'page page-wide page-panels'}>
             <Title>Users - Sedaia Admin</Title>
 
             <header class={'page-header'}>

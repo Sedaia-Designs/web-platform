@@ -98,7 +98,7 @@ export default function ReleaseEditorPage(props: RouteSectionProps) {
                 <Show
                     when={project().canManage}
                     fallback={
-                        <article id={'release-editor'}>
+                        <article class={'page page-form page-form-wide'}>
                             <Title>{`New Release - ${project().name} - Sedaia Admin`}</Title>
                             <p class={'field-note'} role={'status'}>
                                 {`You don't manage ${project().name}, so you can't create releases for it.`}
@@ -442,7 +442,7 @@ function ReleaseEditor(props: {
     const heading = () => props.release?.displayVersion ?? 'New Release';
 
     return (
-        <article id={'release-editor'}>
+        <article class={'page page-form page-form-wide'}>
             <Title>
                 {`${creating() ? 'New Release' : `Edit ${heading()}`} - ${props.project.name} - Sedaia Admin`}
             </Title>

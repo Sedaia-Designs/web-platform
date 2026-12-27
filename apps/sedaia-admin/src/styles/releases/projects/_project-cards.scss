@@ -1,13 +1,6 @@
-// The Releases page's project cards (components/releases/projects/ProjectCard.tsx).
-// The page header (.page-header), as wide as the cards under it
-.release-projects-header {
-    max-width: 80%;
-    margin-inline: auto;
-}
-
+// The Releases page's project cards (components/releases/projects/ProjectCard.tsx). As wide as
+// their page, an article.page (styles/shared/_page.scss).
 .release-projects {
-    max-width: 80%;
-    margin: 0 auto;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
     gap: 1.5rem;

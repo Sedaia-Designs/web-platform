@@ -11,7 +11,7 @@ const ROLE_NAMES: Record<AccountRole, string> = {
 /** The signed-in user's account and when their session ends. */
 export default function AccountSummary(props: { user: SessionResponse }) {
     return (
-        <section aria-labelledby={'home-account'}>
+        <section class={'home-section'} aria-labelledby={'home-account'}>
             <h2 id={'home-account'}>Your account</h2>
             <dl class={'account-summary'}>
                 <div>

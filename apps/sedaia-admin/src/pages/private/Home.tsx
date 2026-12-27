@@ -16,7 +16,7 @@ export default function DashboardHome() {
         );
 
     return (
-        <article id={'dashboardHome'}>
+        <article class={'page page-panels'}>
             <Title>Home - Sedaia Admin</Title>
 
             <header class={'page-header'}>
@@ -32,7 +32,7 @@ export default function DashboardHome() {
                 {(user) => <AccountSummary user={user()} />}
             </Show>
 
-            <section aria-labelledby={'home-applications'}>
+            <section class={'home-section'} aria-labelledby={'home-applications'}>
                 <h2 id={'home-applications'}>Applications</h2>
                 <ul class={'application-grid'}>
                     <For each={applications()} keyed={(route) => route.name}>
@@ -45,12 +45,12 @@ export default function DashboardHome() {
                 </ul>
             </section>
 
-            <section aria-labelledby={'home-projects'}>
+            <section class={'home-section'} aria-labelledby={'home-projects'}>
                 <h2 id={'home-projects'}>Your projects</h2>
                 <ProjectList />
             </section>
 
-            <section aria-labelledby={'home-analytics'}>
+            <section class={'home-section'} aria-labelledby={'home-analytics'}>
                 <h2 id={'home-analytics'}>Analytics</h2>
                 <HomeStats />
             </section>

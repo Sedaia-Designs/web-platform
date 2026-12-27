@@ -63,7 +63,7 @@ export default function Renders() {
     }
 
     return (
-        <article id={'renderDashboard'}>
+        <article class={'page'}>
             <Title>Renders - Sedaia Admin</Title>
             <header class={'page-header'}>
                 <hgroup>

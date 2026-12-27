@@ -13,7 +13,7 @@ export default function AuditPage() {
     const full = () => canReviewAudit(session?.session().role);
 
     return (
-        <article id={'audit'}>
+        <article class={'page page-wide page-panels'}>
             <Title>Activity - Sedaia Admin</Title>
 
             <header class={'page-header'}>

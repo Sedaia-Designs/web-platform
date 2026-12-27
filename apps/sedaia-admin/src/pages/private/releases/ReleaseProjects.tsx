@@ -14,9 +14,9 @@ export default function ReleaseProjects() {
     const manager = () => canManageProjects(session?.session().role);
 
     return (
-        <article id={'releaseDashboard'}>
+        <article class={'page'}>
             <Title>Releases - Sedaia Admin</Title>
-            <header class={'page-header release-projects-header'}>
+            <header class={'page-header'}>
                 <hgroup>
                     <h1>Releases</h1>
                     <p>The projects people can download, and their releases.</p>

@@ -1,10 +1,9 @@
 @use '@sedaia/ui/styles/mixins';
 @use '../../shared/base';
 
-// The render list's catalog and its items (components/renders/list/RenderListItem.tsx).
+// The render list's catalog and its items (components/renders/list/RenderListItem.tsx). As wide as
+// its page, an article.page (styles/shared/_page.scss).
 .render-list {
-    max-width: 80%;
-    margin: 0 auto;
     border-radius: var(--radius-surface);
     overflow: hidden;
     box-shadow: 1px 2px 10px black;

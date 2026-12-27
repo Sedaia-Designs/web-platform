@@ -1,138 +1,102 @@
-@use '../shared/fields';
-
 // The activity page (pages/private/Audit.tsx), its filters, table and entry dialog
-// (components/audit/). Laid out like the users page: one column with a panel.
-article#audit {
-    max-width: min(72rem, 95%);
-    margin: 0 auto;
-    text-align: left;
-    // Glass fields (styles/shared/_fields.scss), as in the dialogs
-    @include fields.glass;
+// (components/audit/). Laid out like the users page: one column with a panel. The page frame and
+// its panel defaults come from article.page-panels (styles/shared/_page.scss).
 
-    h1,
-    h2,
-    p {
-        margin: 0;
+.audit-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border-radius: var(--radius-surface);
+    background-color: var(--surface-color-1);
+
+    > button {
+        align-self: center;
+    }
+}
+
+.audit-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.audit-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+
+    select,
+    input {
+        max-width: 16rem;
     }
 
-    // The shared button (styles/shared/_base.scss), a little shorter on this page
-    button {
-        height: 30px;
+    option,
+    optgroup {
+        background-color: var(--surface-color-2);
+    }
+}
+
+.audit-table-scroll {
+    overflow-x: auto;
+}
+
+.audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+
+    th,
+    td {
+        padding: 0.4rem 0.5rem;
+        text-align: left;
     }
 
-    // Not the dialogs' buttons, which take theirs from .confirm-dialog
-    button.danger:enabled {
-        color: hsl(0 85% 72%);
+    th {
+        font-weight: 600;
+        color: var(--color-mauve-200);
     }
 
-    .field-note {
-        color: var(--color-mauve-300);
-        font-size: 0.875rem;
-    }
+    tbody tr {
+        border-top: 1px solid
+            color-mix(in oklch, var(--color-mauve-400) 25%, transparent);
+        cursor: pointer;
 
-    .form-error {
-        color: var(--accent-color-0);
-    }
-
-    .form-status {
-        color: var(--color-lime-300);
-    }
-
-    .audit-panel {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        margin-top: 1.5rem;
-        padding: 1.25rem;
-        border-radius: var(--radius-surface);
-        background-color: var(--surface-color-1);
-
-        > button {
-            align-self: center;
-        }
-    }
-
-    .audit-filters {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: 0.75rem;
-    }
-
-    .audit-filter {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        font-size: 0.875rem;
-
-        select,
-        input {
-            max-width: 16rem;
-        }
-
-        option,
-        optgroup {
+        &:hover {
             background-color: var(--surface-color-2);
         }
     }
+}
 
-    .audit-table-scroll {
-        overflow-x: auto;
+.audit-badge {
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--radius-capsule);
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: color-mix(
+        in oklch,
+        var(--color-mauve-400) 30%,
+        transparent
+    );
+
+    &[data-result='success'] {
+        color: var(--color-lime-300);
     }
 
-    .audit-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.9rem;
-
-        th,
-        td {
-            padding: 0.4rem 0.5rem;
-            text-align: left;
-        }
-
-        th {
-            font-weight: 600;
-            color: var(--color-mauve-200);
-        }
-
-        tbody tr {
-            border-top: 1px solid
-                color-mix(in oklch, var(--color-mauve-400) 25%, transparent);
-            cursor: pointer;
-
-            &:hover {
-                background-color: var(--surface-color-2);
-            }
-        }
+    &[data-result='failure'],
+    &[data-review='flagged'] {
+        color: var(--color-orange-300);
     }
 
-    .audit-badge {
-        padding: 0.1rem 0.5rem;
-        border-radius: var(--radius-capsule);
-        font-size: 0.75rem;
-        font-weight: 600;
-        background-color: color-mix(
-            in oklch,
-            var(--color-mauve-400) 30%,
-            transparent
-        );
-
-        &[data-result='success'] {
-            color: var(--color-lime-300);
-        }
-
-        &[data-result='failure'],
-        &[data-review='flagged'] {
-            color: var(--color-orange-300);
-        }
-
-        &[data-result='denied'],
-        &[data-review='reported'] {
-            color: var(--accent-color-0);
-        }
+    &[data-result='denied'],
+    &[data-review='reported'] {
+        color: var(--accent-color-0);
     }
 }
+
 
 // The entry dialog. The look comes from .confirm-dialog.
 dialog.audit-entry-dialog {

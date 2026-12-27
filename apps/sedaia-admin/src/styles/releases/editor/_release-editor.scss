@@ -1,10 +1,8 @@
-// The release editor (pages/private/releases/ReleaseEditor.tsx). Its frame, header, buttons,
-// panels and form come from the render editor (styles/renders/editor/_render-editor.scss), whose
-// .render-form class the form carries; this adds the release's state, its details and the version
-// field. The status labels, builds and Markdown editors have their own partials beside it.
-#release-editor {
-    max-width: 64rem;
-}
+// The release editor (pages/private/releases/ReleaseEditor.tsx). Its frame is a wide
+// article.page-form (styles/shared/_page.scss); its header, buttons, panels and form come from the
+// render editor (styles/renders/editor/_render-editor.scss), whose .render-form class the form
+// carries; this adds the release's state, its details and the version field. The status labels,
+// builds and Markdown editors have their own partials beside it.
 
 // The release's lifecycle state beside its version, in the release list's state colours
 .release-state {

@@ -70,7 +70,7 @@ export default function RenderEditorPage(props: RouteSectionProps) {
                 <Show
                     when={canEdit()}
                     fallback={
-                        <article id={'render-editor'}>
+                        <article class={'page page-form'}>
                             <Title>New Render - Sedaia Admin</Title>
                             <p class={'form-error'} role={'alert'}>
                                 Only sudoers and root can create renders.
@@ -378,7 +378,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
     }
 
     return (
-        <article id={'render-editor'}>
+        <article class={'page page-form'}>
             <Title>
                 {`${props.render === undefined ? 'New Render' : `Edit ${props.render.displayName}`} - Sedaia Admin`}
             </Title>

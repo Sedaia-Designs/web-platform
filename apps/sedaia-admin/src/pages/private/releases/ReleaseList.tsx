@@ -82,7 +82,7 @@ export default function ReleaseList() {
     );
 
     return (
-        <article id={'releaseDashboard'}>
+        <article class={'page'}>
             <Title>{`${project().name} - Releases - Sedaia Admin`}</Title>
             <div
                 // Shares the render list's frame, header and filter pane

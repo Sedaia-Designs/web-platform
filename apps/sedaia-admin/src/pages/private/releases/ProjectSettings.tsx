@@ -71,7 +71,7 @@ export default function ProjectSettingsPage(props: RouteSectionProps) {
         <Show
             when={allowed()}
             fallback={
-                <article id={'project-settings'}>
+                <article class={'page page-form page-form-narrow'}>
                     <Title>Project Settings - Sedaia Admin</Title>
                     <p class={'field-note'}>
                         Only sudoers can create projects. Changing a project's
@@ -200,7 +200,7 @@ function ProjectSettings(props: {
     const heading = () => props.project?.name ?? 'New Project';
 
     return (
-        <article id={'project-settings'}>
+        <article class={'page page-form page-form-narrow'}>
             <Title>{`${creating() ? 'New Project' : `${heading()} Settings`} - Releases - Sedaia Admin`}</Title>
 
             <header class={'page-header editor-header'}>

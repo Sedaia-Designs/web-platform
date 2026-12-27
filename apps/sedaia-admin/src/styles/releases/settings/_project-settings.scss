@@ -1,10 +1,7 @@
-// The project settings page (pages/private/releases/ProjectSettings.tsx). Its frame, header,
-// buttons and form come from the render editor (styles/renders/editor/_render-editor.scss) and the
-// release editor's .release-form rules; this adds the CDN folder field, the previews and the
-// branch rows.
-#project-settings {
-    max-width: 56rem;
-}
+// The project settings page (pages/private/releases/ProjectSettings.tsx). Its frame is a narrow
+// article.page-form (styles/shared/_page.scss); its header, buttons and form come from the render
+// editor (styles/renders/editor/_render-editor.scss) and the release editor's .release-form rules;
+// this adds the CDN folder field, the previews and the branch rows.
 
 .project-form {
     .project-details {

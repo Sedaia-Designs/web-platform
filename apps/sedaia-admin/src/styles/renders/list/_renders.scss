@@ -1,15 +1,3 @@
-article#renderDashboard {
-    // The page header (.page-header), as wide as the list under it
-    > .page-header {
-        max-width: 80%;
-        margin-inline: auto;
-    }
-
-    .information {
-        display: none;
-    }
-}
-
 // The Renders statistics page.
 .graph-card {
     display: flex;

@@ -1,0 +1,87 @@
+@use 'fields';
+
+// The <article class="page"> every dashboard page renders in main.route-container: a centred
+// column, as wide as --page-width. Pages pick their look from the classes below instead of
+// styling their own article, and keep only their content's rules in their own partials.
+//
+// - page: the column, 80% of the main area. The lists (renders, releases) use it as it is.
+// - page-narrow: a reading column, for one column of panels (the account page).
+// - page-wide: a table-wide column (users, activity, analytics).
+// - page-form: an editor or settings form, a stack of its header, panels and actions. Its frame
+//   and form look come from styles/renders/editor/_render-editor.scss. page-form-narrow and
+//   page-form-wide resize it, for the project settings and the release editor.
+// - page-panels: a page built from panels (home, account, users, activity, analytics): left-aligned
+//   text, glass fields, no default margins on headings and paragraphs, the app's shorter buttons
+//   and the form message colours.
+//
+// The page-panels defaults sit in :where(), which adds no specificity (as the shared button and
+// fields do), so a component's own rule always wins over them.
+article.page {
+    max-width: var(--page-width, 80%);
+    margin: 0 auto;
+}
+
+article.page-narrow {
+    --page-width: min(48rem, 90%);
+}
+
+article.page-wide {
+    --page-width: min(72rem, 95%);
+}
+
+article.page-form {
+    --page-width: 60rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    &.page-form-narrow {
+        --page-width: 56rem;
+    }
+
+    &.page-form-wide {
+        --page-width: 64rem;
+    }
+}
+
+article.page-panels {
+    text-align: left;
+    // Glass fields (styles/shared/_fields.scss), as in the dialogs
+    @include fields.glass;
+}
+
+:where(article.page-panels) {
+    h1,
+    h2,
+    h3,
+    p {
+        margin: 0;
+    }
+
+    // The shared button (styles/shared/_base.scss), a little shorter on these pages
+    button {
+        height: 30px;
+    }
+
+    button.danger:enabled {
+        color: hsl(0 85% 72%);
+    }
+
+    a:focus-visible {
+        outline: 0.125rem solid var(--accent-color-0);
+        outline-offset: 0.125rem;
+    }
+
+    .field-note {
+        color: var(--color-mauve-300);
+        font-size: 0.875rem;
+    }
+
+    .form-error {
+        color: var(--accent-color-0);
+    }
+
+    .form-status {
+        color: var(--color-lime-300);
+    }
+}

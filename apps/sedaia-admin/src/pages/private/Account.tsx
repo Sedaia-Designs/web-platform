@@ -16,7 +16,7 @@ export default function AccountPage() {
     const account = createMemo(() => getAccount());
 
     return (
-        <article id={'account'}>
+        <article class={'page page-narrow page-panels'}>
             <Title>Account - Sedaia Admin</Title>
 
             <header class={'page-header'}>
