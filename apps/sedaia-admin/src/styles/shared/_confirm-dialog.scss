@@ -6,4 +6,9 @@
 dialog.confirm-dialog {
     @include dialog.surface;
     @include dialog.form('.confirm-dialog-error', '.confirm-dialog-actions');
+
+    // A name to type back, such as a delete's, selects whole with one click
+    code {
+        user-select: all;
+    }
 }
