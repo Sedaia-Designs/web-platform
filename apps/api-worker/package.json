@@ -7,6 +7,7 @@
     "license": "MIT",
     "dependencies": {
         "@hono/zod-openapi": "^1.6.3",
+        "@sedaia/analytics": "workspace:*",
         "@sedaia/lib": "workspace:*",
         "@sedaia/types": "workspace:*",
         "@simplewebauthn/server": "^14.1.0",

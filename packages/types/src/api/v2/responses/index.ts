@@ -6,6 +6,19 @@ export type {
     RevokeSessionsResponse,
 } from './account.js';
 export type {
+    AnalyticsEventDay,
+    AnalyticsEventTotal,
+    AnalyticsEventsResponse,
+    AnalyticsPageDay,
+    AnalyticsPageTotal,
+    AnalyticsPagesResponse,
+    AnalyticsRange,
+    AnalyticsSite,
+    AnalyticsStorageDay,
+    AnalyticsStorageResponse,
+    AnalyticsTraffic,
+} from './analytics.js';
+export type {
     AdminAuditEntry,
     AdminAuditEntryResponse,
     AdminAuditListResponse,

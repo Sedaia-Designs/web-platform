@@ -1,7 +1,7 @@
 -- The admin panel and the /v2 API: the admin schema (accounts, passkeys, sessions, invites,
 -- storage access, CI keys and the audit log); row versions and display-order changes for the
--- legacy catalogs it edits; the /v2 render catalog; release management; and the
--- least-privilege role behind the HYPERDRIVE_ADMIN binding.
+-- legacy catalogs it edits; the /v2 render catalog; release management; the daily analytics
+-- rollups; and the least-privilege role behind the HYPERDRIVE_ADMIN binding.
 --
 -- Combines the former 016 to 021, which never reached production, into one file (2026-12-25).
 -- It runs in one transaction, so a failure leaves the database as it was.
@@ -929,6 +929,61 @@ $$;
 REVOKE EXECUTE ON FUNCTION admin.prune_audit_log(integer) FROM PUBLIC;
 -- endregion
 
+-- region Analytics
+-- Daily totals the hourly cron trigger rolls up from Cloudflare's analytics
+-- (src/v2/analytics/rollup.ts in the API), so the admin panel's figures outlive Cloudflare's
+-- retention: three months for the Analytics Engine events, about a month for zone traffic and R2
+-- storage. Each run rewrites the days it covers, today's included, so a row keeps changing until
+-- its day (UTC) is over. Only production traffic is rolled up. None of it is about a person: no
+-- IP address, user agent or identifier is ever stored.
+
+-- Events sent through @sedaia/analytics, by site, name and label ('' for none).
+CREATE TABLE admin.analytics_events_daily (
+    day date NOT NULL,
+    site text NOT NULL CHECK (site ~ '^[a-z][a-z0-9-]{0,31}$'),
+    name text NOT NULL CHECK (name ~ '^[a-z][a-z0-9._-]{0,47}$'),
+    label text NOT NULL DEFAULT '' CHECK (char_length(label) <= 128),
+    events bigint NOT NULL CHECK (events >= 0),
+    -- The events' values added up; each counts 1 unless it was sent with a value.
+    value double precision NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (day, site, name, label)
+);
+
+-- Visitors' HTML page requests by host, from the zones' HTTP analytics. views counts requests;
+-- visits counts the ones that started a visit, arriving from another site or none.
+CREATE TABLE admin.analytics_hosts_daily (
+    day date NOT NULL,
+    host text NOT NULL CHECK (char_length(host) BETWEEN 1 AND 253),
+    views bigint NOT NULL CHECK (views >= 0),
+    visits bigint NOT NULL CHECK (visits >= 0),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (day, host)
+);
+
+-- The same by path, for each day's busiest paths only (ANALYTICS_TOP_PATHS a zone in the API).
+CREATE TABLE admin.analytics_pages_daily (
+    day date NOT NULL,
+    host text NOT NULL CHECK (char_length(host) BETWEEN 1 AND 253),
+    path text NOT NULL CHECK (char_length(path) BETWEEN 1 AND 2048),
+    views bigint NOT NULL CHECK (views >= 0),
+    visits bigint NOT NULL CHECK (visits >= 0),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (day, host, path)
+);
+
+-- Each R2 bucket's size at its last reading of the day.
+CREATE TABLE admin.analytics_storage_daily (
+    day date NOT NULL,
+    bucket text NOT NULL CHECK (char_length(bucket) BETWEEN 1 AND 128),
+    payload_bytes bigint NOT NULL CHECK (payload_bytes >= 0),
+    metadata_bytes bigint NOT NULL CHECK (metadata_bytes >= 0),
+    objects bigint NOT NULL CHECK (objects >= 0),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (day, bucket)
+);
+-- endregion
+
 -- region Role
 -- The least-privilege role behind the HYPERDRIVE_ADMIN binding. In production, create
 -- sedaia_admin_api before applying this, with SQL as the database owner or with
@@ -945,7 +1000,7 @@ BEGIN
 END
 $$;
 
--- The admin schema: accounts, sessions, invites, storage, CI keys and the audit log.
+-- The admin schema: accounts, sessions, invites, storage, CI keys, the audit log and analytics.
 GRANT USAGE ON SCHEMA admin TO sedaia_admin_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA admin TO sedaia_admin_api;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA admin TO sedaia_admin_api;

@@ -6,34 +6,36 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 
 ## Layout
 
-| Path                        | Purpose                                                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `src/index.ts`              | Worker entry point                                                                                                       |
-| `src/monitor/`              | The uptime monitor's [service binding entrypoint](#monitor-entrypoint) and the cron's [heartbeat](#heartbeat) to it      |
-| `src/app.ts`                | `createApp()`: logger, database cleanup, `/v1` CORS, the route trees and error handlers                                  |
-| `src/env.ts`                | `AppEnv`, the Hono environment (bindings and per-request variables)                                                      |
-| `src/v1/index.ts`           | The public `/v1` router: health, products and creations                                                                  |
-| `src/v1/routes/`            | `health.ts`, `products/sacr.ts`, `products/blender-development.ts` and `creations.ts`                                    |
-| `src/v1/schemas.ts`         | Zod response schemas; catalog rows are parsed through them                                                               |
-| `src/v1/catalogs/`          | Catalog source interfaces and the database-view implementation                                                           |
-| `src/v2/index.ts`           | The `/v2` router                                                                                                         |
-| `src/v2/admin/`             | `/v2/admin` routes, their credentialed CORS policy (`adminCors`), and the session guards and SQL in `lib/`               |
-| `src/v2/ci/`                | `/v2/ci` routes for CI keys (`whoami`, releases, uploads, publish), with the key checks, limits and target in `lib/`     |
-| `src/lib/router.ts`         | `createRouter()`: an `OpenAPIHono` whose validation failures answer `invalid_request`                                    |
-| `src/lib/errors.ts`         | `ErrorResponseSchema` and the `ApiException` classes routes throw                                                        |
-| `src/lib/error-handler.ts`  | Maps exceptions and unknown routes to `ErrorResponse` JSON                                                               |
-| `src/lib/cors.ts`           | `allowOrigins(policy)` and `publicCors` (Sedaia sites and local dev servers)                                             |
-| `src/lib/cache-headers.ts`  | `publicCacheHeaders()`: `Cache-Control` and `CDN-Cache-Control` on successful GETs                                       |
-| `src/lib/database/`         | `useDatabase(c)`: a per-request `pg` client through Hyperdrive; `closeDatabase` middleware ends it after the response    |
-| `src/lib/openapi.ts`        | `ApiTags` and the document served at `/v1/openapi.json`                                                                  |
-| `src/lib/responses.ts`      | OpenAPI response helpers: JSON, `ErrorResponse`, plain text and redirects                                                |
-| `src/test/fixtures.ts`      | Test-only fake catalogs and sample data, mirroring the Kotlin tests                                                      |
-| `src/test/workers.ts`       | Test-only in-memory R2 bucket and `FixedLengthStream` / `crypto.DigestStream` stand-ins                                  |
-| `scripts/smoke.py`          | Post-deployment contract check against a live URL                                                                        |
-| `scripts/ci-publish.mjs`    | Dependency-free Node script a CI job runs to send a release through `/v2/ci`; see [CI publishing](docs/ci-publishing.md) |
-| `openapi.json`              | Committed OpenAPI snapshot the docs app renders; regenerate with `nx run api-worker:openapi`                             |
-| `wrangler.jsonc`            | Worker configuration and bindings                                                                                        |
-| `worker-configuration.d.ts` | Generated binding and runtime types; regenerate with `nx run api-worker:types`                                           |
+| Path                              | Purpose                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/index.ts`                    | Worker entry point                                                                                                       |
+| `src/monitor/`                    | The uptime monitor's [service binding entrypoint](#monitor-entrypoint) and the cron's [heartbeat](#heartbeat) to it      |
+| `src/app.ts`                      | `createApp()`: logger, database cleanup, `/v1` CORS, the route trees and error handlers                                  |
+| `src/env.ts`                      | `AppEnv`, the Hono environment (bindings and per-request variables)                                                      |
+| `src/v1/index.ts`                 | The public `/v1` router: health, products and creations                                                                  |
+| `src/v1/routes/`                  | `health.ts`, `products/sacr.ts`, `products/blender-development.ts` and `creations.ts`                                    |
+| `src/v1/schemas.ts`               | Zod response schemas; catalog rows are parsed through them                                                               |
+| `src/v1/catalogs/`                | Catalog source interfaces and the database-view implementation                                                           |
+| `src/v2/index.ts`                 | The `/v2` router                                                                                                         |
+| `src/v2/admin/`                   | `/v2/admin` routes, their credentialed CORS policy (`adminCors`), and the session guards and SQL in `lib/`               |
+| `src/v2/ci/`                      | `/v2/ci` routes for CI keys (`whoami`, releases, uploads, publish), with the key checks, limits and target in `lib/`     |
+| `src/v2/analytics/`               | `POST /v2/analytics/events` from the sites, and the hourly [analytics rollup](#analytics) from Cloudflare into Postgres  |
+| `src/lib/cloudflare-analytics.ts` | Analytics Engine SQL API and GraphQL Analytics API queries, for the rollup                                               |
+| `src/lib/router.ts`               | `createRouter()`: an `OpenAPIHono` whose validation failures answer `invalid_request`                                    |
+| `src/lib/errors.ts`               | `ErrorResponseSchema` and the `ApiException` classes routes throw                                                        |
+| `src/lib/error-handler.ts`        | Maps exceptions and unknown routes to `ErrorResponse` JSON                                                               |
+| `src/lib/cors.ts`                 | `allowOrigins(policy)` and `publicCors` (Sedaia sites and local dev servers)                                             |
+| `src/lib/cache-headers.ts`        | `publicCacheHeaders()`: `Cache-Control` and `CDN-Cache-Control` on successful GETs                                       |
+| `src/lib/database/`               | `useDatabase(c)`: a per-request `pg` client through Hyperdrive; `closeDatabase` middleware ends it after the response    |
+| `src/lib/openapi.ts`              | `ApiTags` and the document served at `/v1/openapi.json`                                                                  |
+| `src/lib/responses.ts`            | OpenAPI response helpers: JSON, `ErrorResponse`, plain text and redirects                                                |
+| `src/test/fixtures.ts`            | Test-only fake catalogs and sample data, mirroring the Kotlin tests                                                      |
+| `src/test/workers.ts`             | Test-only in-memory R2 bucket and `FixedLengthStream` / `crypto.DigestStream` stand-ins                                  |
+| `scripts/smoke.py`                | Post-deployment contract check against a live URL                                                                        |
+| `scripts/ci-publish.mjs`          | Dependency-free Node script a CI job runs to send a release through `/v2/ci`; see [CI publishing](docs/ci-publishing.md) |
+| `openapi.json`                    | Committed OpenAPI snapshot the docs app renders; regenerate with `nx run api-worker:openapi`                             |
+| `wrangler.jsonc`                  | Worker configuration and bindings                                                                                        |
+| `worker-configuration.d.ts`       | Generated binding and runtime types; regenerate with `nx run api-worker:types`                                           |
 
 ## Ported from Ktor
 
@@ -203,6 +205,49 @@ The worker writes these action names. [`actions.ts`](../sedaia-admin/src/lib/aud
 | `users.invite.email`             | Sent an invite email                    |
 | `users.invite.resend`            | Resent an invite                        |
 | `users.invite.revoke`            | Revoked an invite                       |
+
+## Analytics
+
+Figures come from Cloudflare wherever it already has them. The hourly cron rolls them up into daily tables in Postgres (`admin.analytics_*_daily`, migration `016`), so they outlive Cloudflare's retention, and the admin routes only ever read those tables.
+
+| Figure       | Source                                                                                                   | Table                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Events       | Workers Analytics Engine dataset `sedaia_events`, written by `POST /v2/analytics/events` (kept 3 months) | `analytics_events_daily`                         |
+| Page traffic | The zones' HTTP analytics (`httpRequestsAdaptiveGroups`): visitors' successful HTML GETs (kept ≥31 days) | `analytics_hosts_daily`, `analytics_pages_daily` |
+| Storage      | R2's storage analytics (`r2StorageAdaptiveGroups`): each bucket's last reading of the day                | `analytics_storage_daily`                        |
+
+Page traffic counts only hosts that Cloudflare proxies. The sites will move from Vercel to Cloudflare, and their figures will start then.
+
+### Sending events
+
+The sites send events through [`@sedaia/analytics`](../../packages/analytics/README.md). `POST /v2/analytics/events` takes a JSON batch of up to 20 events (16 KiB), sent as `text/plain` so that no preflight is needed, from an origin in `src/v2/analytics/sites.ts`. It answers 204, 400 (and stores nothing) when any event breaks the protocol, 403 for another origin, 413 for a body that is too big, and 429 past `ANALYTICS_RATE_LIMIT` (60 batches a minute per IP). The site comes from `Origin`, never from the body, and production, preview (`dev.*`) and local dev events are marked apart. Only production events are rolled up. Each event becomes one data point, laid out as `EVENT_COLUMNS` in `src/v2/analytics/dataset.ts`: never reorder those columns. No IP address, user agent or cookie is stored. The IP is used only as the rate limit's key.
+
+To add a site, add it to `ANALYTICS_SITES`. Its production hosts are then rolled up too, once their zone is in `ANALYTICS_ZONE_IDS`.
+
+### Rollup
+
+`rollUpAnalytics` (`src/v2/analytics/rollup.ts`) runs last in the hourly cron. Each source starts again at the last day it rolled up, covering at least yesterday and today, and replaces those days. On its first run it backfills as far as Cloudflare keeps data: 90 days of events, 30 of storage, and 30 of page traffic at a week per run, since that source is queried a day at a time. Each source runs on its own, so one that fails is logged and the others still run. Storage readings are upserted rather than replaced, since R2's figures can arrive late.
+
+It needs:
+
+- `CF_ANALYTICS_TOKEN` (`wrangler secret put`): a token with **Account → Account Analytics → Read** and **Zone → Analytics → Read** on the zones;
+- `R2_ACCOUNT_ID`, the account's ID, which presigned uploads already use;
+- `ANALYTICS_ZONE_IDS` in `wrangler.jsonc`: comma-separated zone IDs, up to 10. Left empty, page traffic is skipped.
+
+Without the token or the account, nothing is rolled up. That is the normal state in local dev, whose events never reach the production dataset either.
+
+On the first production run, check the logs for `analytics rollup failed`. A few `httpRequestsAdaptiveGroups` filter fields (`edgeResponseContentTypeName`, `edgeResponseStatus_lt`, `clientRequestHTTPMethodName`) and the SQL API's `FORMAT JSON` output come from the API's schema rather than an example in Cloudflare's docs. If Cloudflare refuses one, `PAGES_QUERY` and `eventsSql` in `src/v2/analytics/sources.ts` are the only places to change.
+
+### Reading
+
+`/v2/admin/analytics` is for every signed-in account. Each route takes `from` and `to` (UTC `YYYY-MM-DD`, both included). The range defaults to the last 30 days and can cover at most 366. Every response says when its newest row was rolled up (`updatedAt`). The types are in `@sedaia/types/api/v2/responses`.
+
+| Route                             | What it answers                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `GET /v2/admin/analytics/sites`   | The sites events come from, with their production hosts                                                             |
+| `GET /v2/admin/analytics/events`  | Per-day totals for every day of the range, and the 200 largest site, name and label totals. Filters: `site`, `name` |
+| `GET /v2/admin/analytics/pages`   | Per-day views and visits, and the 50 most-viewed paths. Filters: `site` (its production hosts) or `host`            |
+| `GET /v2/admin/analytics/storage` | Each bucket's size per day, and its latest reading. Filter: `bucket`                                                |
 
 ## Writing a route
 

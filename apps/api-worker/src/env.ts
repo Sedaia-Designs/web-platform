@@ -40,6 +40,13 @@ export interface AppEnv {
         R2_ACCESS_KEY_ID?: string;
         R2_SECRET_ACCESS_KEY?: string;
         R2_ACCOUNT_ID?: string;
+        /**
+         * A Cloudflare API token for the hourly analytics rollup (`wrangler secret put`), with
+         * Account → Account Analytics → Read (Analytics Engine and R2 storage) and Zone →
+         * Analytics → Read on the zones in `ANALYTICS_ZONE_IDS` (page traffic). The account is
+         * `R2_ACCOUNT_ID`. Unset, nothing is rolled up.
+         */
+        CF_ANALYTICS_TOKEN?: string;
     };
     Variables: {
         /** This request's database connection, opened on first use by `useDatabase`. */

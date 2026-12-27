@@ -12,6 +12,7 @@ import { renders } from '~/v2/admin/renders';
 import { releases } from '~/v2/admin/releases';
 import { users } from '~/v2/admin/users';
 import { audit } from '~/v2/admin/audit';
+import { analytics } from '~/v2/admin/analytics';
 // endregion
 
 // region Origins, CORS and CSRF
@@ -52,6 +53,7 @@ export const adminCsrf = requireOrigins(adminOrigins);
  * - `/releases`: downloadable projects, their releases and labels
  * - `/users`: invite, list, disable and enable accounts, for sudoers
  * - `/audit`: reading the audit log
+ * - `/analytics`: the daily analytics rollups: events, page traffic and storage
  */
 export const admin = createRouter();
 
@@ -69,4 +71,5 @@ admin.route('/renders', renders);
 admin.route('/releases', releases);
 admin.route('/users', users);
 admin.route('/audit', audit);
+admin.route('/analytics', analytics);
 // endregion
