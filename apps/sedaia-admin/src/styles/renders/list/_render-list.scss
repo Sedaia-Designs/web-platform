@@ -29,7 +29,7 @@
         }
 
         button[aria-expanded='true'] {
-            background-color: hsl(220 100% 90% / 25%);
+            background-color: hsl(from var(--hover-tint) h s l / 25%);
         }
 
         .list-actions {
@@ -108,7 +108,7 @@
             transition-property: background-color;
 
             &:hover {
-                background-color: hsl(220 100% 90% / 12%);
+                background-color: hsl(from var(--hover-tint) h s l / 12%);
 
                 .sort-arrow {
                     opacity: 0.6;
@@ -240,8 +240,8 @@
         overflow-x: hidden;
 
         .tag-pill {
-            $color: hsl(314 100% 92%);
-            $hover-color: hsl(220 100% 90%);
+            $color: var(--pill-color);
+            $hover-color: var(--hover-tint);
             display: inline-block;
             align-items: center;
             justify-content: center;
@@ -323,8 +323,8 @@
         > button {
             @include base.plain-button;
 
-            --color: hsl(314 100% 92%);
-            --hover-color: hsl(220 100% 90%);
+            --color: var(--pill-color);
+            --hover-color: var(--hover-tint);
             display: inline-block;
             align-items: center;
             justify-content: center;
@@ -408,7 +408,7 @@
 
         &:hover,
         &:focus-visible {
-            background-color: hsl(220 100% 90% / 15%);
+            background-color: hsl(from var(--hover-tint) h s l / 15%);
             outline: none;
         }
 

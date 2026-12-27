@@ -2,8 +2,8 @@
 
 // The render editor's tag field (components/renders/editor/TagPicker.tsx): assigned tags as pills
 // inside an input-like box, with the suggestion list below it.
-$pill-color: hsl(314 100% 92%);
-$hover-color: hsl(220 100% 90%);
+$pill-color: var(--pill-color);
+$hover-color: var(--hover-tint);
 
 .tag-picker {
     position: relative;

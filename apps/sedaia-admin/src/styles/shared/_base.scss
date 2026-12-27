@@ -18,6 +18,11 @@ Shared Variables used by both apps.
 
     --text-color-0: var(--color-slate-50);
 
+    // The glass pills' tint and the light tint they and the list rows take on hover: the glass
+    // button's defaults in @sedaia/ui
+    --pill-color: hsl(314 100% 92%);
+    --hover-tint: hsl(220 100% 90%);
+
     // Destructive actions: danger buttons, menu rows and sign-out
     --danger-color: hsl(0 85% 72%);
 
