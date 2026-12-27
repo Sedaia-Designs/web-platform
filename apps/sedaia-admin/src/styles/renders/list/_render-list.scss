@@ -203,11 +203,7 @@
         text-align: left;
         overflow: hidden;
         height: var(--height);
-        mask-image: linear-gradient(
-            to right,
-            black calc(100% - 2rem),
-            transparent
-        );
+        @include patterns.fade-out-right;
 
         // Fill the container and crop the overflow, keeping the image's aspect ratio
         img {
@@ -221,11 +217,7 @@
     // Fade the right edge so clipped text and pills trail off instead of cutting off
     .title,
     .tags {
-        mask-image: linear-gradient(
-            to right,
-            black calc(100% - 2rem),
-            transparent
-        );
+        @include patterns.fade-out-right;
     }
 
     .title {

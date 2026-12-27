@@ -1,3 +1,5 @@
+@use '../../shared/patterns';
+
 // A project's release list (pages/private/releases/ReleaseList.tsx). It carries the render list's
 // classes too (styles/renders/list), so the frame, header, filter pane, flags and options button
 // are the render list's; this sets the columns, the back link, the branch groups and the state colours.
@@ -29,11 +31,7 @@
         gap: 0.5rem;
         overflow: hidden;
         text-align: left;
-        mask-image: linear-gradient(
-            to right,
-            black calc(100% - 2rem),
-            transparent
-        );
+        @include patterns.fade-out-right;
     }
 
     .builds,
