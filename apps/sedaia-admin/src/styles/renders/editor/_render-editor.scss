@@ -93,11 +93,8 @@ $panel-padding: 1rem;
 #render-metadata {
     width: min(32rem, calc(100vw - 2rem));
     padding: 1.25rem;
-    border: 1px solid var(--color-mauve-500);
-    border-radius: var(--radius-surface);
-    background-color: var(--surface-color-1);
+    @include patterns.popover-surface(var(--radius-surface));
     color: var(--text-color-0);
-    box-shadow: 0 0.5rem 1.5rem hsl(0 0% 0% / 40%);
 
     &:popover-open {
         display: flex;

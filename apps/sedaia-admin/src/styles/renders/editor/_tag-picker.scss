@@ -80,10 +80,7 @@ $hover-color: var(--hover-tint);
     margin: 0;
     padding: 0.25rem;
     list-style: none;
-    border: 1px solid var(--color-mauve-500);
-    border-radius: var(--radius-control);
-    background-color: var(--surface-color-1);
-    box-shadow: 0 0.5rem 1.5rem hsl(0 0% 0% / 40%);
+    @include patterns.popover-surface;
 
     &[hidden] {
         display: none;

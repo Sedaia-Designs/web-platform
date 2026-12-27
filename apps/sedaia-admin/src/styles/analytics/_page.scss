@@ -121,9 +121,7 @@
     grid-template-columns: minmax(8rem, 2fr) minmax(4rem, 3fr) auto;
     align-items: center;
     gap: 0.5rem 1rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    @include patterns.list-reset;
 
     li {
         display: contents;

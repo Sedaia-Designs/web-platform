@@ -20,9 +20,7 @@
 // Lists without bullets or indents
 .application-grid,
 .home-projects {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    @include patterns.list-reset;
 }
 
 .application-grid {

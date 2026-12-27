@@ -1,3 +1,4 @@
+@use '../../shared/patterns';
 @use '../../shared/dialog';
 
 // The CI keys and Managers sections (components/releases/settings/CiKeysSection.tsx and
@@ -47,9 +48,7 @@
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        @include patterns.list-reset;
     }
 
     .manager-row {
@@ -120,9 +119,7 @@ dialog.key-dialog {
         display: flex;
         flex-direction: column;
         gap: 0.3rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        @include patterns.list-reset;
     }
 
     .setup-line {

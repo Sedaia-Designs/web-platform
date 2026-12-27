@@ -70,9 +70,7 @@
     }
 
     .label-moves {
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        @include patterns.list-reset;
         font-size: 0.85rem;
         color: var(--color-orange-200);
 
