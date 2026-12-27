@@ -1,3 +1,5 @@
+@use '../../shared/patterns';
+
 // The project settings page (pages/private/releases/ProjectSettings.tsx). Its frame is a narrow
 // article.page-form (styles/shared/_page.scss); its header, buttons and form come from the render
 // editor (styles/renders/editor/_render-editor.scss) and the release editor's .release-form rules;
@@ -116,34 +118,16 @@
 
 // The Marketplaces fieldset (components/releases/settings/MarketplacesFieldset.tsx, ListingRow.tsx,
 // NewListingRow.tsx and ListingFields.tsx): one row per listing, saved on its own
+// Editable rows (styles/shared/_patterns.scss), like the release editor's builds
 .project-form .project-marketplaces {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-    text-align: left;
-
-    .add-listing {
-        align-self: flex-start;
-    }
+    @include patterns.row-fieldset('.add-listing');
 
     .listing-rows {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        @include patterns.row-list;
     }
 
     .listing-row {
-        display: flex;
-        flex-direction: column;
-        gap: 0.6rem;
-        padding: 0.75rem;
-        border: 1px solid var(--border-color-subtle);
-        border-radius: var(--radius-nested);
-        background-color: var(--surface-color-1);
+        @include patterns.row-card;
 
         &.new-listing {
             border-style: dashed;
@@ -155,15 +139,8 @@
     }
 
     .listing-row-header {
-        display: flex;
+        @include patterns.row-header;
         flex-wrap: wrap;
-        align-items: center;
-        gap: 0.6rem;
-
-        h3 {
-            margin: 0;
-            font-size: 1rem;
-        }
 
         .listing-hidden,
         .listing-per-release {
@@ -178,14 +155,7 @@
         }
 
         .listing-order {
-            display: flex;
-            gap: 0.25rem;
-            margin-left: auto;
-
-            .button {
-                min-width: 2rem;
-                padding-inline: 0.4rem;
-            }
+            @include patterns.row-order;
         }
     }
 
@@ -237,15 +207,6 @@
 
     .listing-actions,
     .listing-confirm {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .listing-confirm p {
-        flex-basis: 100%;
-        margin: 0;
-        font-size: 0.9rem;
+        @include patterns.row-actions;
     }
 }

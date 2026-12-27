@@ -62,6 +62,78 @@
     }
 }
 
+// Editable rows, each saved on its own: the release editor's builds and the project settings'
+// marketplace listings. A fieldset holds the list of row cards and the button that adds one; a
+// card has a header (its title, then the up and down buttons), its fields, and a row of actions
+// that a confirmation's question takes the full width of.
+@mixin row-fieldset($add-button) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    text-align: left;
+
+    #{$add-button} {
+        align-self: flex-start;
+    }
+}
+
+@mixin row-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+// A new row, not yet saved, takes a dashed border
+@mixin row-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color-subtle);
+    border-radius: var(--radius-nested);
+    background-color: var(--surface-color-1);
+}
+
+@mixin row-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+
+    h3 {
+        margin: 0;
+        font-size: 1rem;
+    }
+}
+
+// The up and down buttons, at the header's end
+@mixin row-order {
+    display: flex;
+    gap: 0.25rem;
+    margin-left: auto;
+
+    .button {
+        min-width: 2rem;
+        padding-inline: 0.4rem;
+    }
+}
+
+@mixin row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+
+    p {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 0.9rem;
+    }
+}
+
 // A small neutral badge: a passkey's kind, the current session, an activity entry's result. Its
 // own class colours the text.
 .badge {

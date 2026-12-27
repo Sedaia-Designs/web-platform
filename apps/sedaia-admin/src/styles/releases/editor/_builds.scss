@@ -3,35 +3,17 @@
 // The release editor's builds (components/releases/editor/BuildsFieldset.tsx, BuildRow.tsx,
 // BuildFields.tsx and BuildFile.tsx): one row each, saved, uploaded and published on its own.
 .release-form {
+    // Editable rows (styles/shared/_patterns.scss)
     .release-builds {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.75rem;
-        text-align: left;
-
-        .add-build {
-            align-self: flex-start;
-        }
+        @include patterns.row-fieldset('.add-build');
     }
 
     .build-rows {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        @include patterns.row-list;
     }
 
     .build-row {
-        display: flex;
-        flex-direction: column;
-        gap: 0.6rem;
-        padding: 0.75rem;
-        border: 1px solid var(--border-color-subtle);
-        border-radius: var(--radius-nested);
-        background-color: var(--surface-color-1);
+        @include patterns.row-card;
 
         &[data-state='deleting'] {
             border-color: color-mix(
@@ -47,19 +29,10 @@
     }
 
     .build-row-header {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-
-        h3 {
-            margin: 0;
-            font-size: 1rem;
-        }
+        @include patterns.row-header;
 
         .build-order {
-            display: flex;
-            gap: 0.25rem;
-            margin-left: auto;
+            @include patterns.row-order;
         }
     }
 
@@ -147,20 +120,6 @@
 
     .build-actions,
     .build-confirm {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .build-order .button {
-        min-width: 2rem;
-        padding-inline: 0.4rem;
-    }
-
-    .build-confirm p {
-        flex-basis: 100%;
-        margin: 0;
-        font-size: 0.9rem;
+        @include patterns.row-actions;
     }
 }
