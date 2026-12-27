@@ -1,3 +1,5 @@
+@use '@sedaia/ui/styles/mixins';
+
 // Patterns more than one area shares: classes a component adds beside its own, and mixins for
 // the ones whose sizes differ from place to place.
 
@@ -23,6 +25,18 @@
         transparent
     );
     color: var(--color-orange-100);
+}
+
+// The glass button from @sedaia/ui as a small capsule: a tag pill, a row's icon button. Set the
+// height beside it.
+@mixin glass-pill($color: var(--pill-color), $hover-color: var(--hover-tint)) {
+    @include mixins.glass-button($color: $color, $hover-color: $hover-color);
+
+    // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+    color: var(--text-color-0);
+    min-height: initial;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-capsule);
 }
 
 // A small neutral badge: a passkey's kind, the current session, an activity entry's result. Its

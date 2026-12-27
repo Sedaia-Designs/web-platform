@@ -1,5 +1,6 @@
 @use '@sedaia/ui/styles/mixins';
 @use '../../shared/base';
+@use '../../shared/patterns';
 
 // The render list's catalog and its items (components/renders/list/RenderListItem.tsx). As wide as
 // its page, an article.page (styles/shared/_page.scss).
@@ -239,45 +240,12 @@
         display: flex;
         overflow-x: hidden;
 
+        // A glass pill (styles/shared/_patterns.scss), linking to the tag's filter
         .tag-pill {
-            $color: var(--pill-color);
-            $hover-color: var(--hover-tint);
+            @include patterns.glass-pill;
+
             display: inline-block;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            border: 0;
             height: 1.5rem;
-            padding-inline: 0.5rem;
-            border-radius: var(--radius-capsule);
-            font: inherit;
-            color: var(--text-color-0);
-            text-decoration: none;
-            cursor: pointer;
-            background-color: hsl(from $color h s l / 8%);
-            transition-property: background-color, box-shadow;
-            box-shadow:
-                0 0.1rem 0 inset hsl(from $color h s l / 30%),
-                0 -0.1rem 0 inset hsl(from $color h s l / 25%);
-            background-image: linear-gradient(
-                to top,
-                hsl(from $color h s l / 15%),
-                hsl(from $color h s l / 5%),
-                hsl(from $color h s l / 15%)
-            );
-
-            &:hover {
-                background-color: hsl(from $hover-color h s l / 42%);
-                box-shadow:
-                    0 0.1rem 0 inset hsl(from $hover-color h s l / 60%),
-                    0 -0.1rem 0 inset hsl(from $hover-color h s l / 45%),
-                    0 0 20px hsl(from $hover-color h s l / 50%);
-            }
-
-            &:focus-visible {
-                outline: 0.125rem solid currentColor;
-                outline-offset: 0.125rem;
-            }
         }
     }
 
@@ -320,47 +288,16 @@
         gap: 0.25rem;
         justify-content: flex-end;
 
+        // Glass pills (styles/shared/_patterns.scss) as round icon buttons, tinted by the row's state
         > button {
-            @include base.plain-button;
-
             --color: var(--pill-color);
             --hover-color: var(--hover-tint);
+            @include patterns.glass-pill(var(--color), var(--hover-color));
+
             display: inline-block;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            border: 0;
-            height: 2rem;
             width: 2rem;
-            border-radius: var(--radius-capsule);
-            font: inherit;
-            color: var(--text-color-0);
-            text-decoration: none;
-            cursor: pointer;
-            background-color: hsl(from var(--color) h s l / 8%);
-            transition-property: background-color, box-shadow;
-            box-shadow:
-                0 0.1rem 0 inset hsl(from var(--color) h s l / 30%),
-                0 -0.1rem 0 inset hsl(from var(--color) h s l / 25%);
-            background-image: linear-gradient(
-                to top,
-                hsl(from var(--color) h s l / 15%),
-                hsl(from var(--color) h s l / 5%),
-                hsl(from var(--color) h s l / 15%)
-            );
-
-            &:hover {
-                background-color: hsl(from var(--hover-color) h s l / 42%);
-                box-shadow:
-                    0 0.1rem 0 inset hsl(from var(--hover-color) h s l / 60%),
-                    0 -0.1rem 0 inset hsl(from var(--hover-color) h s l / 45%),
-                    0 0 20px hsl(from var(--hover-color) h s l / 50%);
-            }
-
-            &:focus-visible {
-                outline: 0.125rem solid currentColor;
-                outline-offset: 0.125rem;
-            }
+            height: 2rem;
+            padding-inline: revert;
 
             .icon {
                 width: 1rem;
