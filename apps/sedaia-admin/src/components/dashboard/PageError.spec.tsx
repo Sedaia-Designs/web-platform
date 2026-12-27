@@ -34,6 +34,12 @@ function setup(start: string) {
                 path: '/broken',
                 component: failingPage(new Error('Could not load the renders')),
             },
+            {
+                path: '/dashboard/analytics',
+                component: failingPage(
+                    new TypeError('error loading dynamically imported module'),
+                ),
+            },
             { path: '/fine', component: () => <p>Loaded</p> },
         ],
     });
@@ -78,6 +84,20 @@ describe('PageError', () => {
         expect(
             screen.getByRole('button', { name: 'Try again' }),
         ).toBeInTheDocument();
+    });
+
+    it('warns that an ad blocker can stop the analytics page', async () => {
+        setup('/dashboard/analytics');
+        await screen.findByRole('heading', { name: "This page couldn't load" });
+        expect(screen.getByRole('note')).toHaveTextContent(
+            /Ad blockers can stop this page from loading/,
+        );
+    });
+
+    it('leaves the ad blocker warning off other pages', async () => {
+        setup('/broken');
+        await screen.findByRole('heading', { name: "This page couldn't load" });
+        expect(screen.queryByRole('note')).toBeNull();
     });
 
     it('clears once another page is opened', async () => {

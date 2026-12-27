@@ -45,7 +45,8 @@
 }
 
 // An orange box for a warning that needs acting on: a passkey setup that could lock the user out,
-// a render's missing variants, a deleted render's note. Override the padding beside it.
+// a render's missing variants, a deleted render's note, an ad blocker that stopped the analytics
+// page. Override the padding beside it.
 @mixin warning-callout {
     padding: 0.4rem 0.7rem;
     border: 1px solid var(--color-orange-500);

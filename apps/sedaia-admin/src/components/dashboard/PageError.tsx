@@ -18,6 +18,10 @@ export default function PageError(props: {
     const location = useLocation();
     const notFound = () =>
         props.error instanceof ApiError && props.error.status === 404;
+    // Ad blockers such as uBlock Origin block addresses with "analytics" in them, which is every
+    // module and request the analytics page loads, so it fails here instead of rendering
+    const analytics = () =>
+        location.pathname.startsWith(String(paths.dashboard.analytics()));
 
     const failedAt = untrack(() => location.pathname);
     createEffect(
@@ -59,6 +63,14 @@ export default function PageError(props: {
                     Go to the Dashboard
                 </Anchor>
             </div>
+            <Show when={analytics()}>
+                <p class={'page-error-warning'} role={'note'}>
+                    Ad blockers can stop this page from loading. Some block
+                    anything with "analytics" in its address, which covers this
+                    page and its figures. If it keeps failing, allow this site
+                    in your ad blocker.
+                </p>
+            </Show>
         </section>
     );
 }
