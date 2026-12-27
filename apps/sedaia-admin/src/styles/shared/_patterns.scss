@@ -39,6 +39,29 @@
     border-radius: var(--radius-capsule);
 }
 
+// A dashed box that takes a dropped file, and opens the file picker when clicked: a build's file,
+// a render's image. It lights up on hover and, with .dragging, while a file is over it.
+@mixin drop-zone {
+    padding: 1rem;
+    border: 2px dashed
+        color-mix(in oklch, var(--color-mauve-400) 60%, transparent);
+    border-radius: var(--radius-nested);
+    text-align: center;
+    color: var(--color-mauve-100);
+    cursor: pointer;
+    transition-property: border-color, background-color;
+
+    &:hover,
+    &.dragging {
+        border-color: var(--color-mauve-300);
+        background-color: color-mix(
+            in oklch,
+            var(--color-mauve-400) 12%,
+            var(--surface-color-1)
+        );
+    }
+}
+
 // A small neutral badge: a passkey's kind, the current session, an activity entry's result. Its
 // own class colours the text.
 .badge {

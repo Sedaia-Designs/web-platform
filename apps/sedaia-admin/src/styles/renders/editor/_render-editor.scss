@@ -187,24 +187,8 @@ $panel-padding: 1rem;
         justify-content: center;
         gap: 0.4rem;
         aspect-ratio: 16 / 9;
-        padding: 1rem;
-        border: 2px dashed
-            color-mix(in oklch, var(--color-mauve-400) 60%, transparent);
-        border-radius: var(--radius-nested);
         background-color: var(--surface-color-1);
-        text-align: center;
-        color: var(--color-mauve-100);
-        cursor: pointer;
-        transition-property: border-color, background-color;
-
-        &:hover {
-            border-color: var(--color-mauve-300);
-            background-color: color-mix(
-                in oklch,
-                var(--color-mauve-400) 12%,
-                var(--surface-color-1)
-            );
-        }
+        @include patterns.drop-zone;
     }
 
     .drop-types {

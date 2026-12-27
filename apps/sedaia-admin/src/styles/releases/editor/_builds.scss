@@ -1,3 +1,5 @@
+@use '../../shared/patterns';
+
 // The release editor's builds (components/releases/editor/BuildsFieldset.tsx, BuildRow.tsx,
 // BuildFields.tsx and BuildFile.tsx): one row each, saved, uploaded and published on its own.
 .release-form {
@@ -102,25 +104,9 @@
         gap: 0.5rem;
 
         .drop-zone {
-            padding: 1rem;
-            border: 2px dashed
-                color-mix(in oklch, var(--color-mauve-400) 60%, transparent);
-            border-radius: var(--radius-nested);
-            text-align: center;
-            font-size: 0.9rem;
-            color: var(--color-mauve-100);
-            cursor: pointer;
-            transition-property: border-color, background-color;
+            @include patterns.drop-zone;
 
-            &:hover,
-            &.dragging {
-                border-color: var(--color-mauve-300);
-                background-color: color-mix(
-                    in oklch,
-                    var(--color-mauve-400) 12%,
-                    var(--surface-color-1)
-                );
-            }
+            font-size: 0.9rem;
         }
     }
 
