@@ -119,7 +119,7 @@ div.page-ribbon {
 
             &:hover {
                 cursor: pointer;
-                color: red;
+                color: var(--danger-color);
             }
         }
     }

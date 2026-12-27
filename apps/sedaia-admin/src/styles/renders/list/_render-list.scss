@@ -66,7 +66,7 @@
     height: var(--height);
     align-content: center;
     align-items: center;
-    border-bottom: 1px solid dimgrey;
+    border-bottom: 1px solid var(--border-color-divider);
     background-image: linear-gradient(
         to bottom,
         hsla(from var(--surface-color-1) h s l / 25%),

@@ -7,7 +7,7 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid dimgrey;
+    border-bottom: 1px solid var(--border-color-divider);
 
     h2 {
         margin: 0;
@@ -97,7 +97,7 @@ $pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
     flex-direction: column;
     gap: 1rem;
     padding: 1rem;
-    border-left: 1px solid dimgrey;
+    border-left: 1px solid var(--border-color-divider);
 
     .filter-field {
         display: grid;

@@ -18,6 +18,12 @@ Shared Variables used by both apps.
 
     --text-color-0: var(--color-slate-50);
 
+    // Destructive actions: danger buttons, menu rows and sign-out
+    --danger-color: hsl(0 85% 72%);
+
+    // The line between rows and beside panes in the lists and cards
+    --border-color-divider: var(--color-zinc-500);
+
     --tooltip-background: var(--surface-color-2);
     --tooltip-color: var(--text-color-0);
     --tooltip-shadow-color: var(--surface-color-0);
@@ -90,16 +96,16 @@ span.icon {
     }
 }
 
+// The accent underline stays while the text lightens on hover
 a.link {
-    $color: pink;
-    color: $color;
+    color: var(--accent-color-0);
     font-weight: 600;
     text-decoration: none;
-    border-bottom: 1px solid $color;
+    border-bottom: 1px solid var(--accent-color-0);
     transition: color 150ms ease;
 
     &:hover {
-        color: var(--accent-color-0);
+        color: var(--text-color-0);
     }
 }
 

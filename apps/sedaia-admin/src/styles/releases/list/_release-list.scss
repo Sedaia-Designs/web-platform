@@ -117,7 +117,7 @@
 // A branch's heading row, above its run of releases when every branch shows
 .release-list .branch-heading {
     padding: 0.5rem 1rem;
-    border-bottom: 1px solid dimgrey;
+    border-bottom: 1px solid var(--border-color-divider);
     background-color: var(--surface-color-1);
     text-align: left;
     font-weight: 600;
