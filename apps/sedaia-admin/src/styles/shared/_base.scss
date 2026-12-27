@@ -58,6 +58,11 @@ Shared Variables used by both apps.
     --radius-nested: 0.5rem; // rows and buttons in a control or menu, images in an editor card
     --radius-capsule: 9999px; // buttons, pills, badges, the address bar, progress bars
 
+    // Control heights: the shared button, and the shorter buttons and glass fields of the dialogs,
+    // panel pages and login form
+    --control-height: 2.125rem;
+    --control-height-compact: 30px;
+
     // Page layout: the fixed page ribbon, and the space between it and each page's header
     --page-ribbon-height: 3rem;
     --page-top-gap: 2.5rem;
@@ -169,7 +174,7 @@ a.button,
     // The mixin reads the sites' --color-text-0, which this app names --text-color-0
     color: var(--text-color-0);
     min-height: initial;
-    height: 2.125rem;
+    height: var(--control-height);
 
     // Cancel and back-out actions, tinted red
     &.cancel {

@@ -34,7 +34,7 @@ $text-inputs: "input:is(:not([type]), [type='text'], [type='search'], [type='url
 // The glass look from @sedaia/ui's glass mixin, as fields only: the dialogs, the account and
 // activity pages, and the login form. Include it on the container.
 @mixin glass {
-    --field-height: 30px;
+    --field-height: var(--control-height-compact);
     --field-padding: 0 10px;
     --field-border: none;
     --field-background: var(--surface-color-input);

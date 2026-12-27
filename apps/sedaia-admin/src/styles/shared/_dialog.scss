@@ -27,7 +27,7 @@
 
     // The shared button (styles/shared/_base.scss), a little shorter in a dialog
     button {
-        height: 30px;
+        height: var(--control-height-compact);
     }
 }
 

@@ -65,7 +65,7 @@ main#login {
                 // The mixin reads the sites' --color-text-0, which this app names --text-color-0
                 color: var(--text-color-0);
                 min-height: initial;
-                height: 30px;
+                height: var(--control-height-compact);
             }
         }
 

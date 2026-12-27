@@ -75,7 +75,7 @@ article.page-panels {
 
     // The shared button (styles/shared/_base.scss), a little shorter on these pages
     button {
-        height: 30px;
+        height: var(--control-height-compact);
     }
 
     a:focus-visible {
