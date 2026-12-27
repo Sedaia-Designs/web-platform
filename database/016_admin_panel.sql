@@ -1,10 +1,8 @@
--- The admin panel and the /v2 API: the admin schema (accounts, passkeys, sessions, invites,
--- storage access, CI keys and the audit log); row versions and display-order changes for the
--- legacy catalogs it edits; the /v2 render catalog; release management; the daily analytics
--- rollups; and the least-privilege role behind the HYPERDRIVE_ADMIN binding.
---
--- Combines the former 016 to 021, which never reached production, into one file (2026-12-25).
--- It runs in one transaction, so a failure leaves the database as it was.
+-- The admin panel and the /v2 API: the admin schema (accounts, sessions, invites, storage, CI
+-- keys, the audit log and analytics rollups), row versions and display-order changes for the
+-- legacy catalogs, the /v2 render and release catalogs, and the API and backup roles' grants.
+-- Holds the former 016 to 021, none of which reached production. It runs in one transaction,
+-- so a failure leaves the database as it was.
 
 -- region Accounts
 -- Admin accounts, passkeys and sessions.
@@ -29,10 +27,8 @@ CREATE TABLE admin.users (
     -- Stored lowercase. Empty for accounts without one, such as root.
     email text UNIQUE
         CHECK (email = lower(email) AND char_length(email) BETWEEN 3 AND 254 AND email ~ '^[^@\s]+@[^@\s]+$'),
-    -- The R2 key of the account's profile picture in the asset bucket, served on the asset CDN.
-    -- Empty for an account without one. Always `avatars/<the account's id>/<name>.<ext>`: the
-    -- folder ties the file to its account, and each upload takes a new name, so a replaced image
-    -- never needs a cache purge.
+    -- The profile picture's R2 key on the asset CDN, `avatars/<id>/<name>.<ext>`. The folder ties
+    -- it to the account, and each upload takes a new name, so a replaced image needs no purge.
     avatar_key text,
     CONSTRAINT users_temporary_password_expires CHECK (password_reset_required = (password_expires_at IS NOT NULL)),
     CONSTRAINT users_avatar_key_format
@@ -55,10 +51,9 @@ CREATE INDEX passkeys_user_id ON admin.passkeys (user_id);
 
 CREATE TYPE admin.stage AS ENUM ('password_verified', 'authenticated');
 
--- danger_confirmed is a single-use password confirmation for minor destructive actions within
--- a user's own space (deleting a blog post or a stored CDN file): `/auth/check` sets it and the
--- next guarded action consumes it. Dangerous operations (user management, administrative
--- actions) still need a passkey step-up (elevated_until).
+-- danger_confirmed is a single-use password confirmation for minor destructive actions in a
+-- user's own space: `/auth/check` sets it and the next guarded action consumes it. Dangerous
+-- operations still need a passkey step-up (elevated_until).
 CREATE TABLE admin.sessions (
     token_hash bytea PRIMARY KEY CHECK (octet_length(token_hash) = 32),
     user_id uuid NOT NULL REFERENCES admin.users (id) ON DELETE CASCADE,
@@ -80,9 +75,8 @@ CREATE TABLE admin.sessions (
 );
 CREATE INDEX sessions_user_id ON admin.sessions (user_id);
 
--- Email invites: a sudoer invites someone by address, and the invite's token lets them set up the
--- account. Email never signs anyone in or recovers an account. Only the SHA-256 of an invite's
--- token is stored.
+-- Email invites, which let the invitee set up their account. Email never signs anyone in or
+-- recovers an account. Only the SHA-256 of the token is stored.
 CREATE TABLE admin.invites (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     token_hash bytea NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
@@ -100,10 +94,9 @@ CREATE INDEX invites_user_id ON admin.invites (user_id);
 CREATE UNIQUE INDEX invites_one_open_per_user ON admin.invites (user_id)
     WHERE used_at IS NULL AND revoked_at IS NULL;
 
--- A new email address waiting to be confirmed. The account keeps its old address until the link
--- emailed to the new one is opened; only the link's token hash is stored. One per account:
--- asking again replaces it. Confirming or cancelling deletes the row, and the cron trigger
--- deletes expired ones. The address isn't unique here: the first account to confirm it gets it.
+-- A new email address awaiting its emailed link; the account keeps its old one until then. One
+-- per account. Confirming or cancelling deletes the row, the cron trigger deletes expired ones,
+-- and the address isn't unique here: the first account to confirm it gets it.
 CREATE TABLE admin.email_changes (
     user_id uuid PRIMARY KEY REFERENCES admin.users (id) ON DELETE CASCADE,
     token_hash bytea NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
@@ -126,7 +119,6 @@ CREATE TABLE admin.storage_grants (
         prefix = '' OR (prefix ~ '^([A-Za-z0-9._-]+/)+$' AND prefix !~ '(^|/)\.{1,2}/')
     ),
     level admin.storage_level NOT NULL,
-    -- The grantee. Groups add a nullable group_id beside it (see §10).
     user_id uuid NOT NULL REFERENCES admin.users (id) ON DELETE CASCADE,
     granted_by uuid REFERENCES admin.users (id) ON DELETE SET NULL,
     granted_at timestamptz NOT NULL DEFAULT now(),
@@ -148,9 +140,8 @@ CREATE INDEX storage_objects_uploaded_by ON admin.storage_objects (uploaded_by);
 -- endregion
 
 -- region Legacy Catalogs
--- Row versions for the admin panel's optimistic locking: every PATCH and DELETE sends the
--- updated_at it last read and matches on it. The trigger bumps it on every update, so no
--- write path can forget to, including the display_order shifts.
+-- Row versions for optimistic locking: every PATCH and DELETE matches on the updated_at it last
+-- read. A trigger bumps it, so no write path can forget to, display_order shifts included.
 CREATE FUNCTION set_updated_at() RETURNS trigger
     LANGUAGE plpgsql AS
 $$
@@ -174,18 +165,16 @@ CREATE TRIGGER sacr_artifacts_updated_at BEFORE UPDATE ON sacr_artifacts
 CREATE TRIGGER blender_development_artifacts_updated_at BEFORE UPDATE ON blender_development_artifacts
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- Render base paths are /<year>/renders/<slug>/ (render-catalog.md). NOT VALID enforces it
--- for new and updated rows only, so a row still on an older path (009's proof record in a
--- database built from these files) doesn't block this migration. Once every row conforms:
---   ALTER TABLE project_renders VALIDATE CONSTRAINT project_renders_base_path_format;
-ALTER TABLE project_renders DROP CONSTRAINT project_renders_base_path_format;
+-- Render base paths are /<year>/renders/<slug>/ (render-catalog.md). NOT VALID checks new and
+-- updated rows only, so a row on an older path (009's proof record) doesn't block this. Once
+-- every row conforms, run VALIDATE CONSTRAINT project_renders_base_path_format.
 ALTER TABLE project_renders
+    DROP CONSTRAINT project_renders_base_path_format,
     ADD CONSTRAINT project_renders_base_path_format
         CHECK (base_path ~ '^/[0-9]{4}/renders/[a-z0-9]+(-[a-z0-9]+)*/$') NOT VALID;
 
--- Display order: 0 is the newest, so inserting a new newest row shifts the rest by one.
--- Deferrable unique constraints let a transaction SET CONSTRAINTS ... DEFERRED for the
--- shift. Postgres can't make an existing unique constraint deferrable, and the generated
+-- Display order 0 is the newest, so a new row shifts the rest, under SET CONSTRAINTS ...
+-- DEFERRED. Postgres can't make an existing unique constraint deferrable and the generated
 -- names differ between databases, so find each one by its columns and recreate it.
 DO $$
 DECLARE
@@ -234,27 +223,22 @@ ALTER TABLE sacr_releases
                                       WHEN 'canary' THEN 'C'
                                   END);
 
--- 002's Rig UI import table, which 015 left in place. The Rig UI now ships inside SACR releases,
--- its version recorded per release in release_listing_versions, so the table and its rows go.
+-- 002's Rig UI table, left by 015. The Rig UI ships inside SACR releases now, its version kept
+-- per release in release_listing_versions.
 DROP TABLE IF EXISTS project_sakura_rig_interface_artifacts;
 -- endregion
 
 -- region Renders
--- Render catalog for the /v2 API and the admin render editor. It sits beside the legacy
--- project_renders table and render_catalog view, which /v1 keeps reading until cutover.
--- Rows are seeded separately (database/dev/creation_renders_seed.py), not by a migration.
+-- The /v2 render catalog, beside the legacy project_renders and render_catalog that /v1 reads
+-- until cutover. Rows are seeded by database/dev/creation_renders_seed.py, not here.
 --
--- A render is unpublished while publish_date is empty: its files live in R2 staging under
--- its id, so base_path stays empty until it is published to /<year>/renders/<slug>/. The
--- year and slug checks pass while either value is empty.
+-- An unpublished render (no publish_date) keeps its files in R2 staging under its id, so its
+-- base_path is empty until it is published; the year and slug checks pass while either is.
 --
--- Deleting a render in the admin panel schedules it instead of removing it at once, so a
--- mistake can be restored. delete_after is when the API Worker's cron trigger removes the
--- render's files from R2 and then its row: a day after an unpublished render is deleted, and
--- seven days after a published one. Clearing it restores the render. While it is set, the
--- public catalog leaves the render out. purge_failed_at is when the cron trigger last failed to
--- remove a due render, so the next run tries the others first and a few failing renders can't
--- hold up the rest.
+-- Deleting schedules removal so a mistake can be restored: delete_after is when the cron
+-- trigger removes the files and then the row (a day after deletion, seven for a published
+-- render), clearing it restores the render, and the public catalog leaves it out meanwhile.
+-- purge_failed_at is the last failed removal, so the next run tries the others first.
 CREATE TABLE creation_renders (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug TEXT NOT NULL,
@@ -307,9 +291,9 @@ CREATE TRIGGER creation_renders_updated_at BEFORE UPDATE ON creation_renders
         AND OLD.purge_failed_at IS NOT DISTINCT FROM NEW.purge_failed_at)
     EXECUTE FUNCTION set_updated_at();
 
--- "Today" for publish dates, in one fixed zone rather than the session's, so the public view,
--- the admin API and the admin panel agree on when a scheduled render goes public. The admin
--- panel's PUBLISH_TIME_ZONE in apps/sedaia-admin/src/lib/dates.ts must name the same zone.
+-- "Today" for publish dates in one fixed zone, so the views, the API and the panel agree on
+-- when something scheduled goes public. PUBLISH_TIME_ZONE in apps/sedaia-admin/src/lib/dates.ts
+-- must name the same zone.
 CREATE FUNCTION catalog_today() RETURNS date
     LANGUAGE sql STABLE AS
 $$
@@ -345,11 +329,9 @@ WHERE r.publish_date <= catalog_today() AND NOT r.hidden AND r.delete_after IS N
 -- endregion
 
 -- region Releases
--- Release management for downloadable projects (Sakura Character Rig, Blender Development and
--- later apps), edited through /v2/admin/releases. These tables sit beside the legacy sacr_* and
--- blender_development_* tables, which /v1 keeps reading until its catalogs are re-pointed here.
--- Legacy rows are copied in separately (database/dev/releases_seed.sql), not by a migration.
--- See .scratchbook/release-management-plan.md.
+-- Release management for downloadable projects, edited through /v2/admin/releases, beside the
+-- legacy sacr_* and blender_development_* tables that /v1 reads. Legacy rows are copied in by
+-- database/dev/releases_seed.sql, not here.
 
 -- A downloadable product with its own CDN folder under downloads/.
 CREATE TABLE release_projects (
@@ -374,9 +356,8 @@ CREATE TABLE release_projects (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- A release channel. Its one-letter prefix is shown before versions (R7.4.1) and names the
--- major's CDN folder (R7). The API locks keys and prefixes once the project has a published
--- release, because they form download URLs.
+-- A release channel. Its prefix is shown before versions (R7.4.1) and names the major's CDN
+-- folder (R7); the API locks keys and prefixes after a publish, since they form download URLs.
 CREATE TABLE release_branches (
     project_id UUID NOT NULL REFERENCES release_projects (id),
     branch_key TEXT NOT NULL CHECK (branch_key ~ '^[a-z]+$'),
@@ -424,11 +405,10 @@ CREATE TABLE admin.api_keys (
 );
 CREATE INDEX api_keys_project_id ON admin.api_keys (project_id);
 
--- Semver precedence as a string that sorts in the "C" collation: each number is prefixed with
--- its length, so 10 sorts after 9; a release ends in '~', above a prerelease's '!' and its
--- identifiers, which are numbers (marked '1', compared as numbers) below words (marked '2',
--- compared as ASCII) and separated by ' ', below every identifier character, so a shorter list
--- sorts first (beta < beta.1 < beta.2 < beta.10 < rc).
+-- Semver precedence as a string sorting in the "C" collation. Numbers are prefixed with their
+-- length, so 10 sorts after 9. A release ends in '~', above a prerelease's '!'. Prerelease
+-- identifiers are numbers ('1') below words ('2'), joined by ' ', which sorts below every
+-- identifier character, so a shorter list comes first (beta < beta.1 < beta.10 < rc).
 CREATE FUNCTION release_version_sort(version TEXT) RETURNS TEXT
     LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS
 $$
@@ -444,17 +424,11 @@ FROM (SELECT split_part(version, '-', 1) AS core,
              substr(version, length(split_part(version, '-', 1)) + 2) AS pre) v
 $$;
 
--- One version on one branch. Versions are stored without their branch prefix, so the same
--- number can exist on two branches (B7.0.0 and R7.0.0).
---
--- A release is a draft while publish_date is empty, with its builds' files in R2 staging under
--- each build's id; a future publish_date schedules it. Releases sort by version_sort rather than a hand-kept
--- order. undated marks a published release whose real date isn't known (most legacy SACR betas
--- and canaries): its publish_date only makes it public, and the catalog shows no date.
---
--- Deleting schedules removal, as for creation_renders: delete_after is when the API Worker's
--- cron trigger removes the release's files and then its row, and clearing it restores the
--- release. purge_failed_at is when that last failed, so the next run tries the others first.
+-- One version on one branch, stored without the branch prefix, so B7.0.0 and R7.0.0 can both
+-- exist. A draft has no publish_date and its builds' files in R2 staging; a future date
+-- schedules it. undated marks a release whose real date is unknown (most legacy SACR betas and
+-- canaries): its publish_date only makes it public. delete_after and purge_failed_at work as
+-- for creation_renders.
 CREATE TABLE releases (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID NOT NULL,
@@ -502,11 +476,9 @@ CREATE INDEX releases_delete_after_idx ON releases (delete_after) WHERE delete_a
 CREATE INDEX releases_created_by_api_key ON releases (created_by_api_key)
     WHERE created_by_api_key IS NOT NULL;
 
--- One downloadable file in a release. Until it is published, its file waits in R2 at
--- staging/releases/<id>/<file_name>; publishing copies it to cdn_path (without downloads/),
--- which is never overwritten. size_bytes, sha256, content_type and uploaded_at are set together
--- once an upload is verified. Builds keep an explicit order: Pack, Standard, Lite is a choice,
--- not a sort.
+-- One downloadable file. It waits at staging/releases/<id>/<file_name> until publishing copies
+-- it to cdn_path (relative to downloads/), which is never overwritten. The upload columns are
+-- set together once it is verified. The order is explicit: Pack, Standard, Lite isn't a sort.
 CREATE TABLE release_builds (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     release_id UUID NOT NULL REFERENCES releases (id) ON DELETE CASCADE,
@@ -537,11 +509,10 @@ CREATE TABLE release_builds (
 
 CREATE INDEX release_builds_delete_after_idx ON release_builds (delete_after) WHERE delete_after IS NOT NULL;
 
--- Badges on a release. The composite foreign key copies the release's project and branch into
--- the row, so the partial unique indexes below can keep an exclusive label on one release at a
--- time while the copies can't disagree with the release. It has no ON UPDATE action, so a
--- labelled release can't move to another branch. The API refuses labels on drafts and Latest
--- together with Deprecated.
+-- Badges on a release. The composite foreign key copies its project and branch here, so the
+-- partial unique indexes below keep an exclusive label on one release, and (with no ON UPDATE)
+-- a labelled release can't change branch. The API refuses labels on drafts, and Latest with
+-- Deprecated.
 CREATE TABLE release_status_labels (
     release_id UUID NOT NULL,
     project_id UUID NOT NULL,
@@ -560,16 +531,12 @@ CREATE UNIQUE INDEX release_status_latest ON release_status_labels (project_id, 
 CREATE UNIQUE INDEX release_status_recommended ON release_status_labels (project_id, label)
     WHERE label = 'recommended';
 
--- A project's listing on an outside marketplace (JetBrains Marketplace, Blender Extensions).
--- Platforms are code, in the @sedaia/lib registry, so platform is a registry key and fields are
--- checked against the platform's schema by the API before any write; here they only have to be
--- an object. identity is the registry's identity(fields), e.g. the plugin id, so no plugin can be
--- listed twice. A sync stores the platform's data in snapshot, with the page_url and state the
--- registry computes from it, so the catalog view needs no platform rules. A failed sync keeps
--- the last snapshot, records sync_error and sets state to missing (the platform doesn't know the
--- listing) or error (anything else), so a listing may have no snapshot but still have a state and,
--- when it can be worked out from fields, a page_url. hidden is the admin's own switch, apart from
--- the platform's state. See .scratchbook/archive/marketplace-listings-plan.md.
+-- A project's listing on a marketplace. platform is a key in the @sedaia/lib registry, which
+-- the API checks fields against; identity (e.g. the plugin id) keeps a plugin from being listed
+-- twice. A sync stores the platform's data in snapshot, with the page_url and state computed
+-- from it, so the catalog view needs no platform rules. A failed sync keeps the snapshot,
+-- records sync_error and sets state to missing or error, so a listing can have a state without
+-- a snapshot. hidden is the admin's own switch.
 CREATE TABLE release_listings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID NOT NULL REFERENCES release_projects (id) ON DELETE CASCADE,
@@ -604,9 +571,8 @@ CREATE TABLE release_listings (
         CHECK (snapshot IS NOT NULL OR state IS NULL OR state IN ('error', 'missing'))
 );
 
--- The version a listing with per_release_versions has for a release, free text without spaces
--- because platforms number versions their own way. The composite keys keep the release and the
--- listing in the same project, and the row goes with either of them.
+-- A per_release_versions listing's version for a release, free text since platforms number
+-- their own way. The composite keys keep both in one project; the row goes with either.
 CREATE TABLE release_listing_versions (
     release_id UUID NOT NULL,
     listing_id UUID NOT NULL,
@@ -635,9 +601,8 @@ CREATE TRIGGER release_listings_updated_at BEFORE UPDATE OF fields, hidden, per_
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- A single-build project holds one build per release. The API checks first, for a clear 409;
--- this keeps two builds added at once from both getting in. Locking the release row (NO KEY
--- UPDATE, which the foreign key checks' KEY SHARE locks don't block) makes concurrent inserts
--- count one after the other.
+-- this stops two builds added at once. Locking the release row FOR NO KEY UPDATE (which foreign
+-- key checks' KEY SHARE locks don't block) makes concurrent inserts count in turn.
 CREATE FUNCTION release_builds_single_build() RETURNS trigger
     LANGUAGE plpgsql AS
 $$
@@ -684,17 +649,12 @@ CREATE CONSTRAINT TRIGGER release_projects_single_build AFTER UPDATE OF multi_bu
     WHEN (OLD.multi_build AND NOT NEW.multi_build)
     EXECUTE FUNCTION release_projects_single_build();
 
--- Public catalog for /v2/products: one document per project, with branches in display order and
--- each branch's public releases, highest version first. A release is public once its
--- publish_date has arrived (catalog_today(), as for renders), unless it is hidden or scheduled
--- for deletion; it lists only its published builds that aren't being deleted. Paths are
--- relative to downloads/, as in the legacy catalogs. listings are the project's marketplace
--- listings in display order that have a state and aren't hidden by the admin, whatever the state:
--- an unavailable, missing or error listing shows its status, and snapshot and pageUrl are JSON
--- null for an error or missing listing that has none. A release's listingVersions are the
--- {platform, identity, version} rows recorded for it by those listings that have
--- per_release_versions, in the listings' order; the API adds each listing's name and pageUrl,
--- and each platform's name and domain from the registry.
+-- Public catalog for /v2/products: one document per project, branches in display order, each
+-- with its public releases highest first. A release is public from its publish_date
+-- (catalog_today()) unless hidden or being deleted, and lists its published builds that aren't
+-- being deleted. Paths are relative to downloads/. listings are the visible ones with a state,
+-- whatever it is; listingVersions come from those with per_release_versions. The API adds
+-- names, page URLs and platform details from the registry.
 CREATE VIEW release_catalog AS
 SELECT p.slug AS project_slug,
        jsonb_build_object(
@@ -784,8 +744,7 @@ SELECT p.slug AS project_slug,
        ) AS data
 FROM release_projects p;
 
--- The two existing projects and their branches, so the first release needs no setup. Branch
--- descriptions come from the legacy tables.
+-- The two existing projects and their legacy branches, so the first release needs no setup.
 INSERT INTO release_projects
     (slug, name, cdn_prefix, multi_build, version_folders, target_software, file_name_template, changelog_presets)
 VALUES
@@ -798,18 +757,13 @@ INSERT INTO release_branches (project_id, branch_key, prefix, description, displ
 SELECT p.id, b.branch_key,
        CASE b.branch_key WHEN 'release' THEN 'R' WHEN 'beta' THEN 'B' WHEN 'canary' THEN 'C' END,
        b.description, b.display_order
-FROM sacr_branches b, release_projects p
-WHERE p.slug = 'sakura-character-rig';
+FROM (SELECT 'sakura-character-rig' AS slug, branch_key, description, display_order FROM sacr_branches
+      UNION ALL
+      SELECT 'blender-development', branch_key, description, display_order FROM blender_development_branches) b
+JOIN release_projects p ON p.slug = b.slug;
 
-INSERT INTO release_branches (project_id, branch_key, prefix, description, display_order)
-SELECT p.id, b.branch_key,
-       CASE b.branch_key WHEN 'beta' THEN 'B' WHEN 'canary' THEN 'C' END,
-       b.description, b.display_order
-FROM blender_development_branches b, release_projects p
-WHERE p.slug = 'blender-development';
-
--- The two marketplace listings, unsynced: the hourly sync fills in their snapshots on its first
--- run. The identity is the listing's key on its platform, as listingIdentity computes it.
+-- The two marketplace listings, unsynced until the hourly sync's first run. identity is as
+-- listingIdentity computes it.
 INSERT INTO release_listings (project_id, platform, fields, identity, per_release_versions, display_order)
 SELECT p.id, l.platform, l.fields::jsonb, l.identity, l.per_release_versions, l.display_order
 FROM (VALUES
@@ -820,8 +774,7 @@ JOIN release_projects p ON p.slug = l.slug;
 -- endregion
 
 -- region Uploads
--- Uploads that have a presigned URL but haven't been finalized. Each belongs to exactly one
--- user or CI key, and only its owner can finish it.
+-- Presigned uploads not yet finished, each owned by one user or CI key, which alone can finish it.
 CREATE TABLE admin.storage_uploads (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     bucket text NOT NULL,
@@ -832,8 +785,7 @@ CREATE TABLE admin.storage_uploads (
     user_id uuid REFERENCES admin.users (id) ON DELETE CASCADE,
     created_at timestamptz NOT NULL DEFAULT now(),
     expires_at timestamptz NOT NULL,
-    -- A build's upload declares its file's SHA-256 when it starts; finishing it compares the
-    -- uploaded object against that. The storage panel's uploads leave it empty.
+    -- A build's declared SHA-256, checked when the upload finishes; empty for storage uploads.
     sha256 char(64) CHECK (sha256 ~ '^[0-9a-f]{64}$'),
     api_key_id uuid REFERENCES admin.api_keys (id) ON DELETE CASCADE,
     CONSTRAINT storage_uploads_one_owner CHECK (num_nonnulls(user_id, api_key_id) = 1)
@@ -857,9 +809,8 @@ CREATE TABLE admin.audit_log (
     details jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(details) = 'object'),
     -- The key that made the entry, when a key and not a person did.
     api_key_id uuid REFERENCES admin.api_keys (id) ON DELETE SET NULL,
-    -- The public id of the session that acted: the first 32 hex digits of SHA-256 over its token
-    -- hash, as SESSION_ID_SQL computes it in the API. No foreign key, since sessions aren't keyed
-    -- by it.
+    -- The acting session's public id, as SESSION_ID_SQL computes it in the API (no foreign key:
+    -- sessions aren't keyed by it).
     session_id text CHECK (session_id ~ '^[0-9a-f]{32}$'),
     -- The account the action was done to, when that is another account.
     subject_user_id uuid REFERENCES admin.users (id) ON DELETE SET NULL
@@ -873,12 +824,10 @@ CREATE INDEX audit_log_session_id ON admin.audit_log (session_id) WHERE session_
 
 CREATE TYPE admin.audit_review_status AS ENUM ('reported', 'flagged', 'acknowledged', 'resolved');
 
--- Reviews of audit log entries. Entries never change; acting on one adds a review row, and an
--- entry's review state is its latest review.
+-- Entries never change: acting on one adds a review, and its state is the latest review.
 CREATE TABLE admin.audit_reviews (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    -- Only admin.prune_audit_log deletes log entries, and it deletes their reviews first, so a
-    -- review never loses its entry.
+    -- No ON DELETE: admin.prune_audit_log, the only deleter, removes reviews first.
     entry_id bigint NOT NULL REFERENCES admin.audit_log (id),
     status admin.audit_review_status NOT NULL,
     note text CHECK (char_length(btrim(note)) BETWEEN 1 AND 1000),
@@ -886,16 +835,14 @@ CREATE TABLE admin.audit_reviews (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX audit_reviews_entry_id ON admin.audit_reviews (entry_id, id DESC);
--- One report per audit log entry. The API checks for an earlier report first, but two sent together
--- would both pass that check, so the database refuses the second.
+-- One report per entry, for two reports sent together that both pass the API's check.
 CREATE UNIQUE INDEX audit_reviews_one_report ON admin.audit_reviews (entry_id)
     WHERE status = 'reported';
 
--- Retention: entries are kept for a year, then deleted with their reviews, since they hold IP
--- addresses and user agents. The API role can't delete from the log or its reviews, so the hourly
--- cron trigger calls this instead. It runs as its owner, and the age is fixed here rather than
--- passed in, so the role can't use it to remove anything newer. Deletes the oldest due entries,
--- at most batch_size of them (1 to 10000), and returns how many it deleted.
+-- Retention: entries hold IPs and user agents, so they go with their reviews after a year. The
+-- API role can't delete them, so the hourly cron calls this, which runs as its owner with the
+-- age fixed here, not passed in. Deletes up to batch_size (1 to 10000) of the oldest due
+-- entries and returns how many.
 CREATE FUNCTION admin.prune_audit_log(batch_size integer) RETURNS integer
     LANGUAGE plpgsql
     SECURITY DEFINER
@@ -930,12 +877,9 @@ REVOKE EXECUTE ON FUNCTION admin.prune_audit_log(integer) FROM PUBLIC;
 -- endregion
 
 -- region Analytics
--- Daily totals the hourly cron trigger rolls up from Cloudflare's analytics
--- (src/v2/analytics/rollup.ts in the API), so the admin panel's figures outlive Cloudflare's
--- retention: three months for the Analytics Engine events, about a month for zone traffic and R2
--- storage. Each run rewrites the days it covers, today's included, so a row keeps changing until
--- its day (UTC) is over. Only production traffic is rolled up. None of it is about a person: no
--- IP address, user agent or identifier is ever stored.
+-- Daily totals the hourly cron rolls up from Cloudflare's analytics, which keeps events three
+-- months and traffic and storage about one. Each run rewrites the days it covers, so a row
+-- changes until its UTC day ends. Production only, and no IP, user agent or identifier.
 
 -- Events sent through @sedaia/analytics, by site, name and label ('' for none).
 CREATE TABLE admin.analytics_events_daily (
@@ -950,8 +894,7 @@ CREATE TABLE admin.analytics_events_daily (
     PRIMARY KEY (day, site, name, label)
 );
 
--- Visitors' HTML page requests by host, from the zones' HTTP analytics. views counts requests;
--- visits counts the ones that started a visit, arriving from another site or none.
+-- HTML page requests by host. visits counts those arriving from another site or none.
 CREATE TABLE admin.analytics_hosts_daily (
     day date NOT NULL,
     host text NOT NULL CHECK (char_length(host) BETWEEN 1 AND 253),
@@ -961,7 +904,7 @@ CREATE TABLE admin.analytics_hosts_daily (
     PRIMARY KEY (day, host)
 );
 
--- The same by path, for each day's busiest paths only (ANALYTICS_TOP_PATHS a zone in the API).
+-- The same by path, for each zone's ANALYTICS_TOP_PATHS busiest paths of the day.
 CREATE TABLE admin.analytics_pages_daily (
     day date NOT NULL,
     host text NOT NULL CHECK (char_length(host) BETWEEN 1 AND 253),
@@ -984,23 +927,25 @@ CREATE TABLE admin.analytics_storage_daily (
 );
 -- endregion
 
--- region Role
--- The least-privilege role behind the HYPERDRIVE_ADMIN binding. In production, create
--- sedaia_admin_api before applying this, with SQL as the database owner or with
--- `neonctl roles create --name sedaia_admin_api --access read_only`, so Neon generates its
--- password and it never appears in the repository. Never create it in the Neon console or with
--- neonctl's default admin access: either makes it a member of neon_superuser, whose
--- pg_write_all_data would override the append-only grants below. Elsewhere (the local dev
--- database, a production copy) the role is created here without a login.
+-- region Roles
+-- sedaia_admin_api is the least-privilege role behind the HYPERDRIVE_ADMIN binding, and
+-- sedaia_backup the read-only one the backup Worker's pg_dump connects as. In production, create
+-- both before applying this with `neonctl roles create --name <role> --access read_only` (or SQL
+-- as the owner), so Neon generates their passwords. Never use the Neon console or neonctl's
+-- default admin access: either makes the role a member of neon_superuser, whose
+-- pg_write_all_data overrides the grants below. Elsewhere they are created here without a login.
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sedaia_admin_api') THEN
         CREATE ROLE sedaia_admin_api NOLOGIN;
     END IF;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sedaia_backup') THEN
+        CREATE ROLE sedaia_backup NOLOGIN;
+    END IF;
 END
 $$;
 
--- The admin schema: accounts, sessions, invites, storage, CI keys, the audit log and analytics.
+-- The API role on the admin schema.
 GRANT USAGE ON SCHEMA admin TO sedaia_admin_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA admin TO sedaia_admin_api;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA admin TO sedaia_admin_api;
@@ -1014,10 +959,9 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA admin
 ALTER DEFAULT PRIVILEGES IN SCHEMA admin
     GRANT USAGE ON SEQUENCES TO sedaia_admin_api;
 
--- The catalogs: editable tables, plus read-only branches and the public views. The public
--- HYPERDRIVE binding connects as the database owner, like the legacy catalogs, and needs no grant.
--- neonctl's read_only access grants SELECT on every table in public, now and later: clear that,
--- so the role keeps only the grants below.
+-- The API role on the catalogs: editable tables, read-only branches and the public views. The
+-- public HYPERDRIVE binding connects as the owner and needs none. neonctl's read_only access
+-- grants SELECT on every table in public, now and later, so clear that first.
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM sedaia_admin_api;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM sedaia_admin_api;
 GRANT USAGE ON SCHEMA public TO sedaia_admin_api;
@@ -1032,20 +976,7 @@ GRANT SELECT ON
     creation_render_catalog, release_catalog
     TO sedaia_admin_api;
 
--- The read-only role the backup Worker's pg_dump connects as. In production, create it before
--- applying this with `neonctl roles create --name sedaia_backup --access read_only`, so Neon
--- generates its password. Never create it in the Neon console or with admin access: either
--- makes it a member of neon_superuser, which can write. Elsewhere it is created here without
--- a login.
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sedaia_backup') THEN
-        CREATE ROLE sedaia_backup NOLOGIN;
-    END IF;
-END
-$$;
-
--- It reads every table and sequence in both schemas, and writes none.
+-- The backup role reads every table and sequence in both schemas, and writes none.
 GRANT USAGE ON SCHEMA public, admin TO sedaia_backup;
 GRANT SELECT ON ALL TABLES IN SCHEMA public, admin TO sedaia_backup;
 GRANT SELECT ON ALL SEQUENCES IN SCHEMA public, admin TO sedaia_backup;
