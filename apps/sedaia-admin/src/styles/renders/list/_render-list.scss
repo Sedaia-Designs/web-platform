@@ -413,7 +413,7 @@
         }
 
         &.danger {
-            color: hsl(0 85% 72%);
+            color: var(--danger-color);
         }
     }
 }

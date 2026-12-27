@@ -168,11 +168,6 @@
         gap: 0.5rem;
     }
 
-    // Destructive buttons in red, as the confirm dialogs show them
-    .build-row button.danger:enabled {
-        color: hsl(0 85% 72%);
-    }
-
     .build-order .button {
         min-width: 2rem;
         padding-inline: 0.4rem;

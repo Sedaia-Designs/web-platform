@@ -61,10 +61,6 @@
     .key-actions {
         display: flex;
         gap: 0.4rem;
-
-        button.danger:enabled {
-            color: hsl(0 85% 72%);
-        }
     }
 
     .manager-rows {
@@ -88,10 +84,6 @@
 
         button {
             margin-left: auto;
-        }
-
-        button.danger:enabled {
-            color: hsl(0 85% 72%);
         }
     }
 

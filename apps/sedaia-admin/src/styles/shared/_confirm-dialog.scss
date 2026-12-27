@@ -6,8 +6,4 @@
 dialog.confirm-dialog {
     @include dialog.surface;
     @include dialog.form('.confirm-dialog-error', '.confirm-dialog-actions');
-
-    button.danger:enabled {
-        color: hsl(0 85% 72%);
-    }
 }

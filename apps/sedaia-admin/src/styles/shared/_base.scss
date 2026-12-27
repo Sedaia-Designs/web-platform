@@ -170,6 +170,11 @@ a.button,
     }
 }
 
+// A destructive action, in red wherever it sits: a row's delete, a dialog's confirm
+button.danger:enabled {
+    color: var(--danger-color);
+}
+
 // Only a <button> can be disabled
 :where(button):disabled {
     opacity: 0.6;

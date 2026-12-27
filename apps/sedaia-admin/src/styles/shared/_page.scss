@@ -78,10 +78,6 @@ article.page-panels {
         height: 30px;
     }
 
-    button.danger:enabled {
-        color: hsl(0 85% 72%);
-    }
-
     a:focus-visible {
         outline: 0.125rem solid var(--accent-color-0);
         outline-offset: 0.125rem;
