@@ -84,18 +84,9 @@
     }
 
     .build-verified {
-        display: grid;
-        grid-template-columns: max-content 1fr;
-        gap: 0.15rem 0.75rem;
-        margin: 0;
-        font-size: 0.85rem;
-
-        dt {
-            color: var(--text-color-2);
-        }
+        @include patterns.term-pairs;
 
         dd {
-            margin: 0;
             min-width: 0;
         }
 

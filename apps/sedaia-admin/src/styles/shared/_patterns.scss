@@ -134,6 +134,43 @@
     }
 }
 
+// A definition list of short facts as a grid of cells, each term small and faint above its value:
+// the account's details, the home page's summary
+@mixin term-grid {
+    display: grid;
+    margin: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+    gap: 1rem;
+
+    dt {
+        color: var(--text-color-3);
+        font-size: 0.875rem;
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+// A definition list in two columns, each term beside its value in small text: a build's verified
+// file, what a version derives
+@mixin term-pairs {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.15rem 0.75rem;
+    margin: 0;
+    font-size: 0.85rem;
+
+    dt {
+        color: var(--text-color-2);
+    }
+
+    dd {
+        margin: 0;
+    }
+}
+
 // A small neutral badge: a passkey's kind, the current session, an activity entry's result. Its
 // own class colours the text.
 .badge {

@@ -1,3 +1,5 @@
+@use '../shared/patterns';
+
 // The dashboard's home page (pages/private/Home.tsx). The page frame and its panel defaults come
 // from article.page-panels (styles/shared/_page.scss).
 .home-section {
@@ -8,28 +10,11 @@
     }
 }
 
-.account-summary,
-.application-grid {
-    display: grid;
-    gap: 1rem;
-}
-
 .account-summary {
-    margin: 0;
-    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+    @include patterns.term-grid;
     padding: 1rem 1.25rem;
     border-radius: var(--radius-surface);
     background-color: var(--surface-color-1);
-
-    dt {
-        color: var(--text-color-3);
-        font-size: 0.875rem;
-    }
-
-    dd {
-        margin: 0;
-        overflow-wrap: anywhere;
-    }
 }
 
 // Lists without bullets or indents
@@ -41,6 +26,8 @@
 }
 
 .application-grid {
+    display: grid;
+    gap: 1rem;
     grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
 }
 

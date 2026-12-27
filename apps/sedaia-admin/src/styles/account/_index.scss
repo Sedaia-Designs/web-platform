@@ -20,20 +20,7 @@
 }
 
 .account-details {
-    display: grid;
-    margin: 0;
-    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
-    gap: 1rem;
-
-    dt {
-        color: var(--text-color-3);
-        font-size: 0.875rem;
-    }
-
-    dd {
-        margin: 0;
-        overflow-wrap: anywhere;
-    }
+    @include patterns.term-grid;
 }
 
 .account-form {
