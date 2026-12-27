@@ -74,7 +74,7 @@ export default function ManagersSection(props: {
     }
 
     return (
-        <section class={'render-form release-form ci-section'}>
+        <section class={'editor-form release-form ci-section'}>
             <fieldset class={'project-managers'}>
                 <legend>Managers</legend>
                 <p class={'field-note'}>

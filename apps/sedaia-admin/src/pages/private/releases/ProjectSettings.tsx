@@ -212,7 +212,7 @@ function ProjectSettings(props: {
 
             <form
                 ref={(el) => (formElement = el)}
-                class={'render-form release-form project-form'}
+                class={'editor-form release-form project-form'}
                 autocomplete={'off'}
                 onSubmit={submit}
             >

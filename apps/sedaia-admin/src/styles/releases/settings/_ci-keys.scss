@@ -4,7 +4,7 @@
 // The CI keys and Managers sections (components/releases/settings/CiKeysSection.tsx and
 // ManagersSection.tsx), set beside the settings form rather than in it, and the key dialogs
 // (NewKeyDialog.tsx, KeySetupDialog.tsx, RevokeKeyDialog.tsx). The frame and fieldset card come
-// from .render-form.
+// from .editor-form (styles/shared/_editor.scss).
 .ci-section {
     margin-top: 1.5rem;
 

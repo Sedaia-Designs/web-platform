@@ -8,8 +8,8 @@
 // - page: the column, 80% of the main area. The lists (renders, releases) use it as it is.
 // - page-narrow: a reading column, for one column of panels (the account page).
 // - page-wide: a table-wide column (users, activity, analytics).
-// - page-form: an editor or settings form, a stack of its header, panels and actions. Its frame
-//   and form look come from styles/renders/editor/_render-editor.scss. page-form-narrow and
+// - page-form: an editor or settings form, a stack of its header, panels and actions. Its form look
+//   comes from .editor-form (_editor.scss). page-form-narrow and
 //   page-form-wide resize it, for the project settings and the release editor.
 // - page-panels: a page built from panels (home, account, users, activity, analytics): left-aligned
 //   text, glass fields, no default margins on headings and paragraphs, the app's shorter buttons

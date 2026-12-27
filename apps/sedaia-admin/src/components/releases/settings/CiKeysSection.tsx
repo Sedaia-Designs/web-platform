@@ -19,7 +19,7 @@ export default function CiKeysSection(props: {
     const refresh = () => revalidate([listKeys.keyFor(props.project.slug)]);
 
     return (
-        <section class={'render-form release-form ci-section'}>
+        <section class={'editor-form release-form ci-section'}>
             <fieldset class={'project-ci-keys'}>
                 <legend>CI keys</legend>
                 <p class={'field-note'}>

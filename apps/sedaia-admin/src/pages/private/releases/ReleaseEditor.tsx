@@ -471,7 +471,7 @@ function ReleaseEditor(props: {
             <form
                 id={'release-form'}
                 ref={(el) => (formElement = el)}
-                class={'render-form release-form'}
+                class={'editor-form release-form'}
                 // Nothing here is personal data, so keep browser autofill out of it
                 autocomplete={'off'}
                 onSubmit={submitChanges}

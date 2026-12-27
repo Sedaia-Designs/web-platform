@@ -1,0 +1,222 @@
+@use 'base';
+@use 'patterns';
+
+// The editors and settings forms: the render editor, the release editor and the project
+// settings. Each page's <form> takes .editor-form beside its own class, in an article.page-form
+// (_page.scss): a header, then panels as cards with their titles in pills, then the actions with
+// the save and publish notes. The buttons are the shared `.button` (_base.scss) and the fields
+// take the default look (_fields.scss).
+
+// The editor's panels (the preview, Details and Publishing) share one card look, with the title in
+// a pill on the top border. The pill is placed there rather than left as a native legend, whose
+// rendered height would set the gap above a fieldset's content, so every card has the same
+// $panel-padding on all four sides. That clears the half of the pill inside the card, and the
+// margin above a card leaves room for the half outside it.
+$panel-padding: 1rem;
+
+@mixin panel-card {
+    position: relative;
+    margin: 0.75rem 0 0;
+    padding: $panel-padding;
+    border: 1px solid
+        color-mix(in oklch, var(--color-mauve-400) 55%, transparent);
+    border-radius: var(--radius-surface);
+    background-color: color-mix(
+        in oklch,
+        var(--surface-color-1) 35%,
+        transparent
+    );
+    box-shadow:
+        0 1px 0 inset hsl(302 93% 78% / 12%),
+        0 0.5rem 1.5rem hsl(0 0% 0% / 25%);
+    transition-property: border-color, box-shadow;
+
+    &:focus-within {
+        border-color: var(--color-mauve-300);
+        box-shadow:
+            0 1px 0 inset hsl(302 93% 78% / 18%),
+            0 0 0 3px
+                color-mix(in oklch, var(--color-mauve-400) 25%, transparent),
+            0 0.5rem 1.5rem hsl(0 0% 0% / 25%);
+    }
+}
+
+@mixin panel-label {
+    position: absolute;
+    top: 0;
+    left: 1.25rem;
+    translate: 0 -50%;
+    margin: 0;
+    padding: 0.15rem 0.6rem;
+    border: 1px solid
+        color-mix(in oklch, var(--color-mauve-400) 55%, transparent);
+    border-radius: var(--radius-capsule);
+    background-color: var(--surface-color-0);
+    font-size: 0.75rem;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-color-1);
+}
+
+.editor-header {
+    // A .page-header (styles/shared/_base.scss) with a line above the title, not a subheading
+    --page-title-size: 1.75rem;
+    --page-header-gap: 0;
+
+    // A small uppercase line in the panel labels' style, above the render's name as the title
+    hgroup {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        min-width: 0;
+
+        p {
+            margin: 0;
+            font-size: 0.75rem;
+            font-weight: var(--font-weight-bold);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-color-2);
+        }
+
+        h1 {
+            font-weight: var(--font-weight-bold);
+            line-height: 1.2;
+            letter-spacing: -0.01em;
+        }
+    }
+}
+
+.editor-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+
+    .form-panels {
+        display: grid;
+        grid-template-columns: 5fr 2fr;
+        gap: 1.75rem;
+
+        @media (width < 48rem) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    fieldset {
+        @include panel-card;
+
+        display: grid;
+        align-items: center;
+        gap: 0.6rem 0.75rem;
+    }
+
+    legend {
+        @include panel-label;
+    }
+
+    .details {
+        grid-template-columns: max-content 1fr;
+
+        label {
+            justify-self: start;
+        }
+    }
+
+    // The fields take the default look from styles/shared/_fields.scss
+
+    // A text field with its reset button tucked inside its right edge (the top, for a textarea)
+    .field {
+        position: relative;
+        display: grid;
+
+        &:has(.reset-field) :is(input, textarea) {
+            padding-right: 2.25rem;
+        }
+    }
+
+    .reset-field {
+        @include base.plain-button;
+
+        position: absolute;
+        top: 0.25rem;
+        right: 0.25rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-nested);
+        background: none;
+        color: var(--text-color-1);
+        cursor: pointer;
+        transition-property: background-color, color;
+
+        .icon {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        &:hover,
+        &:focus-visible {
+            background-color: color-mix(
+                in oklch,
+                var(--color-mauve-400) 35%,
+                transparent
+            );
+            color: var(--text-color-0);
+        }
+
+        &:focus-visible {
+            @include patterns.focus-ring(currentColor, 0);
+        }
+    }
+
+    .form-error {
+        margin: 0;
+        color: var(--accent-color-0);
+    }
+
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    // Save and publish status, left of the buttons
+    .form-notes {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        margin-right: auto;
+        text-align: left;
+    }
+
+    // Holds its line while empty, so the bar doesn't jump when the text appears
+    .unsaved-note {
+        min-height: 1lh;
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--text-color-1);
+    }
+
+    .publish-note {
+        margin: 0;
+        font-size: 0.8rem;
+        color: var(--text-color-1);
+
+        &[data-deleted] {
+            @include patterns.warning-callout;
+            padding: 0.1rem 0.7rem;
+            font-size: 1rem;
+        }
+    }
+
+    .form-error.publish-note {
+        color: var(--accent-color-0);
+    }
+}

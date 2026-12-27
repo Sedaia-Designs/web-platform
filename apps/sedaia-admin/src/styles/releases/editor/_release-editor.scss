@@ -1,7 +1,6 @@
 // The release editor (pages/private/releases/ReleaseEditor.tsx). Its frame is a wide
-// article.page-form (styles/shared/_page.scss); its header, buttons, panels and form come from the
-// render editor (styles/renders/editor/_render-editor.scss), whose .render-form class the form
-// carries; this adds the release's state, its details and the version field. The status labels,
+// article.page-form (styles/shared/_page.scss); its header, buttons, panels and form come from
+// .editor-form (styles/shared/_editor.scss), which the form carries; this adds the release's state, its details and the version field. The status labels,
 // builds and Markdown editors have their own partials beside it.
 
 @use '../../shared/patterns';

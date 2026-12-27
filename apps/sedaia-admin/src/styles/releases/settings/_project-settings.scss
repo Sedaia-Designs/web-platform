@@ -1,8 +1,8 @@
 @use '../../shared/patterns';
 
 // The project settings page (pages/private/releases/ProjectSettings.tsx). Its frame is a narrow
-// article.page-form (styles/shared/_page.scss); its header, buttons and form come from the render
-// editor (styles/renders/editor/_render-editor.scss) and the release editor's .release-form rules;
+// article.page-form (styles/shared/_page.scss); its header, buttons and form come from .editor-form
+// (styles/shared/_editor.scss) and the release editor's .release-form rules;
 // this adds the CDN folder field, the previews and the branch rows.
 
 .project-form {

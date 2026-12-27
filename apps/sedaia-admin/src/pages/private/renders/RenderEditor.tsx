@@ -414,7 +414,7 @@ function RenderEditor(props: { render?: RenderResponse }) {
             <form
                 id={'render-form'}
                 ref={(el) => (form = el)}
-                class={'render-form'}
+                class={'editor-form render-form'}
                 // Nothing here is personal data, so keep browser autofill out of it
                 autocomplete={'off'}
                 onSubmit={submitChanges}
