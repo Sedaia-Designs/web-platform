@@ -61,8 +61,7 @@
     }
 
     tbody tr {
-        border-top: 1px solid
-            color-mix(in oklch, var(--color-mauve-400) 25%, transparent);
+        border-top: 1px solid var(--border-color-row);
         cursor: pointer;
 
         &:hover {

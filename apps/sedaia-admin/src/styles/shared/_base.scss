@@ -28,6 +28,9 @@ Shared Variables used by both apps.
 
     // The line between rows and beside panes in the lists and cards
     --border-color-divider: var(--color-zinc-500);
+    // The hairline between a table's rows, and the faint border of a row card or a dialog's fieldset
+    --border-color-row: color-mix(in oklch, var(--color-mauve-400) 25%, transparent);
+    --border-color-subtle: color-mix(in oklch, var(--color-mauve-400) 30%, transparent);
 
     --tooltip-background: var(--surface-color-2);
     --tooltip-color: var(--text-color-0);

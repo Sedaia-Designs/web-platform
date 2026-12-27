@@ -34,8 +34,7 @@
         }
 
         tbody tr {
-            border-top: 1px solid
-                color-mix(in oklch, var(--color-mauve-400) 25%, transparent);
+            border-top: 1px solid var(--border-color-row);
         }
     }
 
@@ -116,8 +115,7 @@ dialog.key-dialog {
         gap: 0.25rem;
         margin: 0;
         padding: 0.5rem 0.75rem;
-        border: 1px solid
-            color-mix(in oklch, var(--color-mauve-400) 30%, transparent);
+        border: 1px solid var(--border-color-subtle);
         border-radius: var(--radius-nested);
 
         label {
