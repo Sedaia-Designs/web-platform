@@ -22,7 +22,7 @@
     background-color: var(--surface-color-1);
 
     dt {
-        color: var(--color-mauve-400);
+        color: var(--text-color-3);
         font-size: 0.875rem;
     }
 
@@ -107,13 +107,13 @@
     }
 
     .project-software {
-        color: var(--color-mauve-300);
+        color: var(--text-color-2);
         font-size: 0.875rem;
     }
 }
 
 .home-note {
-    color: var(--color-mauve-400);
+    color: var(--text-color-3);
 
     .button {
         margin-top: 0.75rem;

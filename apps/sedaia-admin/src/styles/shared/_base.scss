@@ -17,6 +17,11 @@ Shared Variables used by both apps.
     --accent-color-0: var(--color-pink-200);
 
     --text-color-0: var(--color-slate-50);
+    // Quieter text, one step dimmer each: field labels and notes, then metadata and hints, then
+    // the faintest, for definition terms, empty states and subtitles
+    --text-color-1: var(--color-mauve-200);
+    --text-color-2: var(--color-mauve-300);
+    --text-color-3: var(--color-mauve-400);
 
     // The glass pills' tint and the light tint they and the list rows take on hover: the glass
     // button's defaults in @sedaia/ui
@@ -61,7 +66,7 @@ Shared Variables used by both apps.
     // The page header (.page-header): the space under it, its title's size and the subheading
     --page-header-gap: 1.5rem;
     --page-title-size: 2rem;
-    --page-subtitle-color: var(--color-mauve-400);
+    --page-subtitle-color: var(--text-color-3);
 }
 
 * {

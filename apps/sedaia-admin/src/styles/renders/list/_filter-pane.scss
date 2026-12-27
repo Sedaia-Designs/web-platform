@@ -110,7 +110,7 @@ $pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
             font-weight: bold;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: var(--color-mauve-200);
+            color: var(--text-color-1);
         }
     }
 
@@ -152,7 +152,7 @@ $pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
 
         label {
             font-size: 0.75rem;
-            color: var(--color-mauve-300);
+            color: var(--text-color-2);
         }
     }
 

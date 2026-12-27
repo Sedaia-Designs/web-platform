@@ -87,7 +87,7 @@
 
         label {
             font-size: 0.85rem;
-            color: var(--color-mauve-200);
+            color: var(--text-color-1);
         }
 
         .build-file-name,
@@ -132,7 +132,7 @@
         font-size: 0.85rem;
 
         dt {
-            color: var(--color-mauve-300);
+            color: var(--text-color-2);
         }
 
         dd {
@@ -141,7 +141,7 @@
         }
 
         .bytes {
-            color: var(--color-mauve-300);
+            color: var(--text-color-2);
         }
 
         .sha256 {

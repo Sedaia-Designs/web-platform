@@ -94,7 +94,7 @@
     font-size: 0.8rem;
     font-weight: 600;
     white-space: nowrap;
-    color: var(--color-mauve-300);
+    color: var(--text-color-2);
 
     &[data-state='live'] {
         color: var(--color-lime-300);
@@ -218,7 +218,7 @@
         .channel-map-label {
             margin: 0;
             font-size: 0.85rem;
-            color: var(--color-mauve-200);
+            color: var(--text-color-1);
         }
     }
 

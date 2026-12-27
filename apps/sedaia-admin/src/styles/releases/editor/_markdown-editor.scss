@@ -92,7 +92,7 @@
     }
 
     .markdown-empty {
-        color: var(--color-mauve-300);
+        color: var(--text-color-2);
         font-style: italic;
     }
 
@@ -101,7 +101,7 @@
         align-self: flex-end;
         font-size: 0.75rem;
         font-variant-numeric: tabular-nums;
-        color: var(--color-mauve-300);
+        color: var(--text-color-2);
 
         &[data-over] {
             font-weight: 600;

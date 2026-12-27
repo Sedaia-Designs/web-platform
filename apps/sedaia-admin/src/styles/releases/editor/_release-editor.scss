@@ -53,7 +53,7 @@
     .field-note {
         margin: 0;
         font-size: 0.8rem;
-        color: var(--color-mauve-200);
+        color: var(--text-color-1);
     }
 
     .field-error {
@@ -90,7 +90,7 @@
         border-radius: var(--radius-control) 0 0 var(--radius-control);
         background-color: var(--surface-color-1);
         font-weight: 600;
-        color: var(--color-mauve-200);
+        color: var(--text-color-1);
     }
 
     .version-derived {
@@ -101,7 +101,7 @@
         font-size: 0.85rem;
 
         dt {
-            color: var(--color-mauve-300);
+            color: var(--text-color-2);
         }
 
         dd {
