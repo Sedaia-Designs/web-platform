@@ -65,8 +65,8 @@ export default function UserList() {
                 )}
             >
                 <Loading fallback={<p class={'field-note'}>Loading users…</p>}>
-                    <div class={'users-table-scroll'}>
-                        <table class={'users-table'}>
+                    <div class={'data-table-scroll'}>
+                        <table class={'data-table users-table'}>
                             <thead>
                                 <tr>
                                     <th>Name</th>

@@ -51,7 +51,7 @@ export default function CiKeysSection(props: {
                                 </p>
                             }
                         >
-                            <table class={'key-table'}>
+                            <table class={'data-table key-table'}>
                                 <thead>
                                     <tr>
                                         <th>Name</th>

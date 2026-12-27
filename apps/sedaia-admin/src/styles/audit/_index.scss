@@ -32,28 +32,9 @@
     }
 }
 
-.audit-table-scroll {
-    overflow-x: auto;
-}
-
+// A .data-table (styles/shared/_patterns.scss) whose rows open the entry
 .audit-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-
-    th,
-    td {
-        padding: 0.4rem 0.5rem;
-        text-align: left;
-    }
-
-    th {
-        font-weight: 600;
-        color: var(--text-color-1);
-    }
-
     tbody tr {
-        border-top: 1px solid var(--border-color-row);
         cursor: pointer;
 
         &:hover {

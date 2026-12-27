@@ -1,0 +1,28 @@
+// Patterns more than one area shares, as classes a component adds beside its own.
+
+// A table of records: the users, the activity log and the CI keys. Hairlines between the rows; put
+// it in a .data-table-scroll to scroll sideways on a narrow window.
+.data-table-scroll {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+
+    th,
+    td {
+        padding: 0.4rem 0.5rem;
+        text-align: left;
+    }
+
+    th {
+        font-weight: 600;
+        color: var(--text-color-1);
+    }
+
+    tbody tr {
+        border-top: 1px solid var(--border-color-row);
+    }
+}

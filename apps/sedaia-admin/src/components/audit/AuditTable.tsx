@@ -16,8 +16,8 @@ export default function AuditTable(props: {
     onOpen: (id: number) => void;
 }) {
     return (
-        <div class={'audit-table-scroll'}>
-            <table class={'audit-table'}>
+        <div class={'data-table-scroll'}>
+            <table class={'data-table audit-table'}>
                 <thead>
                     <tr>
                         <th>Time</th>
