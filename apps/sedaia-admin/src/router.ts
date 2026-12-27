@@ -3,16 +3,26 @@ import { httpStatus } from '@solidjs/web';
 import { lazy } from 'solid-js';
 import {
     getAccount,
+    getAnalyticsEvents,
+    getAnalyticsPages,
+    getAnalyticsStorage,
     getRelease,
     getRender,
     listAccountPasskeys,
     listAccountSessions,
+    listAnalyticsSites,
     listReleaseProjects,
     listReleases,
     listRenders,
     listRenderTags,
     requireUser,
 } from '~/api';
+import {
+    DEFAULT_RANGE,
+    DOWNLOAD_EVENT,
+    parseAnalyticsSearch,
+    presetRange,
+} from '~/lib/analytics';
 import { projectCrumb } from '~/lib/releases/crumbs';
 import { returnPath } from '~/lib/redirect';
 
@@ -57,8 +67,17 @@ export const Router = createRouter({
                 {
                     path: '/',
                     component: lazy(() => import('./pages/private/Home')),
-                    // Not returned: the page shows its project list's own loading state
-                    preload: () => void listReleaseProjects(),
+                    // Not returned: the page shows its project list's and figures' own loading
+                    // states
+                    preload: () => {
+                        void listReleaseProjects();
+                        const range = presetRange(DEFAULT_RANGE);
+                        void getAnalyticsEvents(range, {
+                            name: DOWNLOAD_EVENT,
+                        });
+                        void getAnalyticsPages(range, {});
+                        void getAnalyticsStorage(range);
+                    },
                     info: { breadcrumb: 'Dashboard' },
                 },
                 {
@@ -84,6 +103,25 @@ export const Router = createRouter({
                     // the layout has
                     component: lazy(() => import('./pages/private/Audit')),
                     info: { breadcrumb: 'Activity' },
+                },
+                {
+                    path: '/analytics',
+                    component: lazy(() => import('./pages/private/Analytics')),
+                    // Not returned: each section shows its own loading state. The same
+                    // arguments as the page's calls, so they hit this cache
+                    preload: ({ location }) => {
+                        const { range, site } = parseAnalyticsSearch(
+                            Object.fromEntries(
+                                new URLSearchParams(location.search),
+                            ),
+                        );
+                        const days = presetRange(range);
+                        void listAnalyticsSites();
+                        void getAnalyticsPages(days, { site });
+                        void getAnalyticsEvents(days, { site });
+                        void getAnalyticsStorage(days);
+                    },
+                    info: { breadcrumb: 'Analytics' },
                 },
                 {
                     path: '/renders',

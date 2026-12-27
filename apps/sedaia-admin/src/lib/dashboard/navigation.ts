@@ -50,6 +50,19 @@ export function sections(role?: AccountRole): NavSection[] {
                 },
             ],
         },
+        {
+            heading: 'Insights',
+            groups: [],
+            routes: [
+                {
+                    name: 'Analytics',
+                    icon: 'globe',
+                    path: String(paths.dashboard.analytics()),
+                    description:
+                        'Site traffic, downloads and other events, and storage used.',
+                },
+            ],
+        },
     ];
     if (!canManageUsers(role)) {
         all.push({

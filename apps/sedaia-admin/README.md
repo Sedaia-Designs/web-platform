@@ -73,18 +73,19 @@ Below `src/`, every folder is named after an **area**, what its code is about (`
 
 The areas:
 
-| Area            | `components/`                                                                                                            | `lib/`                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `dashboard/`    | The page ribbon, navigation shelf and breadcrumbs                                                                        | The navigation entries and breadcrumb trail                                                                       |
-| `home/`         | The home page's account summary, application cards, project list and stat placeholders                                   |                                                                                                                   |
-| `account/`      | The account page's profile, password, passkey and session sections, and the add, rename and remove passkey dialogs       | Passkey labels, which passkeys can be removed, and naming a session's device from its user agent                  |
-| `audit/`        | The activity page's filter bar, table, entry dialog, reports and review actions                                          | Action labels, the filters synced to the URL, and entry and review helpers                                        |
-| `session/`      | The idle and absolute timeout warnings                                                                                   | Session state, timeouts, activity tracking and the cross-tab channel                                              |
-| `step-up/`      | The password and passkey confirmation dialogs                                                                            | Confirmation before destructive actions, and retrying the refused call                                            |
-| `tool-history/` |                                                                                                                          | The per-user recent tools list shown in the navigation shelf                                                      |
-| `login/`        | The sign-in steps: password, password reset, passkey, start over, and the notice                                         |                                                                                                                   |
-| `renders/`      | `list/` (rows, menu, quick publish and delete dialogs, filters) and `editor/` (preview, fieldsets, publish confirmation) | Filters, tags, publish dates, preview and thumbnail making (`variants/`), and the editor's primitives (`editor/`) |
-| `shared/`       | The progress bar                                                                                                         | (the `lib/` root) dialogs, dates, redirects, request errors, password limits                                      |
+| Area            | `components/`                                                                                                            | `lib/`                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `dashboard/`    | The page ribbon, navigation shelf and breadcrumbs                                                                        | The navigation entries and breadcrumb trail                                                                                     |
+| `home/`         | The home page's account summary, application cards, project list and the last 30 days' downloads, visits and storage     |                                                                                                                                 |
+| `account/`      | The account page's profile, password, passkey and session sections, and the add, rename and remove passkey dialogs       | Passkey labels, which passkeys can be removed, and naming a session's device from its user agent                                |
+| `audit/`        | The activity page's filter bar, table, entry dialog, reports and review actions                                          | Action labels, the filters synced to the URL, and entry and review helpers                                                      |
+| `analytics/`    | The analytics page's filters, stat tiles, trend chart, ranked lists and its traffic, events and storage sections         | The range and site filters synced to the URL, totals and series from the responses, number and byte formats, and the chart axis |
+| `session/`      | The idle and absolute timeout warnings                                                                                   | Session state, timeouts, activity tracking and the cross-tab channel                                                            |
+| `step-up/`      | The password and passkey confirmation dialogs                                                                            | Confirmation before destructive actions, and retrying the refused call                                                          |
+| `tool-history/` |                                                                                                                          | The per-user recent tools list shown in the navigation shelf                                                                    |
+| `login/`        | The sign-in steps: password, password reset, passkey, start over, and the notice                                         |                                                                                                                                 |
+| `renders/`      | `list/` (rows, menu, quick publish and delete dialogs, filters) and `editor/` (preview, fieldsets, publish confirmation) | Filters, tags, publish dates, preview and thumbnail making (`variants/`), and the editor's primitives (`editor/`)               |
+| `shared/`       | The progress bar                                                                                                         | (the `lib/` root) dialogs, dates, redirects, request errors, password limits                                                    |
 
 Where code goes:
 
@@ -99,28 +100,29 @@ Import from `src` through the `~` alias, and leave the `.ts` extension off relat
 
 Every route is declared in `src/router.ts`, in one `createRouter` call. File names don't affect URLs; the tree does.
 
-| Path                                    | Component                                    | Notes                                                                            |
-| --------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
-| `/`                                     | `pages/public/Index.tsx`                     | Redirects to the dashboard, or to login without a session                        |
-| `/login`                                | `pages/public/Login.tsx`                     | Sign-in and account setup                                                        |
-| `/invite`                               | `pages/public/Invite.tsx`                    | Where an emailed invite link lands; account setup                                |
-| `/privacy`                              | `pages/public/Privacy.tsx`                   | Privacy notice for account holders                                               |
-| `/dashboard`                            | `layouts/Dashboard.tsx`                      | Signed-in layout; checks the session in `preload`                                |
-| `/dashboard/`                           | `pages/private/Home.tsx`                     |                                                                                  |
-| `/dashboard/account`                    | `pages/private/Account.tsx`                  | The signed-in user's own account; linked from the ribbon                         |
-| `/dashboard/users`                      | `pages/private/Users.tsx`                    | Invite and manage accounts; sudoers and root only                                |
-| `/dashboard/audit`                      | `pages/private/Audit.tsx`                    | Activity for users, Audit log for sudoers and root; `?entry=<id>` opens an entry |
-| `/dashboard/renders`                    | `pages/private/renders/RenderList.tsx`       |                                                                                  |
-| `/dashboard/renders/edit/:id`           | `pages/private/renders/RenderEditor.tsx`     | Edits a saved render                                                             |
-| `/dashboard/renders/create`             | `pages/private/renders/RenderEditor.tsx`     | The same editor, for a new render                                                |
-| `/dashboard/releases`                   | `pages/private/releases/ReleaseProjects.tsx` | The release projects                                                             |
-| `/dashboard/releases/create`            | `pages/private/releases/ProjectSettings.tsx` | A new project                                                                    |
-| `/dashboard/releases/:project`          | `pages/private/releases/ReleaseList.tsx`     | The project's releases                                                           |
-| `/dashboard/releases/:project/edit/:id` | `pages/private/releases/ReleaseEditor.tsx`   | Edits a saved release                                                            |
-| `/dashboard/releases/:project/create`   | `pages/private/releases/ReleaseEditor.tsx`   | The same editor, for a new release                                               |
-| `/dashboard/releases/:project/settings` | `pages/private/releases/ProjectSettings.tsx` | The project's settings                                                           |
-| `/dashboard/*404`                       | `pages/private/NotFound.tsx`                 | The panel's 404, see [Not-found pages](#not-found-pages)                         |
-| `*404`                                  | `pages/public/NotFound.tsx`                  | The generic 404                                                                  |
+| Path                                    | Component                                    | Notes                                                                                                |
+| --------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/`                                     | `pages/public/Index.tsx`                     | Redirects to the dashboard, or to login without a session                                            |
+| `/login`                                | `pages/public/Login.tsx`                     | Sign-in and account setup                                                                            |
+| `/invite`                               | `pages/public/Invite.tsx`                    | Where an emailed invite link lands; account setup                                                    |
+| `/privacy`                              | `pages/public/Privacy.tsx`                   | Privacy notice for account holders                                                                   |
+| `/dashboard`                            | `layouts/Dashboard.tsx`                      | Signed-in layout; checks the session in `preload`                                                    |
+| `/dashboard/`                           | `pages/private/Home.tsx`                     |                                                                                                      |
+| `/dashboard/account`                    | `pages/private/Account.tsx`                  | The signed-in user's own account; linked from the ribbon                                             |
+| `/dashboard/users`                      | `pages/private/Users.tsx`                    | Invite and manage accounts; sudoers and root only                                                    |
+| `/dashboard/audit`                      | `pages/private/Audit.tsx`                    | Activity for users, Audit log for sudoers and root; `?entry=<id>` opens an entry                     |
+| `/dashboard/analytics`                  | `pages/private/Analytics.tsx`                | Page traffic, events and storage for every role; `?range=` (7, 30, 90 or 365) and `site=` in the URL |
+| `/dashboard/renders`                    | `pages/private/renders/RenderList.tsx`       |                                                                                                      |
+| `/dashboard/renders/edit/:id`           | `pages/private/renders/RenderEditor.tsx`     | Edits a saved render                                                                                 |
+| `/dashboard/renders/create`             | `pages/private/renders/RenderEditor.tsx`     | The same editor, for a new render                                                                    |
+| `/dashboard/releases`                   | `pages/private/releases/ReleaseProjects.tsx` | The release projects                                                                                 |
+| `/dashboard/releases/create`            | `pages/private/releases/ProjectSettings.tsx` | A new project                                                                                        |
+| `/dashboard/releases/:project`          | `pages/private/releases/ReleaseList.tsx`     | The project's releases                                                                               |
+| `/dashboard/releases/:project/edit/:id` | `pages/private/releases/ReleaseEditor.tsx`   | Edits a saved release                                                                                |
+| `/dashboard/releases/:project/create`   | `pages/private/releases/ReleaseEditor.tsx`   | The same editor, for a new release                                                                   |
+| `/dashboard/releases/:project/settings` | `pages/private/releases/ProjectSettings.tsx` | The project's settings                                                                               |
+| `/dashboard/*404`                       | `pages/private/NotFound.tsx`                 | The panel's 404, see [Not-found pages](#not-found-pages)                                             |
+| `*404`                                  | `pages/public/NotFound.tsx`                  | The generic 404                                                                                      |
 
 To add a page:
 
@@ -157,10 +159,10 @@ Adding or removing a passkey asks for the passkey step-up, so a stolen session a
 
 ## Styles
 
-`src/app.scss` is the only stylesheet. It loads each area folder in `src/styles/` once (`shared`, `login`, `dashboard`, `home`, `renders`, `releases`, `account`, `users`, `audit`, `session`), and `styles/shared` loads `@sedaia/ui`'s shared styles. Every partial scopes its rules with its own selectors, since all of them apply on every page.
+`src/app.scss` is the only stylesheet. It loads each area folder in `src/styles/` once (`shared`, `login`, `dashboard`, `home`, `renders`, `releases`, `account`, `users`, `audit`, `analytics`, `session`), and `styles/shared` loads `@sedaia/ui`'s shared styles. Every partial scopes its rules with its own selectors, since all of them apply on every page.
 
 - Each area folder's entry is its `_index.scss`, which `@use`s the area's partials. Never put a partial named after an area beside its folder (`styles/_renders.scss` next to `styles/renders/`): Vite resolves `styles/renders` to the folder's `_index.scss`, so that partial's styles would be dropped.
-- Colour tokens for the panel live in the `:root` block of `src/styles/dashboard/_index.scss`.
+- Colour tokens for the panel live in the `:root` block of `src/styles/dashboard/_index.scss`, the chart series colours included. Those are the dataviz reference palette's dark steps, checked for colour-blind separation and contrast against the card surface; check again before changing them or the cards' colour.
 - Transition timing and reduced-motion handling come from `@sedaia/ui`'s global styles. Don't set durations per component.
 - Fonts are stored locally; images load from the CDN. Don't load assets from any other domain (the CSP blocks them in production anyway).
 

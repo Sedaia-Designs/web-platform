@@ -5,7 +5,7 @@ import { SessionContext } from '~/lib/session';
 import AccountSummary from '~/components/home/AccountSummary';
 import ApplicationCard from '~/components/home/ApplicationCard';
 import ProjectList from '~/components/home/ProjectList';
-import StatPlaceholders from '~/components/home/StatPlaceholders';
+import HomeStats from '~/components/home/HomeStats';
 
 /** The dashboard's own page: who is signed in, the panel's tools and the projects they manage. */
 export default function DashboardHome() {
@@ -52,7 +52,7 @@ export default function DashboardHome() {
 
             <section aria-labelledby={'home-analytics'}>
                 <h2 id={'home-analytics'}>Analytics</h2>
-                <StatPlaceholders />
+                <HomeStats />
             </section>
         </article>
     );

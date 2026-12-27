@@ -8,3 +8,4 @@ export * from './renders';
 export * from './releases';
 export * from './users';
 export * from './audit';
+export * from './analytics';

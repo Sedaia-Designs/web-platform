@@ -6,12 +6,20 @@ import { SessionContext } from '~/lib/session';
 import type { ReleaseProjectResponse } from '~/types';
 import Home from './Home';
 
-const api = vi.hoisted(() => ({ listReleaseProjects: vi.fn() }));
+const api = vi.hoisted(() => ({
+    listReleaseProjects: vi.fn(),
+    getAnalyticsEvents: vi.fn(),
+    getAnalyticsPages: vi.fn(),
+    getAnalyticsStorage: vi.fn(),
+}));
 
 vi.mock('@solidjs/meta', () => ({ Title: () => null }));
 vi.mock('~/api', () => ({
     listReleaseProjects: api.listReleaseProjects,
     releaseErrorMessage: (error: Error) => error.message,
+    getAnalyticsEvents: api.getAnalyticsEvents,
+    getAnalyticsPages: api.getAnalyticsPages,
+    getAnalyticsStorage: api.getAnalyticsStorage,
 }));
 // A plain stand-in keeps the router out of the test
 vi.mock('~/router', () => ({
@@ -20,6 +28,7 @@ vi.mock('~/router', () => ({
             renders: () => '/dashboard/renders',
             users: () => '/dashboard/users',
             audit: () => '/dashboard/audit',
+            analytics: () => '/dashboard/analytics',
             releases: (slug?: string) =>
                 slug
                     ? () => `/dashboard/releases/${slug}`
@@ -33,6 +42,38 @@ afterEach(cleanup);
 // Braces, since Vitest calls a function a hook returns, and mockReset() returns the mock
 beforeEach(() => {
     api.listReleaseProjects.mockReset();
+    api.getAnalyticsEvents.mockResolvedValue({
+        from: '2026-11-27',
+        to: '2026-12-26',
+        updatedAt: null,
+        daily: [{ day: '2026-12-26', events: 42, value: 42 }],
+        totals: [],
+    });
+    api.getAnalyticsPages.mockResolvedValue({
+        from: '2026-11-27',
+        to: '2026-12-26',
+        updatedAt: null,
+        daily: [
+            { day: '2026-12-25', views: 9000, visits: 1200 },
+            { day: '2026-12-26', views: 9000, visits: 84 },
+        ],
+        topPaths: [],
+    });
+    api.getAnalyticsStorage.mockResolvedValue({
+        from: '2026-11-27',
+        to: '2026-12-26',
+        updatedAt: null,
+        daily: [],
+        latest: [
+            {
+                day: '2026-12-26',
+                bucket: 'assets',
+                payloadBytes: 3_400_000_000,
+                metadataBytes: 0,
+                objects: 10,
+            },
+        ],
+    });
 });
 
 function renderHome(
@@ -62,6 +103,7 @@ describe('Home', () => {
         ).toEqual([
             '/dashboard/renders',
             '/dashboard/releases',
+            '/dashboard/analytics',
             '/dashboard/users',
             '/dashboard/audit',
         ]);
@@ -126,6 +168,29 @@ describe('Home', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'No connection',
         );
-        expect(region('Applications').getAllByRole('link')).toHaveLength(4);
+        expect(region('Applications').getAllByRole('link')).toHaveLength(5);
+    });
+
+    it('shows the last 30 days of downloads, visits and storage', async () => {
+        renderHome(Promise.resolve([]));
+        const analytics = region('Analytics');
+        expect(await analytics.findByText('42')).toBeVisible();
+        expect(analytics.getByText('1,284')).toBeVisible();
+        expect(analytics.getByText('3.4 GB')).toBeVisible();
+        expect(api.getAnalyticsEvents).toHaveBeenCalledWith(
+            expect.objectContaining({ from: expect.any(String) }),
+            { name: 'release.download' },
+        );
+        expect(
+            analytics.getByRole('link', { name: 'Open analytics' }),
+        ).toHaveAttribute('href', '/dashboard/analytics');
+    });
+
+    it("keeps the other figures when one doesn't load", async () => {
+        api.getAnalyticsStorage.mockRejectedValue(new Error('down'));
+        renderHome(Promise.resolve([]));
+        const analytics = region('Analytics');
+        expect(await analytics.findByText('Unavailable')).toBeVisible();
+        expect(analytics.getByText('1,284')).toBeVisible();
     });
 });
