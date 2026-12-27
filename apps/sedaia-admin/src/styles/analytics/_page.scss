@@ -1,29 +1,9 @@
-@use '../shared/fields';
-
 // The page: the filter row above everything it scopes, the headline tiles, then one card per
-// section. Laid out like the activity page: one column.
-article#analytics {
-    max-width: min(72rem, 95%);
-    margin: 0 auto;
-    text-align: left;
-    @include fields.glass;
-
-    h1,
-    h2,
-    h3,
-    p {
-        margin: 0;
-    }
-
-    > section,
-    > .analytics-card {
-        margin-top: 1.5rem;
-    }
-
-    .field-note {
-        color: var(--color-mauve-300);
-        font-size: 0.875rem;
-    }
+// section. Laid out like the activity page: one column. The page frame and its panel defaults
+// come from article.page-panels (styles/shared/_page.scss).
+.analytics-overview,
+.analytics-card {
+    margin-top: 1.5rem;
 }
 
 // One left-aligned row: the range first, then the site
