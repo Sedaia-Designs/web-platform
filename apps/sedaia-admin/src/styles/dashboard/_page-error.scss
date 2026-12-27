@@ -2,7 +2,10 @@
 
 // What the Dashboard layout shows in place of a page that failed to load.
 .page-error {
-    @include patterns.centred-message('.page-error-code', '.page-error-actions');
+    @include patterns.centred-message(
+        '.page-error-code',
+        '.page-error-actions'
+    );
 
     p {
         overflow-wrap: anywhere;

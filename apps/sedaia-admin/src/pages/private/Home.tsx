@@ -32,7 +32,10 @@ export default function DashboardHome() {
                 {(user) => <AccountSummary user={user()} />}
             </Show>
 
-            <section class={'home-section'} aria-labelledby={'home-applications'}>
+            <section
+                class={'home-section'}
+                aria-labelledby={'home-applications'}
+            >
                 <h2 id={'home-applications'}>Applications</h2>
                 <ul class={'application-grid'}>
                     <For each={applications()} keyed={(route) => route.name}>

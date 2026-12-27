@@ -49,7 +49,10 @@ export default function ProfileSection(props: { account: AccountResponse }) {
     }
 
     return (
-        <section class={'page-panel account-panel'} aria-labelledby={'account-profile'}>
+        <section
+            class={'page-panel account-panel'}
+            aria-labelledby={'account-profile'}
+        >
             <h2 id={'account-profile'}>Profile</h2>
             <dl class={'account-details'}>
                 <div>

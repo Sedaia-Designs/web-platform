@@ -47,7 +47,8 @@ $text-inputs: "input:is(:not([type]), [type='text'], [type='search'], [type='url
         hsl(302 100% 90% / 0.1) 100%
     );
     --field-shadow:
-        0 -0.5px inset hsl(302 93% 78% / 50%), 0 0.5px inset hsl(302 93% 78% / 50%);
+        0 -0.5px inset hsl(302 93% 78% / 50%),
+        0 0.5px inset hsl(302 93% 78% / 50%);
     --field-backdrop: blur(2px);
 }
 

@@ -27,11 +27,7 @@
 
 // Fades the last 2rem of a clipped row out, so cut-off text or pills trail away
 @mixin fade-out-right {
-    mask-image: linear-gradient(
-        to right,
-        black calc(100% - 2rem),
-        transparent
-    );
+    mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
 }
 
 // A capsule in its --badge-color: the text in it, over a faint wash with a ring. Set

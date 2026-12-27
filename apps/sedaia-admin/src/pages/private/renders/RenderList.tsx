@@ -129,7 +129,11 @@ export default function Renders() {
                     role={'table'}
                     aria-label={'Renders'}
                 >
-                    <div class={'catalog-item render-list-item'} role={'row'} data-header>
+                    <div
+                        class={'catalog-item render-list-item'}
+                        role={'row'}
+                        data-header
+                    >
                         <div class={'image-container'} role={'columnheader'}>
                             Preview
                         </div>

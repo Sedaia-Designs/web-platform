@@ -10,7 +10,9 @@ Shared Variables used by both apps.
     --surface-color-1: var(--color-mauve-800);
     --surface-color-2: var(--color-mauve-700);
 
-    --surface-color-input: var(--color-mauve-900); // fields and code blocks, darker than the surface under them
+    --surface-color-input: var(
+        --color-mauve-900
+    ); // fields and code blocks, darker than the surface under them
     --surface-color-button: var(--color-pink-500);
     --surface-color-button-hover: var(--color-pink-700);
 
@@ -34,8 +36,16 @@ Shared Variables used by both apps.
     // The line between rows and beside panes in the lists and cards
     --border-color-divider: var(--color-zinc-500);
     // The hairline between a table's rows, and the faint border of a row card or a dialog's fieldset
-    --border-color-row: color-mix(in oklch, var(--color-mauve-400) 25%, transparent);
-    --border-color-subtle: color-mix(in oklch, var(--color-mauve-400) 30%, transparent);
+    --border-color-row: color-mix(
+        in oklch,
+        var(--color-mauve-400) 25%,
+        transparent
+    );
+    --border-color-subtle: color-mix(
+        in oklch,
+        var(--color-mauve-400) 30%,
+        transparent
+    );
 
     --tooltip-background: var(--surface-color-2);
     --tooltip-color: var(--text-color-0);

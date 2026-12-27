@@ -41,7 +41,10 @@ export default function UserList() {
         username.toLowerCase() === session?.session().username.toLowerCase();
 
     return (
-        <section class={'page-panel users-panel'} aria-labelledby={'users-accounts'}>
+        <section
+            class={'page-panel users-panel'}
+            aria-labelledby={'users-accounts'}
+        >
             <div class={'users-panel-header'}>
                 <h2 id={'users-accounts'}>Accounts</h2>
                 <button type={'button'} onClick={() => openInvite()}>
