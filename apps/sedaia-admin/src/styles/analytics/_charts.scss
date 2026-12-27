@@ -1,3 +1,5 @@
+@use '../shared/patterns';
+
 // TrendChart (components/analytics/TrendChart.tsx): 2px lines, a hairline grid, ringed dots,
 // a soft area wash for a single series, a crosshair tooltip and a table view.
 .trend-chart {
@@ -13,8 +15,7 @@
         overflow: visible;
 
         &:focus-visible {
-            outline: 0.125rem solid var(--accent-color-0);
-            outline-offset: 0.25rem;
+            @include patterns.focus-ring($offset: 0.25rem);
             border-radius: var(--radius-nested);
         }
     }
@@ -167,8 +168,7 @@
         cursor: pointer;
 
         &:focus-visible {
-            outline: 0.125rem solid var(--accent-color-0);
-            outline-offset: 0.125rem;
+            @include patterns.focus-ring;
             border-radius: var(--radius-nested);
         }
     }

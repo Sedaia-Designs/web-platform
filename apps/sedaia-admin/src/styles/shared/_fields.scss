@@ -1,3 +1,5 @@
+@use 'patterns';
+
 // Every form field in the app: text-like inputs, selects and textareas. Checkboxes and radios
 // (styled by @sedaia/ui's checkbox, or left native), files, and the submit, reset and button
 // types keep their own looks.
@@ -65,8 +67,7 @@ $text-inputs: "input:is(:not([type]), [type='text'], [type='search'], [type='url
     color-scheme: dark;
 
     &:focus-visible {
-        outline: 0.125rem solid var(--field-focus-color);
-        outline-offset: 0.125rem;
+        @include patterns.focus-ring(var(--field-focus-color));
     }
 
     &[aria-invalid='true'] {

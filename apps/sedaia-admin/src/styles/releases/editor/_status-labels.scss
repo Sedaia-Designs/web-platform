@@ -1,3 +1,4 @@
+@use '../../shared/patterns';
 @use '../../shared/base';
 
 // The release editor's status labels (components/releases/editor/StatusLabelsFieldset.tsx): toggle
@@ -59,8 +60,7 @@
         }
 
         &:focus-visible {
-            outline: 0.125rem solid var(--badge-color);
-            outline-offset: 0.125rem;
+            @include patterns.focus-ring(var(--badge-color));
         }
 
         &:disabled {

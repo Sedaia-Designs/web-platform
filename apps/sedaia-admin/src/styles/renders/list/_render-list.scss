@@ -117,8 +117,7 @@
             }
 
             &:focus-visible {
-                outline: 0.125rem solid currentColor;
-                outline-offset: 0.125rem;
+                @include patterns.focus-ring(currentColor);
             }
 
             // IconBundle wraps each svg in a span.icon and puts the class on the svg itself

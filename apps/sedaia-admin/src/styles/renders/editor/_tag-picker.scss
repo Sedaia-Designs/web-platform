@@ -1,3 +1,4 @@
+@use '../../shared/patterns';
 @use '../../shared/base';
 
 // The render editor's tag field (components/renders/editor/TagPicker.tsx): assigned tags as pills
@@ -23,8 +24,7 @@ $hover-color: var(--hover-tint);
     cursor: text;
 
     &:focus-within {
-        outline: 0.125rem solid var(--field-focus-color);
-        outline-offset: 0.125rem;
+        @include patterns.focus-ring(var(--field-focus-color));
     }
 
     input {
@@ -65,8 +65,7 @@ $hover-color: var(--hover-tint);
         }
 
         &:focus-visible {
-            outline: 0.125rem solid currentColor;
-            outline-offset: 0.125rem;
+            @include patterns.focus-ring(currentColor);
         }
     }
 }

@@ -3,6 +3,12 @@
 // Patterns more than one area shares: classes a component adds beside its own, and mixins for
 // the ones whose sizes differ from place to place.
 
+// The keyboard focus outline: the accent colour by default, clear of the element by 0.125rem
+@mixin focus-ring($color: var(--accent-color-0), $offset: 0.125rem) {
+    outline: 0.125rem solid $color;
+    outline-offset: $offset;
+}
+
 // A capsule in its --badge-color: the text in it, over a faint wash with a ring. Set
 // --badge-color, the padding and the font size beside it.
 @mixin tinted-badge {

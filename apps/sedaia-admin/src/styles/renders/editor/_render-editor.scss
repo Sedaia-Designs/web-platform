@@ -404,8 +404,7 @@ $panel-padding: 1rem;
         }
 
         &:focus-visible {
-            outline: 0.125rem solid currentColor;
-            outline-offset: 0;
+            @include patterns.focus-ring(currentColor, 0);
         }
     }
 

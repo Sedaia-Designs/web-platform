@@ -1,3 +1,4 @@
+@use 'patterns';
 @use 'fields';
 
 // The <article class="page"> every dashboard page renders in main.route-container: a centred
@@ -91,8 +92,7 @@ article.page-panels {
     }
 
     a:focus-visible {
-        outline: 0.125rem solid var(--accent-color-0);
-        outline-offset: 0.125rem;
+        @include patterns.focus-ring;
     }
 
     .field-note {
