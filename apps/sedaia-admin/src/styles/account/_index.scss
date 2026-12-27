@@ -1,3 +1,5 @@
+@use '../shared/patterns';
+
 // The account page (pages/private/Account.tsx) and its sections and dialogs
 // (components/account/). Laid out like the dashboard's home page: one column of panels. The page
 // frame and its panel defaults come from article.page-panels (styles/shared/_page.scss).
@@ -5,15 +7,7 @@
 // A passkey setup that could lock the user out, above the list (PasskeysSection)
 .account-warning {
     margin: 0;
-    padding: 0.4rem 0.7rem;
-    border: 1px solid var(--color-orange-500);
-    border-radius: var(--radius-control);
-    background-color: color-mix(
-        in oklch,
-        var(--color-orange-800) 45%,
-        transparent
-    );
-    color: var(--color-orange-100);
+    @include patterns.warning-callout;
 }
 
 .account-panel-header {
