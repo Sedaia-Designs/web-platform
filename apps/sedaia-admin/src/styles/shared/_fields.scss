@@ -88,3 +88,10 @@ $text-inputs: "input:is(:not([type]), [type='text'], [type='search'], [type='url
     min-height: var(--field-textarea-min-height);
     resize: vertical;
 }
+
+// A hint or status line under a field, in small muted text, everywhere the app shows one
+.field-note {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-color-2);
+}
