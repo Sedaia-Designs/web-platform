@@ -171,6 +171,39 @@
     }
 }
 
+// A short message centred in the page, under a large code in the accent colour, with its links
+// or buttons in a row: the dashboard's 404 and a page that failed to load
+@mixin centred-message($code, $actions) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 36rem;
+    margin: 0 auto;
+    padding-inline: 1rem;
+    text-align: center;
+
+    h1,
+    p {
+        margin: 0;
+    }
+
+    #{$code} {
+        font-family: var(--font-mono);
+        font-size: 3rem;
+        line-height: 1;
+        color: var(--accent-color-0);
+    }
+
+    #{$actions} {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-top: 0.5rem;
+    }
+}
+
 // A small neutral badge: a passkey's kind, the current session, an activity entry's result. Its
 // own class colours the text.
 .badge {
