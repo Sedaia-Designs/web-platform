@@ -1,8 +1,8 @@
 @use '../../shared/patterns';
 
-// A project's release list (pages/private/releases/ReleaseList.tsx). It carries the render list's
-// classes too (styles/renders/list), so the frame, header, filter pane, flags and options button
-// are the render list's; this sets the columns, the back link, the branch groups and the state colours.
+// A project's release list (pages/private/releases/ReleaseList.tsx): a catalog
+// (styles/shared/_catalog.scss), which gives its frame, header, filter pane, flags and options
+// button. This sets the columns, the back link, the branch groups and the state colours.
 .release-list-item {
     // Version, status and labels, builds, size, published and updated dates, flags, options. The
     // version's minimum fits a prerelease such as B1.0.0-beta.3; a longer one is cut short.
@@ -45,7 +45,7 @@
         color: var(--color-orange-300);
     }
 
-    // The render list's state colours, by the lifecycle state
+    // The render list's state colours (styles/renders/list), by the lifecycle state
     &[data-state='draft'] {
         --state-color: hsl(from var(--color-orange-900) h s l / 60%);
         --stripe-color: var(--color-orange-400);

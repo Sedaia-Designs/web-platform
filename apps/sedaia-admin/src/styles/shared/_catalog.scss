@@ -1,0 +1,256 @@
+@use '@sedaia/ui/styles/mixins';
+@use 'base';
+@use 'patterns';
+
+// A catalog: a list of records in a card, its header above the rows and its filter pane beside
+// them (_filter-pane.scss). The render list and the release list share it; each sets its rows'
+// columns and state colours in its own partial (styles/renders/list, styles/releases/list). As
+// wide as its page, an article.page (_page.scss).
+.catalog {
+    border-radius: var(--radius-surface);
+    overflow: hidden;
+    box-shadow: 1px 2px 10px black;
+    background-color: var(--surface-color-2);
+    display: grid;
+    grid-template-areas:
+        'header header'
+        'list filters';
+    grid-template-rows: 59px 1fr;
+
+    header {
+        grid-area: header;
+        height: fit-content;
+
+        // The header's links look like its buttons, the shared glass button
+        a {
+            @include mixins.glass-button;
+
+            // The mixin reads the sites' --color-text-0, which this app names --text-color-0
+            color: var(--text-color-0);
+            min-height: initial;
+            height: var(--control-height);
+        }
+
+        button[aria-expanded='true'] {
+            background-color: hsl(from var(--hover-tint) h s l / 25%);
+        }
+
+        .list-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+    }
+    aside {
+        grid-area: filters;
+    }
+    .list-container {
+        grid-area: list;
+    }
+}
+
+.catalog-empty {
+    min-height: 30rem;
+}
+
+.catalog-item {
+    --state-color: transparent;
+    --stripe-color: var(--color-lime-400);
+    --stripe-thickness: 0;
+    --height: 3rem;
+    display: grid;
+    // The page's partial sets grid-template-columns, so the cells line up from row to row
+    column-gap: 1rem;
+    padding-right: 1rem;
+    height: var(--height);
+    align-content: center;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color-divider);
+    background-image: linear-gradient(
+        to bottom,
+        hsla(from var(--surface-color-1) h s l / 25%),
+        transparent
+    );
+
+    box-shadow: inset var(--stripe-thickness) 0 0 var(--stripe-color);
+    background-color: var(--state-color);
+
+    &:nth-child(even) {
+        --state-color: hsl(from var(--surface-color-1) h s l / 50%);
+    }
+
+    &[data-header] {
+        --state-color: var(--surface-color-1);
+        --stripe-color: transparent;
+
+        // Header cells that sort their column. Unlike the plain labels beside them they carry a
+        // stacked up/down arrow pair, dimmed until the column is sorted, and highlight on hover.
+        .sort-header {
+            @include base.plain-button;
+
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            margin-inline: -0.375rem;
+            padding: 0.125rem 0.375rem;
+            border: 0;
+            border-radius: var(--radius-control);
+            background: none;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            transition-property: background-color;
+
+            &:hover {
+                background-color: hsl(from var(--hover-tint) h s l / 12%);
+
+                .sort-arrow {
+                    opacity: 0.6;
+                }
+            }
+
+            &:focus-visible {
+                @include patterns.focus-ring(currentColor);
+            }
+
+            // IconBundle wraps each svg in a span.icon and puts the class on the svg itself
+            .sort-arrows {
+                display: inline-flex;
+                flex-direction: column;
+
+                > .icon {
+                    display: block;
+                    height: 0.5rem;
+                    line-height: 0;
+                }
+            }
+
+            .sort-arrow {
+                width: 0.75rem;
+                height: 0.75rem;
+                margin-block: -0.125rem;
+                opacity: 0.3;
+                transition-property: opacity;
+
+                &.asc {
+                    rotate: 180deg;
+                }
+            }
+
+            &[data-direction] {
+                font-weight: 600;
+            }
+
+            &[data-direction='asc'] .sort-arrow.asc,
+            &[data-direction='desc'] .sort-arrow.desc {
+                opacity: 1;
+            }
+        }
+    }
+
+    > div {
+        display: block;
+        min-width: 0;
+    }
+
+    .flags {
+        --size: 24px;
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        height: var(--size);
+
+        .tooltip-container {
+            max-height: var(--size);
+
+            .icon {
+                width: var(--size);
+                height: var(--size);
+
+                svg {
+                    width: var(--size);
+                    height: var(--size);
+                }
+            }
+        }
+    }
+
+    .published-date,
+    .updated-date {
+        text-align: left;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .unpublished {
+        color: var(--text-color-3);
+        font-style: italic;
+    }
+
+    .actions {
+        display: flex;
+        gap: 0.25rem;
+        justify-content: flex-end;
+
+        // Glass pills (styles/shared/_patterns.scss) as round icon buttons, tinted by the row's state
+        > button {
+            --color: var(--pill-color);
+            --hover-color: var(--hover-tint);
+            @include patterns.glass-pill(var(--color), var(--hover-color));
+
+            display: inline-block;
+            width: 2rem;
+            height: 2rem;
+            padding-inline: revert;
+
+            .icon {
+                width: 1rem;
+                height: 1rem;
+                vertical-align: middle;
+            }
+        }
+    }
+}
+
+// The options popover opened by a list item's button; it lives in the top layer,
+// anchored below the button's right edge (position-anchor is set inline per item).
+.catalog-menu {
+    position: fixed;
+    inset: auto;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block;
+    margin: 0.25rem 0;
+    padding: 0.25rem;
+    min-width: 8rem;
+    flex-direction: column;
+    gap: 0.125rem;
+    @include patterns.popover-surface;
+    color: var(--text-color-0);
+
+    &:popover-open {
+        display: flex;
+    }
+
+    button {
+        @include base.plain-button;
+
+        display: block;
+        padding: 0.4rem 0.75rem;
+        border: 0;
+        border-radius: var(--radius-nested);
+        background: none;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background-color: hsl(from var(--hover-tint) h s l / 15%);
+            outline: none;
+        }
+
+        &.danger {
+            color: var(--danger-color);
+        }
+    }
+}

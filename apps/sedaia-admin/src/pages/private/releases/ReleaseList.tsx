@@ -86,7 +86,7 @@ export default function ReleaseList() {
             <Title>{`${project().name} - Releases - Sedaia Admin`}</Title>
             <div
                 // Shares the render list's frame, header and filter pane
-                class={'render-list release-list'}
+                class={'catalog release-list'}
                 style={{
                     // A length, not fr, so the column animates at an even rate
                     'grid-template-columns': `minmax(0, 1fr) ${hideFilters() ? '0rem' : 'var(--filter-pane-width)'}`,
@@ -166,7 +166,7 @@ export default function ReleaseList() {
                     aria-label={`${project().name} releases`}
                 >
                     <div
-                        class={'render-list-item release-list-item'}
+                        class={'catalog-item release-list-item'}
                         role={'row'}
                         data-header
                     >
@@ -219,7 +219,7 @@ export default function ReleaseList() {
                         keyed={(group) => group.branch.key}
                         fallback={
                             <div
-                                class={'render-list-empty release-list-empty'}
+                                class={'catalog-empty release-list-empty'}
                                 role={'row'}
                             >
                                 <div role={'cell'} aria-colspan={COLUMNS}>

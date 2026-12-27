@@ -1,7 +1,8 @@
-// The render list's header toggle and its filter pane (components/renders/list/FilterPane.tsx).
-// The grid that places the header, pane and list lives in the render-list stylesheet.
+// A catalog's header and its filter pane (components/renders/list/FilterPane.tsx,
+// components/releases/list/ReleaseFilters.tsx). The grid that places the header, pane and list
+// lives in _catalog.scss.
 
-.render-list .list-header {
+.catalog .list-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -34,7 +35,7 @@ $pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
 
 // The page swaps the pane's column between 0rem and --filter-pane-width; animate between them so
 // the list widens and narrows smoothly instead of jumping
-.render-list {
+.catalog {
     // The open pane's column; the page sets the column to this or 0rem
     --filter-pane-width: 26rem;
 
@@ -48,7 +49,7 @@ $pane-easing: cubic-bezier(0.4, 0, 0.2, 1);
     }
 }
 
-.render-list > .filterBox {
+.catalog > .filterBox {
     // Without these, the column can't shrink past the pane's content while it closes
     min-width: 0;
     overflow: hidden;

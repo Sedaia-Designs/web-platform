@@ -134,7 +134,7 @@ export default function ReleaseListItem(props: ReleaseListItemProps) {
 
     return (
         <div
-            class={'render-list-item release-list-item'}
+            class={'catalog-item release-list-item'}
             role={'row'}
             data-state={props.release.state}
         >

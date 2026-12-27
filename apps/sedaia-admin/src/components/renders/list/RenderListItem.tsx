@@ -92,7 +92,7 @@ export default function RenderListItem(props: RenderListItemProps) {
 
     return (
         <div
-            class={'render-list-item'}
+            class={'catalog-item render-list-item'}
             role={'row'}
             data-unfinished={unpublished()}
             data-deleting={scheduledForDeletion()}

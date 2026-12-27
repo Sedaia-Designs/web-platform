@@ -83,7 +83,7 @@ export default function RenderActionsMenu(props: {
                 popover
                 role={'menu'}
                 aria-label={`Options for ${props.displayName}`}
-                class={'render-actions-menu'}
+                class={'catalog-menu'}
                 style={{ 'position-anchor': anchorName }}
                 onToggle={onToggle}
                 onKeyDown={onKeyDown}

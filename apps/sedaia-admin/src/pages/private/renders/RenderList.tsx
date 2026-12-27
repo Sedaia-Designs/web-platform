@@ -74,7 +74,7 @@ export default function Renders() {
                 </hgroup>
             </header>
             <div
-                class={'render-list'}
+                class={'catalog'}
                 style={{
                     // A length, not fr, so the column animates at an even rate
                     'grid-template-columns': `minmax(0, 1fr) ${hideFilters() ? '0rem' : 'var(--filter-pane-width)'}`,
@@ -129,7 +129,7 @@ export default function Renders() {
                     role={'table'}
                     aria-label={'Renders'}
                 >
-                    <div class={'render-list-item'} role={'row'} data-header>
+                    <div class={'catalog-item render-list-item'} role={'row'} data-header>
                         <div class={'image-container'} role={'columnheader'}>
                             Preview
                         </div>
@@ -183,7 +183,7 @@ export default function Renders() {
                     <For
                         each={visibleRenders()}
                         fallback={
-                            <div class={'render-list-empty'} role={'row'}>
+                            <div class={'catalog-empty'} role={'row'}>
                                 <div role={'cell'} aria-colspan={7}>
                                     <h2>No Items Found in selection</h2>
                                 </div>
