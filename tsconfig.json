@@ -10,6 +10,9 @@
             "path": "./packages/lib"
         },
         {
+            "path": "./packages/analytics"
+        },
+        {
             "path": "./packages/icons"
         },
         {
