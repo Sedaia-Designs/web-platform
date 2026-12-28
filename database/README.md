@@ -55,11 +55,13 @@ the admin panel), not through migrations.
 ### Editing or adding a migration
 
 "Applied" means in production's ledger: the files listed in
-`productionLedger` in `migrations.test.mjs`, `001`–`015` today. Never edit
-those; their checksums must keep matching.
+`productionLedger` in `migrations.test.mjs`, `001`–`016` today
+(`016_admin_panel.sql` reached production on 2026-12-28). Never edit those;
+their checksums must keep matching.
 
-Every file after them is pending, which today is only `016_admin_panel.sql`.
-Change the schema by editing the pending file in place, even when the local
+Every file after them is pending, and today there is none, so the next schema
+change starts a new file, `017_<name>.sql`. Once one is pending, change the
+schema by editing it in place, even when the local
 container has applied it. Put each change where it belongs: a new column in
 its table's `CREATE TABLE`, a new table beside the ones it relates to, and its
 grant with the others at the end. Then rebuild the container (the

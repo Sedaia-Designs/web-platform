@@ -32,8 +32,9 @@ orchestrator that wrote the brief reviews your work, records it in the plan and 
   domains (see `CLAUDE.md` for the marketplace-embed exception).
 - Svelte or SvelteKit: check the docs with the Svelte MCP server and run `svelte-autofixer` on
   every component you touch until it reports no issues.
-- Schema changes edit the pending migration in place (`database/016_admin_panel.sql` until
-  production applies it). Don't add a numbered migration file unless the brief says to;
+- Schema changes edit the pending migration in place. None is pending since `016` reached
+  production on 2026-12-28, so the first change after it starts `database/017_<name>.sql`
+  and later ones edit that file. Don't add any other numbered file unless the brief says to;
   `database/README.md` ("Editing or adding a migration") gives the only reasons. Report that
   the dev database needs a reset; the orchestrator runs it.
 - DB specs run against a throwaway container, never Neon. Never run migrations or insert

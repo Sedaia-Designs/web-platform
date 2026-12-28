@@ -34,7 +34,7 @@
 
 ## Database Migrations
 
-- Change the schema by editing the pending migration in place (`database/016_admin_panel.sql` until production applies it), not by adding a numbered file. A file counts as applied only once it is in production's ledger (`productionLedger` in `database/migrations.test.mjs`); the local container having run it doesn't count.
+- Change the schema by editing the pending migration in place, not by adding a numbered file. Nothing is pending now: `016_admin_panel.sql` reached production on 2026-12-28, so the next schema change starts `database/017_<name>.sql`, and later changes edit that file until production applies it. A file counts as applied only once it is in production's ledger (`productionLedger` in `database/migrations.test.mjs`); the local container having run it doesn't count.
 - Add a new numbered file only when nothing is pending, or for a statement that can't run in the same transaction as the pending file. See "Editing or adding a migration" in `database/README.md`.
 - After editing a pending migration, rebuild the local container with the `reset-dev-db` skill.
 

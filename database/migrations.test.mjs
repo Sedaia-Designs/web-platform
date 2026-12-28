@@ -70,6 +70,11 @@ const productionLedger = [
         '015_retire_unused_project_tables.sql',
         'de0f290b84f8c83537c79ab3dd5f4a677cf2050cb0bc1a5b01a77b7fc61237c6',
     ],
+    // Applied to production on 2026-12-28.
+    [
+        '016_admin_panel.sql',
+        'c3a2aeaf70e284ef2186cd9939ce7175ea703bec607fba67f1613b0cee165ae0',
+    ],
 ];
 
 /** A temporary copy of the migration files, for adding or changing them. */
@@ -86,7 +91,7 @@ async function withMigrationDir(work) {
     }
 }
 
-test('the files from 001 to 015 match production ledger, without 003', async () => {
+test('the files from 001 to 016 match production ledger, without 003', async () => {
     const all = await loadMigrations(new URL('./', import.meta.url));
     assert.deepEqual(
         all
@@ -96,11 +101,11 @@ test('the files from 001 to 015 match production ledger, without 003', async () 
     );
 });
 
-test('every migration file has executable SQL, numbered from 016 after production', async () => {
+test('every migration file has executable SQL, numbered from 017 after production', async () => {
     const all = await loadMigrations(new URL('./', import.meta.url));
     assert.deepEqual(
         all.slice(productionLedger.length).map((item) => item.number),
-        all.slice(productionLedger.length).map((_, index) => 16 + index),
+        all.slice(productionLedger.length).map((_, index) => 17 + index),
     );
     for (const item of all) {
         assert.ok(item.statements.length > 0, `${item.name} has no statements`);
