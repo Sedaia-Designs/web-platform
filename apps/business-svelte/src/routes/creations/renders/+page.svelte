@@ -1,6 +1,11 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { Anchor, PageMeta, RenderModal } from '@sedaia/ui/svelte';
+    import {
+        Anchor,
+        MatureNotice,
+        PageMeta,
+        RenderModal,
+    } from '@sedaia/ui/svelte';
     import {
         getRenderCatalog,
         groupRendersByYear,
@@ -52,11 +57,15 @@
                         <span class="count">{group.renders.length}</span>
                     </h2>
                     <ul class="grid">
-                        {#each group.renders as render (render.slug)}
+                        {#each group.renders as render (render.id)}
                             <li>
                                 <button
                                     class="tile"
+                                    class:mature={render.mature}
                                     type="button"
+                                    aria-label={render.mature
+                                        ? `${render.displayName}, mature content`
+                                        : undefined}
                                     onclick={() => modal?.open(render)}
                                 >
                                     <img
@@ -77,6 +86,9 @@
                                         width="320"
                                         height="180"
                                     />
+                                    {#if render.mature}
+                                        <MatureNotice />
+                                    {/if}
                                     <span class="caption"
                                         >{render.displayName}</span
                                     >
@@ -184,6 +196,10 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
+        }
+
+        &.mature img {
+            filter: blur(1.25rem);
         }
     }
 

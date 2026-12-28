@@ -73,12 +73,25 @@
                     "value": "0"
                 }
             ]
+        },
+        {
+            "source": "/v2/creations/(.*)",
+            "headers": [
+                {
+                    "key": "x-vercel-enable-rewrite-caching",
+                    "value": "0"
+                }
+            ]
         }
     ],
     "rewrites": [
         {
             "source": "/v1/:path*",
             "destination": "https://api.sedaia-designs.org/v1/:path*"
+        },
+        {
+            "source": "/v2/creations/:path*",
+            "destination": "https://api.sedaia-designs.org/v2/creations/:path*"
         }
     ]
 }

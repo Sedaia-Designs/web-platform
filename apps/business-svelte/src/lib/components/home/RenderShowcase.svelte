@@ -2,19 +2,20 @@
     import { onMount } from 'svelte';
     import { RenderModal } from '@sedaia/ui/svelte';
     import {
-        getLatestRenders,
+        getLatestSafeRenders,
         renderAssetUrl,
         type RenderCatalog,
     } from '@sedaia/ui';
 
     const RENDER_COUNT = 5;
 
-    // The page is prerendered, so the catalog is fetched in the browser only
+    // The page is prerendered, so the catalog is fetched in the browser only. Mature renders are
+    // left out of the showcase; the gallery shows them behind a notice.
     let renders = $state<Promise<RenderCatalog>>();
     let modal = $state<RenderModal>();
 
     onMount(() => {
-        renders = getLatestRenders(RENDER_COUNT);
+        renders = getLatestSafeRenders(RENDER_COUNT);
     });
 
     /** Reorders newest-first renders so the newest sits in the middle and older ones fan outwards. */
@@ -33,7 +34,7 @@
                 <div class="tile placeholder" aria-hidden="true"></div>
             {/each}
         {:then list}
-            {#each centerOut(list) as render (render.slug)}
+            {#each centerOut(list) as render (render.id)}
                 <button
                     class="tile"
                     type="button"

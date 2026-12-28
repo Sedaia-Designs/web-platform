@@ -37,7 +37,7 @@ export default defineConfig({
                     // `data:` covers assets Vite inlines, such as the SVG favicon
                     'img-src': ['self', 'data:', CDN_ORIGIN],
                     'font-src': ['self'],
-                    // The API (/v1) and Vercel Web Analytics are same-origin
+                    // The API (/v1 and /v2/creations) and Vercel Web Analytics are same-origin
                     'connect-src': ['self'],
                     'object-src': ['none'],
                     'base-uri': ['self'],
@@ -70,6 +70,11 @@ export default defineConfig({
         port: 3003,
         proxy: {
             '/v1/': {
+                target: 'http://localhost:8080',
+                changeOrigin: true,
+            },
+            // Only the public renders tree: /v2/admin and /v2/ci stay off the site's origin
+            '/v2/creations/': {
                 target: 'http://localhost:8080',
                 changeOrigin: true,
             },

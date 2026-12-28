@@ -47,7 +47,7 @@ export default defineConfig({
                     'img-src': ['self', 'data:', CDN_ORIGIN],
                     'font-src': ['self'],
                     'frame-src': embedOrigins,
-                    // The API (/v1) and Vercel Web Analytics are same-origin
+                    // The API (/v1 and the public /v2 trees) and Vercel Web Analytics are same-origin
                     'connect-src': ['self'],
                     'object-src': ['none'],
                     'base-uri': ['self'],
@@ -80,6 +80,15 @@ export default defineConfig({
         port: 3002,
         proxy: {
             '/v1/': {
+                target: 'http://localhost:8080',
+                changeOrigin: true,
+            },
+            // Only the public /v2 trees: /v2/admin and /v2/ci stay off the site's origin
+            '/v2/creations/': {
+                target: 'http://localhost:8080',
+                changeOrigin: true,
+            },
+            '/v2/products/': {
                 target: 'http://localhost:8080',
                 changeOrigin: true,
             },

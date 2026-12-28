@@ -4,7 +4,7 @@
     import { onMount } from 'svelte';
     import { Navbar, RenderModal, Anchor, PageMeta } from '@sedaia/ui/svelte';
     import {
-        getLatestRenders,
+        getLatestSafeRenders,
         type RenderCatalog,
         cdnUrl,
         siteOrigins,
@@ -91,14 +91,14 @@
     // Hiding the content reveals the render collage behind it
     let showRenders = $state(false);
 
-    // The same API call as the business homepage's render showcase. The page is prerendered, so
-    // the renders are fetched in the browser only.
+    // The same API call as the business homepage's render showcase, without mature renders. The
+    // page is prerendered, so the renders are fetched in the browser only.
     const RENDER_COUNT = 5;
     let renders = $state<Promise<RenderCatalog>>();
     let modal = $state<RenderModal>();
 
     onMount(() => {
-        renders = getLatestRenders(RENDER_COUNT);
+        renders = getLatestSafeRenders(RENDER_COUNT);
     });
 </script>
 
@@ -326,7 +326,7 @@
                     {#await renders}
                         {@render placeholders()}
                     {:then list}
-                        {#each list as render (render.slug)}
+                        {#each list as render (render.id)}
                             <RenderCard
                                 {render}
                                 onopen={() => modal?.open(render)}

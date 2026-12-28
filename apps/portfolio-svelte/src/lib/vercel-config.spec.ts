@@ -113,4 +113,37 @@ describe('vercel.json', () => {
             [[], 'https://api.sedaia-designs.org/v1/:path*'],
         ]);
     });
+
+    it('sends only the public /v2 renders tree to the API, never /v2/admin or /v2/ci', () => {
+        const api = config.rewrites.filter(({ source }) =>
+            source.startsWith('/v2/'),
+        );
+        expect(api.map((rule) => [rule.source, rule.destination])).toEqual([
+            [
+                '/v2/creations/:path*',
+                'https://api.sedaia-designs.org/v2/creations/:path*',
+            ],
+        ]);
+    });
+
+    it('leaves /v2 caching to Cloudflare, which the admin panel purges', () => {
+        const caching = config.headers.filter(({ source }) =>
+            source.startsWith('/v2/'),
+        );
+        expect(
+            caching.map(({ source, has, headers }) => ({
+                source,
+                has,
+                headers,
+            })),
+        ).toEqual([
+            {
+                source: '/v2/creations/(.*)',
+                has: undefined,
+                headers: [
+                    { key: 'x-vercel-enable-rewrite-caching', value: '0' },
+                ],
+            },
+        ]);
+    });
 });

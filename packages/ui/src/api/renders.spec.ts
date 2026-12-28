@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
+    getLatestSafeRenders,
     getRenderCatalog,
     groupRendersByYear,
     renderAssetUrl,
@@ -11,15 +12,20 @@ const render = (
     slug: string,
     publishDate: string,
     basePath = `/2026/renders/${slug}/`,
+    mature = false,
 ): RenderCatalogEntry => ({
+    id: `id-${slug}`,
     slug,
     tags: [],
     basePath,
     imagePath: `${basePath}${slug}.png`,
-    contentHash: '',
+    imageWidth: 3840,
+    imageHeight: 2160,
+    imageAlt: slug,
     description: '',
     displayName: slug,
     publishDate,
+    mature,
     originalImage: `${slug}.png`,
     uploadTimestamp: '',
 });
@@ -34,7 +40,7 @@ describe('getRenderCatalog', () => {
         vi.stubGlobal('fetch', fetch);
 
         await expect(getRenderCatalog()).resolves.toEqual([]);
-        expect(fetch).toHaveBeenCalledWith('/v1/creations/renders');
+        expect(fetch).toHaveBeenCalledWith('/v2/creations/renders');
     });
 
     test('rejects when the API responds with an error', async () => {
@@ -44,6 +50,26 @@ describe('getRenderCatalog', () => {
         );
 
         await expect(getRenderCatalog()).rejects.toThrow('503');
+    });
+});
+
+describe('getLatestSafeRenders', () => {
+    test('leaves mature renders out and keeps up to n of the rest', async () => {
+        const fetch = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => [
+                render('a', '2026-05-01'),
+                render('b', '2026-04-01', undefined, true),
+                render('c', '2026-03-01'),
+                render('d', '2026-02-01'),
+            ],
+        });
+        vi.stubGlobal('fetch', fetch);
+
+        const renders = await getLatestSafeRenders(2);
+
+        expect(fetch).toHaveBeenCalledWith('/v2/creations/renders/latest/4');
+        expect(renders.map(({ slug }) => slug)).toEqual(['a', 'c']);
     });
 });
 

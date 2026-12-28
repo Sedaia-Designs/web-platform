@@ -1,28 +1,18 @@
-// Typed handlers for the render catalog served by the API under `/v1/creations/renders`.
+// Typed handlers for the render catalog served by the API under `/v2/creations/renders`.
 // Ported from apps/business/util/render-api.ts.
 
+import type { RenderCatalogEntry } from '@sedaia/types/api/v2/responses';
 import { cdnUrl } from '#lib/cdn.ts';
 
-const RENDER_API_URL = '/v1/creations/renders';
+export type { RenderCatalogEntry };
 
-export interface RenderCatalogEntry {
-    slug: string;
-    tags: string[];
-    basePath: string;
-    imagePath: string;
-    contentHash: string;
-    description: string;
-    displayName: string;
-    publishDate: string;
-    originalImage: string;
-    uploadTimestamp: string;
-}
+const RENDER_API_URL = '/v2/creations/renders';
 
 export type RenderCatalog = RenderCatalogEntry[];
 
 async function fetchJson<T>(url: string, errorMessage: string): Promise<T> {
     // Default caching: the API's Cache-Control lets the browser reuse a response briefly, and
-    // Vercel's CDN serves cached catalogs while it revalidates them against the API.
+    // Cloudflare's edge caches the catalog until the admin panel purges it.
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${errorMessage}: ${res.status}`);
     return (await res.json()) as T;
@@ -60,6 +50,15 @@ export function getLatestRenders(n: number): Promise<RenderCatalog> {
         `${RENDER_API_URL}/latest/${n}`,
         'Unable to load the latest renders',
     );
+}
+
+/**
+ * Up to n of the newest renders that aren't marked mature, for showcases that show renders
+ * without a notice. Asks for extra renders so that mature ones don't leave the showcase short.
+ */
+export async function getLatestSafeRenders(n: number): Promise<RenderCatalog> {
+    const renders = await getLatestRenders(n * 2);
+    return renders.filter((render) => !render.mature).slice(0, n);
 }
 
 /** CDN URL of a file inside a render's folder, e.g. `thumbnail.webp`. */
