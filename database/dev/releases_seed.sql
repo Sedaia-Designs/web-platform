@@ -11,6 +11,9 @@
 -- - SACR's changelog object becomes one Markdown document, a ## heading over each entry, in the
 --   order of the project's changelog presets, then Notes, then any other title alphabetically.
 --   changelog_ref is not carried over.
+-- - Licenses use the SPDX identifier Blender's extension manifest requires: SACR releases get
+--   GPL-3.0-or-later (its legacy table has no license column), and Blender Development's
+--   GNU/GPL V3 becomes GPL-3.0-or-later. Any other license is copied as it is.
 -- - Builds keep the legacy view's order: Pack, Standard (or default), Lite, then the rest.
 -- - Every build is published at its existing cdn_path, with its size and hash.
 -- - Each branch's highest version gets Latest, unless the branch already has one.
@@ -20,13 +23,14 @@
 BEGIN;
 
 INSERT INTO releases (project_id, branch_key, version, product_name, publish_date, undated,
-                      requires_version, requires_version_basis, changelog_md)
+                      license_name, requires_version, requires_version_basis, changelog_md)
 SELECT p.id,
        r.branch_key,
        substr(r.version, 2),
        NULLIF(r.product_name, p.name),
        COALESCE(r.release_date, (SELECT min(release_date) FROM sacr_releases)),
        r.release_date IS NULL,
+       'GPL-3.0-or-later',
        r.blender_version,
        r.blender_version_basis,
        COALESCE((
@@ -74,7 +78,7 @@ SELECT p.id,
        a.version,
        COALESCE(a.release_date, (SELECT min(release_date) FROM blender_development_artifacts)),
        a.release_date IS NULL,
-       a.license_name,
+       CASE WHEN a.license_name = 'GNU/GPL V3' THEN 'GPL-3.0-or-later' ELSE a.license_name END,
        COALESCE(btrim(a.notes, E' \t\r\n'), '')
 FROM blender_development_artifacts a
 JOIN release_projects p ON p.slug = 'blender-development'

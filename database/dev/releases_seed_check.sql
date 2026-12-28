@@ -55,7 +55,8 @@ SELECT 'SACR build only in new', * FROM (TABLE new EXCEPT TABLE legacy) y;
 -- Blender Development: one release and one build per legacy artifact.
 WITH legacy AS (
     SELECT a.branch_key, a.major_key, a.version, a.release_date, COALESCE(btrim(a.notes, E' \t\r\n'), ''),
-           a.license_name, a.file_name, a.cdn_path, a.size_bytes, a.sha256
+           CASE WHEN a.license_name = 'GNU/GPL V3' THEN 'GPL-3.0-or-later' ELSE a.license_name END,
+           a.file_name, a.cdn_path, a.size_bytes, a.sha256
     FROM blender_development_artifacts a
 ), new AS (
     SELECT n.branch_key, br.prefix || n.major, n.version,
