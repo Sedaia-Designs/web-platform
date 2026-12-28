@@ -299,4 +299,4 @@ The smoke check covers health, both catalogs, the latest routes, download redire
 
 Hyperdrive config `sedaia-neon` (ID in `wrangler.jsonc`) holds the Neon connection string. Point it at Neon's direct host, not the `-pooler` one, because Hyperdrive pools connections itself. Change it with `npx wrangler hyperdrive update <id> --connection-string="..."`; no redeploy is needed. After changing bindings or vars in `wrangler.jsonc`, run `npx nx run api-worker:types`.
 
-Still to do: a GitHub deploy workflow (Wrangler with a `CLOUDFLARE_API_TOKEN` secret).
+CI deploys the Worker when its `package.json` version is bumped, holding it back while a migration is pending; see `docs/releasing.md`.

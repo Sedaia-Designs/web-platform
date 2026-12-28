@@ -231,7 +231,7 @@ When changing routes:
 
 ## Deployment
 
-The panel is the Cloudflare Worker `sedaia-admin`, configured in `wrangler.jsonc` and served only from `admin.sedaia-designs.org`. Deploy it from the repository root, after the API (`npx nx run api-worker:deploy`), which it is bound to:
+The panel is the Cloudflare Worker `sedaia-admin`, configured in `wrangler.jsonc` and served only from `admin.sedaia-designs.org`. CI deploys it when its `package.json` version is bumped (`docs/releasing.md`). To deploy it by hand, run this from the repository root, after the API (`npx nx run api-worker:deploy`), which it is bound to:
 
 ```sh
 npx nx run @sedaia/sedaia-admin:deploy   # builds, tests, typechecks and lints first

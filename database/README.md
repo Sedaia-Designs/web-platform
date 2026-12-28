@@ -55,7 +55,7 @@ the admin panel), not through migrations.
 ### Editing or adding a migration
 
 "Applied" means in production's ledger: the files listed in
-`productionLedger` in `migrations.test.mjs`, `001`–`016` today
+`productionLedger` in `production-ledger.mjs`, `001`–`016` today
 (`016_admin_panel.sql` reached production on 2026-12-28). Never edit those;
 their checksums must keep matching.
 
@@ -79,6 +79,11 @@ Add a new numbered file only when:
 When a pending file reaches production, add its name and checksum to
 `productionLedger` in the same change, so it is treated as applied from then
 on.
+
+While a file is pending, CI deploys everything else that a push to `main`
+changed but holds back `api-worker`: `node database/pending-migrations.mjs`
+lists the pending files and exits 1. Apply the migration to production, record
+it in `productionLedger`, and push; that push deploys the API.
 
 ## Local development database
 

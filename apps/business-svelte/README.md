@@ -17,7 +17,7 @@ To try the built site in its Worker, run the local API, build, then `npx wrangle
 
 ## Hosting
 
-The site is the `sedaia-business` Cloudflare Worker (`wrangler.jsonc`), with static assets, on the custom domains `www.sedaia-designs.org` and `sedaia-designs.org`. `deploy` builds, tests, typechecks and lints, then runs `wrangler deploy`; ask before deploying, because it changes the live site. There is no dev host and there are no preview URLs.
+The site is the `sedaia-business` Cloudflare Worker (`wrangler.jsonc`), with static assets, on the custom domains `www.sedaia-designs.org` and `sedaia-designs.org`. CI deploys it when its `package.json` version is bumped (`docs/releasing.md`). `deploy` builds, tests, typechecks and lints, then runs `wrangler deploy`; ask before deploying by hand, because it changes the live site. There is no dev host and there are no preview URLs.
 
 The Worker (`worker/index.ts`, tested in `worker/index.spec.ts`) runs before the static files for every request, because Cloudflare applies neither `_headers` nor `_redirects` to a Worker's responses. It:
 
