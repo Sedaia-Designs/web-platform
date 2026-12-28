@@ -5,7 +5,7 @@
 <LegalDocument
     title="Privacy Policy"
     description="How the Sedaia Designs website and its service providers handle visitor data."
-    updated="December 25, 2026"
+    updated="December 28, 2026"
 >
     <section aria-labelledby="information-heading">
         <h2 id="information-heading">Information We Collect</h2>
@@ -37,11 +37,29 @@
     <section aria-labelledby="providers-heading">
         <h2 id="providers-heading">Service Providers</h2>
         <p>
-            Our API is hosted on Cloudflare Workers, our SQL database is hosted
-            by Neon, and our images are delivered through Cloudflare R2. These
-            providers process the technical information needed to serve
-            requests, store website content, and operate their services. Our
-            database is used for website content, not visitor profiles.
+            This website is hosted by Vercel, which also passes the site's
+            requests for product and render data on to our API. The API runs on
+            Cloudflare Workers, and Cloudflare's network caches its responses.
+            Cloudflare keeps short-lived logs of API requests, which we use only
+            to find and fix errors.
+        </p>
+        <p>
+            Our SQL database is hosted by Neon and reached through Cloudflare
+            Hyperdrive. Images and product downloads are delivered from
+            Cloudflare R2 through <code>assets.sedaia-designs.org</code>. A
+            daily backup of the database is kept in private Cloudflare R2
+            storage for 30 days, and an uptime monitor we run on Cloudflare
+            checks that our services are working.
+        </p>
+        <p>
+            The database holds website content, such as product releases and
+            renders, and the accounts of the Sedaia Designs team members who
+            manage that content. It holds no visitor profiles. Emails about
+            those accounts are sent through Cloudflare Email Sending; we do not
+            email visitors. The admin panel's own privacy notice, at
+            <a href="https://admin.sedaia-designs.org/privacy"
+                >admin.sedaia-designs.org/privacy</a
+            >, covers team accounts.
         </p>
     </section>
 
@@ -49,9 +67,9 @@
         <h2 id="sharing-heading">Sharing and Sale of Data</h2>
         <p>
             We do not sell visitor data or provide it to advertisers. Technical
-            request data may be handled by the service providers named above as
-            part of operating this website. We do not use it for targeted
-            advertising.
+            request data may be handled by the service providers named above
+            (Vercel, Cloudflare and Neon) as part of operating this website. We
+            do not use it for targeted advertising.
         </p>
     </section>
 
