@@ -2,7 +2,8 @@
     // Download panel of a product page: a release card (channel, version, build, download, facts)
     // beside the changes summary. The selection lives in `?branch=&version=&build=` so release
     // links can deep-link here.
-    import { Anchor } from '@sedaia/ui/svelte';
+    import { changelogSections } from '@sedaia/lib';
+    import { Anchor, MarketplaceListing } from '@sedaia/ui/svelte';
     import { createResource } from '@sedaia/api/svelte';
     import { browser } from '$app/env';
     import { goto } from '$app/navigation';
@@ -11,6 +12,7 @@
         getDownloadCatalog,
         type DownloadCatalog,
     } from '#lib/api/products.ts';
+    import Markdown from './Markdown.svelte';
     import ReleaseNotes from './ReleaseNotes.svelte';
     import type { ProductContent } from '#lib/content/products/index.ts';
 
@@ -24,10 +26,14 @@
     // The page is prerendered, so the catalog is fetched in the browser only. A failed background
     // refresh keeps showing the previously loaded catalog.
     const resource = createResource<DownloadCatalog>(
-        () => getDownloadCatalog(downloads.source),
+        () =>
+            getDownloadCatalog(downloads.source, {
+                prefixedVersions: downloads.prefixedVersions,
+            }),
         { refreshInterval: REFRESH_INTERVAL_MS },
     );
-    const catalog = $derived(resource.data);
+    const catalog = $derived(resource.data?.channels);
+    const listings = $derived(resource.data?.listings ?? []);
     const failed = $derived(
         !resource.data && !resource.loading && resource.error !== undefined,
     );
@@ -38,9 +44,10 @@
         catalog?.find((item) => item.key === params?.get('branch')) ??
             catalog?.[0],
     );
+    // Links may name the version with or without its branch prefix
     const release = $derived(
-        channel?.releases.find(
-            (item) => item.version === params?.get('version'),
+        channel?.releases.find((item) =>
+            [item.version, item.alias].includes(params?.get('version') ?? ''),
         ) ?? channel?.releases[0],
     );
     const latest = $derived(!!release && release === channel?.releases[0]);
@@ -49,6 +56,13 @@
             release?.builds[0],
     );
     const notes = $derived(build?.notes);
+    const changelog = $derived(changelogSections(release?.changelog ?? ''));
+    const hasChanges = $derived(
+        !!notes ||
+            !!release?.notes ||
+            !!changelog.intro ||
+            changelog.sections.length > 0,
+    );
     const multiBuild = $derived((release?.builds.length ?? 0) > 1);
 
     const dateFormat = new Intl.DateTimeFormat('en-US', {
@@ -56,19 +70,13 @@
         timeZone: 'UTC',
     });
 
-    /** The API publishes ISO (`2025-12-20`) or `MM/DD/YYYY` dates; show both the same way. */
+    /** The catalog publishes `YYYY-MM-DD` dates. */
     function formatDate(value: string | null): string {
         if (!value) return 'Not listed';
         const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-        const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-        const [year, month, day] = iso
-            ? [iso[1], iso[2], iso[3]]
-            : us
-              ? [us[3], us[1], us[2]]
-              : [];
-        if (!year) return value;
+        if (!iso) return value;
         return dateFormat.format(
-            Date.UTC(Number(year), Number(month) - 1, Number(day)),
+            Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])),
         );
     }
 
@@ -260,6 +268,20 @@
                             <dd>{release.blenderVersion}+</dd>
                         </div>
                     {/if}
+                    {#each release.listingVersions as item (`${item.platform}:${item.identity}`)}
+                        <div class="full">
+                            <dt>{item.name}</dt>
+                            <dd>
+                                {#if item.pageUrl}
+                                    <Anchor href={item.pageUrl}
+                                        >{item.version}</Anchor
+                                    >
+                                {:else}
+                                    {item.version}
+                                {/if}
+                            </dd>
+                        </div>
+                    {/each}
                 </dl>
             </div>
 
@@ -274,13 +296,20 @@
             >
                 <div>
                     <h3>What's changed</h3>
-                    {#if notes || release.changelog.length}
+                    {#if hasChanges}
                         {#if notes}
                             <ReleaseNotes text={notes} />
                         {/if}
-                        {#each release.changelog as entry (entry.title)}
-                            <h4>{entry.title}</h4>
-                            <ReleaseNotes text={entry.summary} />
+                        {#if release.notes}
+                            <Markdown text={release.notes} />
+                        {/if}
+                        {#if changelog.intro}
+                            <Markdown text={changelog.intro} />
+                        {/if}
+                        <!-- Section titles may repeat, so they are keyed by position -->
+                        {#each changelog.sections as section, i (i)}
+                            <h4>{section.title}</h4>
+                            <Markdown text={section.body} />
                         {/each}
                     {:else}
                         <p class="message">
@@ -289,6 +318,17 @@
                     {/if}
                 </div>
             </div>
+        </div>
+    {/if}
+
+    {#if listings.length}
+        <div class="listings">
+            <h3>Also available on</h3>
+            <ul>
+                {#each listings as listing (`${listing.platform}:${listing.pageUrl ?? listing.name}`)}
+                    <li><MarketplaceListing {listing} /></li>
+                {/each}
+            </ul>
         </div>
     {/if}
 </section>
@@ -475,6 +515,25 @@
 
         > div > :global(:last-child) {
             margin-bottom: 0;
+        }
+    }
+
+    .listings {
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid hsl(from var(--color-accent-0) h s l / 15%);
+
+        h3 {
+            margin: 0 0 1rem;
+            font-size: var(--text-xl);
+        }
+
+        ul {
+            @include mixins.list-reset;
+
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
         }
     }
 

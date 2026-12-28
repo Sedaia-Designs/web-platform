@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import type { ProductCatalog } from '@sedaia/types/api/v2/responses';
 import { getDownloadCatalog } from './products.ts';
+import { build, release, sacrCatalog } from './products.fixtures.ts';
 
 const stubCatalog = (body: unknown) =>
     vi.stubGlobal(
@@ -10,123 +12,106 @@ const stubCatalog = (body: unknown) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('getDownloadCatalog', () => {
-    test('links Sakura Character Rig builds by build key and orders builds by preference', async () => {
-        stubCatalog({
-            name: 'Sakura Character Rig',
-            software: 'Blender',
-            branches: {
-                release: {
-                    description: 'Stable releases',
-                    versions: [
-                        {
-                            version: 'R7.4.1',
-                            date: '2025-12-20',
-                            blenderVersion: '5.0',
-                            changelog: { Fixes: 'Fixed the eyes', ignored: 3 },
-                            builds: [
-                                {
-                                    buildKey: 'default',
-                                    label: 'Standard',
-                                    sizeBytes: 1044757,
-                                    notes: null,
-                                },
-                                {
-                                    buildKey: 'Lite',
-                                    label: 'Lite',
-                                    sizeBytes: 900000,
-                                    notes: null,
-                                },
-                                {
-                                    buildKey: 'Pack',
-                                    label: 'Packaged',
-                                    sizeBytes: 1067350,
-                                    notes: null,
-                                },
-                            ],
-                        },
-                    ],
-                },
-                beta: { description: 'Beta releases', versions: [] },
-            },
-        });
+    test('maps every branch to a channel, labelled and in catalog order', async () => {
+        stubCatalog(sacrCatalog);
 
         const catalog = await getDownloadCatalog('sakura-character-rig');
 
-        expect(fetch).toHaveBeenCalledWith('/v1/products/sakura-character-rig');
-        expect(catalog.map((channel) => channel.key)).toEqual([
-            'release',
-            'beta',
-            'canary',
+        expect(fetch).toHaveBeenCalledWith('/v2/products/sakura-character-rig');
+        expect(catalog.channels.map(({ key, label }) => [key, label])).toEqual([
+            ['release', 'Stable'],
+            ['beta', 'Beta'],
         ]);
-        const [release] = catalog[0].releases;
-        expect(release.builds.map((build) => build.label)).toEqual([
-            'Packaged',
-            'Standard',
-            'Lite',
-        ]);
-        expect(release.builds[0].href).toBe(
-            '/v1/products/sakura-character-rig/release/R7/7.4.1/Pack',
-        );
-        expect(release.builds[0].size).toBe('1.0 MiB');
-        expect(release.changelog).toEqual([
-            { title: 'Fixes', summary: 'Fixed the eyes' },
-        ]);
-        expect(catalog[2].releases).toEqual([]);
+        expect(catalog.listings).toEqual(sacrCatalog.listings);
     });
 
-    test('links Blender Development artifacts by exact file name, newest first', async () => {
+    test('labels an unknown branch with its key', async () => {
         stubCatalog({
-            name: 'Blender Development',
-            branches: {
-                beta: {
-                    B1: [
-                        {
-                            version: '1.0.0-beta.3',
-                            branch: 'beta',
-                            major: 'B1',
-                            fileName:
-                                'BlenderPythonDevelopment-1.0.0-beta.3.zip',
-                            date: null,
-                            size: '3 MB',
-                            sizeBytes: 3000000,
-                            notes: null,
-                        },
-                        {
-                            version: '1.0.0-beta.10',
-                            branch: 'beta',
-                            major: 'B1',
-                            fileName:
-                                'BlenderPythonDevelopment-1.0.0-beta.10.zip',
-                            date: '06/01/2026',
-                            size: null,
-                            sizeBytes: 2097152,
-                            notes: 'Notes',
-                        },
+            ...sacrCatalog,
+            branches: [
+                { key: 'nightly', prefix: 'N', description: '', releases: [] },
+            ],
+        } satisfies ProductCatalog);
+
+        const catalog = await getDownloadCatalog('sakura-character-rig');
+
+        expect(catalog.channels[0].label).toBe('nightly');
+    });
+
+    test('links builds through the API by unprefixed version and build key, in order of preference', async () => {
+        stubCatalog(sacrCatalog);
+
+        const catalog = await getDownloadCatalog('sakura-character-rig');
+        const [newest] = catalog.channels[0].releases;
+
+        expect(newest.builds).toEqual([
+            {
+                key: 'default',
+                label: 'Standard',
+                size: '2.0 MiB',
+                href: '/v2/products/sakura-character-rig/release/7.4.1/default',
+                notes: 'Standard build notes',
+            },
+            {
+                key: 'Lite',
+                label: 'Lite',
+                size: '1.0 MiB',
+                href: '/v2/products/sakura-character-rig/release/7.4.1/Lite',
+                notes: null,
+            },
+        ]);
+    });
+
+    test('keeps the catalog order of builds the preference does not rank', async () => {
+        stubCatalog({
+            ...sacrCatalog,
+            branches: [
+                {
+                    key: 'beta',
+                    prefix: 'B',
+                    description: '',
+                    releases: [
+                        release('B', '7.5.0', {
+                            builds: [
+                                build('RC4', 'RC4', 1),
+                                build('Pack', 'Packaged', 1),
+                                build('RC1', 'RC1', 1),
+                            ],
+                        }),
                     ],
                 },
-            },
+            ],
+        } satisfies ProductCatalog);
+
+        const catalog = await getDownloadCatalog('sakura-character-rig');
+
+        expect(
+            catalog.channels[0].releases[0].builds.map(({ key }) => key),
+        ).toEqual(['Pack', 'RC4', 'RC1']);
+    });
+
+    test('passes the release fields through, with versions plain or prefixed', async () => {
+        stubCatalog(sacrCatalog);
+
+        const plain = await getDownloadCatalog('sakura-character-rig');
+        const prefixed = await getDownloadCatalog('sakura-character-rig', {
+            prefixedVersions: true,
         });
 
-        const [beta, canary] = await getDownloadCatalog('blender-development');
-
-        expect(beta.releases.map((release) => release.version)).toEqual([
-            '1.0.0-beta.10',
-            '1.0.0-beta.3',
-        ]);
-        expect(beta.releases[0].builds).toEqual([
-            {
-                key: 'BlenderPythonDevelopment-1.0.0-beta.10.zip',
-                label: 'BlenderPythonDevelopment-1.0.0-beta.10.zip',
-                size: '2.0 MiB',
-                href: '/v1/products/blender-development/beta/B1/1.0.0-beta.10/BlenderPythonDevelopment-1.0.0-beta.10.zip',
-                notes: 'Notes',
-            },
-        ]);
-        expect(beta.releases[1].builds[0].size).toBe('3 MB');
-        expect(canary).toEqual({
-            key: 'canary',
-            label: 'Canary',
-            releases: [],
+        expect(plain.channels[0].releases[0]).toMatchObject({
+            version: '7.4.1',
+            alias: 'R7.4.1',
+            date: '2025-12-20',
+            blenderVersion: '5.0',
+            changelog: expect.stringContaining('## Fixed'),
+            notes: '',
+            listingVersions: [
+                expect.objectContaining({ name: "Sakura's Rig Interfaces" }),
+            ],
+        });
+        expect(prefixed.channels[0].releases[0]).toMatchObject({
+            version: 'R7.4.1',
+            alias: '7.4.1',
         });
     });
 
@@ -136,11 +121,10 @@ describe('getDownloadCatalog', () => {
             vi.fn().mockResolvedValue({
                 ok: false,
                 status: 503,
-                json: async () => {
-                    throw new SyntaxError('Unexpected end of JSON input');
-                },
+                json: async () => ({}),
             }),
         );
+
         await expect(getDownloadCatalog('blender-development')).rejects.toThrow(
             '503',
         );

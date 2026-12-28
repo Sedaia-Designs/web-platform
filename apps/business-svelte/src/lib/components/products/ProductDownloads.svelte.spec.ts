@@ -2,6 +2,7 @@ import { page } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page as appPage } from '$app/state';
+import { sacrCatalog } from '#lib/api/products.fixtures.ts';
 import ProductDownloads from './ProductDownloads.svelte';
 
 // There is no router in component tests: the page URL is a reactive SvelteURL that `goto` rewrites
@@ -18,59 +19,11 @@ vi.mock('$app/navigation', async () => {
     };
 });
 
-const sacrCatalog = {
-    name: 'Sakura Character Rig',
-    software: 'Blender',
-    branches: {
-        release: {
-            description: 'Stable releases',
-            versions: [
-                {
-                    version: 'R7.4.1',
-                    date: '2025-12-20',
-                    blenderVersion: '5.0',
-                    blenderVersionBasis: 'stated',
-                    changelogRef: null,
-                    changelog: { Fixes: 'Fixed the `eye` controls' },
-                    builds: [
-                        {
-                            buildKey: 'Lite',
-                            label: 'Lite',
-                            fileName: 'sacr-lite.zip',
-                            path: '',
-                            sizeBytes: 1048576,
-                            sha256: '',
-                            notes: null,
-                        },
-                        {
-                            buildKey: 'default',
-                            label: 'Standard',
-                            fileName: 'sacr.zip',
-                            path: '',
-                            sizeBytes: 2097152,
-                            sha256: '',
-                            notes: 'Standard build notes',
-                        },
-                    ],
-                },
-                {
-                    version: 'R7.4.0',
-                    date: null,
-                    blenderVersion: null,
-                    blenderVersionBasis: null,
-                    changelogRef: null,
-                    changelog: null,
-                    builds: [],
-                },
-            ],
-        },
-    },
-};
-
 const downloads = {
     source: 'sakura-character-rig',
     heading: 'Download Sakura Character Rig',
     buildColumn: 'Build',
+    prefixedVersions: true,
 } as const;
 
 /** The mocked page URL, which SvelteKit types as read-only */
@@ -94,7 +47,7 @@ describe('ProductDownloads.svelte', () => {
             .element(download)
             .toHaveAttribute(
                 'href',
-                '/v1/products/sakura-character-rig/release/R7/7.4.1/default',
+                '/v2/products/sakura-character-rig/release/7.4.1/default',
             );
         await expect.element(page.getByText('Latest')).toBeVisible();
         await expect.element(page.getByText('2.0 MiB')).toBeVisible();
@@ -104,6 +57,48 @@ describe('ProductDownloads.svelte', () => {
             .toBeVisible();
         await expect
             .element(page.getByRole('code').filter({ hasText: 'eye' }))
+            .toBeVisible();
+        // The changelog's own headings become section headings under "What's changed"
+        await expect
+            .element(page.getByRole('heading', { level: 4, name: 'Lite Rig' }))
+            .toBeVisible();
+        await expect
+            .element(page.getByRole('link', { name: '3.1.0' }))
+            .toHaveAttribute(
+                'href',
+                'https://extensions.blender.org/add-ons/sakura-rig-gui/',
+            );
+    });
+
+    it('accepts the version without its branch prefix in the URL', async () => {
+        pageUrl.href =
+            'http://localhost/products/sacr?branch=release&version=7.4.0';
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(sacrCatalog)));
+        render(ProductDownloads, { downloads });
+
+        await expect
+            .element(
+                page.getByText('This build is not available for download yet.'),
+            )
+            .toBeVisible();
+        await expect
+            .element(page.getByRole('combobox', { name: 'Version' }))
+            .toHaveValue('R7.4.0');
+    });
+
+    it("shows the project's marketplace listings", async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(sacrCatalog)));
+        render(ProductDownloads, { downloads });
+
+        await expect
+            .element(page.getByRole('heading', { name: 'Also available on' }))
+            .toBeVisible();
+        await expect
+            .element(
+                page.getByText(
+                    'Coming to Blender Extensions, pending approval',
+                ),
+            )
             .toBeVisible();
     });
 
@@ -119,7 +114,7 @@ describe('ProductDownloads.svelte', () => {
             .element(page.getByRole('link', { name: /Download Lite/ }))
             .toHaveAttribute(
                 'href',
-                '/v1/products/sakura-character-rig/release/R7/7.4.1/Lite',
+                '/v2/products/sakura-character-rig/release/7.4.1/Lite',
             );
         await expect.element(page.getByText('1.0 MiB')).toBeVisible();
         expect(pageUrl.searchParams.get('build')).toBe('Lite');
@@ -139,7 +134,7 @@ describe('ProductDownloads.svelte', () => {
             .element(page.getByRole('link', { name: /Download Lite/ }))
             .toHaveAttribute(
                 'href',
-                '/v1/products/sakura-character-rig/release/R7/7.4.1/Lite',
+                '/v2/products/sakura-character-rig/release/7.4.1/Lite',
             );
     });
 

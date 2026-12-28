@@ -55,7 +55,8 @@
     "downloads": {
         "source": "sakura-character-rig",
         "heading": "Download Sakura Character Rig",
-        "buildColumn": "Build"
+        "buildColumn": "Build",
+        "prefixedVersions": true
     },
     "repository": "https://github.com/Sedaia-Designs/Advanced-Character-Rig",
     "issues": {

@@ -24,7 +24,9 @@
         const withDownloads = products.filter((product) => product.downloads);
         const results = await Promise.allSettled(
             withDownloads.map((product) =>
-                getDownloadCatalog(product.downloads!.source),
+                getDownloadCatalog(product.downloads!.source, {
+                    prefixedVersions: product.downloads!.prefixedVersions,
+                }),
             ),
         );
         if (results.every((result) => result.status === 'rejected')) {
@@ -35,7 +37,7 @@
         results.forEach((result, i) => {
             if (result.status !== 'fulfilled') return;
             const product = withDownloads[i];
-            for (const channel of result.value) {
+            for (const channel of result.value.channels) {
                 for (const release of channel.releases) {
                     const timestamp = release.date
                         ? Date.parse(release.date)

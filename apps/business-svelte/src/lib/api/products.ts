@@ -1,17 +1,24 @@
-// Typed handlers for the product download catalogs served by the API under `/v1/products`.
-// Both catalogs are normalized into one `DownloadCatalog` shape so product pages share a download
-// section. Built on the shared fetch helpers in @sedaia/api.
+// Typed handler for the product release catalogs served by the API under `/v2/products`. Every
+// project's catalog has the same shape, so one adapter turns it into the `DownloadCatalog` the
+// product pages' download section shows. Built on the shared fetch helpers in @sedaia/api.
 //
-// Download links use the API redirect routes (`.../{file|build}`), never a CDN URL built from
-// an artifact's bucket-relative `path`. The release-publishing POST API requires a repository
-// credential; never call it from here.
+// Download links use the API redirect route (`.../{branch}/{version}/{buildKey}`), never a CDN URL
+// built from a build's bucket-relative `path`. The admin and CI routes under `/v2` need a session
+// or a repository credential; never call them from here.
 
 import { fetchJson, joinPath } from '@sedaia/api';
+import type {
+    ProductCatalog,
+    ProductListing,
+    ProductListingVersion,
+    ProductRelease,
+} from '@sedaia/types/api/v2/responses';
 
 // Default caching: the API's Cache-Control lets the browser reuse a response briefly, and
-// Vercel's CDN serves cached catalogs while it revalidates them against the API.
-const API_URL = '/v1/products';
+// Cloudflare's edge caches the catalog until the admin panel purges it.
+const API_URL = '/v2/products';
 
+/** Slug of a project in the release catalog. */
 export type DownloadSource = 'blender-development' | 'sakura-character-rig';
 
 export interface DownloadBuild {
@@ -25,11 +32,19 @@ export interface DownloadBuild {
 }
 
 export interface DownloadRelease {
+    /** Shown and used in `?version=`: the version with or without its branch prefix, per product */
     version: string;
-    /** As published by the API; ISO or MM/DD/YYYY */
+    /** The other form of the version, also accepted in `?version=` */
+    alias: string;
+    /** `YYYY-MM-DD` */
     date: string | null;
     blenderVersion: string | null;
-    changelog: { title: string; summary: string }[];
+    /** Markdown, empty when there is none */
+    changelog: string;
+    /** Markdown notes beside the changelog, empty when there are none */
+    notes: string;
+    /** The version of each marketplace listing the release ships */
+    listingVersions: ProductListingVersion[];
     /** Ordered by preference; the first build is selected by default */
     builds: DownloadBuild[];
 }
@@ -41,135 +56,31 @@ export interface DownloadChannel {
     releases: DownloadRelease[];
 }
 
-export type DownloadCatalog = DownloadChannel[];
+export interface DownloadCatalog {
+    channels: DownloadChannel[];
+    /** Where else the project can be installed from, in display order */
+    listings: ProductListing[];
+}
+
+export interface DownloadOptions {
+    /** Show versions with their branch prefix, e.g. `R7.4.1` rather than `7.4.1` */
+    prefixedVersions?: boolean;
+}
+
+const channelLabels: Record<string, string> = {
+    release: 'Stable',
+    beta: 'Beta',
+    canary: 'Canary',
+};
 
 const formatSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 
-const byVersionDescending = (
-    left: { version: string },
-    right: { version: string },
-) => right.version.localeCompare(left.version, undefined, { numeric: true });
-
-// Blender Development
-// GET /v1/products/blender-development -> { name, branches: { beta: { B1: Artifact[] }, canary: { C0: [...] } } }
-// GET .../{branch}/{major}/{version}/{fileName} -> 302 redirect to the ZIP
-
-type BlenderDevelopmentBranch = 'beta' | 'canary';
-
-interface BlenderDevelopmentArtifact {
-    version: string;
-    fileName: string;
-    path: string;
-    date: string | null;
-    size: string | null;
-    sizeBytes: number;
-    sha256: string;
-    notes: string | null;
-    license: string | null;
-    branch: BlenderDevelopmentBranch;
-    major: string;
-}
-
-interface BlenderDevelopmentCatalog {
-    name: string;
-    branches: Partial<
-        Record<
-            BlenderDevelopmentBranch,
-            Record<string, BlenderDevelopmentArtifact[]>
-        >
-    >;
-}
-
-const blenderDevelopmentChannels: {
-    key: BlenderDevelopmentBranch;
-    label: string;
-}[] = [
-    { key: 'beta', label: 'Beta' },
-    { key: 'canary', label: 'Canary' },
-];
-
-function blenderDevelopmentDownloadPath(
-    artifact: BlenderDevelopmentArtifact,
-): string {
-    return joinPath(
-        `${API_URL}/blender-development`,
-        artifact.branch,
-        artifact.major,
-        artifact.version,
-        artifact.fileName,
-    );
-}
-
-async function getBlenderDevelopmentDownloads(): Promise<DownloadCatalog> {
-    const catalog = await fetchJson<BlenderDevelopmentCatalog>(
-        `${API_URL}/blender-development`,
-        'Unable to load the Blender Development catalog',
-    );
-    return blenderDevelopmentChannels.map(({ key, label }) => ({
-        key,
-        label,
-        releases: Object.values(catalog.branches[key] ?? {})
-            .flat()
-            .sort(byVersionDescending)
-            .map((artifact) => ({
-                version: artifact.version,
-                date: artifact.date,
-                blenderVersion: null,
-                changelog: [],
-                builds: [
-                    {
-                        key: artifact.fileName,
-                        label: artifact.fileName,
-                        size: artifact.size ?? formatSize(artifact.sizeBytes),
-                        href: blenderDevelopmentDownloadPath(artifact),
-                        notes: artifact.notes,
-                    },
-                ],
-            })),
-    }));
-}
-
-// Sakura Character Rig
-// GET /v1/products/sakura-character-rig -> { name, software, branches: { release|beta|canary: { description, versions } } }
-// GET .../{branch}/{major}/{semver}/{buildKey} -> 302 redirect to the archive; `semver` drops the branch letter.
-
-type SacrBranch = 'release' | 'beta' | 'canary';
-
-interface SacrBuild {
-    buildKey: string;
-    label: string;
-    fileName: string;
-    path: string;
-    sizeBytes: number;
-    sha256: string;
-    notes: string | null;
-}
-
-interface SacrRelease {
-    version: string;
-    date: string | null;
-    blenderVersion: string | null;
-    blenderVersionBasis: 'stated' | 'current at release' | null;
-    changelogRef: string | null;
-    changelog: unknown;
-    builds: SacrBuild[];
-}
-
-interface SacrCatalog {
-    name: string;
-    software: string;
-    branches: Partial<
-        Record<SacrBranch, { description: string; versions: SacrRelease[] }>
-    >;
-}
-
-const sacrChannels: { key: SacrBranch; label: string }[] = [
-    { key: 'release', label: 'Stable' },
-    { key: 'beta', label: 'Beta' },
-    { key: 'canary', label: 'Canary' },
-];
-
-const sacrBuildPriority = (key: string) => {
+/**
+ * Sakura Character Rig builds in order of preference. The catalog already orders them this way;
+ * the site keeps its own order so a catalog edit can't put the Lite build first. Unknown keys keep
+ * the catalog's order after these.
+ */
+const buildPriority = (key: string) => {
     switch (key.toLowerCase()) {
         case 'pack':
             return 0;
@@ -183,74 +94,59 @@ const sacrBuildPriority = (key: string) => {
     }
 };
 
-function sacrDownloadPath(
-    branch: SacrBranch,
-    version: string,
-    buildKey: string,
-): string {
-    const major = version.split('.')[0];
-    const semver = version.slice(1);
-    return joinPath(
-        `${API_URL}/sakura-character-rig`,
-        branch,
-        major,
-        semver,
-        buildKey,
+function downloadRelease(
+    project: DownloadSource,
+    branch: string,
+    release: ProductRelease,
+    { prefixedVersions = false }: DownloadOptions,
+): DownloadRelease {
+    // Array.prototype.sort is stable, so builds the priority doesn't rank keep the catalog's order
+    const builds = [...release.builds].sort(
+        (left, right) =>
+            buildPriority(left.buildKey) - buildPriority(right.buildKey),
     );
-}
-
-/** The changelog is a `{ title: summary }` object; anything else is ignored. */
-function sacrChangelog(value: unknown): DownloadRelease['changelog'] {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
-    return Object.entries(value)
-        .filter(
-            (entry): entry is [string, string] => typeof entry[1] === 'string',
-        )
-        .map(([title, summary]) => ({ title, summary }));
-}
-
-async function getSacrDownloads(): Promise<DownloadCatalog> {
-    const catalog = await fetchJson<SacrCatalog>(
-        `${API_URL}/sakura-character-rig`,
-        'Unable to load the Sakura Character Rig catalog',
-    );
-    return sacrChannels.map(({ key, label }) => ({
-        key,
-        label,
-        releases: (catalog.branches[key]?.versions ?? []).map((release) => ({
-            version: release.version,
-            date: release.date,
-            blenderVersion: release.blenderVersion,
-            changelog: sacrChangelog(release.changelog),
-            builds: [...release.builds]
-                .sort(
-                    (left, right) =>
-                        sacrBuildPriority(left.buildKey) -
-                        sacrBuildPriority(right.buildKey),
-                )
-                .map((build) => ({
-                    key: build.buildKey,
-                    label: build.label,
-                    size: formatSize(build.sizeBytes),
-                    href: sacrDownloadPath(
-                        key,
-                        release.version,
-                        build.buildKey,
-                    ),
-                    notes: build.notes,
-                })),
+    return {
+        version: prefixedVersions ? release.displayVersion : release.version,
+        alias: prefixedVersions ? release.version : release.displayVersion,
+        date: release.publishDate,
+        blenderVersion: release.requiresVersion,
+        changelog: release.changelog,
+        notes: release.notes,
+        listingVersions: release.listingVersions,
+        builds: builds.map((build) => ({
+            key: build.buildKey,
+            label: build.label,
+            size: formatSize(build.sizeBytes),
+            // The route takes the version with or without its prefix
+            href: joinPath(
+                API_URL,
+                project,
+                branch,
+                release.version,
+                build.buildKey,
+            ),
+            notes: build.notes,
         })),
-    }));
+    };
 }
 
-/** Retrieves a product's download catalog, normalized into channels of releases. */
-export function getDownloadCatalog(
-    source: DownloadSource,
+/** Retrieves a product's release catalog, as channels of releases and its marketplace listings. */
+export async function getDownloadCatalog(
+    project: DownloadSource,
+    options: DownloadOptions = {},
 ): Promise<DownloadCatalog> {
-    switch (source) {
-        case 'blender-development':
-            return getBlenderDevelopmentDownloads();
-        case 'sakura-character-rig':
-            return getSacrDownloads();
-    }
+    const catalog = await fetchJson<ProductCatalog>(
+        joinPath(API_URL, project),
+        'Unable to load the download catalog',
+    );
+    return {
+        channels: catalog.branches.map((branch) => ({
+            key: branch.key,
+            label: channelLabels[branch.key] ?? branch.key,
+            releases: branch.releases.map((release) =>
+                downloadRelease(project, branch.key, release, options),
+            ),
+        })),
+        listings: catalog.listings,
+    };
 }

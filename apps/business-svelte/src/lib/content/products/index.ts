@@ -40,6 +40,8 @@ export interface ProductContent {
         heading: string;
         /** Header of the table column naming the selected build or file */
         buildColumn: string;
+        /** Show versions with their branch prefix, e.g. `R7.4.1` rather than `7.4.1` */
+        prefixedVersions?: boolean;
     };
     /** Source repository URL; adds a Repository button to the header */
     repository?: string;

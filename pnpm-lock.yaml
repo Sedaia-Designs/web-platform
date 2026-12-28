@@ -352,6 +352,9 @@ importers:
       '@sedaia/seoHelpers':
         specifier: workspace:*
         version: link:../../packages/seoHelpers
+      '@sedaia/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@sedaia/ui':
         specifier: workspace:*
         version: link:../../packages/ui

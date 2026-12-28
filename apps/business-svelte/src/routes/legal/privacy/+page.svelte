@@ -63,13 +63,32 @@
         </p>
     </section>
 
+    <section aria-labelledby="marketplaces-heading">
+        <h2 id="marketplaces-heading">Marketplace Listings</h2>
+        <p>
+            Product pages show where a product can also be installed. When a
+            product is listed on the JetBrains Marketplace, its page loads the
+            official JetBrains install widget from
+            <code>plugins.jetbrains.com</code>, so your browser contacts
+            JetBrains when you open that page. JetBrains handles those requests
+            under its own privacy policy.
+        </p>
+        <p>
+            Products listed on Blender Extensions link to
+            <code>extensions.blender.org</code>, run by the Blender Foundation.
+            Your browser contacts Blender Extensions only when you follow one of
+            those links or drag one into Blender.
+        </p>
+    </section>
+
     <section aria-labelledby="sharing-heading">
         <h2 id="sharing-heading">Sharing and Sale of Data</h2>
         <p>
             We do not sell visitor data or provide it to advertisers. Technical
             request data may be handled by the service providers named above
-            (Vercel, Cloudflare and Neon) as part of operating this website. We
-            do not use it for targeted advertising.
+            (Vercel, Cloudflare and Neon), and by JetBrains or the Blender
+            Foundation when you use a marketplace listing, as part of operating
+            this website. We do not use it for targeted advertising.
         </p>
     </section>
 
