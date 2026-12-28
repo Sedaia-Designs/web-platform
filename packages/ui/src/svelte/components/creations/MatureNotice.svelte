@@ -13,6 +13,7 @@
         place-content: center;
         padding: 1rem;
         color: var(--color-text-0);
+        font-family: var(--font-heading), sans-serif;
         font-weight: var(--font-weight-semibold);
         text-align: center;
         background: hsl(0 0% 0% / 40%);
