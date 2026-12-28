@@ -34,15 +34,22 @@ export default defineConfig(({ command }) => ({
             // and answers a path without a page with 404.html, which renders +error.svelte
             adapter: adapter({ fallback: '404.html' }),
             // Prerendered pages, the 404 page included, get this policy as a <meta> tag with hashes
-            // of SvelteKit's inline scripts. The meta tag can't carry `frame-ancestors`, so the
-            // Worker sends it, with X-Frame-Options, as a header.
+            // of SvelteKit's inline scripts. The Worker moves it into a header, with
+            // `frame-ancestors` and a per-request nonce for the scripts Cloudflare injects.
             csp: {
                 mode: 'auto',
                 directives: {
                     'default-src': ['self'],
                     // The marketplaces' official embeds (@sedaia/lib's registry) load their script and
                     // frame from their own origins, on every route, in dev and production alike
-                    'script-src': ['self', ...embedOrigins],
+                    // Cloudflare Web Analytics' beacon, which the zone injects into every page; it
+                    // reports to this origin's /cdn-cgi/rum. Bot Fight Mode's injected inline script
+                    // runs with the nonce the Worker adds when it sends this policy as a header.
+                    'script-src': [
+                        'self',
+                        ...embedOrigins,
+                        'https://static.cloudflareinsights.com',
+                    ],
                     // Svelte's `style:` directives and transitions write inline styles
                     'style-src': ['self', 'unsafe-inline'],
                     // `data:` covers assets Vite inlines, such as the SVG favicon

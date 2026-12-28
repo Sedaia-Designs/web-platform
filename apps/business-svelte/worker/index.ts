@@ -8,7 +8,9 @@
 //   cacheable, and never `/v2/admin` or `/v2/ci`;
 // - redirects the old same-origin image, download and render paths to the asset CDN, and the moved
 //   pages of the old site (src/lib/legacy-redirects.ts);
-// - serves the prerendered site, with the 404 page for anything else;
+// - serves the prerendered site, with the 404 page for anything else, moving each page's CSP from
+//   its <meta> tag into a header with a fresh nonce, which Cloudflare puts on the scripts the zone
+//   injects (Bot Fight Mode's JavaScript detections only read a nonce from a header);
 // - adds the security headers to every response.
 //
 // The development proxy in vite.config.ts matches the API routes.
@@ -39,7 +41,10 @@ export interface Env {
     REDIRECT_HOSTS: string[];
 }
 
-/** Sent with every response, as vercel.json sent them. The page CSP is a `<meta>` tag (`kit.csp`). */
+/**
+ * Sent with every response, as vercel.json sent them. Pages get their full policy from
+ * `kit.csp` instead (see {@link withHeaderPolicy}); this one is for everything else.
+ */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
     // A <meta> policy can't carry frame-ancestors, so it is sent here on its own; policies combine
     'Content-Security-Policy': "frame-ancestors 'none'",
@@ -103,6 +108,21 @@ async function route(
     const moved = legacyRedirect(url);
     if (moved) return redirect(moved.location, moved.status);
 
+    // Hashed build files may be revalidated; pages are rebuilt for each response (see
+    // withHeaderPolicy), so they are always fetched whole, and a HEAD reads its headers off a GET
+    if (
+        !pathname.startsWith('/_app/') &&
+        (request.method === 'GET' || request.method === 'HEAD')
+    ) {
+        const page = await env.ASSETS.fetch(wholeGet(request));
+        if (page.headers.get('Content-Type')?.startsWith('text/html')) {
+            const rebuilt = await withHeaderPolicy(page);
+            return request.method === 'HEAD'
+                ? new Response(null, rebuilt)
+                : rebuilt;
+        }
+        if (request.method !== 'HEAD') return page;
+    }
     const file = await env.ASSETS.fetch(request);
     // SvelteKit's hashed build files never change, so browsers may keep them
     if (pathname.startsWith('/_app/immutable/') && file.ok) {
@@ -154,6 +174,65 @@ async function fromApi(
     return forBrowser(response);
 }
 
+/** The `<meta>` CSP that `kit.csp` writes into every prerendered page. */
+const META_POLICY =
+    /<meta http-equiv="content-security-policy" content="([^"]*)">/i;
+
+/**
+ * Moves a page's `<meta>` policy into a `Content-Security-Policy` header, adding `frame-ancestors`
+ * (which a meta policy can't carry) and a nonce in `script-src` that Cloudflare adds to the scripts
+ * it injects. The nonce is new for each response, so the page drops its validators: a browser
+ * revalidating with a 304 would keep an old page under a new nonce.
+ */
+export async function withHeaderPolicy(page: Response): Promise<Response> {
+    const html = await page.text();
+    const headers = new Headers(page.headers);
+    headers.delete('ETag');
+    headers.delete('Last-Modified');
+    headers.delete('Content-Length');
+
+    const meta = META_POLICY.exec(html);
+    if (!meta) {
+        return new Response(html, { status: page.status, headers });
+    }
+    const nonce = createNonce();
+    const directives = meta[1]
+        .split(';')
+        .map((directive) => directive.trim())
+        .filter(Boolean)
+        .map((directive) =>
+            directive.startsWith('script-src ')
+                ? `${directive} 'nonce-${nonce}'`
+                : directive,
+        );
+    directives.push("frame-ancestors 'none'");
+    headers.set('Content-Security-Policy', directives.join('; '));
+    return new Response(html.replace(meta[0], ''), {
+        status: page.status,
+        headers,
+    });
+}
+
+/** A request for the whole file: a GET without conditional or range headers. */
+function wholeGet(request: Request): Request {
+    const headers = new Headers(request.headers);
+    for (const name of [
+        'If-None-Match',
+        'If-Modified-Since',
+        'If-Range',
+        'Range',
+    ]) {
+        headers.delete(name);
+    }
+    return new Request(request.url, { method: 'GET', headers });
+}
+
+/** 128 random bits, base64-encoded. */
+function createNonce(): string {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return btoa(String.fromCharCode(...bytes));
+}
+
 /** The shared cache lifetime the API gave a response, or null when it may not be cached. */
 function sharedMaxAgeOf(response: Response): number | null {
     if (response.status < 200 || response.status > 399) return null;
@@ -186,7 +265,7 @@ function withSecurityHeaders(response: Response): Response {
     // A fetched response's headers can't be changed; a copy's can
     const copy = new Response(response.body, response);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
-        // The API's own policy for its responses wins over the page one
+        // A page's full policy, and the API's own, win over the frame-ancestors-only one
         if (name === 'Content-Security-Policy' && copy.headers.has(name))
             continue;
         copy.headers.set(name, value);

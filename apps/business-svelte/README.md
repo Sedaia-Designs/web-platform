@@ -25,7 +25,8 @@ The Worker (`worker/index.ts`, tested in `worker/index.spec.ts`) runs before the
 - passes `/v1/*`, `/v2/creations/*`, `/v2/products/*` and `POST /v2/analytics/events` to `sedaia-api` over a service binding, so `/v2/admin` and `/v2/ci` stay off this origin. What the API marks cacheable with `CDN-Cache-Control` is kept in Cloudflare's cache for that long with the API's `Cache-Tag`, so the admin panel's purges reach it;
 - redirects the old same-origin `/images/*` and `/downloads/*` (307) and `/creations/<year>/*` (308) to the asset CDN, and the old site's moved pages (`src/lib/legacy-redirects.ts`);
 - serves `build/`, answering a path without a page with `404.html` and a 404 status;
-- sends `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `Content-Security-Policy: frame-ancestors 'none'` on every response, and a year's `immutable` caching on `/_app/immutable/*`.
+- moves each page's CSP from its `<meta>` tag into a `Content-Security-Policy` header, adding `frame-ancestors 'none'` and a fresh `script-src` nonce. Cloudflare puts that nonce on the inline script the zone's Bot Fight Mode injects, which it reads only from a header. Pages are always fetched whole and sent without `ETag`, so a 304 never pairs an old page with a new nonce;
+- sends `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` on every response (and `Content-Security-Policy: frame-ancestors 'none'` on what isn't a page or from the API), and a year's `immutable` caching on `/_app/immutable/*`.
 
 ## How it is built
 
@@ -39,8 +40,8 @@ The Worker (`worker/index.ts`, tested in `worker/index.spec.ts`) runs before the
 - The navbar, `Anchor`, global styles and fonts, `RenderModal`, and the CDN and renders helpers come from `packages/ui`, which `apps/portfolio-svelte` and the admin panel share: components from `@sedaia/ui/svelte`, helpers from `@sedaia/ui`, and styles from `@sedaia/ui/styles/app.scss`. Links to the portfolio use `siteOrigins.portfolio`, which `vite.config.ts` points at the production portfolio in builds and the local one under `vite dev` and in tests.
 - `/sitemap.xml` (`src/routes/sitemap.xml/+server.ts`) is prerendered from the route files, so new static pages are listed automatically. A new dynamic route fails the build until its paths are added to `dynamicRoutes` there.
 - Typed API handlers live in `src/lib/api`. Download links use the API redirect routes, never CDN URLs built from bucket paths.
-- Page views come from Cloudflare's request data, which the admin panel's Analytics page reads; no script is loaded for them. Events such as `release.download` are sent with `@sedaia/analytics` (`src/lib/analytics.ts`) to `/v2/analytics/events`. Keep the privacy policy's Website Analytics section in step with what is sent.
-- The Content Security Policy is set by `kit.csp` in `vite.config.ts`, as a `<meta>` tag with script hashes on every page. Loading from a new origin (a script, image host, or API) requires adding it there. The other security headers come from the Worker.
+- The zone injects two Cloudflare scripts into every page: the Web Analytics beacon (`static.cloudflareinsights.com`, allowed in `script-src`, reporting to `/cdn-cgi/rum`) and Bot Fight Mode's JavaScript detections (inline, run by the Worker's nonce, may set `cf_clearance`). Page views also come from Cloudflare's request data, which the admin panel's Analytics page reads. Events such as `release.download` are sent with `@sedaia/analytics` (`src/lib/analytics.ts`) to `/v2/analytics/events`. Keep the privacy policy's Website Analytics section in step with what is sent.
+- The Content Security Policy is set by `kit.csp` in `vite.config.ts`, as a `<meta>` tag with script hashes on every page, which the Worker sends as a header in production. Loading from a new origin (a script, image host, or API) requires adding it there. The other security headers come from the Worker.
 
 ## Tests
 

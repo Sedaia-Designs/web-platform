@@ -25,10 +25,18 @@
     <section aria-labelledby="analytics-heading">
         <h2 id="analytics-heading">Website Analytics</h2>
         <p>
-            We count page views from Cloudflare's own records of the requests
-            this website receives, as daily totals for each page. No analytics
-            script runs in your browser for this, and we don't keep the
-            individual requests.
+            We use Cloudflare Web Analytics to understand how the site is used.
+            Cloudflare adds a small script to each page that reports the page
+            view to this website's own address: the page (without its query
+            string), the page you came from, your browser, operating system and
+            device type, your country, and how quickly the page loaded.
+            Cloudflare says it does not use cookies or local storage for this,
+            and does not fingerprint visitors.
+        </p>
+        <p>
+            We also count page views from Cloudflare's records of the requests
+            this website receives, as daily totals for each page. We don't keep
+            the individual requests.
         </p>
         <p>
             The site also reports a few events itself, such as a product
@@ -40,7 +48,23 @@
         </p>
         <p>
             We use none of this to build personal profiles or track visitors
-            across websites, and this website sets no cookies of its own.
+            across websites.
+        </p>
+    </section>
+
+    <section aria-labelledby="security-heading">
+        <h2 id="security-heading">Bot Protection and Cookies</h2>
+        <p>
+            To keep automated traffic off the site, Cloudflare's Bot Fight Mode
+            runs a short script on each page that checks whether it is being
+            loaded by a person's browser. Cloudflare may record the result in a
+            <code>cf_clearance</code> cookie on this website. It is used only to protect
+            the site, not for analytics or advertising.
+        </p>
+        <p>
+            That is the only cookie this website sets. The JetBrains install
+            widget described below is loaded from JetBrains and is governed by
+            its own policy.
         </p>
     </section>
 

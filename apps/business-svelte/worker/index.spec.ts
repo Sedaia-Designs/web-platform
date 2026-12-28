@@ -75,6 +75,87 @@ describe('business worker', () => {
         }
     });
 
+    describe('page policy', () => {
+        const POLICY =
+            "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-abc='; style-src 'self'";
+        const page = () =>
+            new Response(
+                `<html><head><meta http-equiv="content-security-policy" content="${POLICY}"></head><body>hi</body></html>`,
+                {
+                    headers: {
+                        'Content-Type': 'text/html; charset=utf-8',
+                        ETag: '"e1"',
+                        'Last-Modified': 'Mon, 28 Dec 2026 00:00:00 GMT',
+                    },
+                },
+            );
+
+        const nonceOf = (res: Response) =>
+            /'nonce-([^']+)'/.exec(
+                res.headers.get('Content-Security-Policy') ?? '',
+            )?.[1];
+
+        it('moves the meta policy into a header with frame-ancestors and a nonce', async () => {
+            const bindings = env();
+            bindings.ASSETS.fetch.mockImplementation(async () => page());
+            const res = await get('/legal/privacy', bindings);
+            const header = res.headers.get('Content-Security-Policy') ?? '';
+
+            expect(header).toMatch(
+                /^default-src 'self'; script-src 'self' https:\/\/static\.cloudflareinsights\.com 'sha256-abc=' 'nonce-[A-Za-z0-9+/]{22}=='; style-src 'self'; frame-ancestors 'none'$/,
+            );
+            const html = await res.text();
+            expect(html).not.toContain('http-equiv');
+            expect(html).toContain('<body>hi</body>');
+        });
+
+        it('uses a new nonce for each response and drops the validators', async () => {
+            const bindings = env();
+            bindings.ASSETS.fetch.mockImplementation(async () => page());
+            const first = await get('/', bindings);
+            const second = await get('/', bindings);
+
+            expect(nonceOf(first)).toBeTruthy();
+            expect(nonceOf(first)).not.toBe(nonceOf(second));
+            expect(first.headers.has('ETag')).toBe(false);
+            expect(first.headers.has('Last-Modified')).toBe(false);
+        });
+
+        it('fetches pages whole, so a 304 never pairs an old page with a new nonce', async () => {
+            const bindings = env();
+            bindings.ASSETS.fetch.mockImplementation(async () => page());
+            await get('/', bindings, {
+                headers: { 'If-None-Match': '"e1"', Range: 'bytes=0-1' },
+            });
+            const [sent] = bindings.ASSETS.fetch.mock.calls[0]!;
+            expect(sent.headers.has('If-None-Match')).toBe(false);
+            expect(sent.headers.has('Range')).toBe(false);
+        });
+
+        it('answers a HEAD with the page headers and no body', async () => {
+            const bindings = env();
+            bindings.ASSETS.fetch.mockImplementation(async () => page());
+            const res = await get('/', bindings, { method: 'HEAD' });
+            expect(bindings.ASSETS.fetch.mock.calls[0]![0].method).toBe('GET');
+            expect(nonceOf(res)).toBeTruthy();
+            expect(res.body).toBeNull();
+        });
+
+        it('keeps the 404 status of the not-found page', async () => {
+            const bindings = env();
+            bindings.ASSETS.fetch.mockImplementation(
+                async () =>
+                    new Response(await page().text(), {
+                        status: 404,
+                        headers: { 'Content-Type': 'text/html' },
+                    }),
+            );
+            const res = await get('/no-such-page', bindings);
+            expect(res.status).toBe(404);
+            expect(nonceOf(res)).toBeTruthy();
+        });
+    });
+
     it('lets browsers keep hashed build files', async () => {
         const res = await get('/_app/immutable/entry/start.abc123.js');
         expect(res.headers.get('Cache-Control')).toBe(
