@@ -8,7 +8,6 @@
         "dev": "vite --port 3004",
         "build": "vite build",
         "serve": "vite preview",
-        "deploy": "wrangler deploy",
         "test": "vitest --run",
         "lint": "oxlint src worker",
         "typecheck": "tsc --noEmit"
@@ -57,12 +56,17 @@
                 ]
             },
             "deploy": {
+                "executor": "nx:run-commands",
                 "dependsOn": [
                     "build",
                     "test",
                     "typecheck",
                     "lint"
                 ],
+                "options": {
+                    "command": "wrangler deploy",
+                    "cwd": "apps/sedaia-admin"
+                },
                 "cache": false
             }
         }

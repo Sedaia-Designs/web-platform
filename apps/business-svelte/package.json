@@ -14,8 +14,7 @@
         "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
         "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
         "test:unit": "vitest",
-        "test": "npm run test:unit -- --run",
-        "deploy": "wrangler deploy"
+        "test": "npm run test:unit -- --run"
     },
     "dependencies": {
         "@sedaia/analytics": "workspace:*",
@@ -56,12 +55,17 @@
                 ]
             },
             "deploy": {
+                "executor": "nx:run-commands",
                 "dependsOn": [
                     "build",
                     "test",
                     "typecheck",
                     "eslint:lint"
                 ],
+                "options": {
+                    "command": "wrangler deploy",
+                    "cwd": "apps/business-svelte"
+                },
                 "cache": false
             }
         }
