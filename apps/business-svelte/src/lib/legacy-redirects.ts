@@ -1,10 +1,11 @@
-// URLs that `src/hooks.server.ts` redirects: pages of the SolidJS business site that moved in the
+// URLs that the site's Worker (`worker/index.ts`) and, under `vite dev`, `src/hooks.server.ts` redirect: pages of the SolidJS business site that moved in the
 // SvelteKit app (external links and search results still point at them), the portfolio, which moved
 // to its own site, and the product category segments, which only organize product URLs and have no
 // page of their own.
 
-import { siteOrigins } from '@sedaia/ui';
-import { productCategories } from '#lib/content/products/index.ts';
+// Plain modules only: the Worker is bundled by Wrangler, without Vite's glob imports or asset loaders
+import { siteOrigins } from '@sedaia/ui/sites';
+import { productCategories } from '#lib/content/products/categories.ts';
 
 /** Moved pages, redirected permanently (308). */
 export const legacyRedirects: Readonly<Record<string, string>> = {

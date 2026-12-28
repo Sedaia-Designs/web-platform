@@ -12,6 +12,7 @@ export default [
             '**/.claude/**',
             '**/coverage/**',
             'apps/backup-worker/build/**',
+            'apps/business-svelte/build/**',
             '**/.svelte-kit/**',
             '**/.vercel/**',
             '**/.astro/**',

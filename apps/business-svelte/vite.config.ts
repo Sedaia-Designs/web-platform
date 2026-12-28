@@ -1,13 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
-import adapter from '@sveltejs/adapter-vercel';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 // A relative path: Vite loads this file with Node, which can't resolve the `.js` specifiers of
 // @sedaia/lib's TypeScript source, while the bundler it loads the config with can
 import { marketplaceEmbedOrigins } from '../../packages/lib/src/lib/marketplaces/index';
-import { CDN_ORIGIN, deploymentFor } from '@sedaia/ui/config';
+import { CDN_ORIGIN } from '@sedaia/ui/config';
 
 // The shared global styles and mixins, so components can `@use 'mixins'`
 const sharedStyles = fileURLToPath(
@@ -18,7 +18,7 @@ const sharedStyles = fileURLToPath(
 const embedOrigins =
     marketplaceEmbedOrigins() as `https://${string}.${string}`[];
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
     plugins: [
         sveltekit({
             // Enables `<style lang="scss">` in Svelte components.
@@ -30,10 +30,12 @@ export default defineConfig({
                         ? undefined
                         : true,
             },
-            adapter: adapter(),
-            // Prerendered pages get this policy as a <meta> tag with hashes of SvelteKit's inline
-            // scripts; server-rendered responses (404s) get it as a header with nonces. The meta tag
-            // can't carry `frame-ancestors`, so vercel.json also sends X-Frame-Options.
+            // Every page is prerendered; the Worker (worker/index.ts) serves `build/` on Cloudflare
+            // and answers a path without a page with 404.html, which renders +error.svelte
+            adapter: adapter({ fallback: '404.html' }),
+            // Prerendered pages, the 404 page included, get this policy as a <meta> tag with hashes
+            // of SvelteKit's inline scripts. The meta tag can't carry `frame-ancestors`, so the
+            // Worker sends it, with X-Frame-Options, as a header.
             csp: {
                 mode: 'auto',
                 directives: {
@@ -47,7 +49,7 @@ export default defineConfig({
                     'img-src': ['self', 'data:', CDN_ORIGIN],
                     'font-src': ['self'],
                     'frame-src': embedOrigins,
-                    // The API (/v1 and the public /v2 trees) and Vercel Web Analytics are same-origin
+                    // The API (/v1, the public /v2 trees and analytics events) is same-origin, through the Worker
                     'connect-src': ['self'],
                     'object-src': ['none'],
                     'base-uri': ['self'],
@@ -58,9 +60,10 @@ export default defineConfig({
         }),
     ],
     define: {
-        // Which deployment links to the portfolio site point at; see @sedaia/ui's sites.ts
+        // Which deployment links to the portfolio site point at; see @sedaia/ui's sites.ts. Every
+        // build of this site is deployed to production on Cloudflare; `vite dev` and tests are local.
         __SEDAIA_DEPLOYMENT__: JSON.stringify(
-            deploymentFor(process.env.VERCEL_ENV),
+            command === 'build' ? 'production' : 'local',
         ),
     },
     ssr: {
@@ -92,6 +95,10 @@ export default defineConfig({
                 target: 'http://localhost:8080',
                 changeOrigin: true,
             },
+            '/v2/analytics/events': {
+                target: 'http://localhost:8080',
+                changeOrigin: true,
+            },
         },
     },
     test: {
@@ -118,10 +125,13 @@ export default defineConfig({
                 test: {
                     name: 'server',
                     environment: 'node',
-                    include: ['src/**/*.{test,spec}.{js,ts}'],
+                    include: [
+                        'src/**/*.{test,spec}.{js,ts}',
+                        'worker/**/*.{test,spec}.ts',
+                    ],
                     exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
                 },
             },
         ],
     },
-});
+}));

@@ -1,17 +1,18 @@
-// The two Sedaia sites, each its own SvelteKit app and Vercel project: the business site
-// (apps/business-svelte) and Sakura's portfolio (apps/portfolio-svelte). Links between them need the
+// The two Sedaia sites, each its own SvelteKit app: the business site (apps/business-svelte), a
+// Cloudflare Worker, and Sakura's portfolio (apps/portfolio-svelte), a Vercel project. Links between them need the
 // other site's origin, which depends on the deployment the page was built for.
 
 export type SiteKey = 'business' | 'portfolio';
 
 /**
- * - `production`: Vercel production deployments (`main`), on the `www` domains
- * - `dev`: Vercel preview deployments, such as the `dev` branch on the `dev.*` domains
+ * - `production`: the `www` domains: every build of the business site, and the portfolio's Vercel
+ *   production deployments (`main`)
+ * - `dev`: the portfolio's Vercel preview deployments, such as the `dev` branch on `dev.*`
  * - `local`: anything else, such as `vite dev`, `vite preview`, and tests
  */
 export type Deployment = 'production' | 'dev' | 'local';
 
-/** The origin of each site in each deployment; each app's vercel.json is checked against it. */
+/** The origin of each site in each deployment. */
 export const deploymentOrigins: Readonly<
     Record<Deployment, Readonly<Record<SiteKey, string>>>
 > = {
@@ -29,7 +30,7 @@ export const deploymentOrigins: Readonly<
     },
 };
 
-/** The deployment `VERCEL_ENV` stands for; each app's vite.config.ts passes the result to the build. */
+/** The deployment `VERCEL_ENV` stands for; the portfolio's vite.config.ts passes the result to the build. */
 export function deploymentFor(vercelEnv: string | undefined): Deployment {
     if (vercelEnv === 'production') return 'production';
     if (vercelEnv === 'preview') return 'dev';

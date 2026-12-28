@@ -48,8 +48,9 @@ export interface ProductContent {
     issues?: { href: string; label: string };
 }
 
-export const productCategories = ['plugins', 'assets'] as const;
-export type ProductCategory = (typeof productCategories)[number];
+import { productCategories, type ProductCategory } from './categories.ts';
+
+export { productCategories, type ProductCategory };
 
 export interface Product extends ProductContent {
     category: ProductCategory;

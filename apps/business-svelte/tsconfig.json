@@ -3,8 +3,11 @@
     "compilerOptions": {
         "strict": true
     },
-    "include": ["src", "vite.config.ts"],
+    "include": ["src", "worker", "vite.config.ts"],
     "references": [
+        {
+            "path": "../../packages/types"
+        },
         {
             "path": "../../packages/seoHelpers"
         },
@@ -16,6 +19,9 @@
         },
         {
             "path": "../../packages/api"
+        },
+        {
+            "path": "../../packages/analytics"
         }
     ]
 }

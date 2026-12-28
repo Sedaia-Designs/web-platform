@@ -12,6 +12,7 @@
         getDownloadCatalog,
         type DownloadCatalog,
     } from '#lib/api/products.ts';
+    import { analytics } from '#lib/analytics.ts';
     import Markdown from './Markdown.svelte';
     import ReleaseNotes from './ReleaseNotes.svelte';
     import type { ProductContent } from '#lib/content/products/index.ts';
@@ -233,7 +234,15 @@
 
                 {#if build}
                     <!-- rel="external" makes SvelteKit leave the API redirect to the browser -->
-                    <Anchor class="download" href={build.href} rel="external">
+                    <Anchor
+                        class="download"
+                        href={build.href}
+                        rel="external"
+                        onclick={() =>
+                            analytics.track('release.download', {
+                                label: `${downloads.source}@${release.version}`,
+                            })}
+                    >
                         <span aria-hidden="true">↓</span>
                         Download {multiBuild ? build.label : release.version}
                     </Anchor>

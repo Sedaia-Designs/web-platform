@@ -25,23 +25,31 @@
     <section aria-labelledby="analytics-heading">
         <h2 id="analytics-heading">Website Analytics</h2>
         <p>
-            We use Vercel Web Analytics to understand aggregate page views,
-            referrers, approximate location, and browser and device types.
-            Vercel Web Analytics does not use cookies for this purpose and
-            reports anonymous usage data rather than identifying individual
-            visitors. We do not use analytics to build personal profiles or
-            track visitors across websites.
+            We count page views from Cloudflare's own records of the requests
+            this website receives, as daily totals for each page. No analytics
+            script runs in your browser for this, and we don't keep the
+            individual requests.
+        </p>
+        <p>
+            The site also reports a few events itself, such as a product
+            download, to our API. Each event records what happened, the page it
+            happened on, when, and the country Cloudflare places the request in.
+            It is never stored with your IP address, browser details, a cookie,
+            or any identifier. Events are not sent when your browser signals
+            Global Privacy Control or Do Not Track.
+        </p>
+        <p>
+            We use none of this to build personal profiles or track visitors
+            across websites, and this website sets no cookies of its own.
         </p>
     </section>
 
     <section aria-labelledby="providers-heading">
         <h2 id="providers-heading">Service Providers</h2>
         <p>
-            This website is hosted by Vercel, which also passes the site's
-            requests for product and render data on to our API. The API runs on
-            Cloudflare Workers, and Cloudflare's network caches its responses.
-            Cloudflare keeps short-lived logs of API requests, which we use only
-            to find and fix errors.
+            This website and our API run on Cloudflare Workers, and Cloudflare's
+            network caches the API's responses. Cloudflare keeps short-lived
+            logs of API requests, which we use only to find and fix errors.
         </p>
         <p>
             Our SQL database is hosted by Neon and reached through Cloudflare
@@ -86,9 +94,9 @@
         <p>
             We do not sell visitor data or provide it to advertisers. Technical
             request data may be handled by the service providers named above
-            (Vercel, Cloudflare and Neon), and by JetBrains or the Blender
-            Foundation when you use a marketplace listing, as part of operating
-            this website. We do not use it for targeted advertising.
+            (Cloudflare and Neon), and by JetBrains or the Blender Foundation
+            when you use a marketplace listing, as part of operating this
+            website. We do not use it for targeted advertising.
         </p>
     </section>
 
