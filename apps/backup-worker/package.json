@@ -1,6 +1,6 @@
 {
     "name": "@sedaia/backup-worker",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "private": true,
     "description": "Sedaia daily database backup to R2 on Cloudflare Workers and Containers (Rust)",
     "license": "MIT",

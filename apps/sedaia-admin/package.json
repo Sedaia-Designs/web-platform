@@ -1,7 +1,7 @@
 {
     "name": "@sedaia/sedaia-admin",
     "private": true,
-    "version": "0.0.0",
+    "version": "1.0.0",
     "description": "Sedaia admin panel (SolidJS 2)",
     "type": "module",
     "scripts": {
