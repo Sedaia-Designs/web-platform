@@ -1,6 +1,6 @@
 # Sedaia Docs (`apps/docs`)
 
-Astro 7 + Starlight product documentation for docs.sedaia-designs.org, deployed on Vercel with `@astrojs/vercel`. The root `CLAUDE.md` applies here too; this file adds what is specific to the docs app. See `README.md` for commands, routing, and authoring conventions.
+Astro 7 + Starlight product documentation for docs.sedaia-designs.org, prerendered to static files and served by the `sedaia-docs` Cloudflare Worker (`worker/index.ts`). The root `CLAUDE.md` applies here too; this file adds what is specific to the docs app. See `README.md` for commands, routing, and authoring conventions.
 
 ## Scope
 
@@ -17,4 +17,4 @@ Astro 7 + Starlight product documentation for docs.sedaia-designs.org, deployed 
 
 ## Checks
 
-Run `build`, `typecheck`, and `eslint:lint` for `@sedaia/docs` through Nx (`typecheck` waits for `build`, since both regenerate `.astro/`). The `/v1`, `/images`, `/downloads`, and `/creations` routes are `vercel.json` rewrites and redirects; test them, and search, on a Vercel preview deployment, not the dev server.
+Run `build`, `typecheck`, and `eslint:lint` for `@sedaia/docs` through Nx (`typecheck` waits for `build`, since both regenerate `.astro/`). Also run `test` when changing `worker/`. The `/v1` proxy, the `/images`, `/downloads`, `/creations`, and `/<product>/latest/` redirects, and the security headers come from the Worker; test them, and search, with `npx wrangler dev` in this directory after a build, not the Astro dev server.

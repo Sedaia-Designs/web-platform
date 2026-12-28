@@ -7,10 +7,11 @@ CI deploys a Cloudflare Worker when its version is bumped. A Worker's version is
 | `sedaia-api`      | `apps/api-worker`      | `2.0.0` |
 | `sedaia-admin`    | `apps/sedaia-admin`    | `1.0.0` |
 | `sedaia-business` | `apps/business-svelte` | `1.0.0` |
+| `sedaia-docs`     | `apps/docs`            | `1.0.0` |
 | `sedaia-uptime`   | `apps/uptime-worker`   | `0.1.0` |
 | `sedaia-backup`   | `apps/backup-worker`   | `0.1.0` |
 
-The versions above are the starting ones; `package.json` is the source of truth. The API's major version follows the API version it serves, and the sites that use `/v2` started at `1.0.0`. The portfolio (`1.0.0`) and the docs site are still on Vercel and aren't released by CI.
+The versions above are the starting ones; `package.json` is the source of truth. The API's major version follows the API version it serves, and the sites that use `/v2` started at `1.0.0`. The docs site started at `1.0.0` with its move to Cloudflare. The portfolio (`1.0.0`) is still on Vercel and isn't released by CI.
 
 ## How to release
 

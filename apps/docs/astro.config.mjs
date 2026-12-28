@@ -2,7 +2,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
-import vercel from '@astrojs/vercel';
 import starlightOpenAPI, { createOpenAPISidebarGroup } from 'starlight-openapi';
 import {
     API_REFERENCE_BASE,
@@ -18,9 +17,8 @@ const apiV2ReferenceSidebarGroup = createOpenAPISidebarGroup();
 
 export default defineConfig({
     site: 'https://docs.sedaia-designs.org',
-    // Pages are prerendered; only /<product>/latest/* runs as a Vercel Function. The /v1 proxy and
-    // the CDN redirects live in vercel.json.
-    adapter: vercel(),
+    // Every page is prerendered to dist/. The Worker (worker/index.ts) serves it on Cloudflare, and
+    // answers the /v1 proxy, the CDN redirects and /<product>/latest/* itself.
     integrations: [
         svelte(),
         starlight({

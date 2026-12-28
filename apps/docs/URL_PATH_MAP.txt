@@ -1,6 +1,6 @@
 Sedaia Docs URL path map
 Origin: https://docs.sedaia-designs.org
-Source: Astro pages, Starlight docs collection, public assets, and vercel.json.
+Source: Astro pages, Starlight docs collection, public assets, and worker/index.ts.
 Paths are pathname-only; query strings pass through where applicable.
 
 DOCUMENTATION PAGES (static, trailing slash)
@@ -79,17 +79,15 @@ STATIC ENDPOINTS AND PUBLIC ASSETS
 /_astro/*  (generated CSS, JS, and other bundled assets)
 /pagefind/*  (generated search assets)
 
-VERCEL.JSON ROUTES (redirects and rewrites)
-/v1/*  -> proxy to https://api.sedaia-designs.org, preserving path, query, method, and request
+WORKER ROUTES (worker/index.ts, before the static files)
+/v1/*  -> passed to sedaia-api over the API service binding, preserving path, query, method, and request
 /images/*  -> 307 redirect to https://assets.sedaia-designs.org, preserving path and query
 /downloads/*  -> 307 redirect to https://assets.sedaia-designs.org, preserving path and query
 /creations/{four-digit-year}/*  -> 308 redirect to https://assets.sedaia-designs.org, preserving path and query
 /creations/*  -> 404 page when path does not begin with a four-digit year and another segment
-
-VERCEL FUNCTION ROUTES (on demand Astro route)
 /sacr/latest/*  -> 302 redirect to /sacr/versions/<latest>/*, preserving path and query
 /blender-dev/latest/*  -> 302 redirect to /blender-dev/versions/<latest>/*, preserving path and query
-/<other>/latest/*  -> 404
+/<other>/latest/*  -> 404 page
 
 Notes: The wildcard routes are open-ended; individual URLs cannot be enumerated from this repo.
 The source is src/pages and src/content/docs. Generated asset filenames under /_astro/ and /pagefind/ vary by build.

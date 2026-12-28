@@ -1,0 +1,27 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "sedaia-docs",
+    "main": "worker/index.ts",
+    "compatibility_date": "2026-10-01",
+    "observability": {
+        "enabled": true,
+    },
+    // Served only from the custom domain. Wrangler manages its DNS record and certificate; an
+    // existing record for the host in the zone (Vercel's CNAME) blocks the deploy.
+    "workers_dev": false,
+    "preview_urls": false,
+    "routes": [{ "pattern": "docs.sedaia-designs.org", "custom_domain": true }],
+    // The prerendered site (`astro build`). The Worker runs first for every request, so it can add
+    // the headers and redirects Cloudflare doesn't apply to a Worker's responses.
+    "assets": {
+        "directory": "dist",
+        "binding": "ASSETS",
+        "not_found_handling": "404-page",
+        "run_worker_first": true,
+    },
+    // apps/api-worker, for the old `/v1` path on this origin. It must be deployed first.
+    "services": [{ "binding": "API", "service": "sedaia-api" }],
+    "vars": {
+        "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",
+    },
+}
