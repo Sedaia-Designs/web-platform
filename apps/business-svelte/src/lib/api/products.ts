@@ -38,7 +38,8 @@ export interface DownloadRelease {
     alias: string;
     /** `YYYY-MM-DD` */
     date: string | null;
-    blenderVersion: string | null;
+    /** Version of the catalog's `targetSoftware` the release needs, e.g. `5.0` */
+    requiresVersion: string | null;
     /** Markdown, empty when there is none */
     changelog: string;
     /** Markdown notes beside the changelog, empty when there are none */
@@ -57,6 +58,8 @@ export interface DownloadChannel {
 }
 
 export interface DownloadCatalog {
+    /** Software the releases are for, e.g. `Blender`; names `requiresVersion` */
+    targetSoftware: string | null;
     channels: DownloadChannel[];
     /** Where else the project can be installed from, in display order */
     listings: ProductListing[];
@@ -109,7 +112,7 @@ function downloadRelease(
         version: prefixedVersions ? release.displayVersion : release.version,
         alias: prefixedVersions ? release.version : release.displayVersion,
         date: release.publishDate,
-        blenderVersion: release.requiresVersion,
+        requiresVersion: release.requiresVersion,
         changelog: release.changelog,
         notes: release.notes,
         listingVersions: release.listingVersions,
@@ -140,6 +143,7 @@ export async function getDownloadCatalog(
         'Unable to load the download catalog',
     );
     return {
+        targetSoftware: catalog.targetSoftware,
         channels: catalog.branches.map((branch) => ({
             key: branch.key,
             label: channelLabels[branch.key] ?? branch.key,

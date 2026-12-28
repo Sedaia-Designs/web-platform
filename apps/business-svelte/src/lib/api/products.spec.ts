@@ -23,6 +23,7 @@ describe('getDownloadCatalog', () => {
             ['beta', 'Beta'],
         ]);
         expect(catalog.listings).toEqual(sacrCatalog.listings);
+        expect(catalog.targetSoftware).toBe('Blender');
     });
 
     test('labels an unknown branch with its key', async () => {
@@ -102,7 +103,7 @@ describe('getDownloadCatalog', () => {
             version: '7.4.1',
             alias: 'R7.4.1',
             date: '2025-12-20',
-            blenderVersion: '5.0',
+            requiresVersion: '5.0',
             changelog: expect.stringContaining('## Fixed'),
             notes: '',
             listingVersions: [

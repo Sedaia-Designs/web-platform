@@ -35,6 +35,9 @@
     );
     const catalog = $derived(resource.data?.channels);
     const listings = $derived(resource.data?.listings ?? []);
+    const targetSoftware = $derived(
+        resource.data?.targetSoftware ?? 'Requires',
+    );
     const failed = $derived(
         !resource.data && !resource.loading && resource.error !== undefined,
     );
@@ -271,10 +274,10 @@
                         <dt>Size</dt>
                         <dd>{build?.size ?? '—'}</dd>
                     </div>
-                    {#if release.blenderVersion}
+                    {#if release.requiresVersion}
                         <div>
-                            <dt>Blender</dt>
-                            <dd>{release.blenderVersion}+</dd>
+                            <dt>{targetSoftware}</dt>
+                            <dd>{release.requiresVersion}+</dd>
                         </div>
                     {/if}
                     {#each release.listingVersions as item (`${item.platform}:${item.identity}`)}

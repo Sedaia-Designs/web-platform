@@ -52,6 +52,10 @@ describe('ProductDownloads.svelte', () => {
         await expect.element(page.getByText('Latest')).toBeVisible();
         await expect.element(page.getByText('2.0 MiB')).toBeVisible();
         await expect.element(page.getByText('5.0+')).toBeVisible();
+        // The requirement is named after the catalog's target software
+        await expect
+            .element(page.getByRole('term').filter({ hasText: 'Blender' }))
+            .toBeVisible();
         await expect
             .element(page.getByText('Standard build notes'))
             .toBeVisible();
