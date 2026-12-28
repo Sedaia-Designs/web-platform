@@ -31,13 +31,16 @@ The initial pages deliberately mark unverified project details **Content needed*
 
 ## API reference
 
-`/api/` documents the public Sedaia API (`https://api.sedaia-designs.org/v1`): an overview, one page per tag, and one page per operation at `/api/operations/<operationId>/`, each with its parameters, response schemas, and request snippets. The `starlight-openapi` plugin generates these pages at build time from the API's committed OpenAPI document, `apps/api-worker/openapi.json`, which is listed as an input of this app's Nx `build` target.
+There are two references, one per API version, both generated at build time by the `starlight-openapi` plugin from committed OpenAPI documents. Both files are inputs of this app's Nx `build` target.
 
-The pages are not written by hand. Their text comes from the API: the document description, server, and tag descriptions in `apps/api-worker/src/lib/openapi.ts`, each route's `createRoute()` definition, and the `.openapi()` descriptions on the Zod schemas in `src/v1/schemas.ts`. After changing any of them, run `npx nx run api-worker:openapi` and commit the regenerated `openapi.json`. The API's tests fail when it is out of date.
+- `/api/` documents `/v1` from `apps/api-worker/openapi.json`. It has an overview, one page per tag, and one page per operation at `/api/operations/<operationId>/`, each with its parameters, response schemas and request snippets.
+- `/api/v2/` documents `/v2` from `apps/api-worker/openapi-v2.json`, laid out the same way at `/api/v2/operations/<operationId>/`. It covers the public catalogs (health, creations, products) and the CI publishing routes, but not the admin panel's `/v2/admin` routes.
 
-`src/route-middleware.ts` gives API pages a sidebar of Home and the API reference group, and adds an API reference link to the home sidebar. The plugin's own middleware runs after it and fills in that group.
+The pages are not written by hand. For `/v1`, their text comes from the document description, server and tag descriptions in `apps/api-worker/src/lib/openapi.ts`, each route's `createRoute()` definition, and the `.openapi()` descriptions on the Zod schemas in `src/v1/schemas.ts`. For `/v2`, it comes from `apps/api-worker/src/v2/openapi/document.ts` and `schemas.ts`. After changing any of them, run `npx nx run api-worker:openapi` and commit both regenerated files. The API's tests fail when either is out of date.
 
-Changes to `apps/api-worker/openapi.json` on `main` redeploy the docs; see **Skipping builds** under Deployment.
+`src/route-middleware.ts` gives API pages a sidebar of Home and both API reference groups, and adds a link to each reference to the home sidebar. The plugin's own middleware runs after it and fills in those groups.
+
+Changes to `apps/api-worker/openapi.json` or `openapi-v2.json` on `main` redeploy the docs; see **Skipping builds** under Deployment.
 
 ## Versions
 
@@ -70,7 +73,7 @@ The site is a Vercel project using the `@astrojs/vercel` adapter, set up like th
 - **Framework, build command:** set by `apps/docs/vercel.json` (`astro`, `npx nx run @sedaia/docs:build`). Vercel installs from the root `pnpm-lock.yaml`.
 - **Node.js:** 24.x. The function runs on Node 24.
 - **Domain:** add `docs.sedaia-designs.org` to the project, then change its DNS record from the Cloudflare Worker to the record Vercel shows. Remove the Worker's custom domain afterwards.
-- **Skipping builds:** the `ignoreCommand` in `vercel.json` runs `scripts/vercel-ignore-build.sh` (at the repository root), which deploys only when `apps/docs`, `apps/api-worker/openapi.json`, or the docs app's dependency entry in `pnpm-lock.yaml` changed since the last successful deployment. It overrides the dashboard's Ignored Build Step setting. Use Redeploy in the Vercel dashboard to ship anything else, such as a transitive-only dependency patch.
+- **Skipping builds:** the `ignoreCommand` in `vercel.json` runs `scripts/vercel-ignore-build.sh` (at the repository root), which deploys only when `apps/docs`, `apps/api-worker/openapi.json`, `apps/api-worker/openapi-v2.json`, or the docs app's dependency entry in `pnpm-lock.yaml` changed since the last successful deployment. It overrides the dashboard's Ignored Build Step setting. Use Redeploy in the Vercel dashboard to ship anything else, such as a transitive-only dependency patch.
 
 Confirm the public API and asset domains are reachable from the deployment.
 

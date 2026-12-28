@@ -3,10 +3,10 @@
 // - On a product page, the sidebar becomes that product's group from astro.config.mjs, with only
 //   the version being read (or the latest one, outside `versions/`) left in it. The version
 //   picker in DocsSidebar.astro switches to the others.
-// - On API reference pages, the sidebar keeps Home and the API reference group. That group is
-//   still starlight-openapi's placeholder here; the plugin's own middleware runs after this one
-//   and fills it in, then recomputes previous/next links within it.
-// - Elsewhere (home, 404), the sidebar lists the products' overview pages and the API reference.
+// - On API reference pages (`/api/` for /v1, `/api/v2/` for /v2), the sidebar keeps Home and the
+//   two API reference groups. They are still starlight-openapi's placeholders here; the plugin's
+//   own middleware runs after this one and fills them in, then recomputes previous/next links.
+// - Elsewhere (home, 404), the sidebar lists the products' overview pages and both API references.
 //
 // Previous/next links are recomputed from the narrowed sidebar so they never cross into another
 // product or version.
@@ -19,6 +19,8 @@ import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 import {
     API_REFERENCE_BASE,
     API_REFERENCE_LABEL,
+    API_V2_REFERENCE_BASE,
+    API_V2_REFERENCE_LABEL,
     isApiReferencePath,
 } from './lib/apiReference.ts';
 import {
@@ -83,7 +85,7 @@ function labelFolderGroups(entry: SidebarEntry): SidebarEntry {
     return { ...entry, label, entries: entry.entries.map(labelFolderGroups) };
 }
 
-/** Home and other pages outside a product: Home, one link per product overview, and the API reference. */
+/** Home and other pages outside a product: Home, one link per product overview, and both API references. */
 function productOverviewSidebar(sidebar: SidebarEntry[]): SidebarEntry[] {
     const home = sidebar.filter((entry) => entry.type === 'link');
     const overviews = products.flatMap((product) => {
@@ -94,15 +96,18 @@ function productOverviewSidebar(sidebar: SidebarEntry[]): SidebarEntry[] {
         const overview = group && flatten(group.entries)[0];
         return overview ? [{ ...overview, label: product.label }] : [];
     });
-    const apiReference: SidebarLink = {
+    const apiReferences = [
+        { label: API_REFERENCE_LABEL, base: API_REFERENCE_BASE },
+        { label: API_V2_REFERENCE_LABEL, base: API_V2_REFERENCE_BASE },
+    ].map(({ label, base }): SidebarLink => ({
         type: 'link',
-        label: API_REFERENCE_LABEL,
-        href: `/${API_REFERENCE_BASE}/`,
+        label,
+        href: `/${base}/`,
         isCurrent: false,
         badge: undefined,
         attrs: {},
-    };
-    return [...home, ...overviews, apiReference];
+    }));
+    return [...home, ...overviews, ...apiReferences];
 }
 
 function flatten(entries: SidebarEntry[]): SidebarLink[] {

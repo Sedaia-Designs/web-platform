@@ -41,7 +41,10 @@
                 "command": "UPDATE_OPENAPI=1 vitest run src/openapi.test.ts",
                 "cwd": "apps/api-worker"
             },
-            "outputs": ["{projectRoot}/openapi.json"],
+            "outputs": [
+                "{projectRoot}/openapi.json",
+                "{projectRoot}/openapi-v2.json"
+            ],
             "cache": false
         },
         "test-db": {

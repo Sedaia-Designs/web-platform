@@ -2,7 +2,7 @@
 
 A project's Forgejo repository can send its builds to the Sedaia API from a Forgejo Actions workflow, without a person signed in to the admin panel. This guide sets that up: create a key, save it in the repository, and run `scripts/ci-publish.mjs` from a workflow.
 
-The script talks to the `/v2/ci` routes. A person still reviews the result in the panel's release list, where CI releases carry a `CI · <key name>` badge.
+The script talks to the `/v2/ci` routes, which are documented route by route in the API v2 reference (`https://docs.sedaia-designs.org/api/v2/`, from `openapi-v2.json`), for a workflow that calls them without the script. A person still reviews the result in the panel's release list, where CI releases carry a `CI · <key name>` badge.
 
 ## Keys and scopes
 

@@ -1,0 +1,2807 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Sedaia API v2",
+        "version": "2.0.0",
+        "description": "The second version of the Sedaia API: public catalogs for Sedaia Designs products and creations, and the routes CI workflows publish releases with.\n\nEvery path is under `/v2`. `/v2` will replace `/v1`, which stays for download links already shared; the catalogs here read the tables the admin panel publishes to, so a render or release published in the panel appears here first.\n\nThe catalog routes need no authentication. Successful responses send `Cache-Control: public, max-age=60` and a `CDN-Cache-Control` that lets the CDN keep them longer; publishing in the panel or from CI refreshes them, so a change shows within about a minute. Download routes answer `302 Found` with a `Location` on `assets.sedaia-designs.org`, and the matching `/sha` routes return the file's SHA-256 as plain text. Their errors are `{ code, message }`.\n\nThe CI routes need a project's CI API key as a bearer token, and are not for browsers: they send no CORS headers. Their errors are `{ code, message }` with the codes listed on each route, except a refused key or a rate limit, which are `{ error }`.\n\nBrowsers may call the catalog routes cross-origin only from Sedaia sites (`sedaia-designs.org`, `sakura-sedaia.com`, their `dev.` subdomains and `docs.sedaia-designs.org`) and their local development servers."
+    },
+    "servers": [
+        {
+            "url": "https://api.sedaia-designs.org",
+            "description": "Production"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Health",
+            "description": "Service status."
+        },
+        {
+            "name": "Creations",
+            "description": "Published renders, with the location of each image on the asset CDN."
+        },
+        {
+            "name": "Products",
+            "description": "Release catalogs and downloads for every project: Sakura Character Rig, Blender Development and the rest."
+        },
+        {
+            "name": "CI publishing",
+            "description": "Publish a release from a CI workflow with a project's API key:\n\n1. `GET /v2/ci/whoami` to check the key and its target.\n2. `POST /v2/ci/releases` with the manifest and an `Idempotency-Key`. It answers with a presigned upload for each build.\n3. `PUT` each file to its upload `url`, with the upload's `headers`.\n4. `POST /v2/ci/releases/{id}/builds/{buildId}/upload/finish` with each `uploadId`.\n5. With a `publish` key, `POST /v2/ci/releases/{id}/publish`. With a `draft` key, publish it from the admin panel.\n\nA key acts only on releases it created in its own project; any other release id is `404 not_found`. Every write is recorded in the admin audit log under the key."
+        }
+    ],
+    "components": {
+        "securitySchemes": {
+            "ciApiKey": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "A project's CI API key, `sedaia_ci_…`, made in the admin panel under the project's Settings → Keys and shown once. A `draft` key sends drafts; a `publish` key also publishes the drafts it sent."
+            }
+        },
+        "schemas": {
+            "HealthResponse": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "description": "Always `ok` when the API answers."
+                    }
+                },
+                "required": [
+                    "message"
+                ]
+            },
+            "RenderCatalogEntry": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "URL-safe identifier; also the last segment of `basePath`."
+                    },
+                    "displayName": {
+                        "type": "string",
+                        "description": "Title shown in the gallery."
+                    },
+                    "publishDate": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "basePath": {
+                        "type": "string",
+                        "description": "Folder of the render on the asset CDN, relative to `https://assets.sedaia-designs.org/creations`.",
+                        "example": "/2020/renders/andreas-actavious/"
+                    },
+                    "originalImage": {
+                        "type": "string",
+                        "description": "File name of the full-resolution image inside `basePath`."
+                    },
+                    "imagePath": {
+                        "type": "string",
+                        "description": "`basePath` joined with `originalImage`."
+                    },
+                    "imageWidth": {
+                        "type": "integer",
+                        "description": "Width of the full-resolution image, in pixels."
+                    },
+                    "imageHeight": {
+                        "type": "integer",
+                        "description": "Height of the full-resolution image, in pixels."
+                    },
+                    "imageAlt": {
+                        "type": "string",
+                        "description": "Alt text for the image; the display name when none was written."
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "mature": {
+                        "type": "boolean"
+                    },
+                    "uploadTimestamp": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the image was uploaded."
+                    }
+                },
+                "required": [
+                    "id",
+                    "slug",
+                    "displayName",
+                    "publishDate",
+                    "basePath",
+                    "originalImage",
+                    "imagePath",
+                    "imageWidth",
+                    "imageHeight",
+                    "imageAlt",
+                    "description",
+                    "tags",
+                    "mature",
+                    "uploadTimestamp"
+                ]
+            },
+            "CatalogError": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "enum": [
+                            "invalid_request",
+                            "not_found",
+                            "internal_error"
+                        ]
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "message"
+                ]
+            },
+            "ProductCatalog": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "targetSoftware": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Software the releases are for, e.g. `Blender`; names the `requiresVersion` field."
+                    },
+                    "repositoryUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "branches": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductBranch"
+                        }
+                    },
+                    "listings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductListing"
+                        }
+                    }
+                },
+                "required": [
+                    "slug",
+                    "name",
+                    "targetSoftware",
+                    "repositoryUrl",
+                    "branches",
+                    "listings"
+                ]
+            },
+            "ProductBranch": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "prefix": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "releases": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductRelease"
+                        }
+                    }
+                },
+                "required": [
+                    "key",
+                    "prefix",
+                    "description",
+                    "releases"
+                ]
+            },
+            "ProductRelease": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "string"
+                    },
+                    "displayVersion": {
+                        "type": "string"
+                    },
+                    "major": {
+                        "type": "string"
+                    },
+                    "productName": {
+                        "type": "string"
+                    },
+                    "publishDate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "requiresVersion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "requiresVersionBasis": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "stated",
+                            "current at release",
+                            null
+                        ]
+                    },
+                    "license": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "gitTag": {
+                        "type": "string"
+                    },
+                    "changelog": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": "string"
+                    },
+                    "labels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "latest",
+                                "recommended",
+                                "lts",
+                                "deprecated"
+                            ]
+                        }
+                    },
+                    "listingVersions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductListingVersion"
+                        }
+                    },
+                    "builds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductBuild"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "version",
+                    "displayVersion",
+                    "major",
+                    "productName",
+                    "publishDate",
+                    "requiresVersion",
+                    "requiresVersionBasis",
+                    "license",
+                    "gitTag",
+                    "changelog",
+                    "notes",
+                    "labels",
+                    "listingVersions",
+                    "builds"
+                ]
+            },
+            "ProductListingVersion": {
+                "type": "object",
+                "properties": {
+                    "platform": {
+                        "type": "string",
+                        "enum": [
+                            "jetbrains-marketplace",
+                            "blender-extensions"
+                        ]
+                    },
+                    "identity": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "pageUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "platform",
+                    "identity",
+                    "name",
+                    "pageUrl",
+                    "version"
+                ]
+            },
+            "ProductBuild": {
+                "type": "object",
+                "properties": {
+                    "buildKey": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "fileName": {
+                        "type": "string"
+                    },
+                    "path": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer"
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "contentType": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "buildKey",
+                    "label",
+                    "notes",
+                    "fileName",
+                    "path",
+                    "sizeBytes",
+                    "sha256",
+                    "contentType"
+                ]
+            },
+            "ProductListing": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "The platform's name, e.g. `JetBrains Marketplace`."
+                            },
+                            "domain": {
+                                "type": "string",
+                                "description": "The platform's home page, e.g. `https://plugins.jetbrains.com/`."
+                            },
+                            "platform": {
+                                "type": "string",
+                                "enum": [
+                                    "jetbrains-marketplace"
+                                ]
+                            },
+                            "fields": {
+                                "type": "object",
+                                "properties": {
+                                    "pluginId": {
+                                        "type": "string",
+                                        "pattern": "^[1-9][0-9]*$"
+                                    },
+                                    "xmlId": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9._-]+$"
+                                    },
+                                    "channels": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9._-]*$"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "pluginId"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "live",
+                                    "pending",
+                                    "unavailable"
+                                ]
+                            },
+                            "pageUrl": {
+                                "type": "string"
+                            },
+                            "snapshot": {
+                                "type": "object",
+                                "properties": {
+                                    "pageUrl": {
+                                        "type": "string",
+                                        "format": "uri"
+                                    },
+                                    "xmlId": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "approved": {
+                                        "type": "boolean"
+                                    },
+                                    "hidden": {
+                                        "type": "boolean"
+                                    },
+                                    "blocked": {
+                                        "type": "boolean"
+                                    },
+                                    "downloads": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    },
+                                    "channels": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9._-]*$"
+                                        }
+                                    },
+                                    "updates": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "updateId": {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0
+                                                },
+                                                "version": {
+                                                    "type": "string"
+                                                },
+                                                "channel": {
+                                                    "type": "string",
+                                                    "pattern": "^[A-Za-z0-9._-]*$"
+                                                },
+                                                "branchKey": {
+                                                    "type": "string"
+                                                },
+                                                "date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "since": {
+                                                    "type": "string"
+                                                },
+                                                "until": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sizeBytes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "downloads": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "pageUrl": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                },
+                                                "downloadUrl": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                }
+                                            },
+                                            "required": [
+                                                "updateId",
+                                                "version",
+                                                "channel",
+                                                "branchKey",
+                                                "date",
+                                                "since",
+                                                "until",
+                                                "sizeBytes",
+                                                "downloads",
+                                                "pageUrl",
+                                                "downloadUrl"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "pageUrl",
+                                    "xmlId",
+                                    "name",
+                                    "approved",
+                                    "hidden",
+                                    "blocked",
+                                    "downloads",
+                                    "channels",
+                                    "updates"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "domain",
+                            "platform",
+                            "fields",
+                            "state",
+                            "pageUrl",
+                            "snapshot"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "The platform's name, e.g. `JetBrains Marketplace`."
+                            },
+                            "domain": {
+                                "type": "string",
+                                "description": "The platform's home page, e.g. `https://plugins.jetbrains.com/`."
+                            },
+                            "platform": {
+                                "type": "string",
+                                "enum": [
+                                    "jetbrains-marketplace"
+                                ]
+                            },
+                            "fields": {
+                                "type": "object",
+                                "properties": {
+                                    "pluginId": {
+                                        "type": "string",
+                                        "pattern": "^[1-9][0-9]*$"
+                                    },
+                                    "xmlId": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9._-]+$"
+                                    },
+                                    "channels": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9._-]*$"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "pluginId"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "missing",
+                                    "error"
+                                ]
+                            },
+                            "pageUrl": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "snapshot": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "pageUrl": {
+                                        "type": "string",
+                                        "format": "uri"
+                                    },
+                                    "xmlId": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "approved": {
+                                        "type": "boolean"
+                                    },
+                                    "hidden": {
+                                        "type": "boolean"
+                                    },
+                                    "blocked": {
+                                        "type": "boolean"
+                                    },
+                                    "downloads": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    },
+                                    "channels": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9._-]*$"
+                                        }
+                                    },
+                                    "updates": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "updateId": {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0
+                                                },
+                                                "version": {
+                                                    "type": "string"
+                                                },
+                                                "channel": {
+                                                    "type": "string",
+                                                    "pattern": "^[A-Za-z0-9._-]*$"
+                                                },
+                                                "branchKey": {
+                                                    "type": "string"
+                                                },
+                                                "date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "since": {
+                                                    "type": "string"
+                                                },
+                                                "until": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sizeBytes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "downloads": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "pageUrl": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                },
+                                                "downloadUrl": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                }
+                                            },
+                                            "required": [
+                                                "updateId",
+                                                "version",
+                                                "channel",
+                                                "branchKey",
+                                                "date",
+                                                "since",
+                                                "until",
+                                                "sizeBytes",
+                                                "downloads",
+                                                "pageUrl",
+                                                "downloadUrl"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "pageUrl",
+                                    "xmlId",
+                                    "name",
+                                    "approved",
+                                    "hidden",
+                                    "blocked",
+                                    "downloads",
+                                    "channels",
+                                    "updates"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "domain",
+                            "platform",
+                            "fields",
+                            "state",
+                            "pageUrl",
+                            "snapshot"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "The platform's name, e.g. `JetBrains Marketplace`."
+                            },
+                            "domain": {
+                                "type": "string",
+                                "description": "The platform's home page, e.g. `https://plugins.jetbrains.com/`."
+                            },
+                            "platform": {
+                                "type": "string",
+                                "enum": [
+                                    "blender-extensions"
+                                ]
+                            },
+                            "fields": {
+                                "type": "object",
+                                "properties": {
+                                    "extensionId": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_]+$"
+                                    },
+                                    "platform": {
+                                        "type": "string",
+                                        "pattern": "^[a-z]+-[a-z0-9]+$"
+                                    }
+                                },
+                                "required": [
+                                    "extensionId"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "live",
+                                    "pending",
+                                    "unavailable"
+                                ]
+                            },
+                            "pageUrl": {
+                                "type": "string"
+                            },
+                            "snapshot": {
+                                "type": "object",
+                                "properties": {
+                                    "pageUrl": {
+                                        "type": "string",
+                                        "format": "uri"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "tagline": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string"
+                                    },
+                                    "blenderVersionMin": {
+                                        "type": "string"
+                                    },
+                                    "blenderVersionMax": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "license": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "permissions": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "tags": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "blocked": {
+                                        "type": "boolean"
+                                    },
+                                    "archives": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "version": {
+                                                    "type": "string"
+                                                },
+                                                "archiveUrl": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                },
+                                                "archiveSize": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "archiveHash": {
+                                                    "type": "string"
+                                                },
+                                                "platforms": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "pattern": "^[a-z]+-[a-z0-9]+$"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "version",
+                                                "archiveUrl",
+                                                "archiveSize",
+                                                "archiveHash",
+                                                "platforms"
+                                            ],
+                                            "additionalProperties": false
+                                        },
+                                        "minItems": 1
+                                    }
+                                },
+                                "required": [
+                                    "pageUrl",
+                                    "name",
+                                    "tagline",
+                                    "type",
+                                    "blenderVersionMin",
+                                    "blenderVersionMax",
+                                    "license",
+                                    "permissions",
+                                    "tags",
+                                    "blocked",
+                                    "archives"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "domain",
+                            "platform",
+                            "fields",
+                            "state",
+                            "pageUrl",
+                            "snapshot"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "The platform's name, e.g. `JetBrains Marketplace`."
+                            },
+                            "domain": {
+                                "type": "string",
+                                "description": "The platform's home page, e.g. `https://plugins.jetbrains.com/`."
+                            },
+                            "platform": {
+                                "type": "string",
+                                "enum": [
+                                    "blender-extensions"
+                                ]
+                            },
+                            "fields": {
+                                "type": "object",
+                                "properties": {
+                                    "extensionId": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_]+$"
+                                    },
+                                    "platform": {
+                                        "type": "string",
+                                        "pattern": "^[a-z]+-[a-z0-9]+$"
+                                    }
+                                },
+                                "required": [
+                                    "extensionId"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "missing",
+                                    "error"
+                                ]
+                            },
+                            "pageUrl": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "snapshot": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "pageUrl": {
+                                        "type": "string",
+                                        "format": "uri"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "tagline": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string"
+                                    },
+                                    "blenderVersionMin": {
+                                        "type": "string"
+                                    },
+                                    "blenderVersionMax": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "license": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "permissions": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "tags": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "blocked": {
+                                        "type": "boolean"
+                                    },
+                                    "archives": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "version": {
+                                                    "type": "string"
+                                                },
+                                                "archiveUrl": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                },
+                                                "archiveSize": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "archiveHash": {
+                                                    "type": "string"
+                                                },
+                                                "platforms": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "pattern": "^[a-z]+-[a-z0-9]+$"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "version",
+                                                "archiveUrl",
+                                                "archiveSize",
+                                                "archiveHash",
+                                                "platforms"
+                                            ],
+                                            "additionalProperties": false
+                                        },
+                                        "minItems": 1
+                                    }
+                                },
+                                "required": [
+                                    "pageUrl",
+                                    "name",
+                                    "tagline",
+                                    "type",
+                                    "blenderVersionMin",
+                                    "blenderVersionMax",
+                                    "license",
+                                    "permissions",
+                                    "tags",
+                                    "blocked",
+                                    "archives"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "domain",
+                            "platform",
+                            "fields",
+                            "state",
+                            "pageUrl",
+                            "snapshot"
+                        ]
+                    }
+                ],
+                "description": "Where else the project can be installed from. A `live`, `pending` or `unavailable` listing has synced, so it has a snapshot and a page URL; a `missing` or `error` one may have neither. A `pending` listing has no install link yet."
+            },
+            "CiWhoamiResponse": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "scope": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "publish"
+                        ]
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "target": {
+                        "$ref": "#/components/schemas/CiTarget"
+                    }
+                },
+                "required": [
+                    "name",
+                    "scope",
+                    "expiresAt",
+                    "target"
+                ]
+            },
+            "CiTarget": {
+                "type": [
+                    "object",
+                    "null"
+                ],
+                "properties": {
+                    "project": {
+                        "type": "string",
+                        "description": "The key's project slug."
+                    },
+                    "branches": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "key": {
+                                    "type": "string"
+                                },
+                                "prefix": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "key",
+                                "prefix"
+                            ]
+                        },
+                        "description": "The branches the key may write, in display order: the key's own, or all of the project's."
+                    },
+                    "fileNameTemplate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "builds": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "description": "The build's key."
+                                },
+                                "label": {
+                                    "type": "string"
+                                },
+                                "fileName": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "name",
+                                "label",
+                                "fileName"
+                            ]
+                        },
+                        "description": "The builds of the project's latest release on the allowed branches; empty if none."
+                    }
+                },
+                "required": [
+                    "project",
+                    "branches",
+                    "fileNameTemplate",
+                    "builds"
+                ]
+            },
+            "ErrorResponse": {
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string",
+                        "description": "What went wrong, e.g. `invalid_key` or `Too many requests`."
+                    }
+                },
+                "required": [
+                    "error"
+                ]
+            },
+            "CiError": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "enum": [
+                            "invalid_request",
+                            "not_found",
+                            "stale_row",
+                            "conflict",
+                            "name_taken",
+                            "not_publishable",
+                            "object_exists",
+                            "object_missing",
+                            "file_changed",
+                            "listing_not_found",
+                            "unknown_channels",
+                            "xml_id_mismatch",
+                            "size_mismatch",
+                            "hash_mismatch",
+                            "r2_error",
+                            "internal_error",
+                            "release_exists",
+                            "branch_not_allowed"
+                        ]
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "Human-readable explanation. Do not parse it; it can change."
+                    },
+                    "builds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "For `not_publishable`: the keys of the builds without a verified file; for `file_changed`, the build whose file changed."
+                    },
+                    "paths": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "For `object_exists`: the CDN paths (without `downloads/`) already taken."
+                    },
+                    "expected": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "number"
+                            }
+                        ],
+                        "description": "For `size_mismatch` and `hash_mismatch`: what the upload declared."
+                    },
+                    "actual": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "number"
+                            }
+                        ],
+                        "description": "For `size_mismatch` and `hash_mismatch`: what was stored."
+                    }
+                },
+                "required": [
+                    "code",
+                    "message"
+                ]
+            },
+            "CiReleaseResponse": {
+                "type": "object",
+                "properties": {
+                    "release": {
+                        "$ref": "#/components/schemas/Release"
+                    },
+                    "uploads": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CiUpload"
+                        },
+                        "description": "One upload for each build without a verified file."
+                    }
+                },
+                "required": [
+                    "release",
+                    "uploads"
+                ]
+            },
+            "Release": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "projectSlug": {
+                        "type": "string"
+                    },
+                    "branchKey": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "string",
+                        "description": "Version without the branch prefix, e.g. `7.4.1`."
+                    },
+                    "displayVersion": {
+                        "type": "string",
+                        "example": "R7.4.1"
+                    },
+                    "major": {
+                        "type": "string",
+                        "example": "R7"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "scheduled",
+                            "published",
+                            "hidden",
+                            "deleting"
+                        ]
+                    },
+                    "publishDate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "description": "Null for a draft."
+                    },
+                    "undated": {
+                        "type": "boolean"
+                    },
+                    "hidden": {
+                        "type": "boolean"
+                    },
+                    "labels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "latest",
+                                "recommended",
+                                "lts",
+                                "deprecated"
+                            ]
+                        }
+                    },
+                    "listingVersions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "listingId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "version": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "listingId",
+                                "version"
+                            ]
+                        }
+                    },
+                    "builds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReleaseBuild"
+                        }
+                    },
+                    "createdByApiKey": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "scope": {
+                                "type": "string",
+                                "enum": [
+                                    "draft",
+                                    "publish"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "scope"
+                        ]
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "deleteAfter": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "productName": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null: the project's name."
+                    },
+                    "requiresVersion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "requiresVersionBasis": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "stated",
+                            "current at release",
+                            null
+                        ]
+                    },
+                    "license": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "changelog": {
+                        "type": "string",
+                        "description": "The changelog as one Markdown document."
+                    },
+                    "notes": {
+                        "type": "string"
+                    },
+                    "gitTag": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "projectSlug",
+                    "branchKey",
+                    "version",
+                    "displayVersion",
+                    "major",
+                    "state",
+                    "publishDate",
+                    "undated",
+                    "hidden",
+                    "labels",
+                    "listingVersions",
+                    "builds",
+                    "createdByApiKey",
+                    "updatedAt",
+                    "deleteAfter",
+                    "productName",
+                    "requiresVersion",
+                    "requiresVersionBasis",
+                    "license",
+                    "changelog",
+                    "notes",
+                    "gitTag",
+                    "createdAt"
+                ]
+            },
+            "ReleaseBuild": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "buildKey": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "fileName": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "uploaded": {
+                        "type": "boolean"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    },
+                    "deleteAfter": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Lowercase hex; null until an upload is verified."
+                    },
+                    "contentType": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "uploadedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "cdnPath": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The CDN path without `downloads/`; null until published."
+                    },
+                    "publishedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "buildKey",
+                    "label",
+                    "fileName",
+                    "sizeBytes",
+                    "uploaded",
+                    "published",
+                    "deleteAfter",
+                    "notes",
+                    "sha256",
+                    "contentType",
+                    "uploadedAt",
+                    "cdnPath",
+                    "publishedAt",
+                    "updatedAt"
+                ]
+            },
+            "CiUpload": {
+                "type": "object",
+                "properties": {
+                    "buildId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "The build's key, as the manifest named it."
+                    },
+                    "uploadId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Sent back to `POST /v2/ci/releases/{id}/builds/{buildId}/upload/finish`."
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "A presigned URL to `PUT` the file to."
+                    },
+                    "method": {
+                        "type": "string",
+                        "enum": [
+                            "PUT"
+                        ]
+                    },
+                    "headers": {
+                        "type": "object",
+                        "properties": {
+                            "Content-Type": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "Content-Type"
+                        ],
+                        "description": "Headers the `PUT` must carry."
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the URL stops working; a `PUT` already started keeps going."
+                    }
+                },
+                "required": [
+                    "buildId",
+                    "name",
+                    "uploadId",
+                    "url",
+                    "method",
+                    "headers",
+                    "expiresAt"
+                ]
+            },
+            "CiManifest": {
+                "type": "object",
+                "properties": {
+                    "branch": {
+                        "type": "string",
+                        "maxLength": 32,
+                        "pattern": "^[a-z]+$"
+                    },
+                    "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                    },
+                    "changelog": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": "string",
+                        "default": ""
+                    },
+                    "builds": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "size": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 5368709120
+                                },
+                                "contentType": {
+                                    "type": "string"
+                                },
+                                "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                },
+                                "fileName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                                }
+                            },
+                            "required": [
+                                "size",
+                                "contentType",
+                                "sha256",
+                                "name",
+                                "fileName"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                    }
+                },
+                "required": [
+                    "branch",
+                    "version",
+                    "changelog",
+                    "builds"
+                ],
+                "description": "Each build is named by its key (`name`) and declares its file: `fileName`, `size` in bytes, `contentType` and lowercase hex `sha256`. Names and file names must be unique within the manifest. `changelog` and `notes` are Markdown.\n\n`contentType` is matched case-insensitively and must be one of `application/octet-stream`, `application/zip`, `application/x-zip-compressed`, `application/gzip`, `application/x-gzip`, `application/x-tar`, `application/x-xz`, `application/zstd`, `application/x-7z-compressed`, `application/x-blender`, `application/java-archive`, `application/pdf`, `application/x-msdownload`, `application/vnd.microsoft.portable-executable`, `application/x-msi`, `application/x-apple-diskimage`, `application/vnd.debian.binary-package`, `application/x-rpm`, `application/vnd.appimage`."
+            },
+            "CiManifestReplace": {
+                "type": "object",
+                "properties": {
+                    "changelog": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": "string",
+                        "default": ""
+                    },
+                    "builds": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "size": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 5368709120
+                                },
+                                "contentType": {
+                                    "type": "string"
+                                },
+                                "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                },
+                                "fileName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                                }
+                            },
+                            "required": [
+                                "size",
+                                "contentType",
+                                "sha256",
+                                "name",
+                                "fileName"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                    }
+                },
+                "required": [
+                    "changelog",
+                    "builds"
+                ],
+                "description": "Each build is named by its key (`name`) and declares its file: `fileName`, `size` in bytes, `contentType` and lowercase hex `sha256`. Names and file names must be unique within the manifest. `changelog` and `notes` are Markdown.\n\n`contentType` is matched case-insensitively and must be one of `application/octet-stream`, `application/zip`, `application/x-zip-compressed`, `application/gzip`, `application/x-gzip`, `application/x-tar`, `application/x-xz`, `application/zstd`, `application/x-7z-compressed`, `application/x-blender`, `application/java-archive`, `application/pdf`, `application/x-msdownload`, `application/vnd.microsoft.portable-executable`, `application/x-msi`, `application/x-apple-diskimage`, `application/vnd.debian.binary-package`, `application/x-rpm`, `application/vnd.appimage`."
+            },
+            "CiUploadFinish": {
+                "type": "object",
+                "properties": {
+                    "uploadId": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "uploadId"
+                ],
+                "description": "The `uploadId` from the upload."
+            }
+        },
+        "parameters": {}
+    },
+    "paths": {
+        "/v2/health": {
+            "get": {
+                "operationId": "v2-get-health",
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Check that the API is running.",
+                "description": "Never cached, so it always reflects the running Worker.",
+                "responses": {
+                    "200": {
+                        "description": "The API is accepting requests.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/creations/renders": {
+            "get": {
+                "operationId": "v2-list-renders",
+                "tags": [
+                    "Creations"
+                ],
+                "summary": "List every published render.",
+                "description": "Published, visible renders whose publish date has arrived, newest publish date first. Build an image URL by joining `https://assets.sedaia-designs.org/creations` with `imagePath`.",
+                "responses": {
+                    "200": {
+                        "description": "The renders, newest first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RenderCatalogEntry"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/creations/renders/latest/{n}": {
+            "get": {
+                "operationId": "v2-list-latest-renders",
+                "tags": [
+                    "Creations"
+                ],
+                "summary": "List the newest renders.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "How many renders to return: a whole number, 0 or more.",
+                            "example": "6"
+                        },
+                        "required": true,
+                        "description": "How many renders to return: a whole number, 0 or more.",
+                        "name": "n",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Up to `n` renders, newest first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RenderCatalogEntry"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`invalid_request`: `n` is not a whole number of 0 or more.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CatalogError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/products/{project}": {
+            "get": {
+                "operationId": "v2-get-product-catalog",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Get a project's release catalog.",
+                "description": "Every branch with its published releases, highest version first, and each release's builds in display order, plus the project's marketplace listings. Hidden releases, releases not yet due and releases being deleted are left out.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The project slug.",
+                            "example": "blender-development"
+                        },
+                        "required": true,
+                        "description": "The project slug.",
+                        "name": "project",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The project's catalog.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductCatalog"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such project, branch, version or build (`not_found`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CatalogError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/products/{project}/{branch}/latest": {
+            "get": {
+                "operationId": "v2-get-latest-release",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Get a branch's latest release.",
+                "description": "The release labelled Latest, or else the highest version on the branch.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The project slug.",
+                            "example": "blender-development"
+                        },
+                        "required": true,
+                        "description": "The project slug.",
+                        "name": "project",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The branch key.",
+                            "example": "beta"
+                        },
+                        "required": true,
+                        "description": "The branch key.",
+                        "name": "branch",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The release.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductRelease"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such project, branch, version or build (`not_found`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CatalogError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/products/{project}/{branch}/{version}/{build}": {
+            "get": {
+                "operationId": "v2-download-build",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Download a build's file.",
+                "description": "Redirects to the file on `assets.sedaia-designs.org`. Compare the download against the `/sha` route's checksum.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The project slug.",
+                            "example": "blender-development"
+                        },
+                        "required": true,
+                        "description": "The project slug.",
+                        "name": "project",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The branch key.",
+                            "example": "beta"
+                        },
+                        "required": true,
+                        "description": "The branch key.",
+                        "name": "branch",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The version, with or without its branch's prefix: `1.0.0-beta.4` and `B1.0.0-beta.4` are the same release.",
+                            "example": "1.0.0-beta.4"
+                        },
+                        "required": true,
+                        "description": "The version, with or without its branch's prefix: `1.0.0-beta.4` and `B1.0.0-beta.4` are the same release.",
+                        "name": "version",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The build key.",
+                            "example": "bundle"
+                        },
+                        "required": true,
+                        "description": "The build key.",
+                        "name": "build",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "The file on the asset CDN.",
+                        "headers": {
+                            "Location": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Target URL."
+                                },
+                                "required": true,
+                                "description": "Target URL."
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such project, branch, version or build (`not_found`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CatalogError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/products/{project}/{branch}/{version}/{build}/sha": {
+            "get": {
+                "operationId": "v2-get-build-sha256",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Get a build's SHA-256 checksum.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The project slug.",
+                            "example": "blender-development"
+                        },
+                        "required": true,
+                        "description": "The project slug.",
+                        "name": "project",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The branch key.",
+                            "example": "beta"
+                        },
+                        "required": true,
+                        "description": "The branch key.",
+                        "name": "branch",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The version, with or without its branch's prefix: `1.0.0-beta.4` and `B1.0.0-beta.4` are the same release.",
+                            "example": "1.0.0-beta.4"
+                        },
+                        "required": true,
+                        "description": "The version, with or without its branch's prefix: `1.0.0-beta.4` and `B1.0.0-beta.4` are the same release.",
+                        "name": "version",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The build key.",
+                            "example": "bundle"
+                        },
+                        "required": true,
+                        "description": "The build key.",
+                        "name": "build",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The file's SHA-256, lowercase hex.",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such project, branch, version or build (`not_found`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CatalogError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/ci/whoami": {
+            "get": {
+                "operationId": "v2-ci-whoami",
+                "tags": [
+                    "CI publishing"
+                ],
+                "summary": "Check the key and where its builds go.",
+                "description": "The key's name, scope and expiry, and its target: the project, the branches it may write, the latest release's build names and the file-name template. Call it first so a workflow can fail fast. Any scope.",
+                "security": [
+                    {
+                        "ciApiKey": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The key and its target.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiWhoamiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No key, a malformed or unknown key, a wrong secret, or a key that is revoked, expired or below the scope the route needs. Always `{ \"error\": \"invalid_key\" }`, whatever the reason.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "`not_found`: the release isn't one this key created in its own project, or the key's project is gone.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: either too many refused keys from this IP, or too many calls with this key. Wait for `Retry-After` seconds.",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Seconds to wait before trying again."
+                                },
+                                "required": true,
+                                "description": "Seconds to wait before trying again."
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/ci/releases": {
+            "post": {
+                "operationId": "v2-ci-create-release",
+                "tags": [
+                    "CI publishing"
+                ],
+                "summary": "Create a draft release from a manifest.",
+                "description": "Creates a draft on the key's project with the manifest's builds, and answers with a presigned upload for each. `PUT` each file to its `url` with its `headers`, then finish each upload.\n\nThe branch must be one the key may write. The release is identified by project, branch and version: sending the same manifest again answers this key's own draft (200), with its builds made to match the manifest and a new upload for each build without a verified file, so a failed job can simply be rerun. Any other release at that version, or this key's once published or scheduled, is `409 release_exists`.\n\nThe new draft takes its product name and license, and its builds' labels, from the branch's newest release.",
+                "security": [
+                    {
+                        "ciApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 255,
+                            "description": "Identifies the run, e.g. `<repository>@<tag>`. Recorded with the release in the audit log.",
+                            "example": "blender-pycharm@v1.0.0-beta.4"
+                        },
+                        "required": true,
+                        "description": "Identifies the run, e.g. `<repository>@<tag>`. Recorded with the release in the audit log.",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiManifest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "This key's draft at that version already existed and was updated to match.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiReleaseResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "The draft was created.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiReleaseResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`invalid_request`: the body or a header failed validation; `message` names the field.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No key, a malformed or unknown key, a wrong secret, or a key that is revoked, expired or below the scope the route needs. Always `{ \"error\": \"invalid_key\" }`, whatever the reason.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "`branch_not_allowed`: the manifest's branch isn't one the key may write.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "`not_found`: the release isn't one this key created in its own project, or the key's project is gone.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "`release_exists`: the version belongs to another release, or this key's release there is published or scheduled. Or `conflict`/`stale_row`: retry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "`invalid_request`: the body is over 64 KiB.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: either too many refused keys from this IP, or too many calls with this key. Wait for `Retry-After` seconds.",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Seconds to wait before trying again."
+                                },
+                                "required": true,
+                                "description": "Seconds to wait before trying again."
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "`r2_error`: storage failed. Retry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/ci/releases/{id}": {
+            "put": {
+                "operationId": "v2-ci-replace-release",
+                "tags": [
+                    "CI publishing"
+                ],
+                "summary": "Replace a draft's changelog, notes and builds.",
+                "description": "Builds are matched by name: new names are added, missing ones removed, and a build whose file changed loses its verified file. Answers with an upload for each build without a verified file. Only this key's own drafts.",
+                "security": [
+                    {
+                        "ciApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The release id."
+                        },
+                        "required": true,
+                        "description": "The release id.",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiManifestReplace"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The draft as replaced.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiReleaseResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`invalid_request`: the body or a header failed validation; `message` names the field.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No key, a malformed or unknown key, a wrong secret, or a key that is revoked, expired or below the scope the route needs. Always `{ \"error\": \"invalid_key\" }`, whatever the reason.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "`not_found`: the release isn't one this key created in its own project, or the key's project is gone.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The release changed meanwhile (`stale_row`, `conflict`), or another request on it is running. Retry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "`invalid_request`: the body is over 64 KiB.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: either too many refused keys from this IP, or too many calls with this key. Wait for `Retry-After` seconds.",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Seconds to wait before trying again."
+                                },
+                                "required": true,
+                                "description": "Seconds to wait before trying again."
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "`r2_error`: storage failed. Retry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "operationId": "v2-ci-get-release",
+                "tags": [
+                    "CI publishing"
+                ],
+                "summary": "Get a release this key created.",
+                "description": "In any state: draft, scheduled, published, hidden or being deleted.",
+                "security": [
+                    {
+                        "ciApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The release id."
+                        },
+                        "required": true,
+                        "description": "The release id.",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The release.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Release"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No key, a malformed or unknown key, a wrong secret, or a key that is revoked, expired or below the scope the route needs. Always `{ \"error\": \"invalid_key\" }`, whatever the reason.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "`not_found`: the release isn't one this key created in its own project, or the key's project is gone.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: either too many refused keys from this IP, or too many calls with this key. Wait for `Retry-After` seconds.",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Seconds to wait before trying again."
+                                },
+                                "required": true,
+                                "description": "Seconds to wait before trying again."
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/ci/releases/{id}/builds/{buildId}/upload/finish": {
+            "post": {
+                "operationId": "v2-ci-finish-upload",
+                "tags": [
+                    "CI publishing"
+                ],
+                "summary": "Verify a build's uploaded file.",
+                "description": "Call it after the `PUT` to the upload URL. Checks the stored file against the size and SHA-256 the manifest declared, and marks the build as having a verified file.",
+                "security": [
+                    {
+                        "ciApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The release id."
+                        },
+                        "required": true,
+                        "description": "The release id.",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The build id."
+                        },
+                        "required": true,
+                        "description": "The build id.",
+                        "name": "buildId",
+                        "in": "path"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiUploadFinish"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The release, with the build verified.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Release"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`invalid_request`: the body or a header failed validation; `message` names the field.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No key, a malformed or unknown key, a wrong secret, or a key that is revoked, expired or below the scope the route needs. Always `{ \"error\": \"invalid_key\" }`, whatever the reason.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "`not_found`: the release isn't one this key created in its own project, or the key's project is gone.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The release changed meanwhile (`stale_row`, `conflict`), or another request on it is running. Retry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "`invalid_request`: the body is over 64 KiB.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "`object_missing`: nothing was uploaded. `size_mismatch` or `hash_mismatch`: the file isn't the one declared; `expected` and `actual` say how.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: either too many refused keys from this IP, or too many calls with this key. Wait for `Retry-After` seconds.",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Seconds to wait before trying again."
+                                },
+                                "required": true,
+                                "description": "Seconds to wait before trying again."
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "`r2_error`: storage failed. Retry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/ci/releases/{id}/publish": {
+            "post": {
+                "operationId": "v2-ci-publish-release",
+                "tags": [
+                    "CI publishing"
+                ],
+                "summary": "Publish a draft this key created.",
+                "description": "Publishes the draft today once every build has a verified file, as the panel does, and refreshes the project's public catalog. Takes no body and never sets labels. Needs a `publish` key.",
+                "security": [
+                    {
+                        "ciApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The release id."
+                        },
+                        "required": true,
+                        "description": "The release id.",
+                        "name": "id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The published release.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Release"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No key, a malformed or unknown key, a wrong secret, or a key that is revoked, expired or below the scope the route needs. Always `{ \"error\": \"invalid_key\" }`, whatever the reason.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "`not_found`: the release isn't one this key created in its own project, or the key's project is gone.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "`not_publishable`: a build has no verified file (`builds` lists them). `object_exists`: a file's CDN path is taken (`paths`). Or `conflict`/`stale_row`: retry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests: either too many refused keys from this IP, or too many calls with this key. Wait for `Retry-After` seconds.",
+                        "headers": {
+                            "Retry-After": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Seconds to wait before trying again."
+                                },
+                                "required": true,
+                                "description": "Seconds to wait before trying again."
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "`r2_error`: storage failed. Retry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "webhooks": {}
+}

@@ -2,7 +2,7 @@
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "framework": "astro",
     "buildCommand": "npx nx run @sedaia/docs:build",
-    "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/docs apps/api-worker/openapi.json",
+    "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/docs apps/api-worker/openapi.json apps/api-worker/openapi-v2.json",
     "headers": [
         {
             "source": "/(.*)",

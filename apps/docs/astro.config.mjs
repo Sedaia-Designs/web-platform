@@ -7,11 +7,14 @@ import starlightOpenAPI, { createOpenAPISidebarGroup } from 'starlight-openapi';
 import {
     API_REFERENCE_BASE,
     API_REFERENCE_LABEL,
+    API_V2_REFERENCE_BASE,
+    API_V2_REFERENCE_LABEL,
 } from './src/lib/apiReference.ts';
 import { versionSidebarGroups } from './src/lib/products.ts';
 
-// Placeholder that starlight-openapi fills with the API reference pages; see src/lib/apiReference.ts.
+// Placeholders that starlight-openapi fills with the API reference pages; see src/lib/apiReference.ts.
 const apiReferenceSidebarGroup = createOpenAPISidebarGroup();
+const apiV2ReferenceSidebarGroup = createOpenAPISidebarGroup();
 
 export default defineConfig({
     site: 'https://docs.sedaia-designs.org',
@@ -27,8 +30,8 @@ export default defineConfig({
             favicon: '/favicon.svg',
             customCss: ['./src/styles/docs.scss'],
             plugins: [
-                // Renders the API reference at build time from the committed OpenAPI document.
-                // Regenerate it with `npx nx run api-worker:openapi` after changing the API.
+                // Renders the API references at build time from the committed OpenAPI documents.
+                // Regenerate them with `npx nx run api-worker:openapi` after changing the API.
                 starlightOpenAPI([
                     {
                         base: API_REFERENCE_BASE,
@@ -36,6 +39,16 @@ export default defineConfig({
                         sidebar: {
                             label: API_REFERENCE_LABEL,
                             group: apiReferenceSidebarGroup,
+                            collapsed: false,
+                            operations: { badges: true },
+                        },
+                    },
+                    {
+                        base: API_V2_REFERENCE_BASE,
+                        schema: '../api-worker/openapi-v2.json',
+                        sidebar: {
+                            label: API_V2_REFERENCE_LABEL,
+                            group: apiV2ReferenceSidebarGroup,
                             collapsed: false,
                             operations: { badges: true },
                         },
@@ -153,6 +166,7 @@ export default defineConfig({
                     ],
                 },
                 apiReferenceSidebarGroup,
+                apiV2ReferenceSidebarGroup,
             ],
         }),
     ],
