@@ -16,7 +16,8 @@ export interface AnalyticsSiteConfig {
 export const ANALYTICS_SITES: readonly AnalyticsSiteConfig[] = [
     {
         id: 'business',
-        hosts: ['sedaia-designs.org'],
+        // www is the canonical host; the apex only redirects to it
+        hosts: ['www.sedaia-designs.org', 'sedaia-designs.org'],
         previewHosts: ['dev.sedaia-designs.org'],
         localPorts: [3002],
     },

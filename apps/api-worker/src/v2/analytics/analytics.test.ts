@@ -183,6 +183,10 @@ describe('eventSource', () => {
             { site: 'business', environment: 'production' },
         ],
         [
+            'https://www.sedaia-designs.org',
+            { site: 'business', environment: 'production' },
+        ],
+        [
             'https://admin.sedaia-designs.org',
             { site: 'admin', environment: 'production' },
         ],
