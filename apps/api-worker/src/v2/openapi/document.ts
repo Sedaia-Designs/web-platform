@@ -240,6 +240,34 @@ describe({
 
 describe({
     method: 'get',
+    path: '/v2/products/{project}/{branch}/major/{m}',
+    operationId: 'v2-list-major-releases',
+    tags: [V2Tags.PRODUCTS],
+    summary: 'List the releases of one major version.',
+    description:
+        "The branch's published releases whose version starts with this major, highest version first, each with all of its builds. A major with no published releases is not found.",
+    request: {
+        params: z.object({
+            project: projectParam,
+            branch: branchParam,
+            m: z.string().openapi({
+                description:
+                    "The major version, with or without its branch's prefix: `1` and `B1` are the same major.",
+                example: '1',
+            }),
+        }),
+    },
+    responses: {
+        200: jsonResponse(
+            z.array(ProductReleaseDocSchema),
+            'The releases, highest version first.',
+        ),
+        404: catalogNotFound,
+    },
+});
+
+describe({
+    method: 'get',
     path: '/v2/products/{project}/{branch}/{version}',
     operationId: 'v2-get-release',
     tags: [V2Tags.PRODUCTS],

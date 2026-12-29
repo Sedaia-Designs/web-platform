@@ -2022,6 +2022,76 @@
                 }
             }
         },
+        "/v2/products/{project}/{branch}/major/{m}": {
+            "get": {
+                "operationId": "v2-list-major-releases",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "List the releases of one major version.",
+                "description": "The branch's published releases whose version starts with this major, highest version first, each with all of its builds. A major with no published releases is not found.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The project slug.",
+                            "example": "blender-development"
+                        },
+                        "required": true,
+                        "description": "The project slug.",
+                        "name": "project",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The branch key.",
+                            "example": "beta"
+                        },
+                        "required": true,
+                        "description": "The branch key.",
+                        "name": "branch",
+                        "in": "path"
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "description": "The major version, with or without its branch's prefix: `1` and `B1` are the same major.",
+                            "example": "1"
+                        },
+                        "required": true,
+                        "description": "The major version, with or without its branch's prefix: `1` and `B1` are the same major.",
+                        "name": "m",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The releases, highest version first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProductRelease"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such project, branch, version or build (`not_found`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CatalogError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v2/products/{project}/{branch}/{version}": {
             "get": {
                 "operationId": "v2-get-release",

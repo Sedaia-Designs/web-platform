@@ -26,15 +26,16 @@ import {
  * - `GET /{project}`: the project's {@link ProductCatalog}
  * - `GET /{project}/{branch}`: the full Catalog for that branch
  * - `GET /{project}/{branch}/latest`: the release labelled Latest, else the highest version
+ * - `GET /{project}/{branch}/major/{m}`: the releases of one major version, highest first
  * - `GET /{project}/{branch}/{version}`: retrieves the defined release, including all metadata.
  * - `GET /{project}/{branch}/{version}/{build}`: `302` to the build's file on the asset CDN
  * - `GET /{project}/{branch}/{version}/{build}/sha`: the build's SHA-256 as plain text
- * - `GET /{project}/{branch}/major/{m}`: returns all minor and patch versions of a major version.
  *
- * The version may carry its branch's prefix (`R7.4.1`). An unknown project, branch, version or
- * build is a 404. Responses are publicly cacheable, open to the Sedaia sites through CORS, and
- * tagged `catalog-releases-<project>`, which the admin release routes purge after a change.
- * Not in the OpenAPI document yet.
+ * The version and the major may carry their branch's prefix (`R7.4.1`, `R7`). An unknown
+ * project, branch, version or build is a 404, and so is a major with no releases. `major/{m}` is
+ * registered before `{version}/{build}`, which would otherwise take it. Responses are publicly
+ * cacheable, open to the Sedaia sites through CORS, and tagged `catalog-releases-<project>`,
+ * which the admin release routes purge after a change. Every route is in the v2 OpenAPI document.
  */
 export const products = createRouter();
 products.use('*', publicCors);

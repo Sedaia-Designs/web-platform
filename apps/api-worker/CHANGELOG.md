@@ -17,7 +17,12 @@ Changes since 2.0.0.
   with all of its builds and metadata. The version may carry the branch's prefix (`7.4.1` or
   `R7.4.1`). An unknown project, branch or version answers `404`. Until now, only the latest
   release and a single build of a release could be fetched.
-- Both routes in the v2 OpenAPI document, as `v2-get-branch` and `v2-get-release`. Like the
+- `GET /v2/products/{project}/{branch}/major/{m}`: every published release of one major
+  version, highest version first, each with all of its builds. The major may carry the branch's
+  prefix (`7` or `R7`). An unknown project or branch, a malformed major, or a major with no
+  published releases answers `404`.
+- The three routes in the v2 OpenAPI document, as `v2-get-branch`, `v2-get-release` and
+  `v2-list-major-releases`. Like the
   other `/v2/products` routes, they are publicly cacheable, open to the Sedaia sites through
   CORS, and purged when a release changes in the admin panel.
 
