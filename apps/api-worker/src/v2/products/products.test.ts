@@ -1,4 +1,5 @@
 import type {
+    ProductBranch,
     ProductBuild,
     ProductCatalog,
     ProductRelease,
@@ -257,6 +258,58 @@ describe('GET /v2/products/{project}', () => {
     });
 });
 
+describe('GET /v2/products/{project}/{branch}', () => {
+    it('answers the whole branch with the cache tag', async () => {
+        const res = await get(`${SACR}/release`);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(sacr.branches[0]);
+        expectCached(res);
+    });
+
+    it('keeps the releases highest version first', async () => {
+        const res = await get(`${SACR}/beta`);
+        const branch = (await res.json()) as ProductBranch;
+        expect(branch.releases.map(({ version }) => version)).toEqual([
+            '8.0.0-beta.2',
+            '8.0.0-beta.1',
+        ]);
+    });
+
+    it('answers a branch without releases', async () => {
+        const res = await get(`${SACR}/canary`);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({
+            key: 'canary',
+            prefix: 'C',
+            description: 'Canaries',
+            releases: [],
+        });
+    });
+
+    it("tags another project's branch with that project's slug", async () => {
+        const res = await get('/v2/products/blender-development/beta');
+        expect(await res.json()).toEqual(blenderDevelopment.branches[0]);
+        expectCached(res, 'catalog-releases-blender-development');
+    });
+
+    it.each(['nightly', 'Release', 'R'])(
+        'answers 404 to the branch %s',
+        async (branch) => {
+            await expectNotFound(
+                await get(`${SACR}/${branch}`),
+                'Branch not found',
+            );
+        },
+    );
+
+    it('answers 404 for an unknown project', async () => {
+        await expectNotFound(
+            await get('/v2/products/nope/release'),
+            'Project not found',
+        );
+    });
+});
+
 describe('GET /v2/products/{project}/{branch}/latest', () => {
     it('answers the release labelled Latest over a higher version', async () => {
         const res = await get(`${SACR}/release/latest`);
@@ -295,6 +348,67 @@ describe('GET /v2/products/{project}/{branch}/latest', () => {
         );
         await expectNotFound(
             await get('/v2/products/nope/release/latest'),
+            'Project not found',
+        );
+    });
+});
+
+describe('GET /v2/products/{project}/{branch}/{version}', () => {
+    it.each(['7.4.1', 'R7.4.1'])(
+        'answers the whole release for %s with the cache tag',
+        async (version) => {
+            const res = await get(`${SACR}/release/${version}`);
+            expect(res.status).toBe(200);
+            expect(await res.json()).toEqual(sacr.branches[0].releases[1]);
+            expectCached(res);
+        },
+    );
+
+    it('answers a release that is not the latest', async () => {
+        const res = await get(`${SACR}/release/7.5.0`);
+        expect(await res.json()).toEqual(sacr.branches[0].releases[0]);
+    });
+
+    it('answers a prerelease with its prefix, even without builds', async () => {
+        const res = await get(`${SACR}/beta/B8.0.0-beta.1`);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(sacr.branches[1].releases[1]);
+    });
+
+    it('answers a single-build project with its own cache tag', async () => {
+        const res = await get(
+            '/v2/products/blender-development/beta/1.0.0-beta.3',
+        );
+        expect(await res.json()).toEqual(
+            blenderDevelopment.branches[0].releases[0],
+        );
+        expectCached(res, 'catalog-releases-blender-development');
+    });
+
+    it.each(['B7.4.1', 'r7.4.1', '7.4', '07.4.1', '7.4.2'])(
+        'answers 404 to the version %s',
+        async (version) => {
+            await expectNotFound(
+                await get(`${SACR}/release/${version}`),
+                'Release not found',
+            );
+        },
+    );
+
+    it("answers 404 to another branch's version", async () => {
+        await expectNotFound(
+            await get(`${SACR}/beta/7.4.1`),
+            'Release not found',
+        );
+    });
+
+    it('answers 404 for an unknown branch or project', async () => {
+        await expectNotFound(
+            await get(`${SACR}/nightly/7.4.1`),
+            'Branch not found',
+        );
+        await expectNotFound(
+            await get('/v2/products/nope/release/7.4.1'),
             'Project not found',
         );
     });

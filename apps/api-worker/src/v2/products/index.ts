@@ -1,4 +1,5 @@
 import type {
+    ProductBranch,
     ProductBuild,
     ProductCatalog,
     ProductRelease,
@@ -17,7 +18,9 @@ import { findBranch, findBuild, findRelease, latestRelease } from './lookup.ts';
  * document per project. They will replace `/v1/products`, which reads the legacy tables.
  *
  * - `GET /{project}`: the project's {@link ProductCatalog}
+ * - `GET /{project}/{branch}`: the full Catalog for that branch
  * - `GET /{project}/{branch}/latest`: the release labelled Latest, else the highest version
+ * - `GET /{project}/{branch}/{version}`: retrieves the defined release, including all metadata.
  * - `GET /{project}/{branch}/{version}/{build}`: `302` to the build's file on the asset CDN
  * - `GET /{project}/{branch}/{version}/{build}/sha`: the build's SHA-256 as plain text
  *
@@ -52,9 +55,22 @@ products.get('/:project', async (c) =>
     c.json<ProductCatalog>(await catalogOf(c)),
 );
 
+products.get('/:project/:branch', async (c) => {
+    return c.json<ProductBranch>(
+        findBranch(await catalogOf(c), c.req.param('branch') ?? ''),
+    );
+});
+
 products.get('/:project/:branch/latest', async (c) => {
     const branch = findBranch(await catalogOf(c), c.req.param('branch') ?? '');
     return c.json<ProductRelease>(latestRelease(branch));
+});
+
+products.get('/:project/:branch/:version', async (c) => {
+    const branch = findBranch(await catalogOf(c), c.req.param('branch') ?? '');
+    return c.json<ProductRelease>(
+        findRelease(branch, c.req.param('version') ?? ''),
+    );
 });
 
 products.get('/:project/:branch/:version/:build', async (c) => {

@@ -191,7 +191,7 @@ export const ProductReleaseDocSchema = ProductReleaseSchema.extend({
     builds: z.array(ProductBuildDocSchema),
 }).openapi('ProductRelease');
 
-const ProductBranchDocSchema = ProductBranchSchema.extend({
+export const ProductBranchDocSchema = ProductBranchSchema.extend({
     releases: z.array(ProductReleaseDocSchema),
 }).openapi('ProductBranch');
 

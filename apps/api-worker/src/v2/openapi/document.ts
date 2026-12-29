@@ -17,6 +17,7 @@ import {
     CiWhoamiResponseSchema,
     ErrorResponseSchema,
     HealthResponseSchema,
+    ProductBranchDocSchema,
     ProductCatalogSchema,
     ProductReleaseDocSchema,
     ReleaseResponseSchema,
@@ -205,6 +206,23 @@ describe({
 
 describe({
     method: 'get',
+    path: '/v2/products/{project}/{branch}',
+    operationId: 'v2-get-branch',
+    tags: [V2Tags.PRODUCTS],
+    summary: "Get one branch of a project's release catalog.",
+    description:
+        "The branch's prefix and description, with its published releases, highest version first, and each release's builds. The same branch the project's catalog lists.",
+    request: {
+        params: z.object({ project: projectParam, branch: branchParam }),
+    },
+    responses: {
+        200: jsonResponse(ProductBranchDocSchema, 'The branch.'),
+        404: catalogNotFound,
+    },
+});
+
+describe({
+    method: 'get',
     path: '/v2/products/{project}/{branch}/latest',
     operationId: 'v2-get-latest-release',
     tags: [V2Tags.PRODUCTS],
@@ -213,6 +231,27 @@ describe({
         'The release labelled Latest, or else the highest version on the branch.',
     request: {
         params: z.object({ project: projectParam, branch: branchParam }),
+    },
+    responses: {
+        200: jsonResponse(ProductReleaseDocSchema, 'The release.'),
+        404: catalogNotFound,
+    },
+});
+
+describe({
+    method: 'get',
+    path: '/v2/products/{project}/{branch}/{version}',
+    operationId: 'v2-get-release',
+    tags: [V2Tags.PRODUCTS],
+    summary: 'Get a release by its version.',
+    description:
+        "The branch's release with this exact version, with or without the branch's prefix, and all of its builds.",
+    request: {
+        params: z.object({
+            project: projectParam,
+            branch: branchParam,
+            version: versionParam,
+        }),
     },
     responses: {
         200: jsonResponse(ProductReleaseDocSchema, 'The release.'),
