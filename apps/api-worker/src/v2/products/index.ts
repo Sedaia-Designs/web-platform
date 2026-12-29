@@ -23,6 +23,7 @@ import { findBranch, findBuild, findRelease, latestRelease } from './lookup.ts';
  * - `GET /{project}/{branch}/{version}`: retrieves the defined release, including all metadata.
  * - `GET /{project}/{branch}/{version}/{build}`: `302` to the build's file on the asset CDN
  * - `GET /{project}/{branch}/{version}/{build}/sha`: the build's SHA-256 as plain text
+ * - `GET /{project}/{branch}/major/{m}`: returns all minor and patch versions of a major version.
  *
  * The version may carry its branch's prefix (`R7.4.1`). An unknown project, branch, version or
  * build is a 404. Responses are publicly cacheable, open to the Sedaia sites through CORS, and
@@ -64,6 +65,19 @@ products.get('/:project/:branch', async (c) => {
 products.get('/:project/:branch/latest', async (c) => {
     const branch = findBranch(await catalogOf(c), c.req.param('branch') ?? '');
     return c.json<ProductRelease>(latestRelease(branch));
+});
+
+products.get('/:project/:branch/major/:m', async (c) => {
+    const branch: ProductBranch = findBranch(
+        await catalogOf(c),
+        c.req.param('branch') ?? '',
+    );
+    const releases = branch.releases;
+    return c.json<ProductRelease[]>(
+        releases.filter(
+            (n) => n.major === `${branch.prefix}${c.req.param('m')}`,
+        ),
+    );
 });
 
 products.get('/:project/:branch/:version', async (c) => {
