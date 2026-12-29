@@ -130,6 +130,7 @@ const sacr: ProductCatalog = ProductCatalogSchema.parse({
                         },
                     ],
                 }),
+                release('R', '6.2.0'),
             ],
         },
         {
@@ -348,6 +349,73 @@ describe('GET /v2/products/{project}/{branch}/latest', () => {
         );
         await expectNotFound(
             await get('/v2/products/nope/release/latest'),
+            'Project not found',
+        );
+    });
+});
+
+describe('GET /v2/products/{project}/{branch}/major/{m}', () => {
+    it.each(['7', 'R7'])(
+        'answers the releases of the major %s, highest first, with the cache tag',
+        async (major) => {
+            const res = await get(`${SACR}/release/major/${major}`);
+            expect(res.status).toBe(200);
+            expect(await res.json()).toEqual([
+                sacr.branches[0].releases[0],
+                sacr.branches[0].releases[1],
+            ]);
+            expectCached(res);
+        },
+    );
+
+    it('leaves out the releases of other majors', async () => {
+        const res = await get(`${SACR}/release/major/6`);
+        const releases = (await res.json()) as ProductRelease[];
+        expect(releases.map(({ displayVersion }) => displayVersion)).toEqual([
+            'R6.2.0',
+        ]);
+    });
+
+    it('answers prereleases in their major', async () => {
+        const res = await get(`${SACR}/beta/major/B8`);
+        const releases = (await res.json()) as ProductRelease[];
+        expect(releases.map(({ version }) => version)).toEqual([
+            '8.0.0-beta.2',
+            '8.0.0-beta.1',
+        ]);
+    });
+
+    it('reads major without a number as a version', async () => {
+        await expectNotFound(
+            await get(`${SACR}/release/major`),
+            'Release not found',
+        );
+    });
+
+    it.each(['5', 'B7', 'r7', 'RR7', '07', '7.4', '7.4.1', 'seven'])(
+        'answers 404 to the major %s',
+        async (major) => {
+            await expectNotFound(
+                await get(`${SACR}/release/major/${major}`),
+                'Major version not found',
+            );
+        },
+    );
+
+    it('answers 404 for a branch without releases', async () => {
+        await expectNotFound(
+            await get(`${SACR}/canary/major/0`),
+            'Major version not found',
+        );
+    });
+
+    it('answers 404 for an unknown branch or project', async () => {
+        await expectNotFound(
+            await get(`${SACR}/nightly/major/7`),
+            'Branch not found',
+        );
+        await expectNotFound(
+            await get('/v2/products/nope/release/major/7'),
             'Project not found',
         );
     });

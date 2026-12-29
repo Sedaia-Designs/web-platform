@@ -50,6 +50,29 @@ export function findRelease(
     return release;
 }
 
+/**
+ * The branch's releases in one major version, highest version first, as the view orders them.
+ * The major may carry the branch's prefix (`R7` or `7`). Another branch's prefix, anything that
+ * isn't a whole number without leading zeros, or a major with no releases is not found.
+ */
+export function findMajorReleases(
+    branch: ProductBranch,
+    input: string,
+): ProductRelease[] {
+    const number = input.startsWith(branch.prefix)
+        ? input.slice(branch.prefix.length)
+        : input;
+    const releases = /^(0|[1-9][0-9]*)$/.test(number)
+        ? branch.releases.filter(
+              ({ major }) => major === `${branch.prefix}${number}`,
+          )
+        : [];
+    if (releases.length === 0) {
+        throw new ResourceNotFoundException('Major version not found');
+    }
+    return releases;
+}
+
 export function findBuild(
     release: ProductRelease,
     buildKey: string,

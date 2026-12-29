@@ -11,7 +11,13 @@ import { publicCors } from '~/lib/cors';
 import { ResourceNotFoundException } from '~/lib/errors';
 import { createRouter } from '~/lib/router';
 import type { AppEnv } from '~/env';
-import { findBranch, findBuild, findRelease, latestRelease } from './lookup.ts';
+import {
+    findBranch,
+    findBuild,
+    findMajorReleases,
+    findRelease,
+    latestRelease,
+} from './lookup.ts';
 
 /**
  * The public release catalogs under `/v2/products`, read from the `release_catalog` view, one
@@ -68,15 +74,9 @@ products.get('/:project/:branch/latest', async (c) => {
 });
 
 products.get('/:project/:branch/major/:m', async (c) => {
-    const branch: ProductBranch = findBranch(
-        await catalogOf(c),
-        c.req.param('branch') ?? '',
-    );
-    const releases = branch.releases;
+    const branch = findBranch(await catalogOf(c), c.req.param('branch') ?? '');
     return c.json<ProductRelease[]>(
-        releases.filter(
-            (n) => n.major === `${branch.prefix}${c.req.param('m')}`,
-        ),
+        findMajorReleases(branch, c.req.param('m') ?? ''),
     );
 });
 
