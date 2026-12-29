@@ -6,13 +6,13 @@
     "description": "Sedaia API on Cloudflare Workers (Hono, Hyperdrive, Neon)",
     "license": "MIT",
     "dependencies": {
-        "@hono/zod-openapi": "^1.6.3",
+        "@hono/zod-openapi": "^1.7.3",
         "@sedaia/analytics": "workspace:*",
         "@sedaia/lib": "workspace:*",
         "@sedaia/types": "workspace:*",
         "@simplewebauthn/server": "^14.1.0",
         "aws4fetch": "^1.0.20",
-        "hono": "^4.13.18",
+        "hono": "^5.0.6",
         "pg": "^8.23.1",
         "zod": "^4.6.7"
     },
