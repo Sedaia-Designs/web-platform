@@ -1,6 +1,6 @@
 # Agent Guidelines
 
-These instructions apply to AI coding agents working in this repository, such as OpenCode and Codex. They mirror `CLAUDE.md`; keep the two in step when either changes. Nested `AGENTS.md` files (for example `apps/docs/AGENTS.md` and `apps/sedaia-admin/AGENTS.md`) add rules for their own directory on top of this file.
+These instructions apply to AI coding agents working in this repository, such as OpenCode and Codex. They mirror `CLAUDE.md`; keep the two in step when either changes. Nested `AGENTS.md` files (for example `frontends/docs/AGENTS.md` and `frontends/sedaia-admin/AGENTS.md`) add rules for their own directory on top of this file.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
@@ -34,12 +34,12 @@ These instructions apply to AI coding agents working in this repository, such as
 
 ## Frameworks
 
-- Build frontend apps in SvelteKit (`apps/business-svelte`, `apps/portfolio-svelte`) with shared code in `packages/ui`. The product docs (`apps/docs`) stay on Astro Starlight. The admin panel (`apps/sedaia-admin`) is the exception and uses SolidJS 2; follow its `AGENTS.md`.
+- Build frontend apps in SvelteKit (`frontends/business-svelte`, `frontends/portfolio-svelte`) with shared code in `packages/ui`. The product docs (`frontends/docs`) stay on Astro Starlight. The admin panel (`frontends/sedaia-admin`) is the exception and uses SolidJS 2; follow its `AGENTS.md`.
 - For Svelte or SvelteKit work, use the `svelte-docs` skill to check the official documentation before writing or reviewing code.
 
 ## Documentation
 
-- `docs/` is for official repository documentation: lasting guides and references about the repository that don't belong to one app. App documentation lives in each app's README, and the public documentation site is `apps/docs`.
+- `docs/` is for official repository documentation: lasting guides and references about the repository that don't belong to one app. App documentation lives in each app's README, and the public documentation site is `frontends/docs`.
 - `.scratchbook/` is for temporary, quick working documentation, such as plans, specs, todo logs, and investigation notes. Keep active documents in its root and move finished or superseded ones to `.scratchbook/archive/`.
 - Write new documents in Markdown. See `CONTRIBUTING.md`.
 

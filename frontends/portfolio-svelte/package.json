@@ -60,7 +60,7 @@
                 ],
                 "options": {
                     "command": "wrangler deploy",
-                    "cwd": "apps/portfolio-svelte"
+                    "cwd": "frontends/portfolio-svelte"
                 },
                 "cache": false
             }

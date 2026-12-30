@@ -21,7 +21,7 @@ Documentation lives in one of two places, depending on how long it's meant to la
 
 - Keep active scratchbook documents in the root of `.scratchbook/`. When one is finished or superseded, move it to `.scratchbook/archive/` rather than deleting it, so the history behind a decision stays available.
 - When something in a scratchbook document becomes lasting knowledge, such as a settled convention or an operating procedure, write it up in `docs/` (or the relevant app's README) instead of leaving it in a plan.
-- Documentation for a single app belongs in that app's README. The public product documentation site is `apps/docs`.
+- Documentation for a single app belongs in that app's README. The public product documentation site is `frontends/docs`.
 - Write new documents in Markdown.
 
 ## Agent guidelines

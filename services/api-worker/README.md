@@ -109,7 +109,7 @@ Nothing sets it yet. An upload route only has to:
 3. call `setAvatarKey(db, userId, key)` (`null` removes the picture), which answers the key it replaced;
 4. delete that old key from the bucket once the update commits.
 
-Each upload gets a new random name, so the CDN never needs a purge. Update the panel's [privacy notice](../../apps/sedaia-admin/src/pages/public/Privacy.tsx) when uploads ship.
+Each upload gets a new random name, so the CDN never needs a purge. Update the panel's [privacy notice](../../frontends/sedaia-admin/src/pages/public/Privacy.tsx) when uploads ship.
 
 Email goes through [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/), using the `EMAIL` `send_email` binding and the `EMAIL_FROM` var (`accounts@noreply.sedaia-designs.org`) in `wrangler.jsonc`. Every service sends from the `noreply.sedaia-designs.org` subdomain with its own address (the uptime monitor uses `alerts@`), so the apex domain's mail stays with Proton Mail. Before real emails can be sent, `noreply.sedaia-designs.org` must be onboarded in the Email Sending dashboard. `wrangler dev` only simulates sends: it logs each email and saves its text and HTML to local files.
 
@@ -128,7 +128,7 @@ Sudoers and root see every entry, with IP addresses, user agents and reviews. A 
 
 Reporting an entry emails each sudoer and root account that isn't disabled and has an email address, after the response. The email holds the action, its time and a link to the entry, and never the IP address, user agent or details. A failed send is logged and doesn't fail the request.
 
-The worker writes these action names. [`actions.ts`](../../apps/sedaia-admin/src/lib/audit/actions.ts) gives each a label, and its spec fails when the worker writes a name without one, so a new action needs a label there and a line here.
+The worker writes these action names. [`actions.ts`](../../frontends/sedaia-admin/src/lib/audit/actions.ts) gives each a label, and its spec fails when the worker writes a name without one, so a new action needs a label there and a line here.
 
 | Action                           | Label                                   |
 | -------------------------------- | --------------------------------------- |

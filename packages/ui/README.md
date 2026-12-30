@@ -1,6 +1,6 @@
 # Sedaia UI
 
-UI helpers, global styles, fonts, and components shared by every Sedaia frontend: the business site (`apps/business-svelte`) and Sakura's portfolio (`apps/portfolio-svelte`), both SvelteKit, and the admin panel (`apps/sedaia-admin`, SolidJS 2). Code used by only one app stays in that app.
+UI helpers, global styles, fonts, and components shared by every Sedaia frontend: the business site (`frontends/business-svelte`) and Sakura's portfolio (`frontends/portfolio-svelte`), both SvelteKit, and the admin panel (`frontends/sedaia-admin`, SolidJS 2). Code used by only one app stays in that app.
 
 The package is imported from source, like `@sedaia/icons` and `@sedaia/api`; the apps compile it, so it has no build step. Each framework has its own entry point, so an app never loads the other framework's components.
 

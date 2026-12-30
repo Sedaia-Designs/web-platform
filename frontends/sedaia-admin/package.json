@@ -65,7 +65,7 @@
                 ],
                 "options": {
                     "command": "wrangler deploy",
-                    "cwd": "apps/sedaia-admin"
+                    "cwd": "frontends/sedaia-admin"
                 },
                 "cache": false
             }

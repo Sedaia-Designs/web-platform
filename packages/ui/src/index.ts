@@ -1,5 +1,5 @@
 // Framework-neutral UI helpers shared by every Sedaia frontend: the SvelteKit sites
-// (apps/business-svelte and apps/portfolio-svelte) and the SolidJS admin panel (apps/sedaia-admin).
+// (frontends/business-svelte and frontends/portfolio-svelte) and the SolidJS admin panel (frontends/sedaia-admin).
 // Components live in the framework entry points, `@sedaia/ui/svelte` and `@sedaia/ui/solid`. Global
 // styles come from `@sedaia/ui/styles/*`, and vite.config.ts values from `@sedaia/ui/config`.
 

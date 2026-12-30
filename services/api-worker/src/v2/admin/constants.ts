@@ -253,7 +253,7 @@ export const RENDER_VARIANT_MAX_BYTES = 10 * 1024 * 1024;
 
 /**
  * The box each variant fits within, never enlarged. Must match the editor's `VARIANTS`
- * (`apps/sedaia-admin/src/images/variants.ts`): an upload whose size isn't the render's image
+ * (`frontends/sedaia-admin/src/images/variants.ts`): an upload whose size isn't the render's image
  * fit within its box is refused.
  */
 export const RENDER_VARIANT_BOXES = {

@@ -16,4 +16,4 @@ When the user asks to create an API endpoint, invoke this skill with the route p
 
 ## Example
 User: "Add a GET /api/portfolio endpoint"
-Skill: Creates the route in `services/api-worker` and updates the frontend handler in `apps/portfolio-svelte/src/lib/api.ts`
+Skill: Creates the route in `services/api-worker` and updates the frontend handler in `frontends/portfolio-svelte/src/lib/api.ts`

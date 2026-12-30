@@ -14,7 +14,7 @@ Download upstream font files into the project rather than adding runtime depende
 ## Workflow
 
 1. Identify the target project and requested family, styles, and weights. Inspect its guidelines, existing font declarations, public directory, and relevant diffs. If the font is unspecified, ask for its name, source link, or files.
-2. Use the project's existing font storage and stylesheet conventions. The brand fonts are shared by every frontend app (`apps/business-svelte`, `apps/portfolio-svelte`, and `apps/sedaia-admin`) through `packages/ui`:
+2. Use the project's existing font storage and stylesheet conventions. The brand fonts are shared by every frontend app (`frontends/business-svelte`, `frontends/portfolio-svelte`, and `frontends/sedaia-admin`) through `packages/ui`:
     - Font entrypoint: `packages/ui/src/styles/_fonts.scss`.
     - Local font directory: `packages/ui/src/assets/fonts/google/` for Google Fonts, not an app's `static/`.
     - URLs: relative to the entrypoint, `url('../assets/fonts/google/<filename>')`, so Vite bundles each file with a hashed name (under `_app/immutable/` in the SvelteKit apps) and it is cached as immutable.

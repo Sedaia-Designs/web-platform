@@ -1,4 +1,4 @@
-// Specs for fitWithin, with the editor's cases (apps/sedaia-admin/src/images/variants.spec.ts), since
+// Specs for fitWithin, with the editor's cases (frontends/sedaia-admin/src/images/variants.spec.ts), since
 // an upload is refused when the two disagree.
 import { describe, expect, it } from 'vitest';
 import { RENDER_VARIANT_BOXES } from '~/v2/admin/constants.ts';

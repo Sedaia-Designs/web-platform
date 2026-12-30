@@ -1,5 +1,5 @@
-// Svelte 5 components shared by the Sedaia SvelteKit sites (apps/business-svelte and
-// apps/portfolio-svelte). The navbar and PageMeta read SvelteKit's `$app/state`, so this entry needs a
+// Svelte 5 components shared by the Sedaia SvelteKit sites (frontends/business-svelte and
+// frontends/portfolio-svelte). The navbar and PageMeta read SvelteKit's `$app/state`, so this entry needs a
 // SvelteKit app. Site-specific components stay in their app; framework-neutral helpers are exported
 // from `@sedaia/ui`.
 

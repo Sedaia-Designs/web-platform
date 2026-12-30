@@ -28,7 +28,7 @@
 
 ## Documentation
 
-- `docs/` is for official repository documentation: lasting guides and references about the repository that don't belong to one app. App documentation lives in each app's README, and the public documentation site is `apps/docs`.
+- `docs/` is for official repository documentation: lasting guides and references about the repository that don't belong to one app. App documentation lives in each app's README, and the public documentation site is `frontends/docs`.
 - `.scratchbook/` is for temporary, quick working documentation, such as plans, specs, todo logs, and investigation notes. Keep active documents in its root and move finished or superseded ones to `.scratchbook/archive/`.
 - Write new documents in Markdown. See `CONTRIBUTING.md`.
 
@@ -47,7 +47,7 @@
 
 ## Claude Code Configuration
 
-- Store project skills in `.claude/skills/<name>/SKILL.md`, with supporting resources alongside it. Put skills that apply to a single app in that app's own `.claude/skills/` directory (for example `apps/portfolio-svelte/.claude/skills/`), and its instructions in a nested `CLAUDE.md`.
+- Store project skills in `.claude/skills/<name>/SKILL.md`, with supporting resources alongside it. Put skills that apply to a single app in that app's own `.claude/skills/` directory (for example `frontends/portfolio-svelte/.claude/skills/`), and its instructions in a nested `CLAUDE.md`.
 - Nx skills, agents, and the Nx MCP server come from the `nx@nx-claude-plugins` plugin enabled in `.claude/settings.json`. Do not copy them into the repository.
 - Declare shared project MCP servers in `.mcp.json` and enable them in `.claude/settings.json`.
 - For Svelte or SvelteKit work, use the `svelte-docs` skill to check the official documentation before writing or reviewing code.

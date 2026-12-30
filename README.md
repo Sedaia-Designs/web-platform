@@ -6,16 +6,16 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, the API and its
 
 ### Apps
 
-| Project                                | Location                 | Purpose                                                 | Hosting                                          | Local development     |
-| -------------------------------------- | ------------------------ | ------------------------------------------------------- | ------------------------------------------------ | --------------------- |
-| Business (`@sedaia/business-svelte`)   | `apps/business-svelte`   | Sedaia Designs website (SvelteKit, static)              | Cloudflare Workers, `www.sedaia-designs.org`     | http://localhost:3002 |
-| Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte`  | Sakura Sedaia's portfolio (SvelteKit)                   | Cloudflare Workers, `www.sakura-sedaia.com`      | http://localhost:3003 |
-| Docs (`@sedaia/docs`)                  | `apps/docs`              | Product documentation and API reference (Starlight)     | Cloudflare Workers, `docs.sedaia-designs.org`    | http://localhost:4321 |
-| Admin (`@sedaia/sedaia-admin`)         | `apps/sedaia-admin`      | Signed-in admin panel (SolidJS 2)                       | Cloudflare Workers, `admin.sedaia-designs.org`   | http://localhost:3004 |
-| API (`api-worker`)                     | `services/api-worker`    | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
-| Uptime monitor (`uptime-worker`)       | `services/uptime-worker` | Minute-by-minute site checks and alert emails (Rust)    | Cloudflare Workers, `monitor.sedaia-designs.org` | —                     |
-| Database backup (`backup-worker`)      | `services/backup-worker` | Daily `pg_dump` of the content database to R2 (Rust)    | Cloudflare Workers and Containers                | —                     |
-| Database (`database`)                  | `database`               | Neon Postgres migrations, runner and local dev database | Neon                                             | `127.0.0.1:5432`      |
+| Project                                | Location                     | Purpose                                                 | Hosting                                          | Local development     |
+| -------------------------------------- | ---------------------------- | ------------------------------------------------------- | ------------------------------------------------ | --------------------- |
+| Business (`@sedaia/business-svelte`)   | `frontends/business-svelte`  | Sedaia Designs website (SvelteKit, static)              | Cloudflare Workers, `www.sedaia-designs.org`     | http://localhost:3002 |
+| Portfolio (`@sedaia/portfolio-svelte`) | `frontends/portfolio-svelte` | Sakura Sedaia's portfolio (SvelteKit)                   | Cloudflare Workers, `www.sakura-sedaia.com`      | http://localhost:3003 |
+| Docs (`@sedaia/docs`)                  | `frontends/docs`             | Product documentation and API reference (Starlight)     | Cloudflare Workers, `docs.sedaia-designs.org`    | http://localhost:4321 |
+| Admin (`@sedaia/sedaia-admin`)         | `frontends/sedaia-admin`     | Signed-in admin panel (SolidJS 2)                       | Cloudflare Workers, `admin.sedaia-designs.org`   | http://localhost:3004 |
+| API (`api-worker`)                     | `services/api-worker`        | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
+| Uptime monitor (`uptime-worker`)       | `services/uptime-worker`     | Minute-by-minute site checks and alert emails (Rust)    | Cloudflare Workers, `monitor.sedaia-designs.org` | —                     |
+| Database backup (`backup-worker`)      | `services/backup-worker`     | Daily `pg_dump` of the content database to R2 (Rust)    | Cloudflare Workers and Containers                | —                     |
+| Database (`database`)                  | `database`                   | Neon Postgres migrations, runner and local dev database | Neon                                             | `127.0.0.1:5432`      |
 
 ### Packages
 
@@ -77,6 +77,6 @@ The original SolidJS apps and packages were retired after the SvelteKit cutover.
 
 ## Site terms and privacy
 
-The business site publishes [Terms and Conditions](apps/business-svelte/src/routes/legal/terms/+page.svelte) at `/legal/terms`. Its render use terms allow noncommercial sharing with credit to Sedaia Designs and a link to the original page when shared online. Commercial reuse and use for AI training or datasets are not authorized by Sedaia Designs. The terms also distinguish the original work of Sedaia Designs from Minecraft assets owned by Mojang and Microsoft, and state that the site is unofficial.
+The business site publishes [Terms and Conditions](frontends/business-svelte/src/routes/legal/terms/+page.svelte) at `/legal/terms`. Its render use terms allow noncommercial sharing with credit to Sedaia Designs and a link to the original page when shared online. Commercial reuse and use for AI training or datasets are not authorized by Sedaia Designs. The terms also distinguish the original work of Sedaia Designs from Minecraft assets owned by Mojang and Microsoft, and state that the site is unofficial.
 
-The [web privacy policy](apps/business-svelte/src/routes/legal/privacy/+page.svelte) lives under `/legal/privacy`. It covers the website's analytics, its API on Cloudflare Workers, its Neon database, and Cloudflare R2 image delivery. Plugins and other downloadable programs may have separate, platform-specific policies under the legal routes. The admin panel has its own [privacy notice](apps/sedaia-admin/src/pages/public/Privacy.tsx) at `/privacy` on the panel.
+The [web privacy policy](frontends/business-svelte/src/routes/legal/privacy/+page.svelte) lives under `/legal/privacy`. It covers the website's analytics, its API on Cloudflare Workers, its Neon database, and Cloudflare R2 image delivery. Plugins and other downloadable programs may have separate, platform-specific policies under the legal routes. The admin panel has its own [privacy notice](frontends/sedaia-admin/src/pages/public/Privacy.tsx) at `/privacy` on the panel.

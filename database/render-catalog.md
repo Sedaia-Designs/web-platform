@@ -95,7 +95,7 @@ CSV used to prepare them:
 
 ## Rights and publication
 
-The business site's [Render Use Terms](../apps/business-svelte/src/routes/legal/terms/+page.svelte)
+The business site's [Render Use Terms](../frontends/business-svelte/src/routes/legal/terms/+page.svelte)
 allow noncommercial reposting and redistribution with credit to Sedaia Designs,
 a link to the original page when sharing online, and retention of existing
 notices. Commercial use requires permission. Sedaia Designs does not authorize

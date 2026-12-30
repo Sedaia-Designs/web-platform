@@ -1,5 +1,5 @@
 // The two Sedaia sites, each its own SvelteKit app on a Cloudflare Worker: the business site
-// (apps/business-svelte) and Sakura's portfolio (apps/portfolio-svelte). Links between them need the
+// (frontends/business-svelte) and Sakura's portfolio (frontends/portfolio-svelte). Links between them need the
 // other site's origin, which depends on the deployment the page was built for.
 
 export type SiteKey = 'business' | 'portfolio';

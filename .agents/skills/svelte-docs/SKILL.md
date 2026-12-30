@@ -1,6 +1,6 @@
 ---
 name: svelte-docs
-description: Look up official Svelte 5 and SvelteKit documentation. Use when writing, reviewing, or debugging code in apps/business-svelte or any Svelte/SvelteKit code, or when answering questions about runes, routing, load functions, form actions, hooks, adapters, or the @sveltejs/kit API. Prefers the local copy in .agents/skills/svelte-docs/vendor and falls back to the official Svelte MCP server when it is missing.
+description: Look up official Svelte 5 and SvelteKit documentation. Use when writing, reviewing, or debugging code in frontends/business-svelte or any Svelte/SvelteKit code, or when answering questions about runes, routing, load functions, form actions, hooks, adapters, or the @sveltejs/kit API. Prefers the local copy in .agents/skills/svelte-docs/vendor and falls back to the official Svelte MCP server when it is missing.
 ---
 
 # Svelte and SvelteKit documentation
@@ -35,7 +35,7 @@ If the MCP server is also unavailable, fetch `https://svelte.dev/docs/kit/llms.t
 
 ## 3. Check the installed versions
 
-The local copy was downloaded against the versions recorded in `.agents/skills/svelte-docs/vendor/README.md`. Compare them with `apps/business-svelte/package.json`. If the installed major or minor version is newer, or the docs disagree with the installed type definitions in `node_modules/@sveltejs/kit/types/index.d.ts`, prefer the type definitions and the MCP server. Suggest refreshing the local copy with `.agents/skills/svelte-docs/vendor/refresh.sh`.
+The local copy was downloaded against the versions recorded in `.agents/skills/svelte-docs/vendor/README.md`. Compare them with `frontends/business-svelte/package.json`. If the installed major or minor version is newer, or the docs disagree with the installed type definitions in `node_modules/@sveltejs/kit/types/index.d.ts`, prefer the type definitions and the MCP server. Suggest refreshing the local copy with `.agents/skills/svelte-docs/vendor/refresh.sh`.
 
 ## Notes
 

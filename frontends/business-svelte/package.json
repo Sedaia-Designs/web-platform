@@ -64,7 +64,7 @@
                 ],
                 "options": {
                     "command": "wrangler deploy",
-                    "cwd": "apps/business-svelte"
+                    "cwd": "frontends/business-svelte"
                 },
                 "cache": false
             }

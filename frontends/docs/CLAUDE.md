@@ -1,6 +1,6 @@
-# Sedaia Docs (`apps/docs`)
+# Sedaia Docs (`frontends/docs`)
 
-Astro 7 + Starlight product documentation for docs.sedaia-designs.org, prerendered to static files and served by the `sedaia-docs` Cloudflare Worker (`worker/index.ts`). The root `AGENTS.md` applies here too; this file adds what is specific to the docs app and mirrors `apps/docs/CLAUDE.md`. See `README.md` for commands, routing, and authoring conventions.
+Astro 7 + Starlight product documentation for docs.sedaia-designs.org, prerendered to static files and served by the `sedaia-docs` Cloudflare Worker (`worker/index.ts`). The root `CLAUDE.md` applies here too; this file adds what is specific to the docs app. See `README.md` for commands, routing, and authoring conventions.
 
 ## Scope
 
@@ -12,7 +12,7 @@ Astro 7 + Starlight product documentation for docs.sedaia-designs.org, prerender
 ## Frameworks
 
 - Use Astro components for static UI. For interactive islands, use Svelte 5 (runes) through `@astrojs/svelte`; do not add React, Vue, SolidJS, or another UI framework.
-- For Svelte work, use the `svelte-docs` skill, and run components through the Svelte MCP server's `svelte-autofixer` when it is available. Consult https://docs.astro.build and https://starlight.astro.build for Astro and Starlight.
+- For Svelte work, use the `svelte-docs` skill and run components through the Svelte MCP autofixer. Consult https://docs.astro.build and https://starlight.astro.build for Astro and Starlight.
 - Prefer Markdown pages; use MDX only when a page imports a component.
 
 ## Checks

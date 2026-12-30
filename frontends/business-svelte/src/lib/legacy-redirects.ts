@@ -14,7 +14,7 @@ export const legacyRedirects: Readonly<Record<string, string>> = {
     '/terms-and-conditions': '/legal/terms',
     '/privacy-policy/web': '/legal/privacy',
     '/explore': '/extras',
-    // Served by apps/portfolio-svelte on the personal domain
+    // Served by frontends/portfolio-svelte on the personal domain
     '/portfolio': `${siteOrigins.portfolio}/`,
 };
 

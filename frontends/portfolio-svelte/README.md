@@ -31,7 +31,7 @@ The Worker (`worker/index.ts`, tested in `worker/index.spec.ts`) runs before the
 
 - The portfolio (`src/routes/+page.svelte`) is the site's only page. It is prerendered, along with `/sitemap.xml` and `/robots.txt`; the latest renders are fetched from the API in the browser after mount.
 - `@sveltejs/adapter-static` writes the prerendered files to `build/`, which the Worker serves.
-- The navbar, `Anchor`, global styles and fonts, `RenderModal`, `PageMeta`, and the CDN and renders helpers come from `packages/ui`, shared with `apps/business-svelte` and the admin panel: components from `@sedaia/ui/svelte`, helpers from `@sedaia/ui`, and styles from `@sedaia/ui/styles/app.scss`. Links to the business site use `siteOrigins.business`, which `vite.config.ts` points at the production business site for `vite build` and the local one otherwise. The canonical URL is always `https://www.sakura-sedaia.com/`.
+- The navbar, `Anchor`, global styles and fonts, `RenderModal`, `PageMeta`, and the CDN and renders helpers come from `packages/ui`, shared with `frontends/business-svelte` and the admin panel: components from `@sedaia/ui/svelte`, helpers from `@sedaia/ui`, and styles from `@sedaia/ui/styles/app.scss`. Links to the business site use `siteOrigins.business`, which `vite.config.ts` points at the production business site for `vite build` and the local one otherwise. The canonical URL is always `https://www.sakura-sedaia.com/`.
 - Images load from `https://assets.sedaia-designs.org` through `cdnUrl`; never reference them as same-origin paths.
 - The site sends no analytics of its own.
 - The Content Security Policy is set by `kit.csp` in `vite.config.ts`, as in the business app. Loading from a new origin requires adding it there.

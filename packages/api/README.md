@@ -2,7 +2,7 @@
 
 Universal helpers for calling the Sedaia API (`services/api-worker`) from any app, plus async request state for Svelte 5 and SolidJS 2.
 
-Only code that every app can share lives here. Each app keeps its own handlers (routes, response types, normalization) and builds them on these helpers, e.g. `apps/business-svelte/src/lib/api/products.ts` and `apps/sedaia-admin/src/api/admin.ts`.
+Only code that every app can share lives here. Each app keeps its own handlers (routes, response types, normalization) and builds them on these helpers, e.g. `frontends/business-svelte/src/lib/api/products.ts` and `frontends/sedaia-admin/src/api/admin.ts`.
 
 The package ships source and has no build step. Vite resolves the framework entry points through the `svelte` or `solid` export condition. SvelteKit apps must list `@sedaia/api` in `ssr.noExternal`.
 

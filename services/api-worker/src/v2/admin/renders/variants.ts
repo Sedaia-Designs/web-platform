@@ -7,7 +7,7 @@ interface Size {
  * The size an image becomes when fit within a box, keeping its aspect ratio and never growing.
  * Rounds the way Pillow's `Image.thumbnail` does, picking whichever of the floor and ceiling of
  * the scaled side keeps the aspect ratio closest. The same as the editor's `fitWithin`
- * (`apps/sedaia-admin/src/images/variants.ts`), which makes the files this checks.
+ * (`frontends/sedaia-admin/src/images/variants.ts`), which makes the files this checks.
  */
 export function fitWithin(image: Size, box: Size): Size {
     const { width, height } = image;
