@@ -87,3 +87,7 @@ The original SolidJS apps and packages were retired after the SvelteKit cutover.
 The business site publishes [Terms and Conditions](../apps/business-svelte/src/routes/legal/terms/+page.svelte) at `/legal/terms`. Its render use terms allow noncommercial sharing with credit to Sedaia Designs and a link to the original page when shared online. Commercial reuse and use for AI training or datasets are not authorized by Sedaia Designs. The terms also distinguish the original work of Sedaia Designs from Minecraft assets owned by Mojang and Microsoft, and state that the site is unofficial.
 
 The [web privacy policy](../apps/business-svelte/src/routes/legal/privacy/+page.svelte) lives under `/legal/privacy`. It covers the website's analytics, its API on Cloudflare Workers, its Neon database, and Cloudflare R2 image delivery. Plugins and other downloadable programs may have separate, platform-specific policies under the legal routes. The admin panel has its own [privacy notice](../apps/sedaia-admin/src/pages/public/Privacy.tsx) at `/privacy` on the panel.
+
+## Contributing
+
+This repository doesn't accept external contributions. To report a security issue, email [security@sedaia-designs.org](mailto:security@sedaia-designs.org). See [CONTRIBUTING.md](../CONTRIBUTING.md).

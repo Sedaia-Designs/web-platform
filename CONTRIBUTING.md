@@ -1,5 +1,15 @@
 # Contributing
 
+## External contributions
+
+This repository doesn't accept external contributions. It's hosted on a self-hosted Forgejo server at [git.sedaia-designs.org](https://git.sedaia-designs.org/Sedaia-Designs/web-platform), which isn't set up for outside accounts, issues or pull requests. Pull requests, patches and feature requests sent another way, including through the GitHub mirror, won't be reviewed or merged.
+
+### Reporting a security issue
+
+Security reports are welcome. Email [security@sedaia-designs.org](mailto:security@sedaia-designs.org) with a description of the issue, the affected site, API route or project, and the steps to reproduce it. Don't open a public issue or pull request for a vulnerability, and don't post it anywhere public before it's fixed.
+
+The rest of this guide is for the maintainers working on this repository.
+
 ## Documentation
 
 Documentation lives in one of two places, depending on how long it's meant to last.
