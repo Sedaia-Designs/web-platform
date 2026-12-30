@@ -54,10 +54,10 @@ rustup target add wasm32-unknown-unknown
 cargo install worker-build --version '~0.10' --locked
 ```
 
-Put the local database's URL in `apps/backup-worker/.dev.vars` (ignored by Git). The host is `host.docker.internal`, because the container connects from inside Docker:
+Put the local database's URL in `services/backup-worker/.dev.vars` (ignored by Git). The host is `host.docker.internal`, because the container connects from inside Docker:
 
 ```sh
-echo 'BACKUP_DATABASE_URL=postgresql://sedaia:sedaia_dev@host.docker.internal:5432/sedaia' > apps/backup-worker/.dev.vars
+echo 'BACKUP_DATABASE_URL=postgresql://sedaia:sedaia_dev@host.docker.internal:5432/sedaia' > services/backup-worker/.dev.vars
 ```
 
 With that database up, run the Worker, then fire the cron by hand and ask for the result:
@@ -85,7 +85,7 @@ curl http://localhost:8787/latest
 npx nx run-many -t test,lint,format-check,build,eslint:lint -p backup-worker
 ```
 
-Before the first deploy, apply migration 016 to production. Then, from `apps/backup-worker`:
+Before the first deploy, apply migration 016 to production. Then, from `services/backup-worker`:
 
 1. Create the bucket, and the rule that deletes its objects 30 days after they are uploaded:
 

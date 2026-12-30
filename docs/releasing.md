@@ -2,15 +2,15 @@
 
 CI deploys a Cloudflare Worker when its version is bumped. A Worker's version is the `version` in its `package.json`; merging a change to `main` without a bump deploys nothing.
 
-| Worker             | Project                 | Version |
-| ------------------ | ----------------------- | ------- |
-| `sedaia-api`       | `apps/api-worker`       | `2.0.0` |
-| `sedaia-admin`     | `apps/sedaia-admin`     | `1.0.0` |
-| `sedaia-business`  | `apps/business-svelte`  | `1.0.0` |
-| `sedaia-portfolio` | `apps/portfolio-svelte` | `1.0.0` |
-| `sedaia-docs`      | `apps/docs`             | `1.0.0` |
-| `sedaia-uptime`    | `apps/uptime-worker`    | `0.1.0` |
-| `sedaia-backup`    | `apps/backup-worker`    | `0.1.0` |
+| Worker             | Project                  | Version |
+| ------------------ | ------------------------ | ------- |
+| `sedaia-api`       | `apps/api-worker`        | `2.0.0` |
+| `sedaia-admin`     | `apps/sedaia-admin`      | `1.0.0` |
+| `sedaia-business`  | `apps/business-svelte`   | `1.0.0` |
+| `sedaia-portfolio` | `apps/portfolio-svelte`  | `1.0.0` |
+| `sedaia-docs`      | `apps/docs`              | `1.0.0` |
+| `sedaia-uptime`    | `services/uptime-worker` | `0.1.0` |
+| `sedaia-backup`    | `services/backup-worker` | `0.1.0` |
 
 The versions above are the starting ones; `package.json` is the source of truth. The API's major version follows the API version it serves, and the sites that use `/v2` started at `1.0.0`. The docs site started at `1.0.0` with its move to Cloudflare. The portfolio kept `1.0.0` from its Vercel days.
 

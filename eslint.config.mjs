@@ -11,7 +11,7 @@ export default [
             '.nx/**',
             '**/.claude/**',
             '**/coverage/**',
-            'apps/backup-worker/build/**',
+            'services/backup-worker/build/**',
             'apps/business-svelte/build/**',
             'apps/portfolio-svelte/build/**',
             '**/.svelte-kit/**',

@@ -67,8 +67,8 @@ vitest.config.*.timestamp*
 # Rust build output
 # Cargo.lock stays tracked: the workspace builds a deployable worker.
 target/
-apps/backup-worker/build/
-apps/uptime-worker/build/
+services/backup-worker/build/
+services/uptime-worker/build/
 # rustfmt backups
 **/*.rs.bk
 # MSVC debug symbols

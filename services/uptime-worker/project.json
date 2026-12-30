@@ -2,7 +2,7 @@
     "name": "uptime-worker",
     "$schema": "../../node_modules/nx/schemas/project-schema.json",
     "projectType": "application",
-    "sourceRoot": "apps/uptime-worker/src",
+    "sourceRoot": "services/uptime-worker/src",
     "namedInputs": {
         "crate": [
             "{projectRoot}/src/**/*",
@@ -17,7 +17,7 @@
             "executor": "nx:run-commands",
             "options": {
                 "command": "wrangler dev",
-                "cwd": "apps/uptime-worker"
+                "cwd": "services/uptime-worker"
             },
             "continuous": true,
             "cache": false
@@ -26,7 +26,7 @@
             "executor": "nx:run-commands",
             "options": {
                 "command": "worker-build --release",
-                "cwd": "apps/uptime-worker"
+                "cwd": "services/uptime-worker"
             },
             "inputs": ["crate"],
             "outputs": ["{projectRoot}/build"],
@@ -61,7 +61,7 @@
             "dependsOn": ["test", "lint"],
             "options": {
                 "command": "wrangler deploy",
-                "cwd": "apps/uptime-worker"
+                "cwd": "services/uptime-worker"
             },
             "cache": false
         }

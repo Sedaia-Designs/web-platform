@@ -55,7 +55,7 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 
 ## Monitor entrypoint
 
-`MonitorEntrypoint` is a second, named entrypoint of this Worker for the [uptime monitor](../uptime-worker/README.md), which binds it with `services: [{ binding: "API", service: "sedaia-api", entrypoint: "MonitorEntrypoint" }]`. It has no public route: only the default export is reachable from the internet. It serves `fetch()` rather than RPC methods because the monitor is written in Rust.
+`MonitorEntrypoint` is a second, named entrypoint of this Worker for the [uptime monitor](../../services/uptime-worker/README.md), which binds it with `services: [{ binding: "API", service: "sedaia-api", entrypoint: "MonitorEntrypoint" }]`. It has no public route: only the default export is reachable from the internet. It serves `fetch()` rather than RPC methods because the monitor is written in Rust.
 
 | Request           | Answer                                                                                                                                                   |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -68,7 +68,7 @@ Each gives up after 5 seconds. Other paths answer 404 and other methods 405, eve
 
 After the hourly cron's cleanup finishes, `src/monitor/heartbeat.ts` sends `POST` to `MONITOR_HEARTBEAT_URL` (in `wrangler.jsonc`, the monitor's public `/heartbeat/api-cron`) with `Authorization: Bearer <HEARTBEAT_SECRET>`. The monitor alerts when none has arrived for 2 hours. It gives up after 5 seconds, and every failure, including a missing secret, is only logged, so the cron never fails because the monitor is down. No heartbeat is sent when the cleanup itself fails, for example when the database can't be reached. A single cleanup step that fails is logged and still counts as a run.
 
-Set the same secret on both Workers before deploying: `npx wrangler secret put HEARTBEAT_SECRET` from this directory and from `apps/uptime-worker`. Locally it is in `.env`.
+Set the same secret on both Workers before deploying: `npx wrangler secret put HEARTBEAT_SECRET` from this directory and from `services/uptime-worker`. Locally it is in `.env`.
 
 ## Accounts, invites and email
 

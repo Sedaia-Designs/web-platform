@@ -44,13 +44,5 @@
         "vite": "^8.4.6",
         "vitest": "~5.0.5"
     },
-    "workspaces": [
-        "apps/api-worker",
-        "apps/business-svelte",
-        "apps/docs",
-        "apps/portfolio-svelte",
-        "apps/sedaia-admin",
-        "packages/*"
-    ],
     "packageManager": "pnpm@12.31.0"
 }

@@ -26,7 +26,7 @@ jobs:
                   cache: pnpm
                   cache-dependency-path: pnpm-lock.yaml
             - run: pnpm install --frozen-lockfile
-            # The uptime monitor and backup Workers (apps/uptime-worker, apps/backup-worker) are
+            # The uptime monitor and backup Workers (services/uptime-worker, services/backup-worker) are
             # written in Rust. The Forgejo runner's image has no rustup, so install it when
             # missing and put cargo on the PATH.
             - run: |

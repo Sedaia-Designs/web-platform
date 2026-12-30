@@ -13,16 +13,16 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, the API and its
 
 ### Apps
 
-| Project                                | Location                | Purpose                                                 | Hosting                                          | Local development     |
-| -------------------------------------- | ----------------------- | ------------------------------------------------------- | ------------------------------------------------ | --------------------- |
-| Business (`@sedaia/business-svelte`)   | `apps/business-svelte`  | Sedaia Designs website (SvelteKit, static)              | Cloudflare Workers, `www.sedaia-designs.org`     | http://localhost:3002 |
-| Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte` | Sakura Sedaia's portfolio (SvelteKit)                   | Cloudflare Workers, `www.sakura-sedaia.com`      | http://localhost:3003 |
-| Docs (`@sedaia/docs`)                  | `apps/docs`             | Product documentation and API reference (Starlight)     | Cloudflare Workers, `docs.sedaia-designs.org`    | http://localhost:4321 |
-| Admin (`@sedaia/sedaia-admin`)         | `apps/sedaia-admin`     | Signed-in admin panel (SolidJS 2)                       | Cloudflare Workers, `admin.sedaia-designs.org`   | http://localhost:3004 |
-| API (`api-worker`)                     | `apps/api-worker`       | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
-| Uptime monitor (`uptime-worker`)       | `apps/uptime-worker`    | Minute-by-minute site checks and alert emails (Rust)    | Cloudflare Workers, `monitor.sedaia-designs.org` | —                     |
-| Database backup (`backup-worker`)      | `apps/backup-worker`    | Daily `pg_dump` of the content database to R2 (Rust)    | Cloudflare Workers and Containers                | —                     |
-| Database (`database`)                  | `database`              | Neon Postgres migrations, runner and local dev database | Neon                                             | `127.0.0.1:5432`      |
+| Project                                | Location                 | Purpose                                                 | Hosting                                          | Local development     |
+| -------------------------------------- | ------------------------ | ------------------------------------------------------- | ------------------------------------------------ | --------------------- |
+| Business (`@sedaia/business-svelte`)   | `apps/business-svelte`   | Sedaia Designs website (SvelteKit, static)              | Cloudflare Workers, `www.sedaia-designs.org`     | http://localhost:3002 |
+| Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte`  | Sakura Sedaia's portfolio (SvelteKit)                   | Cloudflare Workers, `www.sakura-sedaia.com`      | http://localhost:3003 |
+| Docs (`@sedaia/docs`)                  | `apps/docs`              | Product documentation and API reference (Starlight)     | Cloudflare Workers, `docs.sedaia-designs.org`    | http://localhost:4321 |
+| Admin (`@sedaia/sedaia-admin`)         | `apps/sedaia-admin`      | Signed-in admin panel (SolidJS 2)                       | Cloudflare Workers, `admin.sedaia-designs.org`   | http://localhost:3004 |
+| API (`api-worker`)                     | `apps/api-worker`        | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
+| Uptime monitor (`uptime-worker`)       | `services/uptime-worker` | Minute-by-minute site checks and alert emails (Rust)    | Cloudflare Workers, `monitor.sedaia-designs.org` | —                     |
+| Database backup (`backup-worker`)      | `services/backup-worker` | Daily `pg_dump` of the content database to R2 (Rust)    | Cloudflare Workers and Containers                | —                     |
+| Database (`database`)                  | `database`               | Neon Postgres migrations, runner and local dev database | Neon                                             | `127.0.0.1:5432`      |
 
 ### Packages
 

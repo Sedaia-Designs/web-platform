@@ -2,7 +2,7 @@
     "name": "backup-worker",
     "$schema": "../../node_modules/nx/schemas/project-schema.json",
     "projectType": "application",
-    "sourceRoot": "apps/backup-worker/src",
+    "sourceRoot": "services/backup-worker/src",
     "namedInputs": {
         "crate": [
             "{projectRoot}/src/**/*",
@@ -18,7 +18,7 @@
             "executor": "nx:run-commands",
             "options": {
                 "command": "wrangler dev",
-                "cwd": "apps/backup-worker"
+                "cwd": "services/backup-worker"
             },
             "continuous": true,
             "cache": false
@@ -27,7 +27,7 @@
             "executor": "nx:run-commands",
             "options": {
                 "command": "worker-build --release",
-                "cwd": "apps/backup-worker"
+                "cwd": "services/backup-worker"
             },
             "inputs": ["crate"],
             "outputs": ["{projectRoot}/build"],
@@ -38,7 +38,7 @@
             "options": {
                 "commands": [
                     "cargo test -p backup-worker",
-                    "node --test apps/backup-worker/container/*.test.mjs"
+                    "node --test services/backup-worker/container/*.test.mjs"
                 ],
                 "parallel": false
             },
@@ -66,7 +66,7 @@
             "dependsOn": ["test", "lint"],
             "options": {
                 "command": "wrangler deploy",
-                "cwd": "apps/backup-worker"
+                "cwd": "services/backup-worker"
             },
             "cache": false
         }

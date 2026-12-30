@@ -14,8 +14,8 @@ export const DEPLOYABLE = [
     { name: '@sedaia/business-svelte', root: 'apps/business-svelte' },
     { name: '@sedaia/portfolio-svelte', root: 'apps/portfolio-svelte' },
     { name: '@sedaia/docs', root: 'apps/docs' },
-    { name: 'uptime-worker', root: 'apps/uptime-worker' },
-    { name: 'backup-worker', root: 'apps/backup-worker' },
+    { name: 'uptime-worker', root: 'services/uptime-worker' },
+    { name: 'backup-worker', root: 'services/backup-worker' },
 ];
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;

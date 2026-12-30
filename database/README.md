@@ -203,7 +203,7 @@ as the read-only `sedaia_backup` role, streamed into the private R2 bucket
 `sedaia-db-backups`. Each archive is named `sedaia-content-db-main-<YYYYMMDDTHHMMSSZ>.dump`
 (UTC) and the bucket deletes it 30 days after upload. The Worker's README covers
 how a run works, and its deploy and bucket setup:
-[apps/backup-worker/README.md](../apps/backup-worker/README.md).
+[services/backup-worker/README.md](../services/backup-worker/README.md).
 
 The uptime monitor's `backup` check asks `sedaia-backup` for the newest archive's
 upload time and alerts when it is over 36 hours old. A failed ask keeps the last
@@ -213,7 +213,7 @@ in the Cloudflare dashboard if in doubt.
 To restore an archive into the local copy, from the repository root:
 
 ```sh
-(cd apps/backup-worker && npx wrangler r2 object get sedaia-db-backups/<name> --remote --file <absolute path>)
+(cd services/backup-worker && npx wrangler r2 object get sedaia-db-backups/<name> --remote --file <absolute path>)
 python3 database/dev/prod_copy.py --from-dump <absolute path>
 ```
 
