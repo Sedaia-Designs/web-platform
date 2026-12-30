@@ -262,7 +262,10 @@ describe({
             z.array(ProductReleaseDocSchema),
             'The releases, highest version first.',
         ),
-        404: catalogNotFound,
+        404: jsonResponse(
+            CatalogErrorSchema,
+            'No such project or branch, a malformed major, or a major with no published releases (`not_found`).',
+        ),
     },
 });
 

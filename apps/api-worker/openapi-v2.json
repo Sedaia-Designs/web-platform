@@ -2080,7 +2080,7 @@
                         }
                     },
                     "404": {
-                        "description": "No such project, branch, version or build (`not_found`).",
+                        "description": "No such project or branch, a malformed major, or a major with no published releases (`not_found`).",
                         "content": {
                             "application/json": {
                                 "schema": {
