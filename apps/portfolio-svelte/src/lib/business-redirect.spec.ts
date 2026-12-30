@@ -23,11 +23,9 @@ describe('businessRedirect', () => {
         );
     });
 
-    test("leaves SvelteKit's and Vercel's own files alone", () => {
+    test("leaves SvelteKit's own files alone", () => {
         expect(at('/_app/immutable/entry/start.js')).toBeNull();
         expect(at('/_app/version.json')).toBeNull();
-        // Web Analytics, which 404s when it isn't enabled
-        expect(at('/_vercel/insights/script.js')).toBeNull();
     });
 
     test('defaults to the business site of this deployment', () => {

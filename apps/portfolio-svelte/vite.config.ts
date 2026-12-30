@@ -1,17 +1,17 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
-import adapter from '@sveltejs/adapter-vercel';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import { CDN_ORIGIN, deploymentFor } from '@sedaia/ui/config';
+import { CDN_ORIGIN } from '@sedaia/ui/config';
 
 // The shared global styles and mixins, so components can `@use 'mixins'`
 const sharedStyles = fileURLToPath(
     new URL('.', import.meta.resolve('@sedaia/ui/styles/app.scss')),
 );
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
     plugins: [
         sveltekit({
             // Enables `<style lang="scss">` in Svelte components.
@@ -23,10 +23,12 @@ export default defineConfig({
                         ? undefined
                         : true,
             },
+            // Every route is prerendered; the Worker (worker/index.ts) serves `build/` on Cloudflare
+            // and redirects a path without a file to the business site
             adapter: adapter(),
             // Prerendered pages get this policy as a <meta> tag with hashes of SvelteKit's inline
-            // scripts; server-rendered responses (404s) get it as a header with nonces. The meta tag
-            // can't carry `frame-ancestors`, so vercel.json also sends X-Frame-Options.
+            // scripts. The Worker moves it into a header, with `frame-ancestors` and a per-request
+            // nonce for any inline script the Cloudflare zone injects, such as Bot Fight Mode's.
             csp: {
                 mode: 'auto',
                 directives: {
@@ -37,7 +39,7 @@ export default defineConfig({
                     // `data:` covers assets Vite inlines, such as the SVG favicon
                     'img-src': ['self', 'data:', CDN_ORIGIN],
                     'font-src': ['self'],
-                    // The API (/v1 and /v2/creations) and Vercel Web Analytics are same-origin
+                    // The API (/v1 and /v2/creations) is same-origin, through the Worker
                     'connect-src': ['self'],
                     'object-src': ['none'],
                     'base-uri': ['self'],
@@ -48,9 +50,10 @@ export default defineConfig({
         }),
     ],
     define: {
-        // Which deployment links to the business site point at; see @sedaia/ui's sites.ts
+        // Which deployment links to the business site point at; see @sedaia/ui's sites.ts. Every
+        // build of this site is deployed to production on Cloudflare; `vite dev` and tests are local.
         __SEDAIA_DEPLOYMENT__: JSON.stringify(
-            deploymentFor(process.env.VERCEL_ENV),
+            command === 'build' ? 'production' : 'local',
         ),
     },
     ssr: {
@@ -104,10 +107,13 @@ export default defineConfig({
                 test: {
                     name: 'server',
                     environment: 'node',
-                    include: ['src/**/*.{test,spec}.{js,ts}'],
+                    include: [
+                        'src/**/*.{test,spec}.{js,ts}',
+                        'worker/**/*.{test,spec}.ts',
+                    ],
                     exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
                 },
             },
         ],
     },
-});
+}));

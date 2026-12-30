@@ -2,16 +2,17 @@
 
 CI deploys a Cloudflare Worker when its version is bumped. A Worker's version is the `version` in its `package.json`; merging a change to `main` without a bump deploys nothing.
 
-| Worker            | Project                | Version |
-| ----------------- | ---------------------- | ------- |
-| `sedaia-api`      | `apps/api-worker`      | `2.0.0` |
-| `sedaia-admin`    | `apps/sedaia-admin`    | `1.0.0` |
-| `sedaia-business` | `apps/business-svelte` | `1.0.0` |
-| `sedaia-docs`     | `apps/docs`            | `1.0.0` |
-| `sedaia-uptime`   | `apps/uptime-worker`   | `0.1.0` |
-| `sedaia-backup`   | `apps/backup-worker`   | `0.1.0` |
+| Worker             | Project                 | Version |
+| ------------------ | ----------------------- | ------- |
+| `sedaia-api`       | `apps/api-worker`       | `2.0.0` |
+| `sedaia-admin`     | `apps/sedaia-admin`     | `1.0.0` |
+| `sedaia-business`  | `apps/business-svelte`  | `1.0.0` |
+| `sedaia-portfolio` | `apps/portfolio-svelte` | `1.0.0` |
+| `sedaia-docs`      | `apps/docs`             | `1.0.0` |
+| `sedaia-uptime`    | `apps/uptime-worker`    | `0.1.0` |
+| `sedaia-backup`    | `apps/backup-worker`    | `0.1.0` |
 
-The versions above are the starting ones; `package.json` is the source of truth. The API's major version follows the API version it serves, and the sites that use `/v2` started at `1.0.0`. The docs site started at `1.0.0` with its move to Cloudflare. The portfolio (`1.0.0`) is still on Vercel and isn't released by CI.
+The versions above are the starting ones; `package.json` is the source of truth. The API's major version follows the API version it serves, and the sites that use `/v2` started at `1.0.0`. The docs site started at `1.0.0` with its move to Cloudflare. The portfolio kept `1.0.0` from its Vercel days.
 
 ## How to release
 
@@ -34,6 +35,6 @@ A release that fails, or is held back, is tried again on every later push to `ma
 The Forgejo repository needs two Actions secrets:
 
 - `CLOUDFLARE_ACCOUNT_ID`: the account's ID.
-- `CLOUDFLARE_API_TOKEN`: an API token made from the **Edit Cloudflare Workers** template, scoped to the account and the `sedaia-designs.org` zone, with **Account → Containers → Edit** and **Account → Hyperdrive → Read** added (for `sedaia-backup`'s container and `sedaia-api`'s Hyperdrive binding).
+- `CLOUDFLARE_API_TOKEN`: an API token made from the **Edit Cloudflare Workers** template, scoped to the account and the `sedaia-designs.org` and `sakura-sedaia.com` zones, with **Account → Containers → Edit** and **Account → Hyperdrive → Read** added (for `sedaia-backup`'s container and `sedaia-api`'s Hyperdrive binding).
 
 The runner needs a Docker daemon to deploy `sedaia-backup`, which builds its container image on every deploy. Without one, that release fails and the others go ahead.

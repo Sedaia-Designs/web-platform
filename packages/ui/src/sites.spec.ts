@@ -1,21 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    canonicalOrigins,
-    deployment,
-    deploymentFor,
-    siteOrigins,
-} from './sites.ts';
-
-describe('deploymentFor', () => {
-    it.each([
-        ['production', 'production'],
-        ['preview', 'dev'],
-        ['development', 'local'],
-        [undefined, 'local'],
-    ])('maps VERCEL_ENV=%s to %s', (vercelEnv, expected) => {
-        expect(deploymentFor(vercelEnv)).toBe(expected);
-    });
-});
+import { canonicalOrigins, deployment, siteOrigins } from './sites.ts';
 
 describe('site origins', () => {
     it('defaults to the local origins when the build sets no deployment', () => {

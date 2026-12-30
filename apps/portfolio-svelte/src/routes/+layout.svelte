@@ -2,19 +2,8 @@
     import '@sedaia/ui/styles/app.scss';
     import { sedaiaLogo as logo } from '@sedaia/ui';
     import type { LayoutProps } from './$types';
-    import { onMount } from 'svelte';
-    import { dev } from '$app/env';
-    // The generic entry, not `@vercel/analytics/sveltekit`: that one imports `$app/stores`, which
-    // SvelteKit 3 removed. The injected script tracks client-side navigations itself.
-    import { inject } from '@vercel/analytics';
 
     let { children }: LayoutProps = $props();
-
-    // Production only: in development, inject() loads its debug script from
-    // va.vercel-scripts.com, which the public asset rules do not allow.
-    onMount(() => {
-        if (!dev) inject({ mode: 'production' });
-    });
 </script>
 
 <svelte:head>

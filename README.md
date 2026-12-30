@@ -9,7 +9,7 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, the API and its
 | Project                                | Location                | Purpose                                                 | Hosting                                          | Local development     |
 | -------------------------------------- | ----------------------- | ------------------------------------------------------- | ------------------------------------------------ | --------------------- |
 | Business (`@sedaia/business-svelte`)   | `apps/business-svelte`  | Sedaia Designs website (SvelteKit, static)              | Cloudflare Workers, `www.sedaia-designs.org`     | http://localhost:3002 |
-| Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte` | Sakura Sedaia's portfolio (SvelteKit)                   | Vercel, `www.sakura-sedaia.com`                  | http://localhost:3003 |
+| Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte` | Sakura Sedaia's portfolio (SvelteKit)                   | Cloudflare Workers, `www.sakura-sedaia.com`      | http://localhost:3003 |
 | Docs (`@sedaia/docs`)                  | `apps/docs`             | Product documentation and API reference (Starlight)     | Cloudflare Workers, `docs.sedaia-designs.org`    | http://localhost:4321 |
 | Admin (`@sedaia/sedaia-admin`)         | `apps/sedaia-admin`     | Signed-in admin panel (SolidJS 2)                       | Cloudflare Workers, `admin.sedaia-designs.org`   | http://localhost:3004 |
 | API (`api-worker`)                     | `apps/api-worker`       | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
@@ -59,7 +59,7 @@ Use `npx nx show projects` and `npx nx show project <name>` to inspect the avail
 
 The API needs `apps/api-worker/.env` for local development. See [the API README](apps/api-worker/README.md) for setup, route conventions, and deployment.
 
-The local Vite servers proxy the API's public routes (`/v1/` and the public `/v2` trees) to the local API on port 8080, so browser API calls use same-origin paths. In production, the Cloudflare-hosted sites reach the API through a service binding, and the portfolio rewrites them to `api.sedaia-designs.org` in its `vercel.json`.
+The local Vite servers proxy the API's public routes (`/v1/` and the public `/v2` trees) to the local API on port 8080, so browser API calls use same-origin paths. In production, the sites reach the API through a service binding.
 
 ## Content data
 
@@ -67,7 +67,7 @@ The `database` directory holds the Neon Postgres migrations, their runner, and a
 
 ## CI and releases
 
-CI runs on Forgejo Actions at `git.sedaia-designs.org` (`.github/workflows/ci.yml`): lint, build, typecheck and test for every project, plus a version-bump check on pull requests. On a push to `main`, CI deploys each Cloudflare Worker whose `package.json` version was raised, API first, and tags the deployment. See [Releasing the Workers](docs/releasing.md). The portfolio deploys from `main` through Vercel when it, or a package it is built from, changes (`scripts/vercel-ignore-build.sh`).
+CI runs on Forgejo Actions at `git.sedaia-designs.org` (`.github/workflows/ci.yml`): lint, build, typecheck and test for every project, plus a version-bump check on pull requests. On a push to `main`, CI deploys each Cloudflare Worker whose `package.json` version was raised, API first, and tags the deployment. See [Releasing the Workers](docs/releasing.md).
 
 ## History
 
@@ -80,4 +80,3 @@ The original SolidJS apps and packages were retired after the SvelteKit cutover.
 The business site publishes [Terms and Conditions](apps/business-svelte/src/routes/legal/terms/+page.svelte) at `/legal/terms`. Its render use terms allow noncommercial sharing with credit to Sedaia Designs and a link to the original page when shared online. Commercial reuse and use for AI training or datasets are not authorized by Sedaia Designs. The terms also distinguish the original work of Sedaia Designs from Minecraft assets owned by Mojang and Microsoft, and state that the site is unofficial.
 
 The [web privacy policy](apps/business-svelte/src/routes/legal/privacy/+page.svelte) lives under `/legal/privacy`. It covers the website's analytics, its API on Cloudflare Workers, its Neon database, and Cloudflare R2 image delivery. Plugins and other downloadable programs may have separate, platform-specific policies under the legal routes. The admin panel has its own [privacy notice](apps/sedaia-admin/src/pages/public/Privacy.tsx) at `/privacy` on the panel.
-

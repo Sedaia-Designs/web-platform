@@ -10,7 +10,7 @@ The package is imported from source, like `@sedaia/icons` and `@sedaia/api`; the
 | `@sedaia/ui/svelte`   | Svelte 5 components: the navbar, `Anchor`, `RenderModal`, `PageMeta`. The navbar and `PageMeta` read `$app/state`, so they need SvelteKit                        | SvelteKit apps |
 | `@sedaia/ui/solid`    | SolidJS 2 components: `Anchor`                                                                                                                                   | Admin panel    |
 | `@sedaia/ui/styles/*` | The global stylesheet `app.scss` and its partials: `_tailwind.scss` (design tokens), `_fonts.scss` (brand fonts), `_mixins.scss`                                 | All apps       |
-| `@sedaia/ui/config`   | Plain values for the apps' `vite.config.ts` (`CDN_ORIGIN`, `deploymentFor`)                                                                                      | All apps       |
+| `@sedaia/ui/config`   | Plain values for the apps' `vite.config.ts` (`CDN_ORIGIN`)                                                                                                       | All apps       |
 
 ## Adding a component
 
@@ -24,7 +24,7 @@ The admin panel keeps its own global stylesheet and loads the partials by packag
 
 ## Site origins
 
-Links between the two sites go to the other site in the same deployment: production, dev (Vercel preview deployments such as the `dev` branch), or local. Each app's `vite.config.ts` defines `__SEDAIA_DEPLOYMENT__` from `deploymentFor(process.env.VERCEL_ENV)`. Canonical URLs always use the production origins.
+Links between the two sites go to the other site in the same deployment: production or local. Each app's `vite.config.ts` defines `__SEDAIA_DEPLOYMENT__` as `production` for `vite build` and `local` otherwise, and its `wrangler.jsonc` defines it as `production` for the Worker. Canonical URLs always use the production origins.
 
 ## Fonts
 

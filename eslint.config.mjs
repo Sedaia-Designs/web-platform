@@ -13,6 +13,7 @@ export default [
             '**/coverage/**',
             'apps/backup-worker/build/**',
             'apps/business-svelte/build/**',
+            'apps/portfolio-svelte/build/**',
             '**/.svelte-kit/**',
             '**/.vercel/**',
             '**/.astro/**',

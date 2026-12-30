@@ -12,6 +12,7 @@ export const DEPLOYABLE = [
     },
     { name: '@sedaia/sedaia-admin', root: 'apps/sedaia-admin' },
     { name: '@sedaia/business-svelte', root: 'apps/business-svelte' },
+    { name: '@sedaia/portfolio-svelte', root: 'apps/portfolio-svelte' },
     { name: '@sedaia/docs', root: 'apps/docs' },
     { name: 'uptime-worker', root: 'apps/uptime-worker' },
     { name: 'backup-worker', root: 'apps/backup-worker' },

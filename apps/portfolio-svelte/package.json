@@ -19,11 +19,10 @@
     "dependencies": {
         "@sedaia/icons": "workspace:*",
         "@sedaia/seoHelpers": "workspace:*",
-        "@sedaia/ui": "workspace:*",
-        "@vercel/analytics": "^2.0.1"
+        "@sedaia/ui": "workspace:*"
     },
     "devDependencies": {
-        "@sveltejs/adapter-vercel": "^7.0.0",
+        "@sveltejs/adapter-static": "^4.0.2",
         "@sveltejs/kit": "^3.0.0",
         "@sveltejs/vite-plugin-svelte": "^7.2.0",
         "@vitest/browser-playwright": "~5.0.5",
@@ -34,7 +33,8 @@
         "typescript": "~6.0.3",
         "vite": "^8.4.6",
         "vitest": "~5.0.5",
-        "vitest-browser-svelte": "^3.1.0"
+        "vitest-browser-svelte": "^3.1.0",
+        "wrangler": "^4.177.0"
     },
     "imports": {
         "#lib": "./src/lib/index.js",
@@ -47,8 +47,22 @@
             "build": {
                 "outputs": [
                     "{projectRoot}/.svelte-kit/output",
-                    "{projectRoot}/.vercel/output"
+                    "{projectRoot}/build"
                 ]
+            },
+            "deploy": {
+                "executor": "nx:run-commands",
+                "dependsOn": [
+                    "build",
+                    "test",
+                    "typecheck",
+                    "eslint:lint"
+                ],
+                "options": {
+                    "command": "wrangler deploy",
+                    "cwd": "apps/portfolio-svelte"
+                },
+                "cache": false
             }
         }
     }
