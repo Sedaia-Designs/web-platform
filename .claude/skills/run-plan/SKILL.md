@@ -187,7 +187,8 @@ Treat the report as a claim to check, not a result.
    plan and run log stay local: never stage or force-add them. Follow the
    repository's git rules: explicit paths, review
    `git diff --staged`, message `[Add: <module>]: <what the step built>` under
-   150 characters, with the AI co-author trailer. Don't push.
+   150 characters, with the `Generated-by` trailer, or `Assisted-by` if the
+   user wrote or edited any of the step's code. Don't push.
 4. If every step is now done and the plan's commits touched `database/`
    (`git log --oneline <first step's commit>^.. -- database/`), finish with
    the `reset-dev-db` skill: rebuild the local dev database and reseed it, so

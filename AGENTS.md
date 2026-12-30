@@ -77,7 +77,7 @@ These instructions apply to AI coding agents working in this repository, such as
 - Use an appropriate, consistently capitalized type such as `Add`, `Fix`, `Update`, `Refactor`, `Test`, `Docs`, `Build`, or `Chore`.
 - Write the description in the imperative mood, start it with a capital letter, and do not end it with a period.
 - Limit the complete commit message to 150 characters, including the prefix, spaces, and punctuation.
-- Add an AI co-author trailer (`Co-Authored-By: <model name> <noreply address>`) only to commits containing changes the AI wrote. The user often asks for batch commits of their own work; commit code the AI did not write or edit, including formatter output, under the user alone with no trailer. Split commits by authorship, and if the user has since replaced an AI edit, treat that code as the user's.
+- Add an AI trailer only to commits containing changes the AI wrote. When the user and the AI both wrote code in the commit, use `Assisted-by: <model name> <noreply address>`. When the AI wrote all of the commit's changes, use `Generated-by: <model name> <noreply address>`. Never use `Co-Authored-By` or `Generated with`. The user often asks for batch commits of their own work; commit code the AI did not write or edit, including formatter output, under the user alone with no trailer. Split commits by authorship, and if the user has since replaced an AI edit, treat that code as the user's.
 - Do not amend, squash, rebase, rewrite, or otherwise modify existing commits on a working branch unless the user explicitly requests it.
 - When the user authorizes merging a pull request, use a merge method permitted by the repository rules. A GitHub rebase merge may create new commits on the target branch without rewriting or force-pushing the source branch; this does not require separate rewrite authorization.
 
@@ -88,6 +88,10 @@ Examples:
 [Fix: ui]: Bundle the brand fonts with hashed file names
 [Docs]: Explain the production build workflow
 ```
+
+### Pull requests
+
+- End a pull request description the AI wrote with an attribution line in the form `🤖 Assisted by [<tool name>](<tool URL>)`, for example `🤖 Assisted by [Claude Code](https://claude.com/claude-code)`. Never write `Generated with`: the user writes and directs the work, and the AI assists.
 
 ### Pushing
 
