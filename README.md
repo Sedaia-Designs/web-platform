@@ -4,18 +4,25 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, the API and its
 
 ## Projects
 
-### Apps
+The workspace is split by what each project is: `frontends/` holds the sites and the admin panel, `services/` the Cloudflare Workers that serve the API and run in the background, and `packages/` the shared code. The database has its own top-level `database/` directory.
 
-| Project                                | Location                     | Purpose                                                 | Hosting                                          | Local development     |
-| -------------------------------------- | ---------------------------- | ------------------------------------------------------- | ------------------------------------------------ | --------------------- |
-| Business (`@sedaia/business-svelte`)   | `frontends/business-svelte`  | Sedaia Designs website (SvelteKit, static)              | Cloudflare Workers, `www.sedaia-designs.org`     | http://localhost:3002 |
-| Portfolio (`@sedaia/portfolio-svelte`) | `frontends/portfolio-svelte` | Sakura Sedaia's portfolio (SvelteKit)                   | Cloudflare Workers, `www.sakura-sedaia.com`      | http://localhost:3003 |
-| Docs (`@sedaia/docs`)                  | `frontends/docs`             | Product documentation and API reference (Starlight)     | Cloudflare Workers, `docs.sedaia-designs.org`    | http://localhost:4321 |
-| Admin (`@sedaia/sedaia-admin`)         | `frontends/sedaia-admin`     | Signed-in admin panel (SolidJS 2)                       | Cloudflare Workers, `admin.sedaia-designs.org`   | http://localhost:3004 |
-| API (`api-worker`)                     | `services/api-worker`        | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
-| Uptime monitor (`uptime-worker`)       | `services/uptime-worker`     | Minute-by-minute site checks and alert emails (Rust)    | Cloudflare Workers, `monitor.sedaia-designs.org` | —                     |
-| Database backup (`backup-worker`)      | `services/backup-worker`     | Daily `pg_dump` of the content database to R2 (Rust)    | Cloudflare Workers and Containers                | —                     |
-| Database (`database`)                  | `database`                   | Neon Postgres migrations, runner and local dev database | Neon                                             | `127.0.0.1:5432`      |
+### Frontends
+
+| Project                                | Location                     | Purpose                                             | Hosting                                        | Local development     |
+| -------------------------------------- | ---------------------------- | --------------------------------------------------- | ---------------------------------------------- | --------------------- |
+| Business (`@sedaia/business-svelte`)   | `frontends/business-svelte`  | Sedaia Designs website (SvelteKit, static)          | Cloudflare Workers, `www.sedaia-designs.org`   | http://localhost:3002 |
+| Portfolio (`@sedaia/portfolio-svelte`) | `frontends/portfolio-svelte` | Sakura Sedaia's portfolio (SvelteKit)               | Cloudflare Workers, `www.sakura-sedaia.com`    | http://localhost:3003 |
+| Docs (`@sedaia/docs`)                  | `frontends/docs`             | Product documentation and API reference (Starlight) | Cloudflare Workers, `docs.sedaia-designs.org`  | http://localhost:4321 |
+| Admin (`@sedaia/sedaia-admin`)         | `frontends/sedaia-admin`     | Signed-in admin panel (SolidJS 2)                   | Cloudflare Workers, `admin.sedaia-designs.org` | http://localhost:3004 |
+
+### Services
+
+| Project                           | Location                 | Purpose                                                 | Hosting                                          | Local development     |
+| --------------------------------- | ------------------------ | ------------------------------------------------------- | ------------------------------------------------ | --------------------- |
+| API (`api-worker`)                | `services/api-worker`    | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
+| Uptime monitor (`uptime-worker`)  | `services/uptime-worker` | Minute-by-minute site checks and alert emails (Rust)    | Cloudflare Workers, `monitor.sedaia-designs.org` | —                     |
+| Database backup (`backup-worker`) | `services/backup-worker` | Daily `pg_dump` of the content database to R2 (Rust)    | Cloudflare Workers and Containers                | —                     |
+| Database (`database`)             | `database`               | Neon Postgres migrations, runner and local dev database | Neon                                             | `127.0.0.1:5432`      |
 
 ### Packages
 
@@ -29,7 +36,7 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, the API and its
 | Lib (`@sedaia/lib`)                | `packages/lib`        | Shared runtime helpers, such as browser cookies                     |
 | SEO helpers (`@sedaia/seoHelpers`) | `packages/seoHelpers` | Sitemap and link-preview metadata helpers                           |
 
-The packages ship source and have no build step; each app compiles what it imports. Every project has its own README with its commands and details.
+The packages ship source and have no build step; each frontend or service compiles what it imports. Every project has its own README with its commands and details.
 
 ## Stack
 
