@@ -19,7 +19,7 @@
             "path": "./packages/seoHelpers"
         },
         {
-            "path": "./apps/api-worker"
+            "path": "./services/api-worker"
         },
         {
             "path": "./packages/types"

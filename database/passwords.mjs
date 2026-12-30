@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 
 /**
  * scrypt settings, in step with the SCRYPT_* constants in
- * apps/api-worker/src/v2/admin/constants.ts (passwords.test.mjs compares them).
+ * services/api-worker/src/v2/admin/constants.ts (passwords.test.mjs compares them).
  */
 export const SCRYPT = {
     logN: 16,
@@ -17,7 +17,7 @@ export const SCRYPT = {
 
 /**
  * Hashes an admin panel password the way `hashPassword` in
- * apps/api-worker/src/v2/admin/lib/password.ts does: scrypt over the NFKC-normalized password, as
+ * services/api-worker/src/v2/admin/lib/password.ts does: scrypt over the NFKC-normalized password, as
  * `$scrypt$ln=16,r=8,p=2$<salt>$<hash>` with padded base64.
  */
 export async function hashPassword(password) {

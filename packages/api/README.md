@@ -1,6 +1,6 @@
 # @sedaia/api
 
-Universal helpers for calling the Sedaia API (`apps/api-worker`) from any app, plus async request state for Svelte 5 and SolidJS 2.
+Universal helpers for calling the Sedaia API (`services/api-worker`) from any app, plus async request state for Svelte 5 and SolidJS 2.
 
 Only code that every app can share lives here. Each app keeps its own handlers (routes, response types, normalization) and builds them on these helpers, e.g. `apps/business-svelte/src/lib/api/products.ts` and `apps/sedaia-admin/src/api/admin.ts`.
 

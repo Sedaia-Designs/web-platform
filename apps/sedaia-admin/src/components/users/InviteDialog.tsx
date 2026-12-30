@@ -5,7 +5,7 @@ import { inviteUser, usersErrorMessage, type UserInvite } from '~/api';
 import { toggleDialog } from '~/lib/dialog';
 import { isStepUpCancelled, StepUpContext } from '~/lib/step-up';
 
-// These mirror the API's checks (apps/api-worker/src/v2/admin/users/index.ts)
+// These mirror the API's checks (services/api-worker/src/v2/admin/users/index.ts)
 const USERNAME_MAX_LENGTH = 64;
 const USERNAME_PATTERN = /^[a-z0-9_-]+$/;
 const DISPLAY_NAME_MAX_LENGTH = 100;

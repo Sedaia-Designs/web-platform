@@ -35,14 +35,14 @@ The initial pages deliberately mark unverified project details **Content needed*
 
 There are two references, one per API version, both generated at build time by the `starlight-openapi` plugin from committed OpenAPI documents. Both files are inputs of this app's Nx `build` target.
 
-- `/api/` documents `/v1` from `apps/api-worker/openapi.json`. It has an overview, one page per tag, and one page per operation at `/api/operations/<operationId>/`, each with its parameters, response schemas and request snippets.
-- `/api/v2/` documents `/v2` from `apps/api-worker/openapi-v2.json`, laid out the same way at `/api/v2/operations/<operationId>/`. It covers the public catalogs (health, creations, products) and the CI publishing routes, but not the admin panel's `/v2/admin` routes.
+- `/api/` documents `/v1` from `services/api-worker/openapi.json`. It has an overview, one page per tag, and one page per operation at `/api/operations/<operationId>/`, each with its parameters, response schemas and request snippets.
+- `/api/v2/` documents `/v2` from `services/api-worker/openapi-v2.json`, laid out the same way at `/api/v2/operations/<operationId>/`. It covers the public catalogs (health, creations, products) and the CI publishing routes, but not the admin panel's `/v2/admin` routes.
 
-The pages are not written by hand. For `/v1`, their text comes from the document description, server and tag descriptions in `apps/api-worker/src/lib/openapi.ts`, each route's `createRoute()` definition, and the `.openapi()` descriptions on the Zod schemas in `src/v1/schemas.ts`. For `/v2`, it comes from `apps/api-worker/src/v2/openapi/document.ts` and `schemas.ts`. After changing any of them, run `npx nx run api-worker:openapi` and commit both regenerated files. The API's tests fail when either is out of date.
+The pages are not written by hand. For `/v1`, their text comes from the document description, server and tag descriptions in `services/api-worker/src/lib/openapi.ts`, each route's `createRoute()` definition, and the `.openapi()` descriptions on the Zod schemas in `src/v1/schemas.ts`. For `/v2`, it comes from `services/api-worker/src/v2/openapi/document.ts` and `schemas.ts`. After changing any of them, run `npx nx run api-worker:openapi` and commit both regenerated files. The API's tests fail when either is out of date.
 
 `src/route-middleware.ts` gives API pages a sidebar of Home and both API reference groups, and adds a link to each reference to the home sidebar. The plugin's own middleware runs after it and fills in those groups.
 
-Changes to `apps/api-worker/openapi.json` or `openapi-v2.json` on `main` redeploy the docs; see **Skipping builds** under Deployment.
+Changes to `services/api-worker/openapi.json` or `openapi-v2.json` on `main` redeploy the docs; see **Skipping builds** under Deployment.
 
 ## Versions
 

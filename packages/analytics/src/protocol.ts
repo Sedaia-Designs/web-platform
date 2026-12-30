@@ -1,6 +1,6 @@
 /**
  * The wire format of `POST /v2/analytics/events`, shared by the client in this package and the
- * API (`apps/api-worker/src/v2/analytics`), so both check the same limits.
+ * API (`services/api-worker/src/v2/analytics`), so both check the same limits.
  *
  * A request carries a batch of events. The API works out the site from the request's `Origin`
  * and the country from Cloudflare, and stores nothing else about the visitor: no IP address,

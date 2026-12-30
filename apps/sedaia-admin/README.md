@@ -22,11 +22,11 @@ The panel needs the API Worker, and the API needs a database with an admin accou
 
 ```sh
 npx nx run database:dev-seed            # local Postgres, migrations, and the `sakurasedaia` account (Docker must be running)
-npx nx run api-worker:dev               # the API on http://localhost:8080 (needs apps/api-worker/.env)
+npx nx run api-worker:dev               # the API on http://localhost:8080 (needs services/api-worker/.env)
 npx nx run @sedaia/sedaia-admin:dev     # the panel on http://localhost:3004
 ```
 
-Then sign in as described in [Accounts](#accounts). See the [database README](../../database/README.md) and the [API README](../api-worker/README.md) for their setup.
+Then sign in as described in [Accounts](#accounts). See the [database README](../../database/README.md) and the [API README](../../services/api-worker/README.md) for their setup.
 
 ## Nx targets
 

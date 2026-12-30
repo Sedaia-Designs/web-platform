@@ -2,13 +2,13 @@
     "name": "api-worker",
     "$schema": "../../node_modules/nx/schemas/project-schema.json",
     "projectType": "application",
-    "sourceRoot": "apps/api-worker/src",
+    "sourceRoot": "services/api-worker/src",
     "targets": {
         "dev": {
             "executor": "nx:run-commands",
             "options": {
                 "command": "wrangler dev",
-                "cwd": "apps/api-worker"
+                "cwd": "services/api-worker"
             },
             "continuous": true,
             "cache": false
@@ -17,7 +17,7 @@
             "executor": "nx:run-commands",
             "options": {
                 "command": "wrangler deploy --dry-run --outdir dist",
-                "cwd": "apps/api-worker"
+                "cwd": "services/api-worker"
             },
             "inputs": ["production", "^production"],
             "outputs": ["{projectRoot}/dist"]
@@ -30,7 +30,7 @@
                     "prettier --write worker-configuration.d.ts"
                 ],
                 "parallel": false,
-                "cwd": "apps/api-worker"
+                "cwd": "services/api-worker"
             },
             "outputs": ["{projectRoot}/worker-configuration.d.ts"],
             "cache": false
@@ -39,7 +39,7 @@
             "executor": "nx:run-commands",
             "options": {
                 "command": "UPDATE_OPENAPI=1 vitest run src/openapi.test.ts",
-                "cwd": "apps/api-worker"
+                "cwd": "services/api-worker"
             },
             "outputs": [
                 "{projectRoot}/openapi.json",
@@ -54,7 +54,7 @@
             ],
             "options": {
                 "command": "vitest run db.test",
-                "cwd": "apps/api-worker",
+                "cwd": "services/api-worker",
                 "env": {
                     "TEST_DATABASE_URL": "postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia"
                 }
@@ -65,7 +65,7 @@
             "executor": "nx:run-commands",
             "options": {
                 "command": "python3 scripts/smoke.py {args.url}",
-                "cwd": "apps/api-worker"
+                "cwd": "services/api-worker"
             },
             "cache": false
         },
@@ -74,7 +74,7 @@
             "dependsOn": ["test", "typecheck"],
             "options": {
                 "command": "wrangler deploy",
-                "cwd": "apps/api-worker"
+                "cwd": "services/api-worker"
             },
             "cache": false
         }

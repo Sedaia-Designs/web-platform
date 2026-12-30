@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 import { hashPassword, temporaryPassword } from './passwords.mjs';
 import { connectDatabase } from './pg-client.mjs';
 
-// TEMPORARY_PASSWORD_LIFETIME_MINUTES in apps/api-worker/src/v2/admin/constants.ts
+// TEMPORARY_PASSWORD_LIFETIME_MINUTES in services/api-worker/src/v2/admin/constants.ts
 const LIFETIME_HOURS = 24;
 
 const { values: options } = parseArgs({

@@ -52,7 +52,7 @@
                 "inputs": [
                     "default",
                     "^production",
-                    "{workspaceRoot}/apps/api-worker/src/**/*.ts"
+                    "{workspaceRoot}/services/api-worker/src/**/*.ts"
                 ]
             },
             "deploy": {

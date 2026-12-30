@@ -1,5 +1,4 @@
 packages:
-    - 'apps/api-worker'
     - 'apps/business-svelte'
     - 'apps/docs'
     - 'apps/portfolio-svelte'

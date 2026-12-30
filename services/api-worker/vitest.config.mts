@@ -7,7 +7,7 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig(() => ({
     root: import.meta.dirname,
-    cacheDir: '../../node_modules/.vite/apps/api-worker',
+    cacheDir: '../../node_modules/.vite/services/api-worker',
     // Mirrors the `~/*` path alias in tsconfig.app.json.
     resolve: {
         alias: [
@@ -19,7 +19,7 @@ export default defineConfig(() => ({
     },
     test: {
         // Its own module cache: parallel test runs sharing one could delete it under each other
-        fsModuleCachePath: `${import.meta.dirname}/../../node_modules/.vite/vitest/apps/api-worker`,
+        fsModuleCachePath: `${import.meta.dirname}/../../node_modules/.vite/vitest/services/api-worker`,
         name: 'api-worker',
         watch: false,
         environment: 'node',

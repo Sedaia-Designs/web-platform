@@ -7,7 +7,7 @@ import { actionLabel } from './actions';
 
 const WORKER_SOURCES = join(
     dirname(fileURLToPath(import.meta.url)),
-    '../../../../api-worker/src',
+    '../../../../../services/api-worker/src',
 );
 
 /** Quoted dotted names in the worker that aren't actions: file names, tables and columns. */

@@ -19,7 +19,7 @@
         "not_found_handling": "404-page",
         "run_worker_first": true,
     },
-    // apps/api-worker, for the old `/v1` path on this origin. It must be deployed first.
+    // services/api-worker, for the old `/v1` path on this origin. It must be deployed first.
     "services": [{ "binding": "API", "service": "sedaia-api" }],
     "vars": {
         "ASSETS_ORIGIN": "https://assets.sedaia-designs.org",

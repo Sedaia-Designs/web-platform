@@ -1,6 +1,6 @@
 ---
 name: add-api-route
-description: Add a v1 route to the Cloudflare Workers API (apps/api-worker) and its typed Business or Portfolio frontend handler. Use when creating an endpoint that a frontend app will fetch.
+description: Add a v1 route to the Cloudflare Workers API (services/api-worker) and its typed Business or Portfolio frontend handler. Use when creating an endpoint that a frontend app will fetch.
 ---
 
 # Add an API route
@@ -8,8 +8,8 @@ description: Add a v1 route to the Cloudflare Workers API (apps/api-worker) and 
 ## Before you start
 
 - Follow the repository's AGENTS.md instructions. Load the `nx-workspace` skill before exploring projects and use `nx-run-tasks` when running project checks (without those skills, query projects with `npx nx show` and run checks through `npx nx`).
-- This skill covers `/v1` only. `/v2` (`apps/api-worker/src/v2/`) holds the admin app's routes, which are not in any public OpenAPI document; follow the existing `/v2/admin` routes and their guards in `src/v2/admin/lib/` instead. A public or CI `/v2` route is described in `src/v2/openapi/document.ts` rather than with `openapi()`; see "Writing a route" in `apps/api-worker/README.md`.
-- Read `apps/api-worker/README.md` ("Writing a route") and the neighbouring files in `apps/api-worker/src/v1/routes/`. Choose the router that fits the resource and check where `src/v1/index.ts` mounts it. Do not infer the URL from a file name.
+- This skill covers `/v1` only. `/v2` (`services/api-worker/src/v2/`) holds the admin app's routes, which are not in any public OpenAPI document; follow the existing `/v2/admin` routes and their guards in `src/v2/admin/lib/` instead. A public or CI `/v2` route is described in `src/v2/openapi/document.ts` rather than with `openapi()`; see "Writing a route" in `services/api-worker/README.md`.
+- Read `services/api-worker/README.md` ("Writing a route") and the neighbouring files in `services/api-worker/src/v1/routes/`. Choose the router that fits the resource and check where `src/v1/index.ts` mounts it. Do not infer the URL from a file name.
 - Identify the response shape from the catalog source or query that produces it. Check nullability, arrays and field names against the JSON actually returned.
 
 ## Worker route
@@ -28,7 +28,7 @@ description: Add a v1 route to the Cloudflare Workers API (apps/api-worker) and 
 ## Tests and OpenAPI snapshot
 
 - Add focused tests to `src/v1/routes.test.ts` using the fixtures in `src/test/fixtures.ts`: method, path, status, representative body, and each error case. Add the new operation ID to the operation ID test.
-- Run `npx nx run api-worker:openapi` to regenerate `apps/api-worker/openapi.json`, review its diff, and commit it with the route. `src/openapi.test.ts` fails when the snapshot is out of date, and the docs app renders its API reference from this file.
+- Run `npx nx run api-worker:openapi` to regenerate `services/api-worker/openapi.json`, review its diff, and commit it with the route. `src/openapi.test.ts` fails when the snapshot is out of date, and the docs app renders its API reference from this file.
 
 ## Business or Portfolio frontend
 
@@ -40,5 +40,5 @@ description: Add a v1 route to the Cloudflare Workers API (apps/api-worker) and 
 ## Verify
 
 - Run `npx nx run-many -p api-worker <frontend project> -t typecheck test eslint:lint`. Check that the frontend URL matches the full Worker route and that the response type matches the returned JSON.
-- To try it against real data, run `npx nx run api-worker:dev` (port 8080, which the frontend dev proxies use) with `apps/api-worker/.env` set up as the README describes.
+- To try it against real data, run `npx nx run api-worker:dev` (port 8080, which the frontend dev proxies use) with `services/api-worker/.env` set up as the README describes.
 - Review the diff and run `git diff --check`. Preserve unrelated working-tree changes.

@@ -5,7 +5,7 @@ import type {
     ReleaseState,
 } from '~/types';
 
-// Mirrored from apps/api-worker/src/v2/admin/constants.ts and the build schemas; keep in step.
+// Mirrored from services/api-worker/src/v2/admin/constants.ts and the build schemas; keep in step.
 
 /** The key of a single-build project's one build, which the panel doesn't show. */
 export const SINGLE_BUILD_KEY = 'bundle';

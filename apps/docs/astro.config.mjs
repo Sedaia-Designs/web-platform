@@ -33,7 +33,7 @@ export default defineConfig({
                 starlightOpenAPI([
                     {
                         base: API_REFERENCE_BASE,
-                        schema: '../api-worker/openapi.json',
+                        schema: '../../services/api-worker/openapi.json',
                         sidebar: {
                             label: API_REFERENCE_LABEL,
                             group: apiReferenceSidebarGroup,
@@ -43,7 +43,7 @@ export default defineConfig({
                     },
                     {
                         base: API_V2_REFERENCE_BASE,
-                        schema: '../api-worker/openapi-v2.json',
+                        schema: '../../services/api-worker/openapi-v2.json',
                         sidebar: {
                             label: API_V2_REFERENCE_LABEL,
                             group: apiV2ReferenceSidebarGroup,

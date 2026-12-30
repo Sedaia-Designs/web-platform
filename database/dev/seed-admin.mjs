@@ -10,7 +10,7 @@
 // It also upserts three CI keys on project `sakura-character-rig` (an unused `draft` key, a used
 // `publish` key and a revoked `draft` key restricted to `beta`) and prints their fixed dev-only
 // tokens. Rerunning restores each key's state. The secret_hash is the SHA-256 of the whole token
-// as UTF-8, like `hashToken` in apps/api-worker/src/v2/admin/lib/tokens.ts.
+// as UTF-8, like `hashToken` in services/api-worker/src/v2/admin/lib/tokens.ts.
 import { createHash, randomBytes } from 'node:crypto';
 import { hashPassword } from '../passwords.mjs';
 import { connectDatabase } from '../pg-client.mjs';

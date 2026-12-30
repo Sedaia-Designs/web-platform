@@ -7,7 +7,7 @@ import { hashPassword, SCRYPT, temporaryPassword } from './passwords.mjs';
 test('scrypt settings match the API', async () => {
     const source = await readFile(
         new URL(
-            '../apps/api-worker/src/v2/admin/constants.ts',
+            '../services/api-worker/src/v2/admin/constants.ts',
             import.meta.url,
         ),
         'utf8',

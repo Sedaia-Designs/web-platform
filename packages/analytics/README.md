@@ -1,6 +1,6 @@
 # @sedaia/analytics
 
-A framework-agnostic client that sends analytics events from the Sedaia sites to the API (`POST /v2/analytics/events` in `apps/api-worker`), and the wire protocol the API checks them against. It has no dependencies and no framework code, so Svelte, Solid and Astro pages all use it the same way. The package ships source and has no build step.
+A framework-agnostic client that sends analytics events from the Sedaia sites to the API (`POST /v2/analytics/events` in `services/api-worker`), and the wire protocol the API checks them against. It has no dependencies and no framework code, so Svelte, Solid and Astro pages all use it the same way. The package ships source and has no build step.
 
 Page views and storage aren't sent through it: the API reads those from Cloudflare's own analytics. Use it for things Cloudflare can't see, such as downloads, button presses and form submissions.
 
@@ -49,7 +49,7 @@ Outside a browser `createAnalytics` returns a no-op client unless you pass a `tr
 | `label` | Up to 128 characters. The admin panel's totals are broken down by name and label, so keep labels to a small, fixed set: never put user input or identifiers in one |
 | `value` | A finite number to add up across events; defaults to 1                                                                                                             |
 
-A request carries at most 20 events and 16 KiB. The API takes events only from the origins in `apps/api-worker/src/v2/analytics/sites.ts`, and stores the site (from `Origin`), whether it came from production, a preview or local dev, and the visitor's country. It never stores an IP address, user agent, cookie or identifier.
+A request carries at most 20 events and 16 KiB. The API takes events only from the origins in `services/api-worker/src/v2/analytics/sites.ts`, and stores the site (from `Origin`), whether it came from production, a preview or local dev, and the visitor's country. It never stores an IP address, user agent, cookie or identifier.
 
 ## Protocol
 

@@ -19,7 +19,7 @@ This pnpm and Nx workspace contains the Sedaia Designs websites, the API and its
 | Portfolio (`@sedaia/portfolio-svelte`) | `apps/portfolio-svelte`  | Sakura Sedaia's portfolio (SvelteKit)                   | Cloudflare Workers, `www.sakura-sedaia.com`      | http://localhost:3003 |
 | Docs (`@sedaia/docs`)                  | `apps/docs`              | Product documentation and API reference (Starlight)     | Cloudflare Workers, `docs.sedaia-designs.org`    | http://localhost:4321 |
 | Admin (`@sedaia/sedaia-admin`)         | `apps/sedaia-admin`      | Signed-in admin panel (SolidJS 2)                       | Cloudflare Workers, `admin.sedaia-designs.org`   | http://localhost:3004 |
-| API (`api-worker`)                     | `apps/api-worker`        | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
+| API (`api-worker`)                     | `services/api-worker`    | Public `/v1` and `/v2` API (Hono, Hyperdrive, Neon)     | Cloudflare Workers, `api.sedaia-designs.org`     | http://localhost:8080 |
 | Uptime monitor (`uptime-worker`)       | `services/uptime-worker` | Minute-by-minute site checks and alert emails (Rust)    | Cloudflare Workers, `monitor.sedaia-designs.org` | —                     |
 | Database backup (`backup-worker`)      | `services/backup-worker` | Daily `pg_dump` of the content database to R2 (Rust)    | Cloudflare Workers and Containers                | —                     |
 | Database (`database`)                  | `database`               | Neon Postgres migrations, runner and local dev database | Neon                                             | `127.0.0.1:5432`      |
@@ -64,7 +64,7 @@ npx nx run-many -t test
 
 Use `npx nx show projects` and `npx nx show project <name>` to inspect the available projects and targets.
 
-The API needs `apps/api-worker/.env` for local development. See [the API README](../apps/api-worker/README.md) for setup, route conventions, and deployment.
+The API needs `services/api-worker/.env` for local development. See [the API README](../services/api-worker/README.md) for setup, route conventions, and deployment.
 
 The local Vite servers proxy the API's public routes (`/v1/` and the public `/v2` trees) to the local API on port 8080, so browser API calls use same-origin paths. In production, the sites reach the API through a service binding.
 

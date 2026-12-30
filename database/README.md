@@ -1,6 +1,6 @@
 # Content database
 
-PostgreSQL on Neon, queried at runtime by the API (`apps/api-worker`) through
+PostgreSQL on Neon, queried at runtime by the API (`services/api-worker`) through
 Hyperdrive. Changing rows does not require a site or API deployment.
 
 ## Layout
@@ -133,7 +133,7 @@ isn't on localhost. Everything it creates is rolled back.
 `dev-migrate` hardcodes the local connection string, so it cannot reach Neon,
 and it is safe to rerun. To point `wrangler dev` at it, set
 `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in
-`apps/api-worker/.env` to the value in `.env.example`.
+`services/api-worker/.env` to the value in `.env.example`.
 
 `database/dev/releases_seed.sql` copies the legacy SACR and Blender Development
 rows into the release tables from `016`, inside the database it runs in, and is

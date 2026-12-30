@@ -1,6 +1,6 @@
 // Framework-agnostic fetch helpers shared by every Sedaia API handler. Handlers request
 // same-origin paths (`/v1/...`, `/v2/...`); each app's Vite proxy and its host (vercel.json, or the admin panel's Worker) pass those to
-// the API (apps/api-worker), so session cookies belong to the requesting site.
+// the API (services/api-worker), so session cookies belong to the requesting site.
 
 /** A non-2xx response from the API. `message` reads `<context>: <status>`. */
 export class ApiError extends Error {

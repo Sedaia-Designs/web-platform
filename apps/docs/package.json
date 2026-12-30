@@ -46,8 +46,8 @@
                 "inputs": [
                     "production",
                     "^production",
-                    "{workspaceRoot}/apps/api-worker/openapi.json",
-                    "{workspaceRoot}/apps/api-worker/openapi-v2.json"
+                    "{workspaceRoot}/services/api-worker/openapi.json",
+                    "{workspaceRoot}/services/api-worker/openapi-v2.json"
                 ]
             },
             "deploy": {

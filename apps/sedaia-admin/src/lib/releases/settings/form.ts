@@ -7,7 +7,7 @@ import type {
 } from '~/types';
 import { buildFileName } from '../editor/builds';
 
-// Mirrored from the project schemas in apps/api-worker/src/v2/admin/releases/schemas.ts; keep in
+// Mirrored from the project schemas in services/api-worker/src/v2/admin/releases/schemas.ts; keep in
 // step. Each is an `<input pattern>`, matched against the whole value.
 
 /** Lowercase letters, digits and single hyphens. */

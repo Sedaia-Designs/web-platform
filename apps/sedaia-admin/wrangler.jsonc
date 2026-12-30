@@ -22,7 +22,7 @@
         "not_found_handling": "single-page-application",
         "run_worker_first": ["/v1/*", "/v2/*", "/creations/*", "/assets/*"],
     },
-    // apps/api-worker, called directly instead of over the internet, so it sees the visitor's IP
+    // services/api-worker, called directly instead of over the internet, so it sees the visitor's IP
     // in CF-Connecting-IP. It must be deployed first.
     "services": [{ "binding": "API", "service": "sedaia-api" }],
     "vars": {

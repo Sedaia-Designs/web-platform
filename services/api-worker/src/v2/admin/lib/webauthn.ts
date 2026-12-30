@@ -6,7 +6,7 @@
 //     await generateRegistrationOptions({ rpID: rp.rpID, rpName: rp.rpName, … });
 //
 // Production values are wrangler vars in wrangler.jsonc; local dev overrides them in
-// apps/api-worker/.env (see .env.example).
+// services/api-worker/.env (see .env.example).
 
 import type { NewPasskey } from '@sedaia/types/database';
 import {

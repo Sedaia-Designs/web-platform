@@ -55,7 +55,7 @@ The `/v1` routes were ported from the retired Ktor API (archived under the `arch
 
 ## Monitor entrypoint
 
-`MonitorEntrypoint` is a second, named entrypoint of this Worker for the [uptime monitor](../../services/uptime-worker/README.md), which binds it with `services: [{ binding: "API", service: "sedaia-api", entrypoint: "MonitorEntrypoint" }]`. It has no public route: only the default export is reachable from the internet. It serves `fetch()` rather than RPC methods because the monitor is written in Rust.
+`MonitorEntrypoint` is a second, named entrypoint of this Worker for the [uptime monitor](../uptime-worker/README.md), which binds it with `services: [{ binding: "API", service: "sedaia-api", entrypoint: "MonitorEntrypoint" }]`. It has no public route: only the default export is reachable from the internet. It serves `fetch()` rather than RPC methods because the monitor is written in Rust.
 
 | Request           | Answer                                                                                                                                                   |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +109,7 @@ Nothing sets it yet. An upload route only has to:
 3. call `setAvatarKey(db, userId, key)` (`null` removes the picture), which answers the key it replaced;
 4. delete that old key from the bucket once the update commits.
 
-Each upload gets a new random name, so the CDN never needs a purge. Update the panel's [privacy notice](../sedaia-admin/src/pages/public/Privacy.tsx) when uploads ship.
+Each upload gets a new random name, so the CDN never needs a purge. Update the panel's [privacy notice](../../apps/sedaia-admin/src/pages/public/Privacy.tsx) when uploads ship.
 
 Email goes through [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/), using the `EMAIL` `send_email` binding and the `EMAIL_FROM` var (`accounts@noreply.sedaia-designs.org`) in `wrangler.jsonc`. Every service sends from the `noreply.sedaia-designs.org` subdomain with its own address (the uptime monitor uses `alerts@`), so the apex domain's mail stays with Proton Mail. Before real emails can be sent, `noreply.sedaia-designs.org` must be onboarded in the Email Sending dashboard. `wrangler dev` only simulates sends: it logs each email and saves its text and HTML to local files.
 
@@ -128,7 +128,7 @@ Sudoers and root see every entry, with IP addresses, user agents and reviews. A 
 
 Reporting an entry emails each sudoer and root account that isn't disabled and has an email address, after the response. The email holds the action, its time and a link to the entry, and never the IP address, user agent or details. A failed send is logged and doesn't fail the request.
 
-The worker writes these action names. [`actions.ts`](../sedaia-admin/src/lib/audit/actions.ts) gives each a label, and its spec fails when the worker writes a name without one, so a new action needs a label there and a line here.
+The worker writes these action names. [`actions.ts`](../../apps/sedaia-admin/src/lib/audit/actions.ts) gives each a label, and its spec fails when the worker writes a name without one, so a new action needs a label there and a line here.
 
 | Action                           | Label                                   |
 | -------------------------------- | --------------------------------------- |

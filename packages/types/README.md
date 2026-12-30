@@ -10,7 +10,7 @@ Types are grouped into categories by where they live, and each category is its o
 | `@sedaia/types/api/v1/responses` | Response bodies of the v1 API    |
 | `@sedaia/types/api/v2/responses` | Response bodies of the v2 API    |
 
-Each API version has its own category, so a type from one version is never reused by another, even when the shapes match. The v1 types mirror the API worker's zod schemas; `apps/api-worker/src/v1/schemas.test.ts` fails the typecheck when they drift apart.
+Each API version has its own category, so a type from one version is never reused by another, even when the shapes match. The v1 types mirror the API worker's zod schemas; `services/api-worker/src/v1/schemas.test.ts` fails the typecheck when they drift apart.
 
 ```ts
 import type { AccountRole } from '@sedaia/types/database';

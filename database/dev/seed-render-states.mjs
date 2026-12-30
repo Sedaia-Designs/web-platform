@@ -17,7 +17,7 @@
 // Moving a render changes the folder its files are read from: `/<year>/renders/<slug>/` follows
 // the publish year, and an unpublished render reads from `staging/renders/<id>/`. Neither
 // exists on the CDN, so the script copies the CDN files into the R2 bucket `wrangler dev`
-// simulates (apps/api-worker/.wrangler/state), which the admin app's local asset route serves.
+// simulates (services/api-worker/.wrangler/state), which the admin app's local asset route serves.
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ import { connectDatabase } from '../pg-client.mjs';
 const LOCAL_URL = 'postgresql://sedaia:sedaia_dev@127.0.0.1:5432/sedaia';
 const CDN = 'https://assets.sedaia-designs.org/creations';
 const BUCKET = 'sedaia-web-platform-storage';
-const WORKER_DIR = resolve(import.meta.dirname, '../../apps/api-worker');
+const WORKER_DIR = resolve(import.meta.dirname, '../../services/api-worker');
 const FAR_FUTURE_DATE = '9999-12-31';
 const FAR_FUTURE_TIME = '9999-12-31T23:59:59Z';
 const PAST_TIME = '2000-01-01T00:00:00Z';

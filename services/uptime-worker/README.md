@@ -93,11 +93,11 @@ echo 'HEARTBEAT_SECRET=local-dev-heartbeat-secret' > services/uptime-worker/.dev
 curl -i -X POST -H 'Authorization: Bearer local-dev-heartbeat-secret' http://localhost:8787/heartbeat/api-cron
 ```
 
-`npx nx run uptime-worker:dev` runs `wrangler dev`. To reach the API over the service binding, run both Workers in one session, with the local database up and `apps/api-worker/.env` set up as that app's README describes. Run it from `services/uptime-worker`, where the build command has to start, and pass the API's `.env`, which Wrangler otherwise doesn't read for a second config:
+`npx nx run uptime-worker:dev` runs `wrangler dev`. To reach the API over the service binding, run both Workers in one session, with the local database up and `services/api-worker/.env` set up as that app's README describes. Run it from `services/uptime-worker`, where the build command has to start, and pass the API's `.env`, which Wrangler otherwise doesn't read for a second config:
 
 ```sh
 cd services/uptime-worker
-npx wrangler dev -c wrangler.jsonc -c ../../apps/api-worker/wrangler.jsonc --env-file ../../apps/api-worker/.env --test-scheduled
+npx wrangler dev -c wrangler.jsonc -c ../api-worker/wrangler.jsonc --env-file ../api-worker/.env --test-scheduled
 curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
 ```
 

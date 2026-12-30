@@ -5,7 +5,7 @@ import type {
 } from '@sedaia/types/api/v2/responses';
 
 // What the /v2/admin/releases routes answer, mirrored from
-// apps/api-worker/src/v2/admin/releases/types.ts. Only the panel reads these, so they stay here
+// services/api-worker/src/v2/admin/releases/types.ts. Only the panel reads these, so they stay here
 // rather than in @sedaia/types; keep the two in step.
 
 // region Projects

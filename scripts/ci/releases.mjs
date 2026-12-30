@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 export const DEPLOYABLE = [
     {
         name: 'api-worker',
-        root: 'apps/api-worker',
+        root: 'services/api-worker',
         smoke: 'https://api.sedaia-designs.org',
     },
     { name: '@sedaia/sedaia-admin', root: 'apps/sedaia-admin' },
