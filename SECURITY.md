@@ -44,4 +44,4 @@ When you look for a vulnerability, don't:
 
 ## Contributions
 
-This repository doesn't accept external contributions; see [CONTRIBUTING.md](../CONTRIBUTING.md). Security reports are the exception.
+This repository doesn't accept external contributions; see [CONTRIBUTING.md](CONTRIBUTING.md). Security reports are the exception.

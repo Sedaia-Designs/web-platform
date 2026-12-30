@@ -44,7 +44,7 @@ jobs:
             - run: npx nx sync:check
             - run: npx nx run-many -t eslint:lint
             - run: npx nx run-many -t lint format-check -p uptime-worker backup-worker
-            - run: npx eslint eslint.config.mjs .github
+            - run: npx eslint eslint.config.mjs
             - run: npx nx run-many -t build typecheck test
             # Releasing is bumping a Worker's version (docs/releasing.md): warn about affected
             # Workers left at their version, and fail a version that goes down

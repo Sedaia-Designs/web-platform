@@ -1,5 +1,5 @@
 // Deploys every Cloudflare Worker whose version was bumped: its package.json `version` differs from
-// the version its live deployment was tagged with. Run by CI (.github/workflows/ci.yml) on pushes
+// the version its live deployment was tagged with. Run by CI (.forgejo/workflows/ci.yml) on pushes
 // to main, after every check has passed:
 //
 //   node scripts/ci/deploy-releases.mjs [--dry-run]

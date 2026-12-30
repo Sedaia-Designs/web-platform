@@ -5,7 +5,7 @@
     "description": "Nx workspace for the Sedaia SvelteKit applications, product docs, and shared packages",
     "scripts": {
         "build": "nx run-many -t build",
-        "lint": "nx run-many -t eslint:lint && eslint eslint.config.mjs .github",
+        "lint": "nx run-many -t eslint:lint && eslint eslint.config.mjs",
         "test": "nx run-many -t test",
         "format": "nx format:write --all",
         "format:check": "nx format:check --all"

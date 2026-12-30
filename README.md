@@ -74,7 +74,7 @@ The `database` directory holds the Neon Postgres migrations, their runner, and a
 
 ## CI and releases
 
-CI runs on Forgejo Actions at `git.sedaia-designs.org` (`.github/workflows/ci.yml`): lint, build, typecheck and test for every project, plus a version-bump check on pull requests. On a push to `main`, CI deploys each Cloudflare Worker whose `package.json` version was raised, API first, and tags the deployment. See [Releasing the Workers](docs/releasing.md).
+CI runs on Forgejo Actions at `git.sedaia-designs.org` (`.forgejo/workflows/ci.yml`): lint, build, typecheck and test for every project, plus a version-bump check on pull requests. On a push to `main`, CI deploys each Cloudflare Worker whose `package.json` version was raised, API first, and tags the deployment. See [Releasing the Workers](docs/releasing.md).
 
 ## History
 
