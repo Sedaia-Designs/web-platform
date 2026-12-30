@@ -35,6 +35,6 @@ A release that fails, or is held back, is tried again on every later push to `ma
 The Forgejo repository needs two Actions secrets:
 
 - `CLOUDFLARE_ACCOUNT_ID`: the account's ID.
-- `CLOUDFLARE_API_TOKEN`: an API token made from the **Edit Cloudflare Workers** template, scoped to the account and the `sedaia-designs.org` and `sakura-sedaia.com` zones, with **Account → Containers → Edit** and **Account → Hyperdrive → Read** added (for `sedaia-backup`'s container and `sedaia-api`'s Hyperdrive binding).
+- `CLOUDFLARE_API_TOKEN`: an API token made from the **Edit Cloudflare Workers** template, scoped to the account and all of its zones (the Workers' custom domains are on `sedaia-designs.org` and `sakura-sedaia.com`), with **Account → Containers → Edit** and **Account → Hyperdrive → Read** added (for `sedaia-backup`'s container and `sedaia-api`'s Hyperdrive binding).
 
 The runner needs a Docker daemon to deploy `sedaia-backup`, which builds its container image on every deploy. Without one, that release fails and the others go ahead.
