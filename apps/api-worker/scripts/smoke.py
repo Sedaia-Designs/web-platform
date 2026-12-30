@@ -75,4 +75,28 @@ blender_path = "/v1/products/blender-development/canary/" + "/".join(
     quote(latest[key], safe="") for key in ("major", "version", "fileName")
 )
 download(blender_path, latest["sha256"])
-print("API health, catalogs, latest routes, redirects and checksums passed")
+
+
+def check_v2(project):
+    """Walk one project's v2 catalog: branch, latest, release, major, a build and a bad major."""
+    root = f"/v2/products/{quote(project)}"
+    catalog = data(root)
+    branch = next(branch for branch in catalog["branches"] if branch["releases"])
+    path = f"{root}/{quote(branch['key'])}"
+    assert data(path) == branch, path
+    assert data(f"{path}/latest") in branch["releases"], path
+    release = branch["releases"][0]
+    for version in (release["version"], release["displayVersion"]):
+        assert data(f"{path}/{quote(version)}") == release, version
+    major = release["major"]
+    expected = [entry for entry in branch["releases"] if entry["major"] == major]
+    for key in (major, major[len(branch["prefix"]):]):
+        assert data(f"{path}/major/{quote(key)}") == expected, key
+    get(f"{path}/major/not-a-major", 404).close()
+    build = release["builds"][0]
+    download(f"{path}/{quote(release['version'])}/{quote(build['buildKey'])}", build["sha256"])
+
+
+check_v2("sakura-character-rig")
+check_v2("blender-development")
+print("API health, v1 and v2 catalogs, latest, release and major routes, redirects and checksums passed")
