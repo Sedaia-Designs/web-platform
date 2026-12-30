@@ -4,7 +4,7 @@ CI deploys a Cloudflare Worker when its version is bumped. A Worker's version is
 
 | Worker             | Project                      | Version |
 | ------------------ | ---------------------------- | ------- |
-| `sedaia-api`       | `services/api-worker`        | `2.0.0` |
+| `sedaia-api`       | `services/api-worker`        | `2.1.0` |
 | `sedaia-admin`     | `frontends/sedaia-admin`     | `1.0.0` |
 | `sedaia-business`  | `frontends/business-svelte`  | `1.0.0` |
 | `sedaia-portfolio` | `frontends/portfolio-svelte` | `1.0.0` |
