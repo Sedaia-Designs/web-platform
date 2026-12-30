@@ -31,7 +31,7 @@ This repository holds the code for these services:
 | Image CDN              | `assets.sedaia-designs.org`  |
 | Portfolio              | `www.sakura-sedaia.com`      |
 
-Only the current deployments are supported. Fixes go to `main` and are deployed from there, so retired code (the Ktor API and the original SolidJS apps, kept in Git history and `archive/`) doesn't receive them.
+Only the current deployments are supported. Fixes go to `main` and are deployed from there, so retired code (the Ktor API and the original SolidJS apps, kept in Git history) doesn't receive them.
 
 ## Testing
 

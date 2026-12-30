@@ -80,7 +80,7 @@ CI runs on Forgejo Actions at `git.sedaia-designs.org` (`.forgejo/workflows/ci.y
 
 The API was previously a Kotlin Ktor service on Google App Engine. It was retired after the Workers migration; its source is in Git under the `archive/ktor-api` tag.
 
-The original SolidJS apps and packages were retired after the SvelteKit cutover. Their source is in `archive/solidjs-2026-11-05.tar.gz` and in Git history.
+The original SolidJS apps and packages were retired after the SvelteKit cutover. Their source is in Git history.
 
 ## Site terms and privacy
 
